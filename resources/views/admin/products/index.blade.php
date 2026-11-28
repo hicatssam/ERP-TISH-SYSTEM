@@ -366,6 +366,7 @@
                             >
                                 @csrf
                                 @method('DELETE')
+                                <input type="hidden" name="return_query" value="{{ http_build_query(request()->only(['q', 'category_id', 'status', 'location_id', 'page'])) }}">
 
                                 <button
                                     type="submit"
