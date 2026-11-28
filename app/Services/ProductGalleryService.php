@@ -50,7 +50,7 @@ final class ProductGalleryService
                         throw ValidationException::withMessages(['gallery_photos' => 'تغير معرض الصور. أعد تحميل الصفحة وحاول مجددًا.']);
                     }
                 }
-                $files = $request->file('gallery_photos', []);
+                $files = array_values($request->file('gallery_photos', []) ?? []);
                 $kept = $rows->reject(fn ($row) => $remove->contains((int) $row->id))
                     ->sortBy(fn ($row) => ((int) ($order[$row->id] ?? $row->sort_order + 1)) * 1000000000 + (int) $row->id)->values();
                 if ($kept->count() + count($files) > self::MAX_IMAGES) {
