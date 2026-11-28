@@ -107,7 +107,7 @@ $brandName =
 
     <meta
         name="app-timezone"
-        content="{{ \App\Support\ArabicDate::timezone() }}"
+        content="{{ \App\Support\ArabicDate::displayTimezone() }}"
     >
 
     <link rel="manifest" href="{{ request()->routeIs('restaurant.pos.*') ? route('pwa.cashier-manifest') : route('pwa.manifest') }}">
