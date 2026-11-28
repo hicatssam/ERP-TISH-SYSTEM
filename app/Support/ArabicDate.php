@@ -278,6 +278,18 @@ class ArabicDate
             : 'Asia/Jerusalem';
     }
 
+    /** Presentation timezone is independent of the database/application clock. */
+    public static function displayTimezone(): string
+    {
+        try {
+            $zone = (string) SystemSetting::get('display_timezone', self::timezone());
+            if (in_array($zone, timezone_identifiers_list(), true)) return $zone;
+        } catch (\Throwable) {
+            // Early migration/bootstrap.
+        }
+        return self::timezone();
+    }
+
     private static function parse(
         mixed $value
     ): ?CarbonImmutable {
@@ -290,7 +302,7 @@ class ArabicDate
                 return CarbonImmutable::instance(
                     $value
                 )->setTimezone(
-                    self::timezone()
+                    self::displayTimezone()
                 );
             }
 
@@ -298,15 +310,19 @@ class ArabicDate
                 return CarbonImmutable::instance(
                     $value
                 )->setTimezone(
-                    self::timezone()
+                    self::displayTimezone()
                 );
             }
 
+            $text = (string) $value;
+            // Date-only and time-only inputs describe a calendar value, not an instant.
+            $sourceZone = preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2}/', $text)
+                ? self::timezone() : self::displayTimezone();
             return CarbonImmutable::parse(
-                (string) $value,
-                self::timezone()
+                $text,
+                $sourceZone
             )->setTimezone(
-                self::timezone()
+                self::displayTimezone()
             );
         } catch (\Throwable) {
             return null;
@@ -316,7 +332,7 @@ class ArabicDate
     private static function now(): CarbonImmutable
     {
         return CarbonImmutable::now(
-            self::timezone()
+            self::displayTimezone()
         );
     }
 
