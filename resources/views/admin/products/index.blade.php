@@ -416,6 +416,7 @@
 
         <form action="{{ route('products.store') }}" method="POST" enctype="multipart/form-data" class="product-create-form">
             @csrf
+            <input type="hidden" name="return_query" value="{{ http_build_query(request()->only(['q', 'category_id', 'status', 'location_id', 'page'])) }}">
 
             <div class="product-create-body">
                 @include('admin.products._form', [
