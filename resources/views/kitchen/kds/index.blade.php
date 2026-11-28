@@ -48,6 +48,7 @@
                 </a>
             @endcan
 
+            <button type="button" class="btn btn-outline" id="kdsSoundTest">اختبار الصوت</button>
             <button type="button" class="btn btn-ghost" id="kdsFullscreenBtn">
                 ملء الشاشة
             </button>
@@ -167,7 +168,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const seenKey = `kds:last-ticket:${userId}:${locationId}:${stationId || 'all'}`;
     let baselineInitialized = false;
-    let lastSeenTicketId = Number(localStorage.getItem(seenKey) || 0);
+    let lastSeenTicketId = 0;
+    try { lastSeenTicketId = Number(localStorage.getItem(seenKey) || 0) || 0; } catch (_) {}
+    const rememberTicketId = () => { try { localStorage.setItem(seenKey, String(lastSeenTicketId)); } catch (_) {} };
+    const seenTicketIds = new Set();
     let requestRunning = false;
     let audioContext = null;
     let audioUnlocked = false;
@@ -300,77 +304,80 @@ document.addEventListener('DOMContentLoaded', () => {
             ? tickets.map(renderTicket).join('')
             : '<div class="kds-empty">لا توجد تذاكر نشطة الآن.</div>';
 
-        const newestTicketId = tickets
-            .reduce((max, ticket) => Math.max(max, Number(ticket.id || 0)), 0);
-
-        if (!baselineInitialized) {
-            // Initial load is a baseline only: never beep for old tickets.
-            lastSeenTicketId = Math.max(lastSeenTicketId, newestTicketId);
-            localStorage.setItem(seenKey, String(lastSeenTicketId));
-            baselineInitialized = true;
-        } else if (newestTicketId > lastSeenTicketId) {
-            pendingSoundTicketId = newestTicketId;
-            playIncomingSound(newestTicketId);
-            lastSeenTicketId = newestTicketId;
-            localStorage.setItem(seenKey, String(lastSeenTicketId));
-        }
+        const ids = tickets.map(ticket => Number(ticket.id || 0)).filter(id => id > 0);
+        const newestTicketId = ids.reduce((max, id) => Math.max(max, id), 0);
+        const newIds = baselineInitialized ? ids.filter(id => !seenTicketIds.has(id)) : [];
+        ids.forEach(id => seenTicketIds.add(id));
+        // First load is a baseline; a batch of newly visible tickets earns one chime.
+        if (newIds.length) pendingSoundTicketId = Math.max(pendingSoundTicketId, ...newIds);
+        if (pendingSoundTicketId > 0) playIncomingSound(pendingSoundTicketId);
+        lastSeenTicketId = Math.max(lastSeenTicketId, newestTicketId);
+        rememberTicketId();
+        baselineInitialized = true;
 
         state.className = 'kds-live-indicator online';
         state.innerHTML = '<i></i><span>متصل — آخر تحديث الآن</span>';
     };
 
-    const unlockAudio = async () => {
-        if (!soundEnabled) return;
-
-        try {
-            audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-            if (audioContext.state === 'suspended') {
-                await audioContext.resume();
-            }
-            audioUnlocked = audioContext.state === 'running';
-
-            if (audioUnlocked && pendingSoundTicketId > 0) {
-                const ticketId = pendingSoundTicketId;
-                pendingSoundTicketId = 0;
-                await playIncomingSound(ticketId);
-            }
-        } catch (_) {
-            audioUnlocked = false;
-        }
+    const soundTest = document.getElementById('kdsSoundTest');
+    const audioReady = () => audioContext?.state === 'running';
+    const updateAudioLabel = () => {
+        if (!soundTest) return;
+        soundTest.textContent = !soundEnabled || soundVolume <= 0 ? 'الصوت مكتوم' :
+            audioReady() ? 'اختبار الصوت' : 'تفعيل / اختبار الصوت';
+        soundTest.disabled = !soundEnabled || soundVolume <= 0;
     };
-
-    const playIncomingSound = async messageId => {
-        if (!soundEnabled) return false;
-
-        if (!audioUnlocked || !audioContext) {
-            pendingSoundTicketId = Math.max(
-                pendingSoundTicketId,
-                Number(messageId || 0)
-            );
+    const unlockAudio = async () => {
+        if (!soundEnabled || soundVolume <= 0) return false;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return false;
+            if (!audioContext) {
+                audioContext = new Ctx();
+                audioContext.addEventListener('statechange', updateAudioLabel);
+            }
+            if (!audioReady()) {
+                const resumed = audioContext.resume();
+                await Promise.race([resumed, new Promise(resolve => setTimeout(resolve, 900))]);
+            }
+            audioUnlocked = audioReady();
+            updateAudioLabel();
+            return audioUnlocked;
+        } catch (_) { audioUnlocked = false; updateAudioLabel(); return false; }
+    };
+    const playIncomingSound = messageId => {
+        if (!soundEnabled || soundVolume <= 0) { pendingSoundTicketId = 0; return false; }
+        if (!audioReady()) {
+            pendingSoundTicketId = Math.max(pendingSoundTicketId, Number(messageId || 0));
+            updateAudioLabel();
             return false;
         }
-
-        pendingSoundTicketId = 0;
-        const now = audioContext.currentTime;
-        const gain = audioContext.createGain();
-        gain.gain.value = Math.max(.01, Math.min(1, soundVolume)) * .18;
-        gain.connect(audioContext.destination);
-
-        [
-            [740, 0, .13],
-            [990, .16, .16],
-            [1240, .35, .20],
-        ].forEach(([frequency, offset, duration]) => {
-            const oscillator = audioContext.createOscillator();
-            oscillator.type = 'sine';
-            oscillator.frequency.setValueAtTime(frequency, now + offset);
-            oscillator.connect(gain);
-            oscillator.start(now + offset);
-            oscillator.stop(now + offset + duration);
-        });
-
-        return true;
+        try {
+            const now = audioContext.currentTime;
+            [[740, 0, .13], [990, .16, .16], [1240, .35, .20]].forEach(([frequency, offset, duration]) => {
+                const oscillator = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(frequency, now + offset);
+                gain.gain.setValueAtTime(.0001, now + offset);
+                gain.gain.linearRampToValueAtTime(Math.min(1, soundVolume) * .18, now + offset + .015);
+                gain.gain.exponentialRampToValueAtTime(.0001, now + offset + duration);
+                oscillator.connect(gain).connect(audioContext.destination);
+                oscillator.start(now + offset);
+                oscillator.stop(now + offset + duration + .01);
+                oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+            });
+            pendingSoundTicketId = 0;
+            return true;
+        } catch (_) {
+            pendingSoundTicketId = Math.max(pendingSoundTicketId, Number(messageId || 0));
+            return false;
+        }
     };
+    soundTest?.addEventListener('click', async () => {
+        if (await unlockAudio()) playIncomingSound(pendingSoundTicketId);
+    });
+    updateAudioLabel();
 
     const fetchFeed = async () => {
         if (requestRunning) return;
@@ -478,8 +485,12 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (_) {}
     });
 
+    const unlockOnGesture = async event => {
+        if (event.target?.closest?.('#kdsSoundTest')) return;
+        if (await unlockAudio() && pendingSoundTicketId > 0) playIncomingSound(pendingSoundTicketId);
+    };
     ['pointerdown', 'keydown'].forEach(eventName => {
-        window.addEventListener(eventName, unlockAudio, {once: true});
+        window.addEventListener(eventName, unlockOnGesture);
     });
 
     window.setInterval(() => {
