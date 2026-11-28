@@ -365,6 +365,13 @@ class ProductController extends Controller
         return redirect()->route('products.show', [$product, 'return_query' => $this->productListReturnQuery($request)])->with('success', 'تم تحديث المنتج بنجاح.');
     }
 
+    public function updateGallery(Request $request, Product $product, \App\Services\ProductGalleryService $gallery)
+    {
+        $this->ensureProductAccess($product, $request->user());
+        $gallery->save($product, $request);
+        return redirect()->route('products.show', $product)->with('success', 'تم حفظ معرض صور المنتج بنجاح.');
+    }
+
     private function productListReturnQuery(Request $request): string
     {
         parse_str((string) $request->input('return_query', ''), $params);
