@@ -122,6 +122,7 @@ class ProductController extends Controller
         if ($products->currentPage() > $products->lastPage()) {
             $filters['page'] = $products->lastPage();
             $request->session()->put($stateKey, $filters);
+            $request->session()->reflash();
             return redirect()->route('products.index', $filters);
         }
         $categories = Category::query()->active()->orderBy('sort_order')->get();
