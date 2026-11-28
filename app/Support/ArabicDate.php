@@ -282,7 +282,7 @@ class ArabicDate
     public static function displayTimezone(): string
     {
         try {
-            $zone = (string) SystemSetting::get('display_timezone', self::timezone());
+            $zone = (string) SystemSetting::get('display_timezone');
             if (in_array($zone, timezone_identifiers_list(), true)) return $zone;
         } catch (\Throwable) {
             // Early migration/bootstrap.
