@@ -2682,6 +2682,7 @@ a.app-page-btn:hover {
                         <div class="notif-footer">
 
                             <a href="{{ route('notifications.index') }}">عرض كل الإشعارات</a>
+                            <button type="button" id="testNotificationSound" class="notif-mark-all" style="border:0;background:none;cursor:pointer;font:inherit">اختبار الصوت</button>
 
                         </div>
 
@@ -3031,7 +3032,9 @@ a.app-page-btn:hover {
             let audioUnlocked = false;
 
             const notificationSoundGloballyEnabled = @json($notificationSoundEnabled);
-            const storedSoundPreference = localStorage.getItem('dahab_notification_sound');
+            let storedSoundPreference = null;
+            try { storedSoundPreference = localStorage.getItem('dahab_notification_sound'); } catch (_) {}
+            let pendingNotificationSound = false;
 
             let soundEnabled =
                 notificationSoundGloballyEnabled
@@ -3058,61 +3061,45 @@ a.app-page-btn:hover {
             };
 
             const unlockAudio = async () => {
-
-                if (!soundEnabled || audioUnlocked) return;
-
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-
-                if (!AudioContextClass) return;
-
-                audioContext ??= new AudioContextClass();
-
-                if (audioContext.state === 'suspended') {
-
-                    await audioContext.resume();
-
-                }
-
-                audioUnlocked = audioContext.state === 'running';
-
+                if (!soundEnabled) return false;
+                try {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return false;
+                    audioContext ??= new Ctx();
+                    if (audioContext.state !== 'running') {
+                        const resumed = audioContext.resume();
+                        await Promise.race([resumed, new Promise(resolve => setTimeout(resolve, 900))]);
+                    }
+                    audioUnlocked = audioContext.state === 'running';
+                    return audioUnlocked;
+                } catch (_) { audioUnlocked = false; return false; }
             };
 
-            const playNotificationSound = async () => {
-
-                if (!soundEnabled) return;
-
-                await unlockAudio();
-
-                if (!audioUnlocked || !audioContext) return;
-
-                const now = audioContext.currentTime;
-
-                const gain = audioContext.createGain();
-
-                gain.connect(audioContext.destination);
-
-                gain.gain.setValueAtTime(0.0001, now);
-
-                gain.gain.exponentialRampToValueAtTime(0.24, now + 0.015);
-
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
-
-                [880, 1174].forEach((frequency, index) => {
-
-                    const oscillator = audioContext.createOscillator();
-
-                    oscillator.type = 'sine';
-
-                    oscillator.frequency.value = frequency;
-
-                    oscillator.connect(gain);
-
-                    oscillator.start(now + (index * 0.12));
-
-                    oscillator.stop(now + 0.42 + (index * 0.12));
-
-                });
-
+            const playNotificationSound = () => {
+                if (!soundEnabled) { pendingNotificationSound = false; return false; }
+                if (!audioContext || audioContext.state !== 'running') {
+                    pendingNotificationSound = true;
+                    return false;
+                }
+                try {
+                    const now = audioContext.currentTime;
+                    const gain = audioContext.createGain();
+                    gain.connect(audioContext.destination);
+                    gain.gain.setValueAtTime(.0001, now);
+                    gain.gain.exponentialRampToValueAtTime(.24, now + .015);
+                    gain.gain.exponentialRampToValueAtTime(.0001, now + .55);
+                    [880, 1174].forEach((frequency, index) => {
+                        const oscillator = audioContext.createOscillator();
+                        oscillator.type = 'sine';
+                        oscillator.frequency.value = frequency;
+                        oscillator.connect(gain);
+                        oscillator.start(now + index * .12);
+                        oscillator.stop(now + .42 + index * .12);
+                        oscillator.onended = () => { oscillator.disconnect(); if (index === 1) gain.disconnect(); };
+                    });
+                    pendingNotificationSound = false;
+                    return true;
+                } catch (_) { pendingNotificationSound = true; return false; }
             };
 
             const renderNotifications = (items) => {
@@ -3215,7 +3202,7 @@ a.app-page-btn:hover {
 
                     if (data.has_new && latestNotificationId !== null) {
 
-                        await playNotificationSound();
+                        playNotificationSound();
 
                         await loadRecent();
 
@@ -3237,16 +3224,17 @@ a.app-page-btn:hover {
 
             };
 
-            window.addEventListener('pointerdown', unlockAudio, {
-
-                once: true
-
-            });
-
-            window.addEventListener('keydown', unlockAudio, {
-
-                once: true
-
+            const unlockOnGesture = async event => {
+                if (event.target?.closest?.('#testNotificationSound')) return;
+                if (await unlockAudio() && pendingNotificationSound) playNotificationSound();
+            };
+            window.addEventListener('pointerdown', unlockOnGesture);
+            window.addEventListener('keydown', unlockOnGesture);
+            document.getElementById('testNotificationSound')?.addEventListener('click', async () => {
+                const button = document.getElementById('testNotificationSound');
+                const ok = await unlockAudio() && playNotificationSound();
+                button.textContent = ok ? 'تم تشغيل الاختبار' : 'الصوت مكتوم أو محظور';
+                setTimeout(() => { button.textContent = 'اختبار الصوت'; }, 2500);
             });
 
             notifBtn?.addEventListener('click', loadRecent);
@@ -3293,16 +3281,14 @@ a.app-page-btn:hover {
 
                 const userEnabled = Boolean(enabled);
 
-                localStorage.setItem(
-                    'dahab_notification_sound',
-                    userEnabled ? 'on' : 'off'
-                );
+                try { localStorage.setItem('dahab_notification_sound', userEnabled ? 'on' : 'off'); } catch (_) {}
 
                 soundEnabled =
                     notificationSoundGloballyEnabled
                     && userEnabled;
 
-                if (soundEnabled) unlockAudio();
+                if (soundEnabled) unlockAudio().then(ok => { if (ok && pendingNotificationSound) playNotificationSound(); });
+                else pendingNotificationSound = false;
 
             };
 
