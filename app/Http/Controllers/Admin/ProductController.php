@@ -49,7 +49,10 @@ class ProductController extends Controller
         }
         if (!array_intersect($filterKeys, array_keys($request->query()))) {
             $saved = $this->cleanProductListFilters($request->session()->get($stateKey, []));
-            if ($saved !== []) return redirect()->route('products.index', $saved);
+            if ($saved !== []) {
+                $request->session()->reflash();
+                return redirect()->route('products.index', $saved);
+            }
         }
         $filters = $this->cleanProductListFilters($request->only($filterKeys));
         $request->session()->put($stateKey, $filters);
