@@ -425,6 +425,7 @@ resetModifierChoices();
 function updateMedia() {
     if (!PRODUCT.isVariantProduct) return;
     const v = variants.find(v => String(v.id) === String(selectedVariantId));
+    if (window.TishProductGallery) { window.TishProductGallery.setVariant(v); return; }
     if (!v || !v.image) return;
     const picture = v.cutout_image || v.image;
     const media = document.getElementById('detailMedia');
