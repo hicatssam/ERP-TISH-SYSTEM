@@ -133,6 +133,7 @@
    @else
     <div class="product-placeholder">{{ mb_substr($product['name'], 0, 1) }}</div>
    @endif
+   @include('customer-menu.partials.product-gallery')
    <button class="fav" type="button" id="detailFav" aria-label="أضف للمفضلة"><i class="fa-regular fa-heart"></i></button>
   </div>
 
@@ -424,6 +425,7 @@ resetModifierChoices();
 function updateMedia() {
     if (!PRODUCT.isVariantProduct) return;
     const v = variants.find(v => String(v.id) === String(selectedVariantId));
+    if (window.TishProductGallery) { window.TishProductGallery.setVariant(v); return; }
     if (!v || !v.image) return;
     const picture = v.cutout_image || v.image;
     const media = document.getElementById('detailMedia');

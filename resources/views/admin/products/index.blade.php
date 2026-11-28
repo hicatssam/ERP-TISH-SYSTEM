@@ -260,7 +260,7 @@
             </div>
 
             <div class="products-filter-actions">
-                <a href="{{ route('products.index') }}" class="btn btn-outline">
+                <a href="{{ route('products.index', ['reset_filters' => 1]) }}" class="btn btn-outline">
                     مسح الفلاتر
                 </a>
                 <button class="btn btn-gold" type="submit">
@@ -366,6 +366,7 @@
                             >
                                 @csrf
                                 @method('DELETE')
+                                <input type="hidden" name="return_query" value="{{ http_build_query(request()->only(['q', 'category_id', 'status', 'location_id', 'page'])) }}">
 
                                 <button
                                     type="submit"
@@ -415,6 +416,7 @@
 
         <form action="{{ route('products.store') }}" method="POST" enctype="multipart/form-data" class="product-create-form">
             @csrf
+            <input type="hidden" name="return_query" value="{{ http_build_query(request()->only(['q', 'category_id', 'status', 'location_id', 'page'])) }}">
 
             <div class="product-create-body">
                 @include('admin.products._form', [
