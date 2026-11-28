@@ -8,6 +8,7 @@
     @can('products.update')
     <form action="{{ route('products.gallery.update', $product) }}" method="POST" enctype="multipart/form-data" style="display:grid;gap:.75rem">
         @csrf
+        <input type="hidden" name="return_query" value="{{ request('return_query', '') }}">
         @endcan
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.65rem">
             @foreach($galleryRows as $row)
