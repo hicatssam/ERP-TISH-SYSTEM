@@ -133,6 +133,7 @@
    @else
     <div class="product-placeholder">{{ mb_substr($product['name'], 0, 1) }}</div>
    @endif
+   @include('customer-menu.partials.product-gallery')
    <button class="fav" type="button" id="detailFav" aria-label="أضف للمفضلة"><i class="fa-regular fa-heart"></i></button>
   </div>
 
