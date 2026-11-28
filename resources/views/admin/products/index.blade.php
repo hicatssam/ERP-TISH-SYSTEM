@@ -260,7 +260,7 @@
             </div>
 
             <div class="products-filter-actions">
-                <a href="{{ route('products.index') }}" class="btn btn-outline">
+                <a href="{{ route('products.index', ['reset_filters' => 1]) }}" class="btn btn-outline">
                     مسح الفلاتر
                 </a>
                 <button class="btn btn-gold" type="submit">
