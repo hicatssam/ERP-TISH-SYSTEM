@@ -61,6 +61,18 @@ class ProductGalleryTest extends TestCase
         $this->get(route('products.show',$product))->assertOk()->assertSee('معرض صور المنتج');
     }
 
+    public function test_filter_state_is_restored_and_explicit_reset_clears_it(): void
+    {
+        $product = $this->setupProduct();
+        $filters = ['q'=>'Gallery product','category_id'=>$product->category_id,'status'=>'active'];
+        $this->get(route('products.index',$filters))->assertOk();
+        $this->get(route('products.index'))->assertRedirect(route('products.index',$filters));
+        $this->post(route('products.gallery.update',$product),['return_query'=>http_build_query($filters)])
+            ->assertRedirect(route('products.show',[$product,'return_query'=>http_build_query($filters)]));
+        $this->get(route('products.index',['reset_filters'=>1]))->assertRedirect(route('products.index'));
+        $this->get(route('products.index'))->assertOk();
+    }
+
     public function test_invalid_file_and_excess_upload_are_rejected(): void
     {
         $product = $this->setupProduct();
