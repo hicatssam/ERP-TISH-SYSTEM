@@ -692,14 +692,17 @@
         const alertKey = 'tish-order-alerts:' + orderNumber;
         let lastNotifiedState = null;
         let lastNotifiedMessage = null;
-        let alertsEnabled = sessionStorage.getItem(alertKey) === 'enabled';
+        let alertsEnabled = false;
+        try { alertsEnabled = sessionStorage.getItem(alertKey) === 'enabled'; } catch (_) {}
+        let pendingOrderAudio = null;
         let audioContext = null;
         const pushKeyUrl = @json(route('customer-menu.push.public-key'));
         const pushSaveUrl = @json(route('customer-menu.push.save', $order->public_token));
         const pushDeleteUrl = @json(route('customer-menu.push.delete', $order->public_token));
         const csrfToken = @json(csrf_token());
         const pushEnabledKey = 'tish-push:' + url;
-        let pushSubscribed = localStorage.getItem(pushEnabledKey) === 'yes';
+        let pushSubscribed = false;
+        try { pushSubscribed = localStorage.getItem(pushEnabledKey) === 'yes'; } catch (_) {}
         let pushErrorMessage = '';
         const disablePushButton = document.getElementById('disableOrderPush');
         function base64UrlToBytes(base64) {
@@ -814,12 +817,12 @@
 
         // An original, synthesized smash sizzle; no external audio assets.
         function playTishSmash() {
-            if (!alertsEnabled) return;
+            if (!alertsEnabled) return false;
             try {
                 const Ctx = window.AudioContext || window.webkitAudioContext;
-                if (!Ctx) return;
+                if (!Ctx) return false;
                 audioContext = audioContext || new Ctx();
-                if (audioContext.state !== 'running') return;
+                if (audioContext.state !== 'running') return false;
                 const now = audioContext.currentTime;
                 const duration = .34;
                 const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
@@ -841,17 +844,18 @@
                 noise.connect(filter).connect(gain).connect(audioContext.destination);
                 noise.start(now);
                 noise.stop(now + duration);
-            } catch (error) { console.warn('TISH smash unavailable:', error); }
+                noise.onended = () => { noise.disconnect(); filter.disconnect(); gain.disconnect(); };
+                return true;
+            } catch (error) { console.warn('TISH smash unavailable:', error); return false; }
         }
 
         function playOrderChime() {
-            if (!alertsEnabled) return;
+            if (!alertsEnabled) return false;
             try {
                 const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContext) return;
+                if (!AudioContext) return false;
                 audioContext = audioContext || new AudioContext();
-                if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
-                if (audioContext.state !== 'running') return;
+                if (audioContext.state !== 'running') return false;
                 [0, 0.16].forEach((delay, index) => {
                     const oscillator = audioContext.createOscillator();
                     const gain = audioContext.createGain();
@@ -863,9 +867,40 @@
                     oscillator.connect(gain).connect(audioContext.destination);
                     oscillator.start(audioContext.currentTime + delay);
                     oscillator.stop(audioContext.currentTime + delay + .23);
+                    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
                 });
-            } catch (error) { console.warn('Audio notification unavailable:', error); }
+                return true;
+            } catch (error) { console.warn('Audio notification unavailable:', error); return false; }
         }
+
+        function flushOrderAudio() {
+            if (!pendingOrderAudio || !alertsEnabled) return false;
+            const {state, key} = pendingOrderAudio;
+            try { if (localStorage.getItem(key) === 'played') { pendingOrderAudio = null; return true; } } catch (_) {}
+            if (!(state === 'preparing' ? playTishSmash() : playOrderChime())) return false;
+            try { localStorage.setItem(key, 'played'); } catch (_) {}
+            pendingOrderAudio = null;
+            return true;
+        }
+
+        async function unlockOrderAudio() {
+            if (!alertsEnabled) return false;
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return false;
+                audioContext ||= new Ctx();
+                if (audioContext.state !== 'running') {
+                    const resumed = audioContext.resume();
+                    await Promise.race([resumed, new Promise(resolve => setTimeout(resolve, 900))]);
+                }
+                return audioContext.state === 'running';
+            } catch (_) { return false; }
+        }
+
+        ['pointerdown','keydown'].forEach(eventName => window.addEventListener(eventName, async event => {
+            if (event.target?.closest?.('#enableOrderAlerts')) return;
+            if (await unlockOrderAudio()) flushOrderAudio();
+        }));
 
         function refreshAlertsHint() {
             if (!alertsButton || !alertsHint) return;
@@ -880,14 +915,10 @@
 
         alertsButton?.addEventListener('click', async () => {
             alertsEnabled = true;
-            sessionStorage.setItem(alertKey, 'enabled');
-            try {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (AudioContext) {
-                    audioContext = audioContext || new AudioContext();
-                    await audioContext.resume();
-                }
-            } catch (error) { console.warn('Audio could not start:', error); }
+            try { sessionStorage.setItem(alertKey, 'enabled'); } catch (_) {}
+            if (await unlockOrderAudio()) {
+                if (!flushOrderAudio()) playOrderChime();
+            }
             if ('Notification' in window && Notification.permission === 'default' && window.isSecureContext) {
                 try { await Notification.requestPermission(); } catch (error) {}
             }
@@ -944,16 +975,10 @@
             alertBox.textContent = title + (message ? ' — ' + menuF('رسالة من الفرع: {message}', {message}) : '');
             alertBox.classList.add('show');
             if (alertsEnabled) {
-                if (state === 'preparing') {
-                    // localStorage allows tabs to deduplicate audible transition.
-                    const soundKey = 'tish-smash:' + url + ':' + (data.event_at || state);
-                    if (localStorage.getItem(soundKey) !== 'played') {
-                        localStorage.setItem(soundKey, 'played');
-                        playTishSmash();
-                    }
-                } else {
-                    playOrderChime();
-                }
+                // Only record a transition as played once Web Audio schedules it.
+                const soundKey = 'tish-audio:' + url + ':' + state + ':' + (data.event_at || state) + ':' + (data.customer_message_updated_at || '');
+                pendingOrderAudio = {state, key: soundKey};
+                flushOrderAudio();
                 if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
                 if (!pushSubscribed && 'Notification' in window && Notification.permission === 'granted') {
                     try {
