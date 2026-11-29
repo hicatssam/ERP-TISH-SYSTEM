@@ -329,7 +329,9 @@ document.addEventListener('click', e => {
     if (add) {
         e.preventDefault(); e.stopPropagation();
         const p = CM.product(add.dataset.add);
-        if (!p || !p.available || add.disabled) return;
+        if (!p || add.disabled) return;
+        if (CM.mealUnavailable(p)) { CM.mealToast(p); return; }
+        if (!p.available) return;
         window.TishProductCircleCard.addFromButton(add, p, productUrl(p.id));
         return;
     }
