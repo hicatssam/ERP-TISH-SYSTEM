@@ -1036,13 +1036,30 @@
                     </div>
                 </a>
                 @php
-                    $ticketStates = $order->kitchenTickets->map(fn ($ticket) => $ticket->statusValue());
+                    $ticketStates = $order->kitchenTickets->toBase()->map(fn ($ticket) => $ticket->statusValue());
                     $waitingKitchen = $ticketStates->intersect(['queued', 'preparing'])->isNotEmpty();
                     $readyKitchen = $ticketStates->contains('ready');
                 @endphp
                 <div class="rb-pos-status-actions" data-status-actions>
                     <small data-status-feedback role="status"></small>
-                    @if($statusValue === 'draft')
+                    @if($statusValue === 'draft' && $order->payments->contains(fn ($payment) => $payment->isPendingVerification()))
+                        @if($order->order_source === 'restaurant_pos' && auth()->user()->can('payments.verify') && auth()->user()->can('confirm', $order))
+                            @foreach($order->payments->filter(fn ($payment) => $payment->isPendingVerification()) as $payment)
+                                <div data-legacy-payment style="display:grid;gap:6px;padding:10px;border:1px solid var(--rb-border);border-radius:8px">
+                                    <strong>دفعة معلقة — {{ $payment->paymentMethod?->name ?? 'دفع إلكتروني' }}</strong>
+                                    <small>المبلغ: ₪{{ number_format((float) $payment->amount, 2) }} | المرجع: {{ $payment->reference_number ?: 'بدون مرجع' }}</small>
+                                    <label><input type="checkbox" data-receipt-confirm> أؤكد وصول المبلغ فعليًا</label>
+                                    <button type="button" data-pos-status="approve_legacy" data-payment-id="{{ $payment->id }}" data-status-url="{{ route('restaurant.pos.orders.status', $order) }}">اعتماد الدفعة وتأكيد الطلب عند اكتمال الدفع</button>
+                                    <details><summary>رفض الدفعة</summary>
+                                        <textarea data-reject-reason minlength="8" maxlength="500" placeholder="سبب الرفض"></textarea>
+                                        <button type="button" data-pos-status="reject_legacy" data-payment-id="{{ $payment->id }}" data-status-url="{{ route('restaurant.pos.orders.status', $order) }}">تأكيد رفض الدفعة</button>
+                                    </details>
+                                </div>
+                            @endforeach
+                        @else
+                            <small>بانتظار اعتماد الدفعة من الموظف المخوّل.</small>
+                        @endif
+                    @elseif($statusValue === 'draft')
                         @can('confirm', $order)
                             <button type="button" data-pos-status="confirm" data-status-url="{{ route('restaurant.pos.orders.status', $order) }}">تأكيد الطلب وإرساله للمطبخ</button>
                         @endcan
@@ -6802,6 +6819,26 @@ async function submitOrder(action) {
         const actions = button.closest('[data-status-actions]');
         const feedback = actions.querySelector('[data-status-feedback]');
         const card = button.closest('.rb-server-order-wrapper')?.querySelector('[data-server-order]');
+        const payload = {action: button.dataset.posStatus};
+        const legacy = button.closest('[data-legacy-payment]');
+        if (legacy) {
+            payload.payment_id = Number(button.dataset.paymentId);
+            if (payload.action === 'approve_legacy') {
+                if (!legacy.querySelector('[data-receipt-confirm]').checked) {
+                    feedback.textContent = 'أكد وصول المبلغ فعليًا أولًا.';
+                    return;
+                }
+                payload.received = true;
+            } else {
+                payload.reason = legacy.querySelector('[data-reject-reason]').value.trim();
+                if (payload.reason.length < 8) {
+                    feedback.textContent = 'اكتب سبب الرفض (8 أحرف على الأقل).';
+                    return;
+                }
+            }
+        }
+        if (actions.dataset.busy === '1') return;
+        actions.dataset.busy = '1';
         button.disabled = true;
         feedback.textContent = 'جار تحديث الحالة...';
         try {
@@ -6809,10 +6846,10 @@ async function submitOrder(action) {
                 method: 'POST', credentials: 'same-origin',
                 headers: {'Accept': 'application/json', 'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value},
-                body: JSON.stringify({action: button.dataset.posStatus})
+                body: JSON.stringify(payload)
             });
             const data = await response.json();
-            if (!response.ok || data.ok !== true) throw new Error(data.errors?.order?.[0] || data.message || 'تعذر تحديث الطلب.');
+            if (!response.ok || data.ok !== true) throw new Error(Object.values(data.errors || {}).flat()[0] || data.message || 'تعذر تحديث الطلب.');
             card.dataset.status = data.status;
             card.querySelector('.rb-server-order-top span').textContent = data.status_label;
             button.remove();
@@ -6822,6 +6859,8 @@ async function submitOrder(action) {
         } catch (error) {
             feedback.textContent = error.message || 'تعذر تحديث الطلب. تحقق من الاتصال.';
             button.disabled = false;
+        } finally {
+            delete actions.dataset.busy;
         }
     });
 
