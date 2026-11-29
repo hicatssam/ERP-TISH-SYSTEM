@@ -10,12 +10,12 @@ const view = fs.readFileSync(
 
 // Exercise the same pure helpers used by the real POS JavaScript, not mock
 // copies of their implementation.
-function loadHelpers(logs = []) {
+function loadHelpers(logs = [], globals = {}) {
   const start = view.indexOf('function validatePosCheckoutConfirmation(');
   const end = view.indexOf('async function submitOrder(action)', start);
   assert.ok(start >= 0 && end > start, 'POS helper functions must be present');
   const snippet = view.slice(start, end);
-  const context = {console: {warn: (...args) => logs.push(args)}};
+  const context = {console: {warn: (...args) => logs.push(args)}, ...globals};
   vm.createContext(context);
   vm.runInContext(snippet, context);
   return context;
@@ -48,34 +48,43 @@ test('POS-NET-03: failed request keeps the retry key; only confirmed success rem
   assert.match(view,/attempt\.fingerprint !== fingerprint/);
 });
 
-test('POS-PRINT-01: blocked popup leaves sale intact and reports preview failure', () => {
-  const {safePosPrintNavigation: navigate} = loadHelpers();
-  assert.equal(navigate(null, '/receipt/123'), false);
+function printEnvironment() {
+  const nodes = [];
+  const document = {
+    getElementById: id => nodes.find(n => n.id === id && !n.removed),
+    createElement: tag => ({tag, style:{}, children:[], setAttribute(){}, append(...items){this.children.push(...items);}, remove(){this.removed=true;}, focus(){}}),
+    body: {appendChild(node){nodes.push(node);}}
+  };
+  return {nodes, document, URL, window:{location:{href:'https://pos.example/restaurant/pos',origin:'https://pos.example'}}};
+}
+test('POS-PRINT-01: absent or foreign receipt URL fails safely', () => {
+  const env = printEnvironment();
+  const {openPosPrint: open} = loadHelpers([], env);
+  assert.equal(open(null), false);
+  assert.equal(open('https://external.example/receipt'), false);
+  assert.equal(env.nodes.length, 0);
   assert.match(view,/تم حفظ الطلب، لكن تعذرت معاينة الطباعة/);
 });
-
-test('POS-PRINT-02: valid receipt opens, and missing URL closes only the preview', () => {
-  const {safePosPrintNavigation: navigate} = loadHelpers();
+test('POS-PRINT-02: receipt opens inside page and closes before next order', () => {
+  const env = printEnvironment();
+  const {openPosPrint: open} = loadHelpers([], env);
   let closed = false;
-  const w = {location:{href:''},close(){closed=true;}};
-  assert.equal(navigate(w,'/receipts/123'),true);
-  assert.equal(w.location.href,'/receipts/123');
-  assert.equal(closed,false);
-  assert.equal(navigate(w,null),false);
-  assert.equal(closed,true);
+  assert.equal(open('/receipts/123', () => {closed=true;}), true);
+  const overlay = env.nodes[0];
+  assert.equal(overlay.children[1].tag, 'iframe');
+  assert.equal(overlay.children[1].src, 'https://pos.example/receipts/123');
+  assert.equal(open('/receipts/124'), false);
+  overlay.children[0].onclick();
+  assert.equal(overlay.removed, true);
+  assert.equal(closed, true);
 });
-
-test('POS-PRINT-03: navigation exception does not turn a saved payment into a failed sale', () => {
+test('POS-PRINT-03: preview failure does not invalidate a committed sale', () => {
+  const env = printEnvironment();
   const logs = [];
-  const {safePosPrintNavigation: navigate} = loadHelpers(logs);
-  let closed = false;
-  const w = {
-    location: {set href(url){throw new Error('Printer navigation blocked')}},
-    close(){closed=true}
-  };
-  assert.equal(navigate(w,'/receipts/123'),false);
-  assert.equal(closed,true);
-  assert.equal(logs.length,1);
+  env.document.body.appendChild = () => {throw new Error('Preview blocked');};
+  const {openPosPrint: open} = loadHelpers(logs, env);
+  assert.equal(open('/receipts/123'), false);
+  assert.equal(logs.length, 1);
   assert.match(view,/rbCheckoutSucceeded = true/);
 });
 
