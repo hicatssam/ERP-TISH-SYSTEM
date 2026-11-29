@@ -118,7 +118,13 @@ class RestaurantOrderService
                 $payload['restaurant_table_session_id'] = null;
             }
 
-            $requiresVerification = false; // Authenticated POS checkout validates receipt before submission.
+            $requiresVerification = ($payload['payment_arrangement'] ?? null) === 'pending_verification';
+            if (! $requiresVerification && ! empty($payload['payment_method_id'])) {
+                $method = PaymentMethod::query()->active()->find($payload['payment_method_id']);
+                $cashierCollection = $user->can('restaurant_pos.use') && $user->can('orders.create')
+                    && ($method?->type === 'cash' || filter_var($payload['payment_received_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN));
+                $requiresVerification = (bool) $method?->requires_verification && ! $cashierCollection;
+            }
 
             $splitPayments = $data['split_payments'] ?? [];
             if ($splitPayments) {
