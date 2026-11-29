@@ -220,6 +220,18 @@ if (! $period) {
 }
 app(\App\Services\Finance\FinancialPeriodResolver::class)->openForDate($today);
 
+// Seed accounting prerequisites only in the guarded MySQL test database.
+$currency = \App\Models\Currency::query()->where('is_base', true)->where('is_active', true)->first();
+if (! $currency) {
+    \App\Models\Currency::query()->updateOrCreate(['code' => 'ILS'], [
+        'name' => 'Israeli New Shekel', 'name_ar' => 'شيكل', 'symbol' => '₪',
+        'decimal_places' => 2, 'is_base' => true, 'is_active' => true,
+    ]);
+} elseif ($currency->code !== 'ILS') {
+    throw new RuntimeException('QA expects ILS as the base accounting currency.');
+}
+
+
 // Case 1: the same checkout arrives simultaneously from two PHP workers.
 // Exactly ONE order, payment, invoice and inventory deduction may commit.
 $a = fixture(5);
