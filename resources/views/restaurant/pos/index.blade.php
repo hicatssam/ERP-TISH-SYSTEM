@@ -4437,6 +4437,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // shared terminal. Legacy branch-only drafts are intentionally not imported.
     const draftKey = `restaurant_pos_draft_v3_${cashierUserId}_${locationId}`;
     try { localStorage.removeItem(`restaurant_pos_draft_${locationId}`); } catch (_) {}
+    const savedDraftsKey = draftKey + '_saved';
+    let selectedLocalDraft = null;
+    function savedDrafts() {
+        const raw = localStorage.getItem(savedDraftsKey);
+        const rows = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(rows)) throw new Error('Invalid draft storage');
+        return rows;
+    }
     const posAttemptKey = `tish_pos_attempt_${cashierUserId}_${locationId}`;
     const posRequestTokenInput = document.getElementById('rbPosRequestToken');
     function checkoutFingerprint() {
@@ -5498,19 +5506,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function saveLocalDraft() {
-        if (!cart.size) {
-            statusMessage('لا يوجد طلب لحفظه كمسودة.', 'error');
+        if (!cart.size || rbSubmitting || rbCheckoutSucceeded) return;
+        if (sessionStorage.getItem(posAttemptKey)) {
+            statusMessage('تحقق من نتيجة محاولة الدفع السابقة قبل حفظ مسودة جديدة.', 'error');
             return;
         }
-
         try {
-            localStorage.setItem(draftKey, JSON.stringify(serializeDraft()));
-        } catch (error) {
-            statusMessage('تعذر حفظ المسودة على الجهاز. لا تغلق الصفحة حتى تحفظ تفاصيل الطلب بطريقة آمنة.', 'error');
+            const drafts = savedDrafts();
+            const draft = serializeDraft();
+            draft.local_id = window.crypto.randomUUID();
+            localStorage.setItem(savedDraftsKey, JSON.stringify([draft, ...drafts]));
+            localStorage.removeItem(draftKey);
+        } catch (_) {
+            statusMessage('تعذر حفظ المسودة على الجهاز. بقي الطلب الحالي دون تغيير.', 'error');
             return;
         }
-        statusMessage('تم حفظ المسودة لهذا الكاشير على هذا الجهاز.');
-        renderLocalDraftCard();
+        cart.clear();
+        rbCheckoutSucceeded = true;
+        window.location.assign(cashierPosUrl);
     }
 
     function loadLocalDraft() {
@@ -5525,8 +5538,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function restoreLocalDraft() {
-        const draft = loadLocalDraft();
+    async function restoreLocalDraft(draft = loadLocalDraft()) {
+        if (cart.size) {
+            statusMessage('احفظ الطلب الحالي أو افتح طلبًا جديدًا قبل استرجاع المسودة.', 'error');
+            return;
+        }
         if (!draft || !Array.isArray(draft.items)) {
             statusMessage('المسودة غير متاحة أو تالفة.', 'error');
             return;
@@ -5541,13 +5557,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const available = new Map(availableProducts.map(product => [Number(product.id), product]));
-        cart.clear();
+        const restored = new Map();
         draft.items.forEach(row => {
             const product = available.get(Number(row.id));
             if (!product) return;
             const item = makeCartItem(product, row.product_variant_id, row.modifiers, row.quantity, row.kitchen_notes);
-            if (item) cart.set(item.key, item);
+            if (item) restored.set(item.key, item);
         });
+        if (restored.size !== draft.items.length) {
+            statusMessage('بعض منتجات المسودة غير متاحة. لم يتم حذف المسودة.', 'error');
+            return;
+        }
+        try {
+            localStorage.setItem(draftKey, JSON.stringify(draft));
+            if (draft.local_id) localStorage.setItem(savedDraftsKey, JSON.stringify(savedDrafts().filter(row => row.local_id !== draft.local_id)));
+        } catch (_) {
+            statusMessage('تعذر استرجاع المسودة بأمان.', 'error');
+            return;
+        }
+        restored.forEach((item, key) => cart.set(key, item));
 
         const fields = draft.fields || {};
         Object.entries(fields).forEach(([name, value]) => {
@@ -5584,6 +5612,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function openDraftPreview(draft, kind) {
         currentDraftPreview = kind;
+        selectedLocalDraft = kind === 'local' ? draft : null;
         activeServerDraft = kind === 'server' ? draft : null;
         draftEditError.hidden = true;
         draftEditError.textContent = '';
@@ -5701,43 +5730,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderLocalDraftCard() {
-        const draft = loadLocalDraft();
-
-        if (!draft || !Array.isArray(draft.items) || !draft.items.length) {
-            localDraftSection.hidden = true;
-            localDraftContainer.innerHTML = '';
-            return;
-        }
-
-        const itemCount = draft.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
-        const savedAt = draft.saved_at ? new Date(draft.saved_at) : null;
-        const savedLabel = savedAt && !Number.isNaN(savedAt.getTime())
-            ? savedAt.toLocaleString('ar')
-            : '—';
-
-        localDraftSection.hidden = false;
-        localDraftContainer.innerHTML = `
-            <div class="rb-local-draft-card">
-                <div class="rb-local-draft-top">
-                    <strong>مسودة محلية</strong>
-                    <span>${itemCount} قطعة</span>
-                </div>
-                <div class="rb-local-draft-meta">
-                    <span>${escapeHtml(locationName)}</span>
-                    <span>${escapeHtml(savedLabel)}</span>
-                </div>
-                <div class="rb-local-draft-actions">
-                    <button type="button" class="rb-draft-restore" id="rbPreviewLocalDraftBtn">عرض التفاصيل</button>
-                    <button type="button" class="rb-draft-delete" id="rbDeleteDraftBtn">حذف</button>
-                </div>
-            </div>
-        `;
-
-        document.getElementById('rbPreviewLocalDraftBtn')?.addEventListener('click', () => {
-            const current = loadLocalDraft();
-            if (current) openDraftPreview(current, 'local');
+        let rows = [];
+        try { rows = savedDrafts(); } catch (_) {}
+        const recovery = loadLocalDraft();
+        if (recovery?.items?.length && !rows.some(row => row.local_id && row.local_id === recovery.local_id)) rows.unshift({...recovery, local_id: null});
+        localDraftContainer.replaceChildren();
+        localDraftSection.hidden = !rows.length;
+        rows.forEach(draft => {
+            const card = document.createElement('div');
+            card.className = 'rb-local-draft-card';
+            const count = draft.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+            card.innerHTML = '<div class="rb-local-draft-top"><strong>' + (draft.local_id ? 'مسودة محفوظة' : 'مسودة استرداد') + '</strong><span>' + count + ' قطعة</span></div>'
+                + '<div class="rb-local-draft-meta">' + escapeHtml(new Date(draft.saved_at).toLocaleString('ar')) + '</div>'
+                + '<div class="rb-local-draft-actions"><button type="button" class="rb-draft-restore">عرض التفاصيل</button><button type="button" class="rb-draft-delete">حذف</button></div>';
+            card.querySelector('.rb-draft-restore').onclick = () => openDraftPreview(draft, 'local');
+            card.querySelector('.rb-draft-delete').onclick = () => {
+                try {
+                    if (draft.local_id) localStorage.setItem(savedDraftsKey, JSON.stringify(savedDrafts().filter(row => row.local_id !== draft.local_id)));
+                    else localStorage.removeItem(draftKey);
+                    renderLocalDraftCard();
+                } catch (_) { statusMessage('تعذر حذف المسودة.', 'error'); }
+            };
+            localDraftContainer.appendChild(card);
         });
-        document.getElementById('rbDeleteDraftBtn')?.addEventListener('click', deleteLocalDraft);
     }
 
     function filterServerOrders() {
@@ -5813,8 +5828,7 @@ document.addEventListener('DOMContentLoaded', () => {
             (data.orders || []).forEach(order => {
                 const card = document.createElement('a');
                 card.href = order.print_url;
-                card.target = '_blank';
-                card.rel = 'noopener';
+                card.dataset.posPrint = '1';
                 card.className = 'rb-server-order-card';
                 card.innerHTML = `<div class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>فاتورة</span></div>
                     <div class="rb-server-order-meta"><span>${escapeHtml(order.invoice_number || '')}</span><span>إعادة الطباعة</span></div>`;
@@ -5939,18 +5953,33 @@ function validatePosCheckoutConfirmation(response, data) {
     }
 }
 
-function safePosPrintNavigation(printWindow, url) {
-    if (!printWindow) return false;
-    if (!url) {
-        try { printWindow.close(); } catch (_) {}
-        return false;
-    }
+function openPosPrint(url, onClose = () => {}) {
+    if (!url || document.getElementById('rbInlinePrint')) return false;
+    let overlay;
     try {
-        printWindow.location.href = url;
-        return true;
+    const target = new URL(url, window.location.href);
+    if (target.origin !== window.location.origin) return false;
+    overlay = document.createElement('div');
+    overlay.id = 'rbInlinePrint';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;padding:12px;gap:8px';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'إغلاق المعاينة والعودة للكاشير';
+    close.className = 'rb-btn rb-btn-light';
+    const frame = document.createElement('iframe');
+    frame.title = 'معاينة الطباعة';
+    frame.style.cssText = 'flex:1;width:100%;border:0;min-height:0';
+    close.onclick = () => { overlay.remove(); onClose(); };
+    overlay.append(close, frame);
+    document.body.appendChild(overlay);
+    frame.src = target.href;
+    close.focus();
+    return true;
     } catch (error) {
-        console.warn('POS receipt preview unavailable after saved checkout:', error);
-        try { printWindow.close(); } catch (_) {}
+        overlay?.remove();
+        console.warn('POS receipt preview unavailable:', error);
         return false;
     }
 }
@@ -6092,40 +6121,6 @@ async function submitOrder(action) {
         (rbRoot || document.body).appendChild(loader);
     }
 
-    let printWindow = null;
-
-    if (
-        action === 'bill_print'
-        || action === 'kot_print'
-    ) {
-        printWindow = window.open(
-            'about:blank',
-            '_blank',
-            'width=460,height=760'
-        );
-
-        if (printWindow) {
-            printWindow.document.write(`
-                <html lang="ar" dir="rtl">
-                    <head>
-                        <meta charset="utf-8">
-                        <title>جاري تجهيز الطباعة</title>
-                    </head>
-
-                    <body style="
-                        font-family:Arial;
-                        text-align:center;
-                        padding:40px
-                    ">
-                        جاري حفظ الطلب وتجهيز الطباعة...
-                    </body>
-                </html>
-            `);
-
-            printWindow.document.close();
-        }
-    }
-
     try {
         // Check active branch menu before committing. The server still
         // revalidates availability and stock atomically during checkout.
@@ -6165,7 +6160,6 @@ async function submitOrder(action) {
         validatePosCheckoutConfirmation(response, data);
 
         if (!response.ok) {
-            printWindow?.close();
 
             const errorBag = data?.errors || {};
             const errors =
@@ -6215,9 +6209,12 @@ async function submitOrder(action) {
         const printUrl = action === 'bill_print'
             ? data?.invoice_print_url
             : (data?.kitchen_dispatched ? data?.kitchen_print_url : null);
-        const previewOpened = printRequested
-            ? safePosPrintNavigation(printWindow, printUrl)
-            : false;
+        const nextOrder = () => {
+            const url = new URL(cashierPosUrl, window.location.origin);
+            url.searchParams.set('order_created', data.order_number || data.order_id);
+            window.location.assign(url.toString());
+        };
+        const previewOpened = printRequested ? openPosPrint(printUrl, nextOrder) : false;
 
         statusMessage(
             (data?.message || 'تم تنفيذ الطلب بنجاح.')
@@ -6227,16 +6224,9 @@ async function submitOrder(action) {
             'success'
         );
 
-        // Stay on POS after a committed checkout. Reloading the same cashier
-        // screen resets the cart, refreshes recent orders and prevents replay.
-        window.setTimeout(() => {
-            const url = new URL(cashierPosUrl, window.location.origin);
-            url.searchParams.set('order_created', data.order_number || data.order_id);
-            window.location.assign(url.toString());
-        }, 700);
+        if (!previewOpened) nextOrder();
 
     } catch (error) {
-        printWindow?.close();
 
         console.error(
             'POS submit error:',
@@ -6776,6 +6766,13 @@ async function submitOrder(action) {
     });
 
     serverOrdersList.addEventListener('click', event => {
+        const link = event.target.closest('a[data-pos-print], a.rb-reprint-link');
+        if (!link) return;
+        event.preventDefault();
+        if (!openPosPrint(link.href)) statusMessage('تعذر فتح معاينة الطباعة.', 'error');
+    });
+
+    serverOrdersList.addEventListener('click', event => {
         const queued = event.target.closest('[data-queued-cancel-order]');
         if (queued) {
             openQueuedCancel(Number(queued.dataset.queuedCancelOrder));
@@ -6872,8 +6869,9 @@ async function submitOrder(action) {
     });
     draftPreviewRestore.addEventListener('click', () => {
         if (currentDraftPreview !== 'local') return;
+        const draft = selectedLocalDraft;
         closeDraftPreview();
-        restoreLocalDraft();
+        restoreLocalDraft(draft);
     });
     closeDrawerBtn.addEventListener('click', closeDrawer);
     drawerBackdrop.addEventListener('click', closeDrawer);

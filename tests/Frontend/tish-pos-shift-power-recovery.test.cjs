@@ -22,12 +22,12 @@ test('POS-SHIFT-01: drafts on a shared terminal are isolated by cashier and bran
 test('POS-SHIFT-02: old shared branch drafts are never silently adopted by a second cashier', () => {
   assert.doesNotMatch(view, /localStorage\.getItem\(\x60restaurant_pos_draft_\$\{locationId\}\x60\)/);
   assert.match(view, /raw = localStorage\.getItem\(draftKey\)/);
-  assert.match(view, /function restoreLocalDraft\(\)/);
+  assert.match(view, /function restoreLocalDraft\(draft = loadLocalDraft\(\)\)/);
   assert.match(view, /loadProductsByIds\(draft\.items\.map/);
 });
 test('POS-POWER-01: current cashier can save and restore cart after browser reload', () => {
   assert.match(view, /localStorage\.setItem\(draftKey, JSON\.stringify\(serializeDraft\(\)\)\)/);
-  assert.match(view, /function restoreLocalDraft\(\)/);
+  assert.match(view, /function restoreLocalDraft\(draft = loadLocalDraft\(\)\)/);
   assert.match(view, /renderLocalDraftCard\(\)/);
   assert.match(view, /sessionStorage\.setItem\(posAttemptKey/);
   assert.match(view, /sessionStorage\.removeItem\(posAttemptKey\)/);
