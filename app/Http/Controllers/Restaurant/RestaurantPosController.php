@@ -346,6 +346,7 @@ class RestaurantPosController extends Controller
                 'customer',
                 'invoice',
                 'kitchenTickets',
+                'payments.paymentMethod',
             ])
             ->latest()
             ->limit(30)
@@ -861,11 +862,30 @@ class RestaurantPosController extends Controller
     {
         $location = $this->context->resolveLocation($request->user(), (int) $order->location_id);
         abort_unless($order->isRestaurantOrder() && (int) $order->location_id === (int) $location->id, 403);
-        $data = $request->validate(['action' => ['required', 'in:confirm,complete,serve_complete']]);
+        $data = $request->validate([
+            'action' => ['required', 'in:confirm,complete,serve_complete,approve_legacy,reject_legacy'],
+            'payment_id' => ['required_if:action,approve_legacy,reject_legacy', 'nullable', 'integer'],
+            'received' => ['required_if:action,approve_legacy', 'nullable', 'accepted'],
+            'reason' => ['required_if:action,reject_legacy', 'nullable', 'string', 'min:8', 'max:500'],
+        ]);
         $actor = $request->user();
         $updated = \Illuminate\Support\Facades\DB::transaction(function () use ($order, $orders, $kitchen, $data, $actor) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
             $action = $data['action'];
+            if (in_array($action, ['approve_legacy', 'reject_legacy'], true)) {
+                abort_unless($locked->order_source === 'restaurant_pos' && $actor->can('payments.verify'), 403);
+                $this->authorize('confirm', $locked);
+                $payment = $locked->payments()->whereKey($data['payment_id'])
+                    ->where('location_id', $locked->location_id)->where('status', 'pending_verification')->firstOrFail();
+                $approved = $action === 'approve_legacy';
+                app(\App\Services\Payments\PaymentService::class)->verify($payment, $approved, $data['reason'] ?? null, $actor);
+                $locked->refresh();
+                if ($approved && ($locked->payment_status?->value ?? $locked->payment_status) === 'paid'
+                    && ! $locked->payments()->where('status', 'pending_verification')->exists()) {
+                    return $orders->confirmOrder($locked, $actor);
+                }
+                return $locked;
+            }
             $this->authorize($action === 'confirm' ? 'confirm' : 'complete', $locked);
             if ($locked->payments()->where('status', 'pending_verification')->exists()) {
                 throw ValidationException::withMessages(['order' => 'يجب اعتماد الدفعة الإلكترونية أولًا.']);
