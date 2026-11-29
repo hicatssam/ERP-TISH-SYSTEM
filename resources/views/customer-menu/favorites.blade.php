@@ -46,7 +46,9 @@ function renderFavorites() {
             const name = CM.esc(product.name);
             const url = CM.esc(PRODUCT_URL_BASE.replace('__ID__', encodeURIComponent(product.id)));
             const needsOptions = product.requiresChoices || product.isVariantProduct;
-            const action = !product.available
+            const action = CM.mealUnavailable(product)
+                ? `<button class="favorite-action" type="button" data-add="${id}">${CM.esc(CM.mealLabel(product))}</button>`
+                : !product.available
                 ? `<span class="favorite-unavailable">${copy.unavailable}</span>`
                 : needsOptions
                     ? `<a class="favorite-action" href="${url}">${copy.options}</a>`
