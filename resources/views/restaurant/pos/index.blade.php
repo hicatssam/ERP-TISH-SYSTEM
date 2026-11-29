@@ -5829,7 +5829,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let recentRefreshSequence = 0;
+    let posStatusPending = false;
     async function refreshRecentOrders() {
+        if (posStatusPending) return;
         const sequence = ++recentRefreshSequence;
         const refresh = document.getElementById('rbRefreshRecentOrders');
         refresh.disabled = true;
@@ -5844,7 +5846,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (sequence !== recentRefreshSequence) return;
             recentOrdersMarkup = list.innerHTML;
             if (drawerMode === 'all') {
-                const scroller = serverOrdersList.closest('.rb-drawer-body');
+                const scroller = serverOrdersList.closest('.rb-drawer-section');
                 const scrollTop = scroller?.scrollTop;
                 serverOrdersList.innerHTML = recentOrdersMarkup;
                 filterServerOrders();
@@ -6735,8 +6737,10 @@ async function submitOrder(action) {
                 }
             }
         }
-        if (actions.dataset.busy === '1') return;
+        if (posStatusPending || actions.dataset.busy === '1') return;
+        posStatusPending = true;
         ++recentRefreshSequence;
+        let updated = false;
         actions.dataset.busy = '1';
         button.disabled = true;
         feedback.textContent = 'جار تحديث الحالة...';
@@ -6759,12 +6763,15 @@ async function submitOrder(action) {
                 wrapper.querySelector('[data-transfer-order]')?.remove();
             }
             if (drawerMode === 'all') recentOrdersMarkup = serverOrdersList.innerHTML;
-            if (drawerMode === 'all') void refreshRecentOrders();
+            updated = true;
         } catch (error) {
             feedback.textContent = error.message || 'تعذر تحديث الطلب. تحقق من الاتصال.';
             button.disabled = false;
         } finally {
             delete actions.dataset.busy;
+            posStatusPending = false;
+            document.getElementById('rbRefreshRecentOrders').disabled = false;
+            if (updated && drawerMode === 'all') void refreshRecentOrders();
         }
     });
 
