@@ -13,56 +13,82 @@
 <style>
 @font-face{font-family:TishArabic;src:url('assets/fonts/tish/NotoSansArabic.woff2') format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:TishDisplay;src:url('assets/fonts/tish/Oswald.woff2') format('woff2');font-weight:200 700;font-display:swap}
-:root{--paper:#f5e4cd;--red:#a31240;--ink:#252525;--cream:#fff4e3}
+:root{--paper:#f5e4cd;--red:#ab1730;--ink:#252525;--muted:#655047;--cream:#fff4e3;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box}
 html{background:var(--paper)}
-body{margin:0;color:var(--ink);font-family:TishArabic,Arial,sans-serif;background:var(--paper) url('assets/tish-paper/paper/background.webp') center/580px auto repeat;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px 20px max(24px,env(safe-area-inset-bottom));position:relative;isolation:isolate}
-body::before,body::after{content:"";position:fixed;z-index:-1;pointer-events:none;width:min(240px,55vw);height:160px;background:url('assets/tish-paper/decor/halftone.svg') center/contain no-repeat;opacity:.28}
+body{margin:0;color:var(--ink);font-family:TishArabic,Arial,sans-serif;background:var(--paper) url('assets/tish-paper/paper/background.webp') center/580px auto repeat;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));position:relative;isolation:isolate}
+body::before,body::after{content:"";position:fixed;z-index:-1;pointer-events:none;width:min(225px,40vw);height:160px;background:url('assets/tish-paper/decor/halftone.svg') center/contain no-repeat;opacity:.32}
 body::before{inset:0 auto auto 0;transform:rotate(180deg)}
 body::after{inset:auto 0 0 auto}
-main{width:min(100%,440px);text-align:center;position:relative}
-.brand{display:block;width:76px;height:76px;object-fit:contain;margin:0 auto 9px}
-.kicker{font-family:TishDisplay,Arial,sans-serif;font-size:.79rem;letter-spacing:.19em;font-weight:600;margin:0;direction:ltr}
-.hero{position:relative;margin:12px -4px 0}
-.hero img{width:100%;height:auto;display:block}
-h1{font-size:clamp(1.25rem,5vw,1.65rem);line-height:1.5;font-weight:850;margin:8px 0 0}
-.sub{font-size:.87rem;margin:0 0 23px;color:#5d4d43}
-.links{display:grid;gap:13px}
-.link{display:grid;grid-template-columns:46px 1fr 28px;align-items:center;gap:12px;min-height:89px;padding:13px 16px;text-decoration:none;text-align:start;position:relative;border:2px solid var(--ink);box-shadow:4px 5px 0 var(--ink);border-radius:7px;transition:transform .2s,box-shadow .2s;color:var(--ink);background:var(--cream) url('assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat}
-.link.primary{color:#fff6e8;background:var(--red) url('assets/tish-paper/paper/category-red.webp') center/100% 100% no-repeat}
-.link:focus-visible{outline:3px solid var(--ink);outline-offset:5px}
-@media(hover:hover){.link:hover{transform:translate(-2px,-3px);box-shadow:6px 8px 0 var(--ink)}}
-.link:active{transform:translate(3px,4px);box-shadow:1px 1px 0 var(--ink)}
-.link .symbol{display:grid;place-items:center;width:46px;height:46px;border:1.5px solid currentColor;border-radius:50%}
-.link svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.link .arrow svg{width:23px;height:23px}
-.link strong{display:block;font-size:1.08rem;line-height:1.6;font-weight:800}
-.link small{display:block;font-family:TishDisplay,Arial,sans-serif;direction:ltr;text-align:right;font-size:.83rem;letter-spacing:.075em;opacity:.9}
-footer{margin-top:27px;font-family:TishDisplay,Arial,sans-serif;font-size:.81rem;letter-spacing:.16em;direction:ltr}
-footer span{display:inline-block;margin:0 7px;color:var(--red)}
-@media(max-width:360px){body{padding-inline:15px}.link{padding-inline:12px;gap:8px}.brand{width:64px;height:64px}.sub{margin-bottom:17px}}
-@media(min-width:800px){main{width:440px}}
-@media(prefers-reduced-motion:no-preference){.brand,.hero,.heading,.link,footer{animation:reveal .55s cubic-bezier(.22,1,.36,1) both}.hero{animation-delay:.07s}.heading{animation-delay:.12s}.link{animation-delay:.18s}.link+.link{animation-delay:.24s}footer{animation-delay:.3s}@keyframes reveal{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}}
+main{width:min(100%,1060px);position:relative;display:grid;gap:16px;text-align:center}
+.brandline{display:flex;align-items:center;justify-content:center;gap:10px;direction:ltr}
+.brand{width:52px;height:52px;display:block;object-fit:contain}
+.kicker{font-family:TishDisplay,Arial,sans-serif;font-size:.78rem;letter-spacing:.2em;font-weight:650;margin:0;direction:ltr}
+.kicker span{display:block;font-size:.65rem;color:var(--red);letter-spacing:.14em;margin-top:2px}
+.layout{display:grid;gap:12px;align-items:center}
+.hero{position:relative;min-width:0;margin:0;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:9% 3% 4%;background:#a82a22;opacity:.12;transform:rotate(-3deg);border-radius:48% 52% 40% 60%;z-index:-1}
+.hero img{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 12px #54301a1c)}
+.content{min-width:0;text-align:center}
+.heading{margin-bottom:15px}
+h1{font-size:clamp(1.45rem,5vw,2.25rem);line-height:1.45;font-weight:850;margin:0}
+.sub{font-size:.83rem;margin:5px 0 0;color:var(--muted);line-height:1.65}
+.links{display:grid;gap:11px}
+.link-wrap{min-width:0}
+.link{display:grid;grid-template-columns:44px minmax(0,1fr) 25px;align-items:center;gap:10px;min-height:78px;padding:13px 24px;text-decoration:none;text-align:start;position:relative;isolation:isolate;color:var(--ink);background:none;border:0;transition:transform .24s var(--ease);-webkit-tap-highlight-color:transparent}
+.link::before{content:"";position:absolute;inset:0;z-index:-1;background:url('assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;filter:drop-shadow(1px 3px 2px #392d2326);transition:filter .24s}
+.link.primary{color:#fff6e8}
+.link.primary::before{background-image:url('assets/tish-paper/paper/category-red.webp')}
+.link:focus-visible{outline:2px dashed var(--red);outline-offset:4px}
+.link:active{transform:translateY(2px) scale(.98)}
+.link .symbol{display:grid;place-items:center;width:40px;height:40px;border:1.3px solid currentColor;border-radius:50%;transition:transform .25s var(--ease)}
+.link svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.arrow{display:grid;place-items:center;transition:transform .24s var(--ease)}
+.arrow svg{width:21px;height:21px}
+.link strong{display:block;font-size:clamp(.94rem,3.8vw,1.13rem);line-height:1.45;font-weight:800}
+.link small{display:block;font-family:TishDisplay,Arial,sans-serif;direction:ltr;text-align:right;font-size:.76rem;letter-spacing:.075em;opacity:.9;margin-top:4px}
+footer{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;font-family:TishDisplay,Arial,sans-serif;font-size:.72rem;letter-spacing:.18em;direction:ltr}
+footer::before,footer::after{content:"";width:clamp(16px,8vw,55px);height:1px;background:#7d493b;opacity:.35}
+footer span{display:inline-block;color:var(--red)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.link:hover{transform:translateY(-3px) rotate(-.5deg)}.link:hover::before{filter:drop-shadow(2px 7px 4px #392d2330)}.link:hover .symbol{transform:rotate(-9deg) scale(1.06)}.link:hover .arrow{transform:translateX(-4px)}.link:active{transform:translateY(2px) scale(.98)}}
+@media(max-width:759px){main{max-width:420px}.hero{width:min(100%,390px);margin-inline:auto}}
+@media(max-width:390px){main{gap:12px}.layout{gap:9px}.brand{width:45px;height:45px}.heading{margin-bottom:12px}.link{min-height:73px;padding:11px 19px;gap:8px;grid-template-columns:39px minmax(0,1fr) 23px}.link .symbol{width:35px;height:35px}.link svg{width:21px;height:21px}}
+@media(min-width:760px){main{gap:28px}.layout{grid-template-columns:minmax(0, .88fr) minmax(0, 1.18fr);gap:clamp(30px,6vw,86px);direction:rtl}.content{grid-column:1;grid-row:1}.hero{grid-column:2;grid-row:1}.brand{width:66px;height:66px}.kicker{font-size:.9rem}.heading{margin-bottom:25px}.link{min-height:94px;padding:19px 28px;grid-template-columns:47px minmax(0,1fr) 28px;gap:14px}.link .symbol{width:45px;height:45px}.links{gap:16px}footer{font-size:.8rem}.sub{font-size:.95rem}}
+@media(min-width:760px) and (max-height:580px){main{gap:12px}.brand{width:48px;height:48px}.heading{margin-bottom:12px}.link{min-height:74px;padding-block:12px}.links{gap:9px}.hero{max-width:460px;justify-self:center}}
+@media(max-width:759px) and (max-height:690px){main{gap:9px}.brand{width:40px;height:40px}.hero{width:min(100%,310px,78.75svh)}.heading{margin-bottom:10px}.link{min-height:68px;padding-block:10px}.links{gap:7px}}
+@media(prefers-reduced-motion:no-preference){
+ .brandline{animation:stamp-in .55s var(--ease) both}
+ .hero{animation:paper-in .72s var(--ease) both}
+ .heading{animation:rise-in .5s .18s var(--ease) both}
+ .link-wrap{animation:ticket-in .6s .25s var(--ease) both}
+ .link-wrap+.link-wrap{animation-delay:.36s}
+ footer{animation:rise-in .5s .48s var(--ease) both}
+ @keyframes stamp-in{from{opacity:0;transform:translateY(-9px) scale(.92)}to{opacity:1;transform:none}}
+ @keyframes paper-in{from{opacity:0;transform:translateY(15px) rotate(-2deg) scale(.96)}to{opacity:1;transform:none}}
+ @keyframes rise-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+ @keyframes ticket-in{from{opacity:0;transform:translateX(12px) rotate(1deg)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<img class="brand" src="assets/tish-paper/brand/logo-disc.webp" alt="TISH" width="76" height="76">
-<p class="kicker">BRITISH BURGER</p>
+<header class="brandline"><img class="brand" src="assets/tish-paper/brand/logo-disc.webp" alt="TISH" width="66" height="66"><p class="kicker">BRITISH BURGER<span>HEAR IT, FEEL IT!</span></p></header>
+<div class="layout">
 <div class="hero"><img src="assets/tish-paper/brand/tish-drive-hero-clean.svg" alt="Hear it, Feel it!" width="630" height="360" fetchpriority="high"></div>
-<div class="heading"><h1>أهلًا في TISH</h1><p class="sub">اختار وين بدك تروح</p></div>
+<section class="content" aria-labelledby="welcome"><div class="heading"><h1 id="welcome">أهلًا في TISH</h1><p class="sub">تصفّح المنيو وتابع جديدنا</p></div>
 <nav class="links" aria-label="روابط TISH">
-<a class="link primary" href="https://letstish.com/menu/B01">
+<div class="link-wrap"><a class="link primary" href="https://letstish.com/menu/B01">
 <span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13h18M4 17h16a1 1 0 0 1 1 1v1H3v-1a1 1 0 0 1 1-1ZM4 10a8 8 0 0 1 16 0ZM8 6h.01M12 4h.01M16 6h.01"/></svg></span>
 <span><strong>المنيو والطلب</strong><small>MENU &amp; ORDER</small></span>
 <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></span>
-</a>
-<a class="link" href="https://www.instagram.com/lets.tish/">
+</a></div>
+<div class="link-wrap"><a class="link" href="https://www.instagram.com/lets.tish/">
 <span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01" stroke-width="2.5"/></svg></span>
 <span><strong>تابعنا على إنستغرام</strong><small>@LETS.TISH</small></span>
 <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></span>
-</a>
-</nav>
+</a></div>
+</nav></section></div>
 <footer>HEAR IT.<span>✦</span>FEEL IT.</footer>
 </main>
 </body>
