@@ -1006,7 +1006,9 @@ body.tish-paper.reference-home #categories .cat.active .cat-visual .tish-library
         if (add) {
             event.preventDefault();
             const product = CM.product(add.dataset.add);
-            if (!product || !product.available || add.disabled) return;
+            if (!product || add.disabled) return;
+            if (CM.mealUnavailable(product)) { CM.mealToast(product); return; }
+            if (!product.available) return;
             const image = add.closest('.tish-circle-card')?.querySelector('.tish-circle-photo');
             if (window.TishProductCircleCard.addFromButton(add, product, productUrl(product.id))) {
                 window.TishMenuCinematic?.flyToCart(image, add);
