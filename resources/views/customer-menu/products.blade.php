@@ -263,7 +263,7 @@ body.tish-paper.tish-paper-products #categories .cat.active .catalog-category-ic
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'menu'])
 @include('customer-menu.partials.pwa-install')
 @include('customer-menu.partials.cart-engine')
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=8"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129b"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 
 <script>
@@ -298,7 +298,7 @@ function revealMenuCards() {
 function renderProducts() {
     const q = document.getElementById('searchInput').value.trim().toLowerCase();
     let rows = CM.PRODUCTS.filter(p =>
-        !CM.mealUnavailable(p) && (!activeMeal || p.mealPeriod === activeMeal) &&
+        (!activeMeal || p.mealPeriod === activeMeal) &&
         (activeCat === 'all' || p.category === String(activeCat)) &&
         priceMatches(Number(p.price)) &&
         (!q || (p.name + ' ' + p.description + ' ' + p.category_name).toLowerCase().includes(q))
@@ -310,7 +310,7 @@ function renderProducts() {
     document.getElementById('resultCount').textContent = menuF('عدد {count} أصناف', {count: rows.length});
     document.getElementById('productGrid').innerHTML = rows.length
         ? rows.map(renderCard).join('')
-        : `<div class="empty">${activeMeal ? 'لا توجد وجبات متاحة في هذه الفترة حاليًا.' : 'لا توجد أصناف مطابقة.'}</div>`;
+        : `<div class="empty">${activeMeal ? 'لا توجد أصناف منشورة لهذه الوجبة.' : 'لا توجد أصناف مطابقة.'}</div>`;
 
     document.getElementById('openFilters').classList.toggle('has-filters', priceRange !== 'all' || sortMode !== 'default');
     revealMenuCards();
@@ -329,7 +329,9 @@ document.addEventListener('click', e => {
     if (add) {
         e.preventDefault(); e.stopPropagation();
         const p = CM.product(add.dataset.add);
-        if (!p || !p.available || add.disabled) return;
+        if (!p || add.disabled) return;
+        if (CM.mealUnavailable(p)) { CM.mealToast(p); return; }
+        if (!p.available) return;
         window.TishProductCircleCard.addFromButton(add, p, productUrl(p.id));
         return;
     }

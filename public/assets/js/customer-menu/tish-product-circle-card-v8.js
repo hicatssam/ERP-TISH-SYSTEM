@@ -50,7 +50,9 @@
      */
     function addFromButton(button, product, productUrl) {
         const cm = window.CustomerMenu;
-        if (!button || button.disabled || button.dataset.busy === '1' || !product || !product.available) return false;
+        if (!button || button.disabled || button.dataset.busy === '1' || !product) return false;
+        if (cm.mealUnavailable?.(product)) { cm.mealToast(product); return false; }
+        if (!product.available) return false;
         if (product.requiresChoices) {
             window.location.href = productUrl;
             return false;

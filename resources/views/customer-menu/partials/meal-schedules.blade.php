@@ -48,6 +48,74 @@
 }
 @media(max-width:340px){.tish-meals-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.tish-meal-card,.meal-progress span{transition:none!important}}
+/* TISH meal typography polish v1 — begin */
+#tishMealSchedule{
+    font-family:"TISH Noto",Arial,sans-serif!important;
+}
+#tishMealSchedule h2{
+    font-family:inherit!important;font-size:clamp(19px,2.2vw,26px)!important;
+    font-weight:800!important;line-height:1.45!important;margin-block-end:12px!important;
+}
+#tishMealSchedule .tish-meal-card{
+    padding:clamp(18px,2.6vw,32px) clamp(16px,3vw,34px) clamp(20px,2.6vw,30px)!important;
+    min-height:230px;gap:7px!important;text-align:center!important;
+    font-family:inherit!important;justify-content:flex-start;
+}
+#tishMealSchedule .tish-meal-heading{
+    position:relative;justify-content:center!important;padding-inline:16px;
+}
+#tishMealSchedule .tish-meal-heading strong{
+    font-family:inherit!important;font-size:clamp(17px,2.1vw,23px)!important;
+    font-weight:800!important;line-height:1.5!important;margin:0!important;
+}
+#tishMealSchedule .meal-state-mark{
+    position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);
+    width:8px;height:8px;
+}
+#tishMealSchedule .meal-hours,
+#tishMealSchedule .meal-message{
+    align-self:center!important;font-family:inherit!important;
+    text-align:center!important;line-height:1.55!important;white-space:normal!important;
+    direction:inherit!important;
+}
+#tishMealSchedule .meal-hours{
+    font-size:clamp(12px,1.45vw,15px)!important;font-weight:600!important;
+}
+#tishMealSchedule .meal-message{
+    font-size:clamp(11px,1.25vw,13px)!important;font-weight:500!important;
+}
+#tishMealSchedule .meal-clock{
+    justify-content:center!important;gap:3px!important;min-height:48px;
+    margin:0!important;line-height:1!important;
+}
+#tishMealSchedule .meal-clock .meal-digit,
+#tishMealSchedule .meal-clock .meal-colon{
+    font-family:"TISH Oswald","TISH Noto",sans-serif!important;font-weight:700!important;
+    font-size:clamp(27px,3.3vw,38px)!important;font-variant-numeric:tabular-nums;
+    background:none!important;border:0!important;padding:0!important;line-height:1.15!important;
+}
+#tishMealSchedule .meal-clock .meal-digit{min-width:1.12em!important}
+#tishMealSchedule .meal-clock .meal-colon{font-size:clamp(21px,2.7vw,30px)!important}
+#tishMealSchedule .meal-next{justify-content:center!important;align-self:center;min-height:44px}
+#tishMealSchedule .meal-next bdi{font-family:"TISH Oswald","TISH Noto",sans-serif!important;font-weight:600!important}
+#tishMealSchedule .meal-cta{
+    font-family:inherit!important;font-size:clamp(12px,1.45vw,15px)!important;
+    font-weight:700!important;line-height:1.5!important;padding:9px 12px!important;
+    align-self:center!important;width:100%!important;box-sizing:border-box;margin-top:auto!important;
+}
+html[lang="en"] #tishMealSchedule{font-family:"TISH Oswald","TISH Noto",sans-serif!important}
+@media(max-width:600px){
+    #tishMealSchedule .tish-meal-card{min-height:188px;padding:15px 13px 18px!important;gap:5px!important}
+    #tishMealSchedule .tish-meal-heading{padding-inline:12px}
+    #tishMealSchedule .meal-clock{min-height:36px}
+    #tishMealSchedule .meal-clock .meal-digit{font-size:clamp(22px,6vw,29px)!important}
+    #tishMealSchedule .meal-clock .meal-colon{font-size:20px!important}
+    #tishMealSchedule .meal-cta{padding:7px 6px!important}
+    #tishMealSchedule .tish-meals-grid:not(:has(> .tish-meal-card:not([hidden]) ~ .tish-meal-card:not([hidden]))) > .tish-meal-card:not([hidden]){
+        grid-column:1/-1;width:100%;max-width:360px;justify-self:center;box-sizing:border-box;
+    }
+}
+/* TISH meal typography polish v1 — end */
 </style>
 <h2>{{ $mealEn ? 'On the menu today' : 'وجبات اليوم' }}</h2>
 <div class="tish-meals-grid">
@@ -60,7 +128,7 @@
     $remainingSeconds = max(0, (int) ceil((($mealOpen ? $window['ends_ms'] : $window['starts_ms']) - $mealStatus['server_ms']) / 1000));
     $mealDigits = [sprintf('%02d', intdiv($remainingSeconds,3600)),sprintf('%02d', intdiv($remainingSeconds % 3600,60)),sprintf('%02d',$remainingSeconds % 60)];
 @endphp
-<a class="tish-meal-card" data-meal="{{ $key }}" data-state="{{ $window['state'] }}" data-meal-url="{{ $mealLink }}" @if($mealOpen) href="{{ $mealLink }}" @else role="link" aria-disabled="true" tabindex="-1" @endif @if(!$window['enabled'] || !$window['count']) hidden @endif>
+<a class="tish-meal-card" data-meal="{{ $key }}" data-state="{{ $window['state'] }}" data-meal-url="{{ $mealLink }}" href="{{ $mealLink }}" @if(!$window['enabled'] || !$window['count']) hidden @endif>
     <span class="tish-meal-heading"><strong>{{ $label }}</strong><span class="meal-state-mark" aria-hidden="true"></span></span>
     <small class="meal-hours" dir="ltr">{{ $window['start'] }} – {{ $window['end'] }}</small>
     <small class="meal-message">{{ $mealOpen ? ($mealEn ? 'Available now • ends in' : 'متاح الآن • ينتهي خلال') : ($mealEnded ? ($mealEn ? 'Closed for today' : 'انتهى موعد اليوم') : ($mealEn ? 'Starts in' : 'يبدأ بعد')) }}</small>
@@ -69,7 +137,7 @@
     </span>
     <span class="meal-next" @unless($mealEnded) hidden @endunless><span>{{ $mealEn ? 'Tomorrow' : 'غدًا' }}</span><bdi class="meal-next-time" dir="ltr">{{ $window['start'] }}</bdi></span>
     <span class="meal-progress" aria-hidden="true" @unless($mealOpen) hidden @endunless><span></span></span>
-    <span class="meal-cta">{{ $mealOpen ? ($mealEn ? 'View meals' : 'عرض الوجبات') : ($mealEnded ? ($mealEn ? 'See you tomorrow!' : 'نشوفك بكرة!') : ($mealEn ? 'Coming soon' : 'قريبًا')) }}</span>
+    <span class="meal-cta">{{ $mealOpen ? ($mealEn ? 'View meals' : 'عرض الوجبات') : ($mealEn ? 'Browse meals' : 'تصفّح الوجبات') }}</span>
 </a>
 @endforeach
 </div>
@@ -80,4 +148,4 @@
 <script>
 window.TishMealSchedule = {{ \Illuminate\Support\Js::from($mealClient) }};
 </script>
-<script src="{{ asset('assets/js/customer-menu/meal-schedules.js') }}?v=20261128c" defer></script>
+<script src="{{ asset('assets/js/customer-menu/meal-schedules.js') }}?v=20261129a" defer></script>

@@ -55,7 +55,7 @@ final class MealScheduleService
                 'start' => $row['start'], 'end' => $row['end'],
                 'starts_ms' => $start->getTimestamp() * 1000,
                 'ends_ms' => $end->getTimestamp() * 1000,
-                'next_start_ms' => ($state === 'ended' ? $start->addDay() : $start)->getTimestamp() * 1000,
+                'next_start_ms' => ($state === 'upcoming' ? $start : $start->addDay())->getTimestamp() * 1000,
                 'count' => count($row['product_ids']),
             ];
             foreach ($row['product_ids'] as $id) $assignments[$id] = $period;

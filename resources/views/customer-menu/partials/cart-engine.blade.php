@@ -15,7 +15,24 @@
 <script>
 window.CustomerMenu = (function () {
     const RAW_PRODUCTS = @json($menuItems ?? []);
-    const mealClockStart = performance.now();
+    const mealEnglish = @json(\App\Support\CustomerMenuLanguage::isEnglish());
+    let mealStatus = {{ \Illuminate\Support\Js::from(app(\App\Services\Restaurant\MealScheduleService::class)->publicStatus((int) $location->id)) }};
+    let mealStatusClock = performance.now();
+    const mealStatusUrl = {{ \Illuminate\Support\Js::from(route('customer-menu.meal-schedules', $location->code, false)) }};
+    let mealRefreshRunning = false;
+    const mealNow = () => Number(mealStatus.server_ms) + performance.now() - mealStatusClock;
+    async function refreshMealWindows() {
+        if (mealRefreshRunning) return;
+        mealRefreshRunning = true;
+        try {
+            const response = await fetch(mealStatusUrl, {cache:'no-store',headers:{Accept:'application/json'}});
+            if (!response.ok) return;
+            const next = await response.json();
+            if (!next.windows || !Number.isFinite(Number(next.server_ms))) return;
+            mealStatus = next;
+            mealStatusClock = performance.now();
+        } catch (_) {} finally { mealRefreshRunning = false; }
+    }
     const PRODUCTS = (Array.isArray(RAW_PRODUCTS) ? RAW_PRODUCTS : Object.values(RAW_PRODUCTS || {})).map(x => ({
         id: x.product_id ?? x.id ?? null,
         menu_item_id: x.menu_item_id ?? null,
@@ -73,9 +90,43 @@ window.CustomerMenu = (function () {
      * branch catalog so missing names/prices can never crash checkout or show
      * a misleading 0.00 total. Unknown/deactivated products are discarded.
      */
-    function mealUnavailable(p) {
-        return !!(p && p.mealPeriod && (p.mealClosed ||
-            (p.mealEndsMs > 0 && p.mealServerMs + performance.now() - mealClockStart >= p.mealEndsMs)));
+    function mealState(p) {
+        if (!p?.mealPeriod) return 'open';
+        const w = mealStatus.windows[p.mealPeriod];
+        if (!w?.enabled) return 'disabled';
+        const t = mealNow();
+        return t < w.starts_ms ? 'upcoming' : t < w.ends_ms ? 'open' : 'ended';
+    }
+    function mealUnavailable(p) { return mealState(p) !== 'open'; }
+    function mealLabel(p) {
+        const state = mealState(p);
+        return state === 'upcoming' ? (mealEnglish ? 'Coming soon' : 'قريبًا')
+            : state === 'ended' ? (mealEnglish ? 'Closed for today' : 'انتهى موعد اليوم')
+            : state === 'disabled' ? (mealEnglish ? 'Unavailable' : 'غير متاح حاليًا')
+            : (mealEnglish ? 'Available now' : 'متاح الآن');
+    }
+    function mealMessage(p) {
+        const state = mealState(p), w = mealStatus.windows[p?.mealPeriod];
+        const meal = p?.mealPeriod === 'breakfast' ? (mealEnglish ? 'Breakfast' : 'الفطور') : (mealEnglish ? 'Lunch' : 'الغداء');
+        if (state === 'disabled' || !w) return mealEnglish ? meal + ' is currently unavailable.' : meal + ' غير متاح حاليًا.';
+        const target = state === 'upcoming' ? w.starts_ms : w.next_start_ms;
+        // An open snapshot has today's start as next_start_ms; refresh at closing
+        // rather than guessing the next local calendar day across a DST change.
+        if (state === 'ended' && target <= mealNow()) {
+            refreshMealWindows();
+            return mealEnglish ? meal + ' has ended for today. Next service starts at ' + w.start + '.' : 'انتهى وقت ' + meal + ' اليوم. الموعد القادم الساعة ' + w.start + '.';
+        }
+        const seconds = Math.max(0, Math.ceil((target-mealNow())/1000));
+        const hours = Math.floor(seconds/3600), minutes = Math.floor(seconds%3600/60), remainder = seconds%60;
+        const duration = mealEnglish ? [hours && hours+'h',minutes && minutes+'m',remainder+'s'].filter(Boolean).join(' ') : [hours && hours+' ساعة',minutes && minutes+' دقيقة',remainder+' ثانية'].filter(Boolean).join(' و');
+        return state === 'upcoming'
+            ? (mealEnglish ? meal+' starts in '+duration+' ('+w.start+').' : 'يبدأ '+meal+' بعد '+duration+' • الساعة '+w.start)
+            : (mealEnglish ? meal+' has ended. Next service in '+duration+' ('+w.start+').' : 'انتهى وقت '+meal+' اليوم. يبدأ مجددًا بعد '+duration+' • الساعة '+w.start);
+    }
+    function mealToast(p) { toast(mealMessage(p), 5000); }
+    if (PRODUCTS.some(p => p.mealPeriod)) {
+        setInterval(refreshMealWindows, 30000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMealWindows(); });
     }
     function normalizeCart(savedCart) {
         const normalized = {};
@@ -188,13 +239,13 @@ window.CustomerMenu = (function () {
     }
 
     let toastTimer;
-    function toast(message) {
+    function toast(message, duration = 1500) {
         const el = document.getElementById('toast');
         if (!el) return;
         el.textContent = message;
         el.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
+        toastTimer = setTimeout(() => el.classList.remove('show'), duration);
     }
 
     function cartRows() {
@@ -231,7 +282,7 @@ window.CustomerMenu = (function () {
     function addToCart(id, qty = 1, options = {}) {
         const p = product(id);
         if (!p || !p.available || mealUnavailable(p)) {
-            if (mealUnavailable(p)) toast('انتهى وقت هذه الوجبة. اختر وجبة أخرى.');
+            if (mealUnavailable(p)) mealToast(p);
             return false;
         }
 
@@ -289,7 +340,7 @@ window.CustomerMenu = (function () {
     function changeCart(key, delta) {
         if (!cart[key]) return;
         if (delta > 0 && mealUnavailable(product(cart[key].product_id))) {
-            toast('انتهى وقت هذه الوجبة. اختر وجبة أخرى.');
+            mealToast(product(cart[key].product_id));
             return;
         }
         cart[key].quantity = Math.min(50, cart[key].quantity + delta);
@@ -418,7 +469,7 @@ window.CustomerMenu = (function () {
     document.addEventListener('DOMContentLoaded', syncBadges);
 
     return {
-        PRODUCTS, LOCATION_CODE, mealUnavailable,
+        PRODUCTS, LOCATION_CODE, mealUnavailable, mealLabel, mealToast,
         expiredMealRows: () => cartRows().filter(row => mealUnavailable(product(row.product_id))),
         esc, money, product, image, toast,
         cartRows, cartCount, cartTotal, addToCart, changeCart, removeFromCart, clearCart,

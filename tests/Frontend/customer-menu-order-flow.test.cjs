@@ -40,13 +40,16 @@ function cart(blocked = false, saved = {}, table = null, motion = false) {
     source = source.replace('@json($menuItems ?? [])', JSON.stringify(products))
         .replace('@json($location->code)', '"B01"')
         .replace('@json($selectedTable ?? null)', JSON.stringify(table))
+        .replace('@json(\\App\\Support\\CustomerMenuLanguage::isEnglish())', 'false')
+        .replace(/let mealStatus = \{\{[^\n]+\}\};/, 'let mealStatus = {server_ms:0, windows:{}};')
+        .replace(/const mealStatusUrl = \{\{[^\n]+\}\};/, 'const mealStatusUrl = "/menu/B01/meal-schedules";')
         .replace(/@json\(app\([^\n]+\)/, '"₪"');
     const context = {window: {}, document: {body: {classList: bodyClassList}, addEventListener() {}, dispatchEvent() {},
         querySelectorAll() { return []; }, querySelector(selector) { return selector === 'main.menu-area' ? {classList: menuClassList} : null; },
         getElementById(id) { return nodes[id] || null; }},
         localStorage: {getItem(k) {return values.get(k) || null;}, setItem(k, v) {if(blocked) throw Error('blocked'); values.set(k, v);}},
         sessionStorage: {getItem(k) {return values.get(k) || null;}, setItem(k, v) {values.set(k, v);}, removeItem(k) {values.delete(k);}},
-        CustomEvent: class {}, setTimeout, clearTimeout};
+        CustomEvent: class {}, setTimeout, clearTimeout, performance: {now:()=>0}, setInterval() {}};
     vm.runInNewContext(source, context);
     const customerMenu = context.window.CustomerMenu;
     customerMenu.__testNodes = nodes;

@@ -903,7 +903,7 @@ body.tish-paper.reference-home #categories .cat.active .cat-visual .tish-library
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'home'])
 @include('customer-menu.partials.cart-engine')
 <script src="{{ asset('assets/js/customer-menu/tish-menu-cinematic.js') }}?v=2"></script>
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=8"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129b"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 <script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=3"></script>
 
@@ -938,7 +938,7 @@ body.tish-paper.reference-home #categories .cat.active .cat-visual .tish-library
         return CM.PRODUCTS.filter(function (product) {
             const inCategory = activeCat === 'all' || product.category === String(activeCat);
             const haystack = (product.name + ' ' + product.description + ' ' + product.category_name).toLowerCase();
-            return !CM.mealUnavailable(product) && inCategory && (!query || haystack.includes(query));
+            return inCategory && (!query || haystack.includes(query));
         });
     }
 
@@ -963,7 +963,11 @@ body.tish-paper.reference-home #categories .cat.active .cat-visual .tish-library
                 return String(rankedProduct.id) === String(product.id);
             });
         });
-        const featured = prioritizeBurgers(ranked).concat(prioritizeBurgers(fallback)).slice(0, featuredLimit);
+        // A closed meal window affects ordering only, never discovery.
+        const preview = CM.PRODUCTS.filter(function (product) {
+            return product.available && CM.mealUnavailable(product);
+        });
+        const featured = prioritizeBurgers(ranked).concat(prioritizeBurgers(fallback), prioritizeBurgers(preview)).slice(0, featuredLimit);
         const featuredGrid = document.getElementById('featuredGrid');
         const featuredSection = document.getElementById('featuredSection');
         const hasFocus = activeCat !== 'all' || Boolean(document.getElementById('searchInput')?.value.trim());
@@ -1006,7 +1010,9 @@ body.tish-paper.reference-home #categories .cat.active .cat-visual .tish-library
         if (add) {
             event.preventDefault();
             const product = CM.product(add.dataset.add);
-            if (!product || !product.available || add.disabled) return;
+            if (!product || add.disabled) return;
+            if (CM.mealUnavailable(product)) { CM.mealToast(product); return; }
+            if (!product.available) return;
             const image = add.closest('.tish-circle-card')?.querySelector('.tish-circle-photo');
             if (window.TishProductCircleCard.addFromButton(add, product, productUrl(product.id))) {
                 window.TishMenuCinematic?.flyToCart(image, add);

@@ -44,7 +44,7 @@ function render(){
         if(card.hidden){setClickable(card,false);continue;}
         any=true;
         if(card.dataset.state!==state)card.dataset.state=state;
-        setClickable(card,state==='open');
+        setClickable(card,true);
         text(card.querySelector('.meal-hours'),w.start+' – '+w.end);
         const message=card.querySelector('.meal-message'),clock=card.querySelector('.meal-clock'),cta=card.querySelector('.meal-cta');
         const next=card.querySelector('.meal-next'),progress=card.querySelector('.meal-progress');
@@ -60,11 +60,11 @@ function render(){
             text(cta,label('اطلب قبل انتهاء الوقت','Order before closing'));
         }else if(state==='upcoming'){
             text(message,label('يبدأ بعد','Starts in'));updateDigits(card,w.starts_ms-t);
-            text(cta,label('قريبًا','Coming soon'));
+            text(cta,label('تصفّح الوجبات','Browse meals'));
         }else{
             text(message,label('انتهى موعد اليوم','Closed for today'));
             text(card.querySelector('.meal-next-time'),w.start);
-            text(cta,label('نشوفك بكرة!','See you tomorrow!'));
+            text(cta,label('تصفّح الوجبات','Browse meals'));
         }
         if(state!==w.state || (state==='ended' && t>=w.next_start_ms))boundary=true;
     }
@@ -76,7 +76,7 @@ root.addEventListener('click',event=>{
     const card=event.target.closest('[data-meal]');
     if(!card||!root.contains(card))return;
     const w=status.windows[card.dataset.meal];
-    if(!w||stateOf(w,now())!=='open'){event.preventDefault();event.stopImmediatePropagation();render();}
+    if(!w||stateOf(w,now())==='disabled'){event.preventDefault();event.stopImmediatePropagation();render();}
 },true);
 async function refresh(){
     if(refreshing||(lastFetch!==0&&performance.now()-lastFetch<2500))return;

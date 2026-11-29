@@ -188,7 +188,7 @@ class CustomerMenuController extends Controller
         $addOnGroups = collect($addOnPatterns)->map(function (string $pattern, string $type) use ($menuItems, $item): array {
             $items = $menuItems
                 ->filter(fn (array $row): bool => (int) $row['product_id'] !== (int) $item['product_id']
-                    && ($row['available'] ?? false)
+                    && ($row['available'] ?? false) && !($row['meal_closed'] ?? false)
                     && preg_match($pattern, (string) ($row['category'] ?? '').' '.(string) ($row['name'] ?? '')) === 1)
                 ->values();
 
@@ -203,7 +203,7 @@ class CustomerMenuController extends Controller
             'addOnGroups' => $addOnGroups,
             'relatedItems' => $menuItems
                 ->where('category_id', $item['category_id'])
-                ->reject(fn (array $row) => $row['product_id'] === $item['product_id'] || ($row['meal_closed'] ?? false))
+                ->reject(fn (array $row) => $row['product_id'] === $item['product_id'])
                 ->take(6)
                 ->values(),
             'branding' => $this->branding($location),
