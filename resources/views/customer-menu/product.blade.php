@@ -581,6 +581,7 @@ document.getElementById('detailPlus').onclick = () => { qty = Math.min(50, qty +
 document.getElementById('detailMinus').onclick = () => { qty = Math.max(1, qty - 1); document.getElementById('detailQty').textContent = qty; };
 
 document.getElementById('detailAdd').onclick = () => {
+    if (CM.mealUnavailable(CM.product(PRODUCT_ID))) { CM.mealToast(CM.product(PRODUCT_ID)); return; }
     const error = validateSelection();
     const errorBox = document.getElementById('pickerError');
     if (error) { errorBox.textContent = error; errorBox.hidden = false; return; }
