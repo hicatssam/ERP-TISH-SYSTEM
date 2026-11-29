@@ -198,6 +198,28 @@ function runTwoWorkers(array $vars, string $firstToken, string $secondToken): ar
     return $responses;
 }
 
+// The guarded, isolated QA database must have an open period covering
+// real worker time. Do not bypass the production period resolver.
+$today = now();
+$period = \App\Models\FinancialPeriod::query()
+    ->whereDate('start_date', '<=', $today->toDateString())
+    ->whereDate('end_date', '>=', $today->toDateString())
+    ->where('status', 'open')->first();
+if (! $period) {
+    \App\Models\FinancialPeriod::query()->create([
+        'name' => 'POS concurrency QA '.$today->format('Y-m'),
+        'year' => $today->year,
+        'month' => $today->month,
+        'start_date' => $today->copy()->startOfMonth()->toDateString(),
+        'end_date' => $today->copy()->endOfMonth()->toDateString(),
+        'status' => 'open',
+        'opened_at' => $today,
+        'opened_by' => User::factory()->create()->id,
+        'opening_balance' => 0,
+    ]);
+}
+app(\App\Services\Finance\FinancialPeriodResolver::class)->openForDate($today);
+
 // Case 1: the same checkout arrives simultaneously from two PHP workers.
 // Exactly ONE order, payment, invoice and inventory deduction may commit.
 $a = fixture(5);
