@@ -247,7 +247,7 @@ function renderSummary() {
         <div class="row-copy">
           <strong>${CM.esc(String(x.name || 'صنف').split(' - ')[0])}</strong>
           ${subtitle ? `<span style="display:block;font-size:.74rem;color:var(--muted)">${CM.esc(subtitle)}</span>` : ''}
-          ${CM.mealUnavailable(CM.product(x.product_id)) ? '<span style="display:block;color:#a91f17;font-weight:800">انتهى وقت الوجبة</span>' : ''}
+          ${CM.mealUnavailable(CM.product(x.product_id)) ? '<span style="display:block;color:#a91f17;font-weight:800">الوجبة خارج وقت الطلب</span>' : ''}
           <small class="cart-line-meta">${x.quantity} × ${CM.money(x.price)}</small>
         </div>
         <strong class="cart-line-total">${CM.money(x.price * x.quantity)}</strong>
