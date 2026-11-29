@@ -609,6 +609,10 @@ class OrderController extends Controller
             $request->user()
         );
 
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'تم تأكيد الطلب وخصم المخزون بنجاح.']);
+        }
+
         return back()->with(
             'success',
             'تم تأكيد الطلب وخصم المخزون بنجاح.'
@@ -663,6 +667,10 @@ class OrderController extends Controller
             $updatedOrder,
             $request->user()
         );
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'تم إكمال الطلب.']);
+        }
 
         return back()->with(
             'success',
