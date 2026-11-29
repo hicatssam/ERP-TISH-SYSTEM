@@ -859,6 +859,8 @@ Route::post(
         // ─── Invoices ──────────────────────────────────────────────────────
         Route::middleware('can:invoices.view')->group(function () {
             Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+            Route::get('invoices/financial-review', [\App\Http\Controllers\Finance\InvoiceFinancialReviewController::class, 'index'])->middleware('can:payments.verify')->name('invoices.financial-review.index');
+            Route::post('invoices/financial-review', [\App\Http\Controllers\Finance\InvoiceFinancialReviewController::class, 'store'])->middleware('can:payments.verify')->name('invoices.financial-review.store');
             Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
             Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
             Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf'])->name('invoices.pdf');
