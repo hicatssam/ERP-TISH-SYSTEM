@@ -301,7 +301,7 @@ class RestaurantPosCatalogTest extends TestCase
     }
 
     #[Test]
-    public function split_checkout_accepts_cash_plus_bank_transfer_with_pending_review(): void
+    public function split_checkout_accepts_cash_plus_confirmed_bank_transfer_without_reference(): void
     {
         Storage::fake('local');
         $branch = $this->branch('SPLIT-BANK');
@@ -343,12 +343,11 @@ class RestaurantPosCatalogTest extends TestCase
             'split_payments' => [
                 ['payment_method_id' => $cash->id, 'amount' => 4],
                 ['payment_method_id' => $bank->id, 'amount' => 6,
-                    'reference_number' => 'BANK-SPLIT-123'],
+                    'payment_received_confirmed' => 1],
             ],
         ];
 
-        // Reference number alone is sufficient to record a pending transfer
-        // from cashier POS. No receipt image is requested or stored.
+        // Cashier confirms actual receipt without documentary proof or reference.
         $this->actingAs($cashier)->post(route('restaurant.pos.orders.store'), $payload, [
             'Accept' => 'application/json',
         ])->assertCreated()->assertJsonPath('status', 'confirmed');
@@ -357,17 +356,18 @@ class RestaurantPosCatalogTest extends TestCase
         $payments = $order->payments()->get()->keyBy('payment_method_id');
         $this->assertCount(2, $payments);
         $this->assertSame('confirmed', $payments[$cash->id]->statusValue());
-        $this->assertSame('pending_verification', $payments[$bank->id]->statusValue());
+        $this->assertSame('confirmed', $payments[$bank->id]->statusValue());
         $this->assertNull($payments[$bank->id]->payment_proof);
-        $this->assertSame('BANK-SPLIT-123', $payments[$bank->id]->reference_number);
-        $this->assertSame('partially_paid', $order->fresh()->payment_status->value ?? $order->fresh()->payment_status);
+        $this->assertNull($payments[$bank->id]->reference_number);
+        $this->assertSame('paid', $order->fresh()->payment_status->value ?? $order->fresh()->payment_status);
         $this->assertNotNull($order->fresh()->invoice);
 
-        // Paid-invoice shortcut must not accept a transfer still awaiting review.
+        // Paid-invoice shortcut still refuses an unconfirmed transfer.
         $payload['pos_action'] = 'bill_print';
+        unset($payload['split_payments'][1]['payment_received_confirmed']);
         $this->actingAs($cashier)->post(route('restaurant.pos.orders.store'), $payload, [
             'Accept' => 'application/json',
-        ])->assertUnprocessable()->assertJsonValidationErrors('payment_arrangement');
+        ])->assertUnprocessable()->assertJsonValidationErrors('split_payments.1.payment_received_confirmed');
         $this->assertDatabaseCount('orders', 1);
     }
 
@@ -415,20 +415,20 @@ class RestaurantPosCatalogTest extends TestCase
         $this->assertNotSame($global->id, $otherOnly->id);
 
         $payload['payment_method_id'] = $global->id;
-        $payload['payment_arrangement'] = 'pending_verification';
-        $payload['reference_number'] = 'POS-CHECK-100';
-        $payload['payment_proof'] = UploadedFile::fake()->image('transfer.jpg');
+        $payload['payment_arrangement'] = 'pay_now';
+        $payload['pos_action'] = 'bill_print';
+        Inventory::query()->create(['location_id' => $branch->id, 'product_id' => $product->id, 'quantity' => 10, 'reserved_quantity' => 0, 'unit_cost' => 4]);
         $this->actingAs($cashier)->post(route('restaurant.pos.orders.store'), $payload, [
             'Accept' => 'application/json',
-        ])->assertCreated()->assertJsonPath('status', 'draft');
+        ])->assertCreated()->assertJsonPath('status', 'confirmed');
 
         $order = \App\Models\Order::query()->sole();
         $this->assertEquals(10, $order->subtotal);
         $this->assertEquals(1, $order->channel_discount_amount);
         $this->assertEquals(9, $order->total_amount);
         $this->assertEquals(9, $order->payments()->sole()->amount);
-        $this->assertSame('pending_verification', $order->payments()->sole()->statusValue());
-        $this->assertNull($order->invoice);
+        $this->assertSame('confirmed', $order->payments()->sole()->statusValue());
+        $this->assertNotNull($order->invoice);
     }
 
     #[Test]
