@@ -91,6 +91,7 @@
                 طلب جديد
             </button>
 
+            <button type="button" class="rb-btn rb-btn-light" id="rbV6OrdersBtn" title="آخر الطلبات — F3" aria-keyshortcuts="F3">الطلبات</button>
             <button type="button" class="rb-btn rb-btn-light" id="rbQrOrdersBtn">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="3" width="7" height="7" rx="1"></rect>
@@ -135,6 +136,9 @@
             </details>
         </div>
     </nav>
+    <div class="rb-v6-shortcuts" aria-label="اختصارات لوحة المفاتيح">
+        <span><kbd>F2</kbd> البحث</span><span><kbd>F3</kbd> الطلبات</span><span><kbd>F4</kbd> مسودة</span><span><kbd>F6</kbd> طلب جديد</span><span><kbd>F8</kbd> الدفع</span><span><kbd>F9</kbd> إتمام وطباعة</span>
+    </div>
 
     @if(request()->filled('order_created'))
         <div class="rb-pos-alert" role="status">تم حفظ الطلب {{ request('order_created') }}. يمكنك فتحه من الطلبات الأخيرة حسب صلاحياتك.</div>
@@ -1039,7 +1043,7 @@
                     <div class="rb-server-order-meta">
                         <span>{{ $order->restaurant_service_type?->label() ?? '—' }}</span>
                         <span>{{ $order->restaurantTable?->displayName() ?? 'بدون طاولة' }}</span>
-                        <span>{{ $order->customer?->name ?? 'عميل نقدي' }}</span>
+                        <span class="rb-order-customer-name">{{ $order->customer?->name ?? 'عميل نقدي' }}</span>
                     </div>
                 </a>
                 @if($order->order_source === 'restaurant_pos'
@@ -3896,6 +3900,50 @@ body.rb-pos-mode {
  .rb-pos .rb-checkout-overview>span:last-child strong{font-size:17px}
  .rb-pos #rbCheckoutModal .rb-modal-head,.rb-pos #rbCheckoutModal .rb-modal-body,.rb-pos #rbCheckoutModal .rb-modal-foot{padding:10px 12px}
 }
+/* POS V6 — presentation layer; existing checkout and order handlers unchanged. */
+.rb-pos .rb-v6-shortcuts{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;padding:5px 8px;color:var(--rb-muted);font-size:11px}
+.rb-pos .rb-v6-shortcuts kbd{font:inherit;font-weight:800;color:var(--rb-orange);background:var(--rb-soft);border:1px solid var(--rb-border);border-radius:5px;padding:2px 5px;margin-inline-end:4px}
+.rb-pos .rb-pos-more-tools{position:relative}
+.rb-pos .rb-pos-more-tools[open]{display:block;z-index:45}
+.rb-pos .rb-pos-more-tools-items{display:none}
+.rb-pos .rb-pos-more-tools[open] .rb-pos-more-tools-items{position:absolute;inset-inline-end:0;top:calc(100% + 5px);display:flex;flex-direction:column;align-items:stretch;min-width:180px;margin:0;padding:8px;background:var(--rb-white);border:1px solid var(--rb-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.rb-pos .rb-product-grid:not(.rb-list-view):not(.rb-compact-view){align-content:start}
+.rb-pos .rb-product-grid:not(.rb-list-view):not(.rb-compact-view) .rb-product-image{height:clamp(90px,8vw,135px)}
+.rb-pos .rb-product-name{font-size:14px;min-height:36px}
+.rb-pos .rb-product-price{font-size:16px;font-variant-numeric:tabular-nums}
+.rb-pos .rb-product-plus{width:38px;height:38px;flex-basis:38px}
+.rb-pos .rb-product-card:focus-visible,.rb-pos .rb-btn:focus-visible,.rb-pos .rb-action:focus-visible{outline:2px solid var(--rb-orange);outline-offset:2px}
+.rb-pos .rb-product-card,.rb-pos .rb-category-tab{transition:background-color .12s,border-color .12s,box-shadow .12s,transform .12s}
+.rb-pos .rb-order-status-pill{background:var(--rb-orange-soft);color:var(--rb-orange);font-size:12px;padding:6px 10px}
+.rb-pos .rb-order-title-copy strong{font-size:18px}
+.rb-pos .rb-cart-empty{min-height:110px;height:100%}
+.rb-pos .rb-cart-empty strong{font-size:14px}
+.rb-pos .rb-cart-empty span{font-size:12px}
+.rb-pos .rb-summary-row{font-size:13px;padding-block:3px}
+.rb-pos .rb-summary-total strong{font-size:30px;font-variant-numeric:tabular-nums}
+.rb-pos .rb-order-actions .rb-action{min-height:48px}
+.rb-pos .rb-order-actions .rb-action-title{font-size:13px}
+@media(min-width:1024px) and (min-height:720px){
+ .rb-pos .rb-pos-shell{grid-template-columns:minmax(0,1fr) clamp(360px,35%,550px)}
+ .rb-pos .rb-order-panel{display:flex;flex-direction:column;overflow:hidden}
+ .rb-pos .rb-order-top-controls{flex:0 0 auto}
+ .rb-pos .rb-order-card{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+ .rb-pos .rb-order-card>*:not(.rb-cart-scroll){flex-shrink:0}
+ .rb-pos .rb-cart-scroll{flex:1 1 0;min-height:70px;overflow:auto;overscroll-behavior:contain}
+ .rb-pos .rb-product-grid:not(.rb-list-view):not(.rb-compact-view){grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+}
+@media(max-width:820px){
+ .rb-pos .rb-v6-shortcuts{display:none}
+ .rb-pos .rb-pos-more-tools[open] .rb-pos-more-tools-items{position:static;flex-direction:row;min-width:0;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .rb-pos .rb-product-card,.rb-pos .rb-category-tab{transition:none}
+ .rb-pos .rb-product-card:active{transform:none}
+}
+/* POS V6 — drawer order identity */
+.rb-drawer .rb-server-order-top strong{color:var(--rb-text,#281820);font-size:16px;font-weight:850;line-height:1.5;opacity:1;font-variant-numeric:tabular-nums}
+.rb-drawer .rb-server-order-card:hover .rb-server-order-top strong{color:var(--rb-text,#281820)}
+.rb-drawer .rb-server-order-meta .rb-order-customer-name{color:var(--rb-text,#281820);font-size:14px;font-weight:750;line-height:1.5;opacity:1}
 </style>
 
 <script>
@@ -5754,7 +5802,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.style.width = '100%';
                 card.style.textAlign = 'right';
                 card.innerHTML = `<div class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>مسودة</span></div>
-                    <div class="rb-server-order-meta"><span>${escapeHtml(order.customer)}</span><span>${money(order.total)}</span></div>`;
+                    <div class="rb-server-order-meta"><span class="rb-order-customer-name">${escapeHtml(order.customer)}</span><span>${money(order.total)}</span></div>`;
                 card.addEventListener('click', () => openDraftPreview(order, 'server'));
                 serverOrdersList.appendChild(card);
             });
@@ -5849,7 +5897,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.className = 'rb-server-order-card';
                 const items = Array.isArray(order.items) ? order.items : [];
                 card.innerHTML = `<summary><span class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>${escapeHtml(order.status)}</span></span>
-                    <span class="rb-server-order-meta"><span>${escapeHtml(order.service)}</span><span>${escapeHtml(order.customer)}</span></span></summary>
+                    <span class="rb-server-order-meta"><span>${escapeHtml(order.service)}</span><span class="rb-order-customer-name">${escapeHtml(order.customer)}</span></span></summary>
                     <ul class="rb-qr-order-items">${items.length
                         ? items.map(item => `<li>${escapeHtml(item.name || 'منتج')} × ${escapeHtml(item.quantity)}</li>`).join('')
                         : '<li>لا توجد أصناف مسجلة.</li>'}</ul>
@@ -6633,6 +6681,7 @@ async function submitOrder(action) {
     });
     qrOrdersBtn.addEventListener('click', () => openDrawer('qr'));
     draftListBtn.addEventListener('click', () => openDrawer('draft'));
+    document.getElementById('rbV6OrdersBtn')?.addEventListener('click', () => openDrawer('all'));
     receiptsBtn.addEventListener('click', () => openDrawer('receipts'));
     async function searchManageAvailability() {
         if (!menuAvailabilityModal || menuAvailabilityModal.hidden) return;
@@ -6901,6 +6950,10 @@ async function submitOrder(action) {
         if (event.key === 'F9') {
             event.preventDefault();
             billPrintBtn.click();
+        }
+        if (event.key === 'F3') {
+            event.preventDefault();
+            document.getElementById('rbV6OrdersBtn')?.click();
         }
         if (event.key === 'F2') {
             event.preventDefault();
