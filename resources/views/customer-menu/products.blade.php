@@ -263,7 +263,7 @@ body.tish-paper.tish-paper-products #categories .cat.active .catalog-category-ic
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'menu'])
 @include('customer-menu.partials.pwa-install')
 @include('customer-menu.partials.cart-engine')
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129a"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129b"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 
 <script>
