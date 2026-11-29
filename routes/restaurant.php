@@ -148,6 +148,9 @@ Route::middleware([
             Route::post('/pos/orders/{order}/transfer-table', [RestaurantPosController::class, 'transferTable'])
                 ->name('pos.orders.transfer-table');
 
+            Route::post('/pos/orders/{order}/status', [RestaurantPosController::class, 'orderStatus'])
+                ->name('pos.orders.status');
+
             Route::get('/pos/orders/{order}/invoice-print', [RestaurantPosController::class, 'printInvoice'])
                 ->name('pos.orders.invoice-print');
 

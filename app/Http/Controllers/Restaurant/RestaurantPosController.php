@@ -348,7 +348,7 @@ class RestaurantPosController extends Controller
                 'kitchenTickets',
             ])
             ->latest()
-            ->limit(8)
+            ->limit(30)
             ->get();
 
         return view(
@@ -855,6 +855,38 @@ class RestaurantPosController extends Controller
             'page' => $page->currentPage(),
             'has_more' => $page->hasMorePages(),
         ]);
+    }
+
+    public function orderStatus(Request $request, Order $order, \App\Services\Orders\OrderService $orders, \App\Services\Kitchen\KitchenTicketService $kitchen): \Illuminate\Http\JsonResponse
+    {
+        $location = $this->context->resolveLocation($request->user(), (int) $order->location_id);
+        abort_unless($order->isRestaurantOrder() && (int) $order->location_id === (int) $location->id, 403);
+        $data = $request->validate(['action' => ['required', 'in:confirm,complete,serve_complete']]);
+        $actor = $request->user();
+        $updated = \Illuminate\Support\Facades\DB::transaction(function () use ($order, $orders, $kitchen, $data, $actor) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $action = $data['action'];
+            $this->authorize($action === 'confirm' ? 'confirm' : 'complete', $locked);
+            if ($locked->payments()->where('status', 'pending_verification')->exists()) {
+                throw ValidationException::withMessages(['order' => 'يجب اعتماد الدفعة الإلكترونية أولًا.']);
+            }
+            if ($action === 'confirm') {
+                return $orders->confirmOrder($locked, $actor);
+            }
+            if ($action === 'serve_complete') {
+                abort_unless($actor->can('kitchen.ticket.serve'), 403);
+                $tickets = $locked->kitchenTickets()->orderBy('id')->lockForUpdate()->get();
+                if ($tickets->contains(fn ($ticket) => in_array($ticket->statusValue(), ['queued', 'preparing'], true))) {
+                    throw ValidationException::withMessages(['order' => 'الطلب ما زال قيد التحضير.']);
+                }
+                foreach ($tickets as $ticket) {
+                    if ($ticket->statusValue() === 'ready') $kitchen->serve($ticket, $actor);
+                }
+            }
+            return $orders->completeOrder($locked, $actor);
+        });
+        return response()->json(['ok' => true, 'status' => $updated->statusValue(),
+            'status_label' => $updated->status?->label() ?? $updated->statusValue()]);
     }
 
     public function qrOrders(Request $request)
