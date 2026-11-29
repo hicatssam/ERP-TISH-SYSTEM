@@ -1027,6 +1027,52 @@
         }
         .pa-modal-footer .btn {min-height:44px;flex:1 1 120px;}
     }
+/* TISH payment account modal scroll v1 — begin */
+.pa-modal-backdrop .pa-modal {
+    display:flex;
+    flex-direction:column;
+    width:min(720px,100%);
+    min-height:0;
+    overflow:hidden!important;
+    box-sizing:border-box;
+}
+.pa-modal-backdrop .pa-modal > .pa-modal-header {
+    flex:0 0 auto;
+    background:var(--card-bg,#fff);
+    z-index:2;
+}
+.pa-modal-backdrop .pa-modal > form {
+    display:flex!important;
+    flex-direction:column;
+    flex:1 1 auto;
+    min-height:0;
+    margin:0;
+    overflow:hidden;
+}
+.pa-modal-backdrop .pa-modal > form > .pa-modal-body {
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-gutter:stable;
+}
+.pa-modal-backdrop .pa-modal > form > .pa-modal-footer {
+    flex:0 0 auto;
+    position:relative;
+    bottom:auto;
+    background:var(--card-bg,#fff);
+    z-index:2;
+    padding:.75rem 1.25rem;
+}
+.pa-modal-backdrop .pa-modal-footer .btn {min-height:44px}
+@media(max-width:600px){
+    .pa-modal-backdrop .pa-modal {width:100%}
+    .pa-modal-backdrop .pa-modal-header,
+    .pa-modal-backdrop .pa-modal-body,
+    .pa-modal-backdrop .pa-modal-footer {padding:.75rem}
+    .pa-modal-backdrop .pa-modal-footer .btn {flex:1 1 100px}
+}
+/* TISH payment account modal scroll v1 — end */
 </style>
 
 
@@ -1125,6 +1171,7 @@
     // فتح/إغلاق مودال الإضافة
     function paOpenAddModal() {
         document.getElementById('paAddModalBackdrop').style.display = 'flex';
+        document.querySelector('#paAddModalBackdrop .pa-modal-body').scrollTop = 0;
     }
 
     function paCloseAddModal() {
@@ -1156,6 +1203,7 @@
         document.getElementById('edit_can_disburse').checked = !!data.can_disburse;
 
         document.getElementById('paEditModalBackdrop').style.display = 'flex';
+        document.querySelector('#paEditModalBackdrop .pa-modal-body').scrollTop = 0;
     }
 
     function paCloseEditModal() {
