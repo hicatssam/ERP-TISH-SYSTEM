@@ -864,14 +864,19 @@ class RestaurantPosController extends Controller
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
+            'scope' => ['nullable', 'in:qr,workflow'],
         ]);
         $location = $this->context->resolveLocation(
             $request->user(), $request->integer('location_id') ?: null
         );
+        $workflow = ($data['scope'] ?? 'qr') === 'workflow';
+        $actor = $request->user();
+        $kitchenEnabled = app(ModuleService::class)->isEnabled('kitchen');
         $orders = Order::query()
             ->where('location_id', $location->id)
-            ->where('order_source', 'customer_menu')
-            ->with(['customer', 'restaurantTable', 'items'])
+            ->when($workflow, fn ($query) => $query->whereNotNull('restaurant_service_type')->whereIn('status', ['draft', 'confirmed']),
+                fn ($query) => $query->where('order_source', 'customer_menu'))
+            ->with(['customer', 'restaurantTable', 'items', 'kitchenTickets.station'])
             ->when(trim($data['q'] ?? '') !== '', fn ($query) => $query
                 ->where(fn ($search) => $search
                     ->where('order_number', 'like', '%'.trim($data['q']).'%')
@@ -883,6 +888,11 @@ class RestaurantPosController extends Controller
 
         return response()->json([
             'orders' => $orders->getCollection()->map(fn (Order $order) => [
+                'id' => (int) $order->id,
+                'source' => $order->order_source === 'customer_menu' ? 'QR' : 'المطعم',
+                'payment_status' => $order->payment_status?->label() ?? '',
+                'total' => (float) $order->total_amount,
+                'workflow' => $this->posWorkflowActions($order, $actor, $kitchenEnabled),
                 'number' => $order->order_number,
                 'status' => $order->status?->label() ?? $order->statusValue(),
                 'service' => $order->restaurant_service_type?->label() ?? 'طلب QR',
@@ -897,6 +907,38 @@ class RestaurantPosController extends Controller
             ])->values(),
             'has_more' => $orders->hasMorePages(),
         ]);
+    }
+
+    private function posWorkflowActions(Order $order, \App\Models\User $actor, bool $kitchenEnabled): array
+    {
+        $tickets = $order->kitchenTickets;
+        $confirmed = $order->statusValue() === 'confirmed';
+        $canConfirm = $actor->can('orders.confirm') && $actor->can('confirm', $order);
+        $canComplete = $confirmed && $actor->can('orders.complete') && $actor->can('complete', $order)
+            && $tickets->every(fn ($ticket) => in_array($ticket->statusValue(), ['served', 'cancelled'], true));
+
+        return [
+            'confirm_url' => $canConfirm ? route('orders.confirm', $order) : null,
+            'complete_url' => $canComplete ? route('orders.complete', $order) : null,
+            'tickets' => $tickets->map(function ($ticket) use ($actor, $kitchenEnabled, $confirmed): array {
+                $transition = match ($ticket->statusValue()) {
+                    'queued' => ['start', 'بدء التحضير'],
+                    'preparing' => ['ready', 'جاهز للتسليم'],
+                    'ready' => ['serve', 'تم التسليم'],
+                    default => null,
+                };
+                $allowed = $confirmed && $kitchenEnabled && $transition
+                    && $actor->can('kitchen.ticket.'.$transition[0]);
+
+                return [
+                    'id' => (int) $ticket->id,
+                    'station' => $ticket->station?->name ?? 'المطبخ',
+                    'status' => $ticket->status?->label() ?? $ticket->statusValue(),
+                    'action' => $allowed ? $transition[1] : null,
+                    'url' => $allowed ? route('kitchen.tickets.'.$transition[0], $ticket) : null,
+                ];
+            })->values()->all(),
+        ];
     }
 
     public function store(
