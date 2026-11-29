@@ -91,7 +91,7 @@
                 @endif
                 @if($order->invoice && ((int) $order->created_by === (int) auth()->id() || auth()->user()?->can('invoices.view')))
                     <a class="rb-reprint-link" href="{{ route('restaurant.pos.orders.invoice-print', $order) }}"
-                       target="_blank" rel="noopener" aria-label="إعادة طباعة فاتورة الطلب {{ $order->order_number }}">
+                       data-pos-print aria-label="إعادة طباعة فاتورة الطلب {{ $order->order_number }}">
                         <span aria-hidden="true">🖨</span> إعادة طباعة الفاتورة
                     </a>
                 @endif
