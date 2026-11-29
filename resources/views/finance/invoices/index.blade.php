@@ -5,6 +5,9 @@
 @section('content')
 <div class="page-actions">
     <div class="page-actions-title">الفواتير</div>
+    @can('payments.verify')
+        <a class="btn btn-primary" href="{{ route('invoices.financial-review.index') }}">الاعتماد المالي</a>
+    @endcan
 </div>
 
 <div class="filter-row">
