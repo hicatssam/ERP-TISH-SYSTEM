@@ -5971,7 +5971,21 @@ function openPosPrint(url, onClose = () => {}) {
     const frame = document.createElement('iframe');
     frame.title = 'معاينة الطباعة';
     frame.style.cssText = 'flex:1;width:100%;border:0;min-height:0';
-    close.onclick = () => { overlay.remove(); onClose(); };
+    frame.name = 'tish-pos-print-frame';
+    let finished = false;
+    function finishPrint() {
+        if (finished) return;
+        finished = true;
+        window.removeEventListener('message', onPrintMessage);
+        overlay.remove();
+        onClose();
+    }
+    function onPrintMessage(event) {
+        if (event.origin !== window.location.origin || event.source !== frame.contentWindow) return;
+        if (event.data?.type === 'tish-pos-print-finished') finishPrint();
+    }
+    window.addEventListener('message', onPrintMessage);
+    close.onclick = finishPrint;
     overlay.append(close, frame);
     document.body.appendChild(overlay);
     frame.src = target.href;

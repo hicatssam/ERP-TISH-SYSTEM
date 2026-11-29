@@ -50,12 +50,13 @@ test('POS-NET-03: failed request keeps the retry key; only confirmed success rem
 
 function printEnvironment() {
   const nodes = [];
+  const listeners = new Map();
   const document = {
     getElementById: id => nodes.find(n => n.id === id && !n.removed),
-    createElement: tag => ({tag, style:{}, children:[], setAttribute(){}, append(...items){this.children.push(...items);}, remove(){this.removed=true;}, focus(){}}),
+    createElement: tag => ({tag, contentWindow:{}, style:{}, children:[], setAttribute(){}, append(...items){this.children.push(...items);}, remove(){this.removed=true;}, focus(){}}),
     body: {appendChild(node){nodes.push(node);}}
   };
-  return {nodes, document, URL, window:{location:{href:'https://pos.example/restaurant/pos',origin:'https://pos.example'}}};
+  return {nodes, document, URL, listeners, window:{location:{href:'https://pos.example/restaurant/pos',origin:'https://pos.example'}, addEventListener(type, fn){listeners.set(type, fn);}, removeEventListener(type){listeners.delete(type);}}};
 }
 test('POS-PRINT-01: absent or foreign receipt URL fails safely', () => {
   const env = printEnvironment();
@@ -93,4 +94,21 @@ test('POS-RESPONSIVE-01: POS defines tablet and phone breakpoints', () => {
   assert.match(view,/@media\s*\(max-width:\s*560px\)/);
   assert.match(view,/id="rbBillPaymentBtn"/);
   assert.match(view,/id="rbCheckoutContinueBtn"/);
+});
+
+test('POS auto-return accepts completion only from the current same-origin print frame', () => {
+  const env = printEnvironment();
+  const {openPosPrint: open} = loadHelpers([], env);
+  let closed = 0;
+  assert.equal(open('/receipts/123', () => closed++), true);
+  const frame = env.nodes[0].children[1];
+  const listener = env.listeners.get('message');
+  const data = {type:'tish-pos-print-finished'};
+  listener({origin:'https://other.example',source:frame.contentWindow,data});
+  listener({origin:'https://pos.example',source:{},data});
+  assert.equal(closed, 0);
+  listener({origin:'https://pos.example',source:frame.contentWindow,data});
+  assert.equal(closed, 1);
+  listener({origin:'https://pos.example',source:frame.contentWindow,data});
+  assert.equal(closed, 1);
 });
