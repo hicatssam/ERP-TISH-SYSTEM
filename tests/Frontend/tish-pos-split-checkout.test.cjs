@@ -5,6 +5,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const view = read('resources/views/restaurant/pos/index.blade.php');
+const recentOrders = read('resources/views/restaurant/pos/partials/recent-orders.blade.php');
 const request = read('app/Http/Requests/Restaurant/StoreRestaurantPosOrderRequest.php');
 const service = read('app/Services/Restaurant/RestaurantOrderService.php');
 const controller = read('app/Http/Controllers/Restaurant/RestaurantPosController.php');
@@ -188,7 +189,7 @@ test('POS UX quick cash only preselects configured cash and retains normal valid
 test('POS peak shift can search older receipts and reprint through authorized read-only route', () => {
  assert.match(view, /id="rbReceiptsBtn"/);
  assert.match(view, /route\('restaurant\.pos\.receipt-search'\)/);
- assert.match(view, /route\('restaurant\.pos\.orders\.invoice-print', \$order\)/);
+ assert.match(recentOrders, /route\('restaurant\.pos\.orders\.invoice-print', \$order\)/);
  assert.match(view, /receiptsBtn\.addEventListener\('click', \(\) => openDrawer\('receipts'\)\)/);
  assert.match(view, /async function loadReceiptSearch\(\)/);
  assert.match(view, /mode === 'receipts'/);
@@ -247,3 +248,13 @@ test('POS checks recipe ingredient shortages before any new checkout POST', () =
  assert.match(view, /لم يتم إرسال الطلب أو تسجيل دفع/);
  assert.match(view, /await checkCartAvailability\(\)/);
 });
+
+ test('recent order refresh requests only scoped order HTML before catalog work', () => {
+ assert.match(view, /searchParams\.set\('recent_orders_only', '1'\)/);
+ assert.match(view, /@include\('restaurant\.pos\.partials\.recent-orders'\)/);
+ assert.match(recentOrders, /id="rbServerOrdersList"/);
+ const fragment = controller.indexOf("if ($request->boolean('recent_orders_only'))");
+ const catalog = controller.indexOf('$firstPage = $this->catalog->page');
+ assert.ok(fragment >= 0 && catalog > fragment);
+ assert.match(controller, /exclude_unless:action,approve_legacy/);
+ });
