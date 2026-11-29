@@ -348,7 +348,7 @@ class RestaurantPosController extends Controller
                 'kitchenTickets',
             ])
             ->latest()
-            ->limit(8)
+            ->limit(30)
             ->get();
 
         return view(
