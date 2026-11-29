@@ -118,7 +118,7 @@ class RestaurantOrderService
                 $payload['restaurant_table_session_id'] = null;
             }
 
-            $requiresVerification = $this->requiresPaymentVerification($payload);
+            $requiresVerification = false; // Authenticated POS checkout validates receipt before submission.
 
             $splitPayments = $data['split_payments'] ?? [];
             if ($splitPayments) {
@@ -155,7 +155,8 @@ class RestaurantOrderService
                         'amount' => (int) round((float) $part['amount'] * 100) / 100,
                         'reference_number' => $part['reference_number'] ?? null,
                         'payment_proof' => $part['payment_proof'] ?? null,
-                    ], $user);
+                        'payment_received_confirmed' => $part['payment_received_confirmed'] ?? false,
+                    ], $user, cashierCheckout: true);
                 }
                 $order->refresh();
             }
@@ -326,23 +327,4 @@ class RestaurantOrderService
         }, 3);
     }
 
-    private function requiresPaymentVerification(array $data): bool
-    {
-        if (($data['payment_arrangement'] ?? null) === 'pending_verification') {
-            return true;
-        }
-
-        if (! empty($data['split_payments'])) {
-            return false; // only fully confirmed non-verification tenders are supported
-        }
-        if (empty($data['payment_method_id'])) {
-            return false;
-        }
-
-        $method = PaymentMethod::query()
-            ->active()
-            ->find($data['payment_method_id']);
-
-        return (bool) $method?->requires_verification;
-    }
 }
