@@ -14,12 +14,15 @@
         const name = cm.esc(product.name);
         const category = cm.esc(product.category_name || '');
         const liked = cm.isFavorite(product.id);
-        const popular = !!opts.isPopular && product.available;
+        const mealClosed = !!cm.mealUnavailable?.(product);
+        const popular = !!opts.isPopular && product.available && !mealClosed;
         const available = !!product.available;
-        const label = !available ? 'غير متوفر' : product.requiresChoices ? 'اختر الخيارات' : 'إضافة للسلة';
-        const icon = product.requiresChoices ? 'fa-sliders' : 'fa-cart-plus';
+        const label = mealClosed ? cm.mealLabel(product) : !available ? 'غير متوفر' : product.requiresChoices ? 'اختر الخيارات' : 'إضافة للسلة';
+        const icon = mealClosed ? 'fa-clock' : product.requiresChoices ? 'fa-sliders' : 'fa-cart-plus';
         const favoriteLabel = liked ? 'إزالة من المفضلة' : 'إضافة للمفضلة';
-        const badge = !available
+        const badge = mealClosed
+            ? '<span class="tish-circle-badge tish-circle-badge--soldout"><i class="fa-regular fa-clock" aria-hidden="true"></i> ' + cm.esc(cm.mealLabel(product)) + '</span>'
+            : !available
             ? '<span class="tish-circle-badge tish-circle-badge--soldout">غير متوفر</span>'
             : popular
                 ? '<span class="tish-circle-badge tish-circle-badge--popular"><i class="fa-solid fa-fire" aria-hidden="true"></i><span>الأكثر طلبًا</span></span>'
@@ -39,7 +42,7 @@
             '</a>' +
             '<span class="tish-circle-price" dir="ltr">' + cm.esc(cm.money(product.price)) + '</span>' +
             '<button class="tish-circle-add" type="button" data-add="' + id + '"' +
-                (available ? '' : ' disabled') + ' aria-label="' + cm.esc(label + ': ' + product.name) + '">' +
+                (available || mealClosed ? '' : ' disabled') + ' aria-label="' + cm.esc(label + ': ' + product.name) + '">' +
                 '<i class="fa-solid ' + icon + '" aria-hidden="true"></i>' +
                 '<span class="tish-circle-add-label">' + cm.esc(label) + '</span></button>' +
         '</article>';
@@ -50,7 +53,9 @@
      */
     function addFromButton(button, product, productUrl) {
         const cm = window.CustomerMenu;
-        if (!button || button.disabled || button.dataset.busy === '1' || !product || !product.available) return false;
+        if (!button || button.disabled || button.dataset.busy === '1' || !product) return false;
+        if (cm.mealUnavailable?.(product)) { cm.mealToast(product); return false; }
+        if (!product.available) return false;
         if (product.requiresChoices) {
             window.location.href = productUrl;
             return false;
