@@ -314,8 +314,11 @@ private function createPaymentIfNeeded(Order $order, array $data, ?int $location
 
     $method = PaymentMethod::query()->active()->findOrFail($data['payment_method_id']);
 
+    $isCashierCollection = $order->order_source === 'restaurant_pos'
+        && $user->can('restaurant_pos.use') && $user->can('orders.create')
+        && ($method->type === 'cash' || filter_var($data['payment_received_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN));
     $isVerification = $arrangement === 'pending_verification'
-        || (bool) $method?->requires_verification;
+        || ((bool) $method?->requires_verification && ! $isCashierCollection);
 
     $orderTotal = (float) $order->total_amount;
 

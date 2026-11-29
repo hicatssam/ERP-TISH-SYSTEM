@@ -220,26 +220,25 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_54_split_tender_requires_reference_for_verification_methods_and_rejects_disabled_methods(): void
+    public function pos_54_split_tender_requires_confirmation_for_verification_methods_and_rejects_disabled_methods(): void
     {
         $f = $this->fixture();
         $payload = $this->mixedPayload($f);
         $method = PaymentMethod::query()
             ->findOrFail($payload['split_payments'][1]['payment_method_id']);
 
-        // In cashier checkout, a verification-required wallet/bank method
-        // needs a reference number only. No proof image is required.
+        // A cashier must confirm receipt even when the reference is optional.
         $method->update(['requires_verification' => true]);
-        unset($payload['split_payments'][1]['reference_number']);
+        unset($payload['split_payments'][1]['reference_number'], $payload['split_payments'][1]['payment_received_confirmed']);
         $this->actingAs($f['cashier'])
             ->postJson(route('restaurant.pos.orders.store'), $payload)
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('split_payments.1.reference_number');
+            ->assertJsonValidationErrors('split_payments.1.payment_received_confirmed');
         $this->assertDatabaseCount('orders', 0);
         $this->assertDatabaseCount('payments', 0);
 
         // A genuinely disabled method remains forbidden even with a reference.
-        $payload['split_payments'][1]['reference_number'] = 'VALID-REFERENCE-54';
+        $payload['split_payments'][1]['payment_received_confirmed'] = 1;
         $method->update(['is_active' => false]);
         $this->actingAs($f['cashier'])
             ->postJson(route('restaurant.pos.orders.store'), $payload)
@@ -575,7 +574,7 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_18_wallet_without_reference_number_is_rejected(): void
+    public function pos_18_wallet_without_reference_number_is_confirmed(): void
     {
         $f = $this->fixture();
         $payload = $this->orderPayload($f, [
@@ -583,8 +582,11 @@ class PosCashierShiftSimulationTest extends TestCase
         ]);
         unset($payload['reference_number']);
         $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'), $payload)
-            ->assertUnprocessable()->assertJsonValidationErrors('reference_number');
-        $this->assertDatabaseCount('payments', 0);
+            ->assertCreated();
+        $order = Order::query()->sole();
+        $this->assertSame('confirmed', $order->payments()->sole()->statusValue());
+        $this->assertNull($order->payments()->sole()->reference_number);
+        $this->assertNotNull($order->invoice);
     }
 
     #[Test]
@@ -725,26 +727,23 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_28_pending_verification_does_not_consume_inventory_or_issue_invoice(): void
+    public function pos_28_confirmed_bank_transfer_without_reference_consumes_inventory_and_issues_invoice(): void
     {
         $f = $this->fixture(20);
         $f['method']->update(['requires_verification' => true]);
         $payload = $this->orderPayload($f, [
             ['product_id' => $f['products'][0]->id, 'quantity' => 1],
         ]);
-        $payload['payment_arrangement'] = 'pending_verification';
-        // POS collects the transfer reference only; it does not require
-        // uploading a receipt or falsely mark the transfer as settled.
-        $this->actingAs($f['cashier'])->post(route('restaurant.pos.orders.store'), $payload, [
-            'Accept' => 'application/json',
-        ])->assertCreated()->assertJsonPath('status', 'draft');
-
+        $payload['pos_action'] = 'bill_print';
+        unset($payload['reference_number']);
+        $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'), $payload)
+            ->assertCreated()->assertJsonPath('status', 'confirmed');
         $order = Order::query()->sole();
-        $this->assertNull($order->invoice);
-        $this->assertEquals(20, Inventory::query()->where('product_id', $f['products'][0]->id)->sole()->quantity);
-        $this->assertSame('pending_verification', $order->payments()->sole()->statusValue());
+        $this->assertNotNull($order->invoice);
+        $this->assertEquals(19, Inventory::query()->where('product_id', $f['products'][0]->id)->sole()->quantity);
+        $this->assertSame('confirmed', $order->payments()->sole()->statusValue());
         $this->assertNull($order->payments()->sole()->payment_proof);
-        $this->assertNotEmpty($order->payments()->sole()->reference_number);
+        $this->assertNull($order->payments()->sole()->reference_number);
     }
 
     #[Test]
@@ -758,9 +757,8 @@ class PosCashierShiftSimulationTest extends TestCase
         $payload['payment_arrangement'] = 'pending_verification';
         $payload['payment_proof'] = \Illuminate\Http\UploadedFile::fake()->image('pending.png');
 
-        $this->actingAs($f['cashier'])->post(route('restaurant.pos.orders.store'), $payload, [
-            'Accept' => 'application/json',
-        ])->assertCreated()->assertJsonPath('status', 'draft');
+        // Existing pending drafts remain readable; new cashier sales no longer use this arrangement.
+        app(\App\Services\Restaurant\RestaurantOrderService::class)->createPosOrder($payload, $f['cashier']);
 
         $draft = Order::query()->sole();
         $this->actingAs($f['cashier'])->getJson(route('restaurant.pos.drafts', [

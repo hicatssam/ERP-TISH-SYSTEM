@@ -67,7 +67,13 @@ test('POS four action cards expose clear labels, icons, sublabels, and accessibl
 test('server enforces immediate two-entry mixed payment and atomic full settlement', () => {
  assert.match(request,/'split_payments' => \['nullable', 'array', 'size:2'\]/);
  assert.match(request,/PaymentArrangement::PayNow->value/);
- assert.match(request,/requires_verification/);
+ assert.match(request,/split_payments\.\$index\.payment_received_confirmed/);
+ assert.match(view,/splitReferences\[i\]\.required = false/);
+ assert.match(service,/cashierCheckout: true/);
+ const payments = read('app/Services/Payments/PaymentService.php');
+ assert.match(payments,/\$cashierCheckout && \$source instanceof Order/);
+ assert.match(payments,/\$method->requires_verification && ! \$directCollection/);
+ assert.match(payments,/\$method->requires_verification && ! \$isCashierPosPayment/);
  assert.match(service,/\$splitPayments = \$data\['split_payments'\]/);
  assert.match(service,/\$expectedCents/);
  assert.match(service,/\$actualCents !== \$expectedCents/);

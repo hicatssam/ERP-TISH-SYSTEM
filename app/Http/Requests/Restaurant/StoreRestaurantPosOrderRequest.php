@@ -75,6 +75,10 @@ class StoreRestaurantPosOrderRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $channel = SalesChannel::query()->active()->where('type', 'direct')
+            ->orderBy('sort_order')->orderBy('id')->first();
+        $this->merge(['sales_channel_id' => $channel?->id]);
+
         if ($this->input('pos_action') === 'kot_print') {
             // Kitchen orders are confirmed as unpaid, regardless of stale checkout fields.
             $this->merge([
@@ -169,24 +173,9 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                             'طريقة الدفع المحددة غير مفعلة.');
                         continue;
                     }
-                    if ($method->requires_verification) {
-                        // Cashier POS records the transfer reference, not an
-                        // uploaded receipt. Finance reviews it independently.
-                        if (mb_strlen(trim((string) ($row['reference_number'] ?? ''))) < 1) {
-                            $validator->errors()->add("split_payments.$index.reference_number",
-                                'رقم الحوالة أو العملية مطلوب قبل تسجيل الدفعة بانتظار التحقق.');
-                        }
-                        continue;
-                    }
-                    if ((string) $method->type !== 'cash' || $method->requires_reference) {
-                        if (mb_strlen(trim((string) ($row['reference_number'] ?? ''))) < 1) {
-                            $validator->errors()->add("split_payments.$index.reference_number",
-                                'رقم العملية مطلوب للدفع غير النقدي.');
-                        }
-                        if (empty($row['payment_received_confirmed'])) {
-                            $validator->errors()->add("split_payments.$index.payment_received_confirmed",
-                                'يجب تأكيد وصول المبلغ غير النقدي.');
-                        }
+                    if ((string) $method->type !== 'cash' && empty($row['payment_received_confirmed'])) {
+                        $validator->errors()->add("split_payments.$index.payment_received_confirmed",
+                            'أكد استلام الدفعة غير النقدية.');
                     }
                 }
             }
@@ -215,16 +204,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
             }
 
             if ($arrangement === PaymentArrangement::PendingVerification->value) {
-                if (! $this->filled('reference_number')) {
-                    $validator->errors()->add(
-                        'reference_number',
-                        'رقم العملية مطلوب للدفعة بانتظار التحقق.'
-                    );
-                }
-
-                // Cashier-entered transfers are linked to the POS order and
-                // creator; documentary proof is not required at this terminal.
-                // The pending-verification workflow still applies.
+                $validator->errors()->add('payment_arrangement', 'اختر الدفع المباشر أو الدفع لاحقًا في الكاشير.');
             }
 
             if (! $hasSplit && $this->filled('payment_method_id') && ! $noImmediatePayment) {
@@ -240,23 +220,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                 } else {
                     $isNonCash = (string) $method->type !== 'cash';
 
-                    if (
-                        (
-                            $isNonCash
-                            || $method->requires_reference
-                            || $method->requires_verification
-                        )
-                        && ! $this->filled('reference_number')
-                    ) {
-                        $validator->errors()->add(
-                            'reference_number',
-                            'رقم الحوالة أو العملية مطلوب عند اختيار طريقة دفع غير نقدية.'
-                        );
-                    }
-
-                    if ($isNonCash && ! $method->requires_verification
-                        && $arrangement !== PaymentArrangement::PendingVerification->value
-                        && ! $this->boolean('payment_received_confirmed')) {
+                    if ($isNonCash && ! $this->boolean('payment_received_confirmed')) {
                         $validator->errors()->add(
                             'payment_received_confirmed',
                             'تأكد من وصول المبلغ فعليًا ثم أكد التحصيل قبل تسجيل الدفع.'
@@ -264,7 +228,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                     }
 
                     // An uploaded receipt is not mandatory for POS cashier entries.
-                    // Verification-enabled methods remain pending until reviewed.
+                    // POS receipt confirmation is recorded by the authenticated cashier.
                 }
             }
 

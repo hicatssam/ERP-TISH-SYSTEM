@@ -21,9 +21,9 @@ class PaymentService
 {
     public function __construct(private readonly FinancialPostingService $posting) {}
 
-    public function recordPayment(array $data, User $user): Payment
+    public function recordPayment(array $data, User $user, bool $cashierCheckout = false): Payment
     {
-        $payment = DB::transaction(function () use ($data, $user): Payment {
+        $payment = DB::transaction(function () use ($data, $user, $cashierCheckout): Payment {
             [$source, $locationId, $total] = $this->lockSource((string) $data['order_type'], (int) $data['order_id']);
             $this->assertLocationAccess($user, $locationId);
 
@@ -47,7 +47,12 @@ class PaymentService
                 }
             }
 
-            if ($method->requires_reference && blank($data['reference_number'] ?? null)) {
+            $directCollection = $cashierCheckout && $source instanceof Order
+                && $source->order_source === 'restaurant_pos'
+                && (int) $source->created_by === (int) $user->id
+                && $user->can('restaurant_pos.use') && $user->can('orders.create')
+                && ($method->type === 'cash' || filter_var($data['payment_received_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN));
+            if ($method->requires_reference && ! $directCollection && blank($data['reference_number'] ?? null)) {
                 throw ValidationException::withMessages(['reference_number' => 'طريقة الدفع المختارة تتطلب رقم مرجع.']);
             }
 
@@ -61,7 +66,7 @@ class PaymentService
                     'payment_proof' => 'طريقة الدفع المختارة تتطلب إرفاق إثبات دفع.',
                 ]);
             }
-            if ($method->requires_verification && $isCashierPosPayment
+            if ($method->requires_verification && $isCashierPosPayment && ! $directCollection
                 && blank($data['reference_number'] ?? null)) {
                 throw ValidationException::withMessages([
                     'reference_number' => 'رقم الحوالة مطلوب في نقطة البيع قبل تسجيل دفعة بانتظار التحقق.',
@@ -79,7 +84,7 @@ class PaymentService
             app(CashDayGuard::class)->forMethod($locationId, $method);
 
             $proofPath = $proof instanceof UploadedFile ? $proof->store('payment-proofs', 'local') : null;
-            $needsVerification = (bool) $method->requires_verification
+            $needsVerification = ((bool) $method->requires_verification && ! $directCollection)
                 || (bool) ($data['force_verification'] ?? false);
             $payment = Payment::query()->create([
                 'order_type' => $data['order_type'],

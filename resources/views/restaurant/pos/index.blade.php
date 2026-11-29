@@ -34,7 +34,7 @@
         $oldPaymentArrangement = $defaultArrangement;
     }
 
-    $defaultSalesChannelId = old('sales_channel_id', $salesChannels->first()?->id);
+    $defaultSalesChannelId = $salesChannels->first()?->id;
     $activeSessionAccountUrls = $tables->filter(fn ($table) => $table->activeSession !== null)->mapWithKeys(
         fn ($table) => [(string) $table->id => route('restaurant.pos.tables.account', [
             'restaurantTable' => $table,
@@ -463,17 +463,8 @@
 
                         <div class="rb-field">
                             <label>قناة البيع *</label>
-                            <select name="sales_channel_id" class="rb-control" required>
-                                <option value="">اختر القناة</option>
-                                @foreach($salesChannels as $channel)
-                                    <option
-                                        value="{{ $channel->id }}"
-                                        @selected((string) $defaultSalesChannelId === (string) $channel->id)
-                                    >
-                                        {{ $channel->name }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            <input type="hidden" name="sales_channel_id" value="{{ $defaultSalesChannelId }}">
+                            <input class="rb-control" value="{{ $salesChannels->first()?->name ?? 'قناة البيع المباشر غير مفعلة' }}" readonly aria-label="قناة البيع الثابتة">
                         </div>
 
                         <div class="rb-checkout-section rb-field-wide">التحصيل وطريقة الدفع</div>
@@ -486,6 +477,7 @@
                                 required
                             >
                                 @foreach($paymentArrangements as $arrangement)
+                                    @continue($arrangement->value === 'pending_verification')
                                     <option
                                         value="{{ $arrangement->value }}"
                                         @selected($oldPaymentArrangement === $arrangement->value)
@@ -644,7 +636,7 @@
                         </div>
 
                         <div class="rb-field rb-field-wide" id="rbReferenceGroup" hidden>
-                            <label>رقم الحوالة / العملية</label>
+                            <label>رقم الحوالة / العملية (اختياري)</label>
                             <small class="rb-field-hint">هذه الحوالة جزء من دفع الطلب الحالي، وتسجَّل باسم مستخدم الكاشير {{ $cashierName }}. لا يلزم إرفاق إشعار.</small>
                             <input
                                 type="text"
@@ -5248,13 +5240,13 @@ document.addEventListener('DOMContentLoaded', () => {
             // Hide irrelevant transfer fields and prevent stale values from
             // being submitted after switching to a cash payment method.
             splitReferences[i].disabled = !needsReference;
-            splitReferences[i].required = needsReference;
+            splitReferences[i].required = false;
             splitReferences[i].style.display = needsReference ? '' : 'none';
             form.querySelector('label[for="' + splitReferences[i].id + '"]').style.display =
                 needsReference ? '' : 'none';
-            splitConfirmations[i].disabled = !nonCash || needsVerification;
-            splitConfirmations[i].required = nonCash && !needsVerification;
-            splitConfirmations[i].parentElement.style.display = nonCash && !needsVerification ? '' : 'none';
+            splitConfirmations[i].disabled = !nonCash;
+            splitConfirmations[i].required = nonCash;
+            splitConfirmations[i].parentElement.style.display = nonCash ? '' : 'none';
         });
         if (splitActive) {
             paymentMethod.disabled = true;
@@ -5339,13 +5331,12 @@ document.addEventListener('DOMContentLoaded', () => {
         proofGroup.hidden = !requiresProof;
         // Only immediate non-cash collections need cashier confirmation.
         // Verification-required transfers stay pending for separate review.
-        const cashierConfirmable = isNonCash && !methodRequiresVerification
-            && arrangement !== 'pending_verification';
+        const cashierConfirmable = isNonCash;
         manualReceiptGroup.hidden = !cashierConfirmable;
         manualReceipt.required = cashierConfirmable;
 
         if (referenceInput) {
-            referenceInput.required = requiresReference;
+            referenceInput.required = false;
         }
 
         if (proofInput) {
@@ -5381,7 +5372,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ? 'سيُحفظ الطلب ويُحصّل المبلغ كاملًا قبل طباعة الفاتورة. إذا أردت الدفع لاحقًا استخدم الفاتورة والدفع.'
             : 'يمكنك الدفع الآن أو اختيار الدفع عند الاستلام وفق إعدادات الفرع.';
         document.getElementById('rbCheckoutContinueBtn').textContent = printingInvoice
-            ? 'تأكيد الدفع وطباعة الفاتورة' : 'تأكيد الطلب والمتابعة';
+            ? 'تأكيد الدفع وطباعة الفاتورة' : 'تأكيد الطلب (وطباعة الفاتورة عند الدفع الكامل)';
         syncPayment();
         renderSummary();
         checkoutModal.hidden = false;
@@ -5458,12 +5449,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             for (let i = 0; i < 2; i++) {
                 const option = splitMethods[i].options[splitMethods[i].selectedIndex];
-                const pendingReview = option?.dataset.verification === '1';
-                if (option?.dataset.type !== 'cash' && !splitReferences[i].value.trim()) {
-                    showCheckoutError('كل دفعة غير نقدية تحتاج رقم عملية أو مرجع.', 'split_payments');
-                    return false;
-                }
-                if (!pendingReview && option?.dataset.type !== 'cash' && !splitConfirmations[i].checked) {
+                if (option?.dataset.type !== 'cash' && !splitConfirmations[i].checked) {
                     showCheckoutError('أكد وصول الدفعة غير النقدية قبل اعتماد تحصيلها.', 'split_payments');
                     return false;
                 }
@@ -5626,6 +5612,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const fields = draft.fields || {};
         Object.entries(fields).forEach(([name, value]) => {
+            if (name === 'sales_channel_id') return;
+            if (name === 'payment_arrangement' && value === 'pending_verification') value = 'pay_now';
             const field = form.querySelector(`[name="${name}"]`);
             if (field && field.type !== 'file') {
                 field.value = value ?? '';
@@ -6525,7 +6513,7 @@ async function submitOrder(action) {
              * إذا رجع 422 سيشاهد المستخدم الخطأ داخل نفس نافذة الدفع.
              */
             await submitOrder(
-                pendingAction
+                pendingAction === 'bill_payment' && paymentArrangement.value === 'pay_now' ? 'bill_print' : pendingAction
             );
         }
     );

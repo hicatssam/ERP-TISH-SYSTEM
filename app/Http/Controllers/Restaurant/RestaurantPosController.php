@@ -322,10 +322,8 @@ class RestaurantPosController extends Controller
             ->get();
 
         $salesChannels = SalesChannel::query()
-            ->active()
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
+            ->active()->where('type', 'direct')
+            ->orderBy('sort_order')->orderBy('id')->limit(1)->get();
 
         $tables = RestaurantTable::query()
             ->forLocation($location->id)
@@ -929,22 +927,8 @@ class RestaurantPosController extends Controller
             ]);
         }
 
-        $splitHasPendingVerification = collect($data['split_payments'] ?? [])
-            ->contains(fn (array $part): bool => PaymentMethod::query()
-                ->whereKey($part['payment_method_id'] ?? null)
-                ->where('requires_verification', true)->exists());
-
-        if ($action === 'bill_print' && (
-            $data['payment_arrangement'] === 'pending_verification'
-            || $splitHasPendingVerification
-            || (! empty($data['payment_method_id'])
-                && PaymentMethod::query()->whereKey($data['payment_method_id'])
-                    ->where('requires_verification', true)->exists())
-        )) {
-            throw ValidationException::withMessages([
-                'payment_arrangement' => 'لا يمكن طباعة الفاتورة قبل التحقق من الدفع. استخدم «الفاتورة والدفع» لتسجيل الطلب بانتظار التحقق.',
-            ]);
-        }
+        $data['sales_channel_id'] = SalesChannel::query()->active()
+            ->where('type', 'direct')->orderBy('sort_order')->orderBy('id')->firstOrFail()->id;
 
         $data['location_id'] = $location->id;
         $data['payment_proof'] = $request->file(
