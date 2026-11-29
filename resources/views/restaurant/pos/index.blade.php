@@ -5828,8 +5828,7 @@ document.addEventListener('DOMContentLoaded', () => {
             (data.orders || []).forEach(order => {
                 const card = document.createElement('a');
                 card.href = order.print_url;
-                card.target = '_blank';
-                card.rel = 'noopener';
+                card.dataset.posPrint = '1';
                 card.className = 'rb-server-order-card';
                 card.innerHTML = `<div class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>فاتورة</span></div>
                     <div class="rb-server-order-meta"><span>${escapeHtml(order.invoice_number || '')}</span><span>إعادة الطباعة</span></div>`;
@@ -5954,20 +5953,28 @@ function validatePosCheckoutConfirmation(response, data) {
     }
 }
 
-function safePosPrintNavigation(printWindow, url) {
-    if (!printWindow) return false;
-    if (!url) {
-        try { printWindow.close(); } catch (_) {}
-        return false;
-    }
-    try {
-        printWindow.location.href = url;
-        return true;
-    } catch (error) {
-        console.warn('POS receipt preview unavailable after saved checkout:', error);
-        try { printWindow.close(); } catch (_) {}
-        return false;
-    }
+function openPosPrint(url, onClose = () => {}) {
+    if (!url || document.getElementById('rbInlinePrint')) return false;
+    const target = new URL(url, window.location.href);
+    if (target.origin !== window.location.origin) return false;
+    const overlay = document.createElement('div');
+    overlay.id = 'rbInlinePrint';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;padding:12px;gap:8px';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'إغلاق المعاينة والعودة للكاشير';
+    close.className = 'rb-btn rb-btn-light';
+    const frame = document.createElement('iframe');
+    frame.title = 'معاينة الطباعة';
+    frame.style.cssText = 'flex:1;width:100%;border:0;min-height:0';
+    close.onclick = () => { overlay.remove(); onClose(); };
+    overlay.append(close, frame);
+    document.body.appendChild(overlay);
+    frame.src = target.href;
+    close.focus();
+    return true;
 }
 
 async function submitOrder(action) {
@@ -6107,40 +6114,6 @@ async function submitOrder(action) {
         (rbRoot || document.body).appendChild(loader);
     }
 
-    let printWindow = null;
-
-    if (
-        action === 'bill_print'
-        || action === 'kot_print'
-    ) {
-        printWindow = window.open(
-            'about:blank',
-            '_blank',
-            'width=460,height=760'
-        );
-
-        if (printWindow) {
-            printWindow.document.write(`
-                <html lang="ar" dir="rtl">
-                    <head>
-                        <meta charset="utf-8">
-                        <title>جاري تجهيز الطباعة</title>
-                    </head>
-
-                    <body style="
-                        font-family:Arial;
-                        text-align:center;
-                        padding:40px
-                    ">
-                        جاري حفظ الطلب وتجهيز الطباعة...
-                    </body>
-                </html>
-            `);
-
-            printWindow.document.close();
-        }
-    }
-
     try {
         // Check active branch menu before committing. The server still
         // revalidates availability and stock atomically during checkout.
@@ -6180,7 +6153,6 @@ async function submitOrder(action) {
         validatePosCheckoutConfirmation(response, data);
 
         if (!response.ok) {
-            printWindow?.close();
 
             const errorBag = data?.errors || {};
             const errors =
@@ -6230,9 +6202,12 @@ async function submitOrder(action) {
         const printUrl = action === 'bill_print'
             ? data?.invoice_print_url
             : (data?.kitchen_dispatched ? data?.kitchen_print_url : null);
-        const previewOpened = printRequested
-            ? safePosPrintNavigation(printWindow, printUrl)
-            : false;
+        const nextOrder = () => {
+            const url = new URL(cashierPosUrl, window.location.origin);
+            url.searchParams.set('order_created', data.order_number || data.order_id);
+            window.location.assign(url.toString());
+        };
+        const previewOpened = printRequested ? openPosPrint(printUrl, nextOrder) : false;
 
         statusMessage(
             (data?.message || 'تم تنفيذ الطلب بنجاح.')
@@ -6242,16 +6217,9 @@ async function submitOrder(action) {
             'success'
         );
 
-        // Stay on POS after a committed checkout. Reloading the same cashier
-        // screen resets the cart, refreshes recent orders and prevents replay.
-        window.setTimeout(() => {
-            const url = new URL(cashierPosUrl, window.location.origin);
-            url.searchParams.set('order_created', data.order_number || data.order_id);
-            window.location.assign(url.toString());
-        }, 700);
+        if (!previewOpened) nextOrder();
 
     } catch (error) {
-        printWindow?.close();
 
         console.error(
             'POS submit error:',
@@ -6788,6 +6756,13 @@ async function submitOrder(action) {
             document.getElementById('rbRefreshRecentOrders').disabled = false;
             if (updated && drawerMode === 'all') void refreshRecentOrders();
         }
+    });
+
+    serverOrdersList.addEventListener('click', event => {
+        const link = event.target.closest('a[data-pos-print], a.rb-reprint-link');
+        if (!link) return;
+        event.preventDefault();
+        if (!openPosPrint(link.href)) statusMessage('تعذر فتح معاينة الطباعة.', 'error');
     });
 
     serverOrdersList.addEventListener('click', event => {
