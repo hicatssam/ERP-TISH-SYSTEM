@@ -30,6 +30,21 @@
             @endforeach
         @endforeach
     </div>
+    <script>
+    (() => {
+        if (window.parent === window || window.name !== 'tish-pos-print-frame') return;
+        const finish = () => window.parent.postMessage({type: 'tish-pos-print-finished'}, window.location.origin);
+        window.addEventListener('afterprint', finish);
+        document.addEventListener('click', event => {
+            const button = event.target.closest('button, a');
+            if (!button || !(/window\.close\s*\(/.test(button.getAttribute('onclick') || '') ||
+                /^(إغلاق|اغلاق|close)$/i.test(button.textContent.trim()))) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            finish();
+        }, true);
+    })();
+    </script>
     <script>window.addEventListener('load', () => document.fonts.ready.then(() => window.print()));</script>
 </body>
 </html>
