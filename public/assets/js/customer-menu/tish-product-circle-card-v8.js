@@ -14,15 +14,12 @@
         const name = cm.esc(product.name);
         const category = cm.esc(product.category_name || '');
         const liked = cm.isFavorite(product.id);
-        const mealClosed = !!cm.mealUnavailable?.(product);
-        const popular = !!opts.isPopular && product.available && !mealClosed;
+        const popular = !!opts.isPopular && product.available;
         const available = !!product.available;
-        const label = mealClosed ? cm.mealLabel(product) : !available ? 'غير متوفر' : product.requiresChoices ? 'اختر الخيارات' : 'إضافة للسلة';
-        const icon = mealClosed ? 'fa-clock' : product.requiresChoices ? 'fa-sliders' : 'fa-cart-plus';
+        const label = !available ? 'غير متوفر' : product.requiresChoices ? 'اختر الخيارات' : 'إضافة للسلة';
+        const icon = product.requiresChoices ? 'fa-sliders' : 'fa-cart-plus';
         const favoriteLabel = liked ? 'إزالة من المفضلة' : 'إضافة للمفضلة';
-        const badge = mealClosed
-            ? '<span class="tish-circle-badge tish-circle-badge--soldout"><i class="fa-regular fa-clock" aria-hidden="true"></i> ' + cm.esc(cm.mealLabel(product)) + '</span>'
-            : !available
+        const badge = !available
             ? '<span class="tish-circle-badge tish-circle-badge--soldout">غير متوفر</span>'
             : popular
                 ? '<span class="tish-circle-badge tish-circle-badge--popular"><i class="fa-solid fa-fire" aria-hidden="true"></i><span>الأكثر طلبًا</span></span>'
@@ -42,7 +39,7 @@
             '</a>' +
             '<span class="tish-circle-price" dir="ltr">' + cm.esc(cm.money(product.price)) + '</span>' +
             '<button class="tish-circle-add" type="button" data-add="' + id + '"' +
-                (available || mealClosed ? '' : ' disabled') + ' aria-label="' + cm.esc(label + ': ' + product.name) + '">' +
+                (available ? '' : ' disabled') + ' aria-label="' + cm.esc(label + ': ' + product.name) + '">' +
                 '<i class="fa-solid ' + icon + '" aria-hidden="true"></i>' +
                 '<span class="tish-circle-add-label">' + cm.esc(label) + '</span></button>' +
         '</article>';
