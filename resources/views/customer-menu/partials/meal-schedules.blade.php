@@ -60,7 +60,7 @@
     $remainingSeconds = max(0, (int) ceil((($mealOpen ? $window['ends_ms'] : $window['starts_ms']) - $mealStatus['server_ms']) / 1000));
     $mealDigits = [sprintf('%02d', intdiv($remainingSeconds,3600)),sprintf('%02d', intdiv($remainingSeconds % 3600,60)),sprintf('%02d',$remainingSeconds % 60)];
 @endphp
-<a class="tish-meal-card" data-meal="{{ $key }}" data-state="{{ $window['state'] }}" data-meal-url="{{ $mealLink }}" @if($mealOpen) href="{{ $mealLink }}" @else role="link" aria-disabled="true" tabindex="-1" @endif @if(!$window['enabled'] || !$window['count']) hidden @endif>
+<a class="tish-meal-card" data-meal="{{ $key }}" data-state="{{ $window['state'] }}" data-meal-url="{{ $mealLink }}" href="{{ $mealLink }}" @if(!$window['enabled'] || !$window['count']) hidden @endif>
     <span class="tish-meal-heading"><strong>{{ $label }}</strong><span class="meal-state-mark" aria-hidden="true"></span></span>
     <small class="meal-hours" dir="ltr">{{ $window['start'] }} – {{ $window['end'] }}</small>
     <small class="meal-message">{{ $mealOpen ? ($mealEn ? 'Available now • ends in' : 'متاح الآن • ينتهي خلال') : ($mealEnded ? ($mealEn ? 'Closed for today' : 'انتهى موعد اليوم') : ($mealEn ? 'Starts in' : 'يبدأ بعد')) }}</small>
@@ -69,7 +69,7 @@
     </span>
     <span class="meal-next" @unless($mealEnded) hidden @endunless><span>{{ $mealEn ? 'Tomorrow' : 'غدًا' }}</span><bdi class="meal-next-time" dir="ltr">{{ $window['start'] }}</bdi></span>
     <span class="meal-progress" aria-hidden="true" @unless($mealOpen) hidden @endunless><span></span></span>
-    <span class="meal-cta">{{ $mealOpen ? ($mealEn ? 'View meals' : 'عرض الوجبات') : ($mealEnded ? ($mealEn ? 'See you tomorrow!' : 'نشوفك بكرة!') : ($mealEn ? 'Coming soon' : 'قريبًا')) }}</span>
+    <span class="meal-cta">{{ $mealOpen ? ($mealEn ? 'View meals' : 'عرض الوجبات') : ($mealEn ? 'Browse meals' : 'تصفّح الوجبات') }}</span>
 </a>
 @endforeach
 </div>
@@ -80,4 +80,4 @@
 <script>
 window.TishMealSchedule = {{ \Illuminate\Support\Js::from($mealClient) }};
 </script>
-<script src="{{ asset('assets/js/customer-menu/meal-schedules.js') }}?v=20261128c" defer></script>
+<script src="{{ asset('assets/js/customer-menu/meal-schedules.js') }}?v=20261129a" defer></script>
