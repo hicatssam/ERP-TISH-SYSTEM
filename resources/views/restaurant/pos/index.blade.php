@@ -636,7 +636,7 @@
                         </div>
 
                         <div class="rb-field rb-field-wide" id="rbReferenceGroup" hidden>
-                            <label>رقم الحوالة / العملية</label>
+                            <label>رقم الحوالة / العملية (اختياري)</label>
                             <small class="rb-field-hint">هذه الحوالة جزء من دفع الطلب الحالي، وتسجَّل باسم مستخدم الكاشير {{ $cashierName }}. لا يلزم إرفاق إشعار.</small>
                             <input
                                 type="text"
@@ -5372,7 +5372,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ? 'سيُحفظ الطلب ويُحصّل المبلغ كاملًا قبل طباعة الفاتورة. إذا أردت الدفع لاحقًا استخدم الفاتورة والدفع.'
             : 'يمكنك الدفع الآن أو اختيار الدفع عند الاستلام وفق إعدادات الفرع.';
         document.getElementById('rbCheckoutContinueBtn').textContent = printingInvoice
-            ? 'تأكيد الدفع وطباعة الفاتورة' : 'تأكيد الطلب والمتابعة';
+            ? 'تأكيد الدفع وطباعة الفاتورة' : 'تأكيد الطلب (وطباعة الفاتورة عند الدفع الكامل)';
         syncPayment();
         renderSummary();
         checkoutModal.hidden = false;
@@ -5612,6 +5612,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const fields = draft.fields || {};
         Object.entries(fields).forEach(([name, value]) => {
+            if (name === 'sales_channel_id') return;
+            if (name === 'payment_arrangement' && value === 'pending_verification') value = 'pay_now';
             const field = form.querySelector(`[name="${name}"]`);
             if (field && field.type !== 'file') {
                 field.value = value ?? '';
@@ -6511,7 +6513,7 @@ async function submitOrder(action) {
              * إذا رجع 422 سيشاهد المستخدم الخطأ داخل نفس نافذة الدفع.
              */
             await submitOrder(
-                pendingAction
+                pendingAction === 'bill_payment' && paymentArrangement.value === 'pay_now' ? 'bill_print' : pendingAction
             );
         }
     );
