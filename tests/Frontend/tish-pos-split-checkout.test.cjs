@@ -258,3 +258,16 @@ test('POS checks recipe ingredient shortages before any new checkout POST', () =
  assert.ok(fragment >= 0 && catalog > fragment);
  assert.match(controller, /exclude_unless:action,approve_legacy/);
  });
+
+test('manual drafts are archived separately from emergency recovery and open a fresh order', () => {
+ assert.match(view, /savedDraftsKey = draftKey \+ '_saved'/);
+ assert.match(view, /JSON.stringify\(\[draft, \.\.\.drafts\]\)/);
+ assert.match(view, /cart\.clear\(\);\s*rbCheckoutSucceeded = true;\s*window\.location\.assign\(cashierPosUrl\)/);
+});
+test('POS prints in a same-tab iframe and reprints without navigating away', () => {
+ assert.match(view, /function openPosPrint\(/);
+ assert.match(view, /document\.createElement\('iframe'\)/);
+ assert.match(view, /openPosPrint\(printUrl, nextOrder\)/);
+ assert.match(view, /openPosPrint\(link\.href\)/);
+ assert.doesNotMatch(view, /window\.open\(/);
+});
