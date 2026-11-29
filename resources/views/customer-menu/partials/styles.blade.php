@@ -424,3 +424,53 @@ body.tish-paper {
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-unified-header-v1.css') }}?v=1">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=2">
 <script src="{{ asset('assets/js/customer-menu/tish-visuals.js') }}?v=3" defer></script>
+
+{{-- TISH-PAPER-TOAST-V1: shared public menu notification skin --}}
+<style>
+body.tish-paper #toast.toast {
+    --toast-accent:#a3261d;
+    position:fixed!important;
+    z-index:1900!important;
+    left:50%!important;
+    bottom:calc(96px + env(safe-area-inset-bottom, 0px))!important;
+    width:max-content!important;
+    max-width:min(440px, calc(100vw - 32px))!important;
+    box-sizing:border-box;
+    padding:17px 48px 19px 42px!important;
+    background:#fff1da url('/assets/tish-paper/paper/category-ivory.webp') center top / 100% 175% no-repeat!important;
+    color:#493526!important;
+    border:0!important;
+    border-radius:5px!important;
+    box-shadow:0 5px 22px #49352633!important;
+    font-weight:700!important;
+    font-size:14px!important;
+    line-height:1.7!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+    text-align:start!important;
+    isolation:isolate;
+    transform:translate(-50%,12px)!important;
+    transition:opacity .2s,transform .25s!important;
+}
+body.tish-paper.cm-has-sticky-cart #toast.toast {bottom:calc(150px + env(safe-area-inset-bottom, 0px))!important}
+body.tish-paper #toast.toast.show {transform:translate(-50%,0)!important}
+body.tish-paper #toast.toast::before {
+    content:'i';position:absolute;inset-inline-start:12px;top:15px;width:25px;height:25px;
+    display:grid;place-items:center;background:var(--toast-accent);color:#fff4e2;
+    border-radius:50%;font:800 15px/1 sans-serif;
+}
+body.tish-paper #toast.toast[data-kind="success"] {--toast-accent:#396845}
+body.tish-paper #toast.toast[data-kind="success"]::before {content:'✓'}
+body.tish-paper #toast.toast[data-kind="warning"] {--toast-accent:#a16a26}
+body.tish-paper #toast.toast[data-kind="warning"]::before {content:'!'}
+body.tish-paper #toast.toast::after {
+    content:'';position:absolute;bottom:5px;inset-inline:12px;height:3px;
+    background:var(--toast-accent);opacity:.75;clip-path:polygon(0 30%,20% 0,44% 25%,67% 0,88% 25%,100% 0,100% 75%,75% 100%,48% 75%,20% 100%,0 80%);
+}
+body.tish-paper #toast.toast .tish-toast-close {
+    position:absolute;inset-inline-end:9px;top:10px;border:0;background:transparent;color:#735d48;
+    width:28px;height:28px;font-size:20px;line-height:1;cursor:pointer;
+}
+body.tish-paper #toast.toast.show {pointer-events:auto!important}
+@media(prefers-reduced-motion:reduce){body.tish-paper #toast.toast{transition:none!important}}
+</style>
