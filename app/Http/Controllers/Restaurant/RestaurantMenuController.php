@@ -104,6 +104,7 @@ class RestaurantMenuController extends Controller
 
         $availableProducts = Product::query()
             ->active()
+            ->where('is_raw_material', false)
             ->whereHas('locationProducts', fn (Builder $locationProducts) =>
                 $locationProducts->where('location_id', $location->id)
             )
@@ -146,6 +147,7 @@ class RestaurantMenuController extends Controller
 
         $product = Product::query()
             ->active()
+            ->where('is_raw_material', false)
             ->whereKey($data['product_id'])
             ->whereHas('locationProducts', fn (Builder $locationProducts) =>
                 $locationProducts->where('location_id', $location->id)
