@@ -998,6 +998,7 @@
 
     <div class="rb-drawer-section">
         <div class="rb-drawer-section-title" id="rbServerOrdersTitle">آخر الطلبات المسجلة</div>
+        <button type="button" id="rbRefreshRecentOrders" class="rb-load-more" hidden>تحديث الطلبات والحالات</button>
         <div id="rbServerOrdersList">
             @forelse($recentOrders as $order)
                 @php
@@ -5917,8 +5918,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    let recentRefreshSequence = 0;
+    async function refreshRecentOrders() {
+        const sequence = ++recentRefreshSequence;
+        const refresh = document.getElementById('rbRefreshRecentOrders');
+        refresh.disabled = true;
+        try {
+            const response = await fetch(cashierPosUrl, {credentials:'same-origin', cache:'no-store'});
+            if (!response.ok) throw new Error('تعذر تحديث الطلبات.');
+            const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const list = parsed.getElementById('rbServerOrdersList');
+            if (!list) throw new Error('تعذر تحميل قائمة الطلبات.');
+            if (sequence !== recentRefreshSequence) return;
+            recentOrdersMarkup = list.innerHTML;
+            if (drawerMode === 'all') {
+                serverOrdersList.innerHTML = recentOrdersMarkup;
+                filterServerOrders();
+            }
+        } catch (error) {
+            statusMessage(error.message || 'تعذر تحديث الطلبات.', 'error');
+        } finally {
+            if (sequence === recentRefreshSequence) refresh.disabled = false;
+        }
+    }
+    document.getElementById('rbRefreshRecentOrders').addEventListener('click', refreshRecentOrders);
+
     function openDrawer(mode = 'all', query = '') {
         drawerMode = mode;
+        document.getElementById('rbRefreshRecentOrders').hidden = mode !== 'all';
         drawerSearchInput.value = query || '';
 
         if (mode === 'receipts') {
@@ -5950,6 +5977,7 @@ document.addEventListener('DOMContentLoaded', () => {
             drawerSubtitle.textContent = locationName;
             serverOrdersTitle.textContent = 'آخر الطلبات المسجلة';
             localDraftSection.hidden = true;
+            refreshRecentOrders();
         }
 
         if (mode !== 'qr' && mode !== 'receipts') filterServerOrders();
@@ -6790,6 +6818,7 @@ async function submitOrder(action) {
             button.remove();
             feedback.textContent = 'تم تحديث الحالة. حدّث قائمة الطلبات لعرض الإجراءات التالية.';
             if (drawerMode === 'all') recentOrdersMarkup = serverOrdersList.innerHTML;
+            if (drawerMode === 'all') await refreshRecentOrders();
         } catch (error) {
             feedback.textContent = error.message || 'تعذر تحديث الطلب. تحقق من الاتصال.';
             button.disabled = false;
