@@ -75,6 +75,10 @@ class StoreRestaurantPosOrderRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $channel = SalesChannel::query()->active()->where('type', 'direct')
+            ->orderBy('sort_order')->orderBy('id')->first();
+        $this->merge(['sales_channel_id' => $channel?->id]);
+
         if ($this->input('pos_action') === 'kot_print') {
             // Kitchen orders are confirmed as unpaid, regardless of stale checkout fields.
             $this->merge([
