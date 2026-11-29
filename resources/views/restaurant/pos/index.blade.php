@@ -1043,7 +1043,7 @@
                     <div class="rb-server-order-meta">
                         <span>{{ $order->restaurant_service_type?->label() ?? '—' }}</span>
                         <span>{{ $order->restaurantTable?->displayName() ?? 'بدون طاولة' }}</span>
-                        <span>{{ $order->customer?->name ?? 'عميل نقدي' }}</span>
+                        <span class="rb-order-customer-name">{{ $order->customer?->name ?? 'عميل نقدي' }}</span>
                     </div>
                 </a>
                 @if($order->order_source === 'restaurant_pos'
@@ -3940,6 +3940,10 @@ body.rb-pos-mode {
  .rb-pos .rb-product-card,.rb-pos .rb-category-tab{transition:none}
  .rb-pos .rb-product-card:active{transform:none}
 }
+/* POS V6 — drawer order identity */
+.rb-drawer .rb-server-order-top strong{color:var(--rb-text,#281820);font-size:16px;font-weight:850;line-height:1.5;opacity:1;font-variant-numeric:tabular-nums}
+.rb-drawer .rb-server-order-card:hover .rb-server-order-top strong{color:var(--rb-text,#281820)}
+.rb-drawer .rb-server-order-meta .rb-order-customer-name{color:var(--rb-text,#281820);font-size:14px;font-weight:750;line-height:1.5;opacity:1}
 </style>
 
 <script>
@@ -5798,7 +5802,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.style.width = '100%';
                 card.style.textAlign = 'right';
                 card.innerHTML = `<div class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>مسودة</span></div>
-                    <div class="rb-server-order-meta"><span>${escapeHtml(order.customer)}</span><span>${money(order.total)}</span></div>`;
+                    <div class="rb-server-order-meta"><span class="rb-order-customer-name">${escapeHtml(order.customer)}</span><span>${money(order.total)}</span></div>`;
                 card.addEventListener('click', () => openDraftPreview(order, 'server'));
                 serverOrdersList.appendChild(card);
             });
@@ -5893,7 +5897,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.className = 'rb-server-order-card';
                 const items = Array.isArray(order.items) ? order.items : [];
                 card.innerHTML = `<summary><span class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>${escapeHtml(order.status)}</span></span>
-                    <span class="rb-server-order-meta"><span>${escapeHtml(order.service)}</span><span>${escapeHtml(order.customer)}</span></span></summary>
+                    <span class="rb-server-order-meta"><span>${escapeHtml(order.service)}</span><span class="rb-order-customer-name">${escapeHtml(order.customer)}</span></span></summary>
                     <ul class="rb-qr-order-items">${items.length
                         ? items.map(item => `<li>${escapeHtml(item.name || 'منتج')} × ${escapeHtml(item.quantity)}</li>`).join('')
                         : '<li>لا توجد أصناف مسجلة.</li>'}</ul>
