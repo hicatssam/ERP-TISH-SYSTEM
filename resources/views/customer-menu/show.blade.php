@@ -903,7 +903,7 @@ body.tish-paper.reference-home #categories .cat.active .cat-visual .tish-library
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'home'])
 @include('customer-menu.partials.cart-engine')
 <script src="{{ asset('assets/js/customer-menu/tish-menu-cinematic.js') }}?v=2"></script>
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129a"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129b"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 <script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=3"></script>
 
@@ -963,7 +963,11 @@ body.tish-paper.reference-home #categories .cat.active .cat-visual .tish-library
                 return String(rankedProduct.id) === String(product.id);
             });
         });
-        const featured = prioritizeBurgers(ranked).concat(prioritizeBurgers(fallback)).slice(0, featuredLimit);
+        // A closed meal window affects ordering only, never discovery.
+        const preview = CM.PRODUCTS.filter(function (product) {
+            return product.available && CM.mealUnavailable(product);
+        });
+        const featured = prioritizeBurgers(ranked).concat(prioritizeBurgers(fallback), prioritizeBurgers(preview)).slice(0, featuredLimit);
         const featuredGrid = document.getElementById('featuredGrid');
         const featuredSection = document.getElementById('featuredSection');
         const hasFocus = activeCat !== 'all' || Boolean(document.getElementById('searchInput')?.value.trim());
