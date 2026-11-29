@@ -106,7 +106,7 @@ test('POS stays on cashier screen after checkout and previews local/server draft
  assert.match(view, /function loadServerDrafts\(page = 1\)/);
  assert.match(view, /loadServerDrafts\(\)/);
  assert.match(view, /openDraftPreview\(order, 'server'\)/);
- assert.match(view, /openDraftPreview\(current, 'local'\)/);
+ assert.match(view, /openDraftPreview\(draft, 'local'\)/);
  assert.match(view, /draftPreviewRestore\.addEventListener\('click'/);
  assert.match(view, /draftPreviewModal\.hidden = false/);
  assert.match(view, /draftRequest \|\| drawerMode !== 'draft'/);
