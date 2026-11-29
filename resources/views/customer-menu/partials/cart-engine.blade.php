@@ -179,13 +179,24 @@ window.CustomerMenu = (function () {
     }
 
     let toastTimer;
-    function toast(message) {
+    function toast(message, kind = 'info') {
         const el = document.getElementById('toast');
         if (!el) return;
+        const paper = document.body.classList.contains('tish-paper');
         el.textContent = message;
+        if (paper) {
+            el.dataset.kind = ['info', 'success', 'warning', 'error'].includes(kind) ? kind : 'info';
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'tish-toast-close';
+            close.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Dismiss notification' : 'إغلاق التنبيه');
+            close.textContent = '×';
+            close.onclick = () => { clearTimeout(toastTimer); el.classList.remove('show'); };
+            el.appendChild(close);
+        }
         el.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
+        toastTimer = setTimeout(() => el.classList.remove('show'), paper ? 4500 : 1500);
     }
 
     function cartRows() {
@@ -229,7 +240,7 @@ window.CustomerMenu = (function () {
 
         if (p.isVariantProduct) {
             const variant = p.variants.find(v => String(v.id) === String(variantId));
-            if (!variant) { toast('اختر الحجم/المتغير أولاً'); return false; }
+            if (!variant) { toast(document.documentElement.lang === 'en' ? 'Please choose an option first.' : 'يرجى اختيار الحجم أو النوع أولًا.', 'warning'); return false; }
             variantName = variant.name;
             unitPrice = Number(variant.price);
         }
@@ -270,7 +281,7 @@ window.CustomerMenu = (function () {
         }
         cart[key].quantity = Math.min(50, Number(cart[key].quantity || 0) + Number(qty || 1));
         saveCart();
-        toast('تمت الإضافة للسلة');
+        toast(document.documentElement.lang === 'en' ? 'Added to your basket. Enjoy!' : 'تمت الإضافة للسلة، صحتين وعافية!', 'success');
         return true;
     }
 
