@@ -887,6 +887,10 @@ class RestaurantPosController extends Controller
                 return $locked;
             }
             $this->authorize($action === 'confirm' ? 'confirm' : 'complete', $locked);
+            if ($action === 'confirm' && ($locked->payment_arrangement?->value ?? $locked->payment_arrangement) === 'pay_now'
+                && ($locked->payment_status?->value ?? $locked->payment_status) !== 'paid') {
+                throw ValidationException::withMessages(['order' => 'لم يكتمل تحصيل مبلغ الطلب.']);
+            }
             if ($locked->payments()->where('status', 'pending_verification')->exists()) {
                 throw ValidationException::withMessages(['order' => 'يجب اعتماد الدفعة الإلكترونية أولًا.']);
             }
