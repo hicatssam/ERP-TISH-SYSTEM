@@ -1036,7 +1036,7 @@
                     </div>
                 </a>
                 @php
-                    $ticketStates = $order->kitchenTickets->map(fn ($ticket) => $ticket->statusValue());
+                    $ticketStates = $order->kitchenTickets->toBase()->map(fn ($ticket) => $ticket->statusValue());
                     $waitingKitchen = $ticketStates->intersect(['queued', 'preparing'])->isNotEmpty();
                     $readyKitchen = $ticketStates->contains('ready');
                 @endphp
