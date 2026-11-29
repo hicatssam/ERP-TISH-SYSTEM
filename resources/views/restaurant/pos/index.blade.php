@@ -1034,6 +1034,33 @@
                         <span>{{ $order->customer?->name ?? 'عميل نقدي' }}</span>
                     </div>
                 </a>
+                @php
+                    $ticketStates = $order->kitchenTickets->map(fn ($ticket) => $ticket->statusValue());
+                    $waitingKitchen = $ticketStates->intersect(['queued', 'preparing'])->isNotEmpty();
+                    $readyKitchen = $ticketStates->contains('ready');
+                @endphp
+                <div class="rb-pos-status-actions" data-status-actions>
+                    <small data-status-feedback role="status"></small>
+                    @if($statusValue === 'draft')
+                        @can('confirm', $order)
+                            <button type="button" data-pos-status="confirm" data-status-url="{{ route('restaurant.pos.orders.status', $order) }}">تأكيد الطلب وإرساله للمطبخ</button>
+                        @endcan
+                    @elseif($statusValue === 'confirmed')
+                        @if($waitingKitchen)
+                            <small>قيد التحضير في المطبخ</small>
+                        @elseif($readyKitchen)
+                            @can('complete', $order)
+                                @can('kitchen.ticket.serve')
+                                    <button type="button" data-pos-status="serve_complete" data-status-url="{{ route('restaurant.pos.orders.status', $order) }}">تسليم وإكمال الطلب</button>
+                                @endcan
+                            @endcan
+                        @else
+                            @can('complete', $order)
+                                <button type="button" data-pos-status="complete" data-status-url="{{ route('restaurant.pos.orders.status', $order) }}">إكمال الطلب</button>
+                            @endcan
+                        @endif
+                    @endif
+                </div>
                 @if($order->order_source === 'restaurant_pos'
                     && $order->restaurant_table_id
                     && in_array($statusValue, ['draft', 'confirmed'], true)
@@ -1074,6 +1101,7 @@
 .rb-draft-preview-dialog [hidden]{display:none!important}
 .rb-pos .rb-payment-method-warning{padding:10px 12px;border:1px solid #e0ad87;border-radius:8px;background:#fff6e9;color:#793916;font-size:12px;line-height:1.7}
 .rb-pos .rb-payment-method-warning a{font-weight:800;text-decoration:underline}
+.rb-pos-status-actions{display:grid;gap:5px}.rb-pos-status-actions button{min-height:44px;border:1px solid #286747;border-radius:8px;background:#eaf5ee;color:#235b3e;font-weight:800;cursor:pointer}.rb-pos-status-actions button:disabled{opacity:.6;cursor:wait}.rb-pos-status-actions small{color:var(--rb-text);font-weight:700}.rb-pos-status-actions small:empty{display:none}
 .rb-drawer .rb-reprint-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:5px 0 10px;padding:8px 12px;border:1px solid var(--rb-border);border-radius:8px;background:var(--rb-soft);color:var(--rb-text);font-weight:800;text-decoration:none}
 .rb-drawer .rb-reprint-link:hover{color:var(--rb-orange);border-color:var(--rb-orange)}
 .rb-drawer .rb-queued-cancel-trigger{display:block;width:100%;min-height:44px;margin:5px 0 10px;padding:9px 12px;border:1px solid var(--rb-border);border-radius:8px;background:var(--rb-soft);color:var(--rb-text);font-weight:800;text-align:center;cursor:pointer}
@@ -4354,7 +4382,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const localDraftContainer = document.getElementById('rbLocalDraftContainer');
     const serverOrdersTitle = document.getElementById('rbServerOrdersTitle');
     const serverOrdersList = document.getElementById('rbServerOrdersList');
-    const recentOrdersMarkup = serverOrdersList.innerHTML;
+    let recentOrdersMarkup = serverOrdersList.innerHTML;
     const queuedCancelModal = document.getElementById('rbQueuedCancelModal');
     const queuedCancelSelect = document.getElementById('rbQueuedCancelItem');
     const queuedCancelReason = document.getElementById('rbQueuedCancelReason');
@@ -6740,6 +6768,34 @@ async function submitOrder(action) {
             qrSearchTimer = setTimeout(() => loadQrOrders(), 250);
         } else filterServerOrders();
     });
+    serverOrdersList.addEventListener('click', async event => {
+        const button = event.target.closest('[data-pos-status]');
+        if (!button || button.disabled) return;
+        const actions = button.closest('[data-status-actions]');
+        const feedback = actions.querySelector('[data-status-feedback]');
+        const card = button.closest('.rb-server-order-wrapper')?.querySelector('[data-server-order]');
+        button.disabled = true;
+        feedback.textContent = 'جار تحديث الحالة...';
+        try {
+            const response = await fetch(button.dataset.statusUrl, {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'Accept': 'application/json', 'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value},
+                body: JSON.stringify({action: button.dataset.posStatus})
+            });
+            const data = await response.json();
+            if (!response.ok || data.ok !== true) throw new Error(data.errors?.order?.[0] || data.message || 'تعذر تحديث الطلب.');
+            card.dataset.status = data.status;
+            card.querySelector('.rb-server-order-top span').textContent = data.status_label;
+            button.remove();
+            feedback.textContent = 'تم تحديث الحالة. حدّث قائمة الطلبات لعرض الإجراءات التالية.';
+            if (drawerMode === 'all') recentOrdersMarkup = serverOrdersList.innerHTML;
+        } catch (error) {
+            feedback.textContent = error.message || 'تعذر تحديث الطلب. تحقق من الاتصال.';
+            button.disabled = false;
+        }
+    });
+
     serverOrdersList.addEventListener('click', event => {
         const queued = event.target.closest('[data-queued-cancel-order]');
         if (queued) {
