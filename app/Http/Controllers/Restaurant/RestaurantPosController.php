@@ -865,7 +865,7 @@ class RestaurantPosController extends Controller
         $data = $request->validate([
             'action' => ['required', 'in:confirm,complete,serve_complete,approve_legacy,reject_legacy'],
             'payment_id' => ['required_if:action,approve_legacy,reject_legacy', 'nullable', 'integer'],
-            'received' => ['required_if:action,approve_legacy', 'nullable', 'accepted'],
+            'received' => ['exclude_unless:action,approve_legacy', 'required', 'accepted'],
             'reason' => ['required_if:action,reject_legacy', 'nullable', 'string', 'min:8', 'max:500'],
         ]);
         $actor = $request->user();
