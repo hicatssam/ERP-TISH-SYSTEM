@@ -293,6 +293,29 @@ class RestaurantPosController extends Controller
             $request->integer('location_id') ?: null
         );
 
+        $salesChannels = SalesChannel::query()
+            ->active()->where('type', 'direct')
+            ->orderBy('sort_order')->orderBy('id')->limit(1)->get();
+
+        $recentOrders = Order::query()
+            ->where('location_id', $location->id)
+            ->whereNotNull('restaurant_service_type')
+            ->with([
+                'restaurantTable.area',
+                'customer',
+                'invoice',
+                'kitchenTickets',
+                'payments.paymentMethod',
+            ])
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        if ($request->boolean('recent_orders_only')) {
+            return response()->view('restaurant.pos.partials.recent-orders', compact('recentOrders', 'salesChannels'))
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         $locations = $this->context->selectableLocations(
             $request->user()
         );
@@ -321,9 +344,7 @@ class RestaurantPosController extends Controller
             ->orderBy('name')
             ->get();
 
-        $salesChannels = SalesChannel::query()
-            ->active()->where('type', 'direct')
-            ->orderBy('sort_order')->orderBy('id')->limit(1)->get();
+
 
         $tables = RestaurantTable::query()
             ->forLocation($location->id)
@@ -338,19 +359,7 @@ class RestaurantPosController extends Controller
             ->orderBy('code')
             ->get();
 
-        $recentOrders = Order::query()
-            ->where('location_id', $location->id)
-            ->whereNotNull('restaurant_service_type')
-            ->with([
-                'restaurantTable.area',
-                'customer',
-                'invoice',
-                'kitchenTickets',
-                'payments.paymentMethod',
-            ])
-            ->latest()
-            ->limit(30)
-            ->get();
+
 
         return view(
             'restaurant.pos.index',
@@ -865,7 +874,7 @@ class RestaurantPosController extends Controller
         $data = $request->validate([
             'action' => ['required', 'in:confirm,complete,serve_complete,approve_legacy,reject_legacy'],
             'payment_id' => ['required_if:action,approve_legacy,reject_legacy', 'nullable', 'integer'],
-            'received' => ['required_if:action,approve_legacy', 'nullable', 'accepted'],
+            'received' => ['exclude_unless:action,approve_legacy', 'required', 'accepted'],
             'reason' => ['required_if:action,reject_legacy', 'nullable', 'string', 'min:8', 'max:500'],
         ]);
         $actor = $request->user();
