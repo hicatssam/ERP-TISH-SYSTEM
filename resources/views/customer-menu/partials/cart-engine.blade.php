@@ -15,11 +15,10 @@
 <script>
 window.CustomerMenu = (function () {
     const RAW_PRODUCTS = @json($menuItems ?? []);
-    const mealClockStart = performance.now();
     const mealEnglish = @json(\App\Support\CustomerMenuLanguage::isEnglish());
-    let mealStatus = @json(app(\App\Services\Restaurant\MealScheduleService::class)->publicStatus((int) $location->id));
+    let mealStatus = {{ \Illuminate\Support\Js::from(app(\App\Services\Restaurant\MealScheduleService::class)->publicStatus((int) $location->id)) }};
     let mealStatusClock = performance.now();
-    const mealStatusUrl = @json(route('customer-menu.meal-schedules', $location->code, false));
+    const mealStatusUrl = {{ \Illuminate\Support\Js::from(route('customer-menu.meal-schedules', $location->code, false)) }};
     let mealRefreshRunning = false;
     const mealNow = () => Number(mealStatus.server_ms) + performance.now() - mealStatusClock;
     async function refreshMealWindows() {
