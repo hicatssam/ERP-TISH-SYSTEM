@@ -5518,7 +5518,7 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem(savedDraftsKey, JSON.stringify([draft, ...drafts]));
             localStorage.removeItem(draftKey);
         } catch (_) {
-            statusMessage('تعذر حفظ المسودة. بقي الطلب الحالي دون تغيير.', 'error');
+            statusMessage('تعذر حفظ المسودة على الجهاز. بقي الطلب الحالي دون تغيير.', 'error');
             return;
         }
         cart.clear();
@@ -5955,9 +5955,11 @@ function validatePosCheckoutConfirmation(response, data) {
 
 function openPosPrint(url, onClose = () => {}) {
     if (!url || document.getElementById('rbInlinePrint')) return false;
+    let overlay;
+    try {
     const target = new URL(url, window.location.href);
     if (target.origin !== window.location.origin) return false;
-    const overlay = document.createElement('div');
+    overlay = document.createElement('div');
     overlay.id = 'rbInlinePrint';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
@@ -5975,6 +5977,11 @@ function openPosPrint(url, onClose = () => {}) {
     frame.src = target.href;
     close.focus();
     return true;
+    } catch (error) {
+        overlay?.remove();
+        console.warn('POS receipt preview unavailable:', error);
+        return false;
+    }
 }
 
 async function submitOrder(action) {
