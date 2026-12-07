@@ -844,6 +844,7 @@
                 </span>
             </button>
 
+            <button type="button" class="cod-btn" id="customerSoundTest">اختبار الصوت</button>
             <button
                 type="button"
                 class="cod-btn"
@@ -1054,10 +1055,10 @@
 
     let audioContext = null;
 
-    let soundEnabled =
-        localStorage.getItem(
-            'customer_display_sound'
-        ) === 'on';
+    let soundEnabled = false;
+    try { soundEnabled = localStorage.getItem('customer_display_sound') === 'on'; } catch (_) {}
+    let pendingReadySound = false;
+    const audioReady = () => audioContext?.state === 'running';
 
     const escapeHtml = (value) => {
         return String(value ?? '')
@@ -1084,99 +1085,48 @@
         if (soundLabel) {
             soundLabel.textContent =
                 soundEnabled
-                    ? 'الصوت مفعّل'
+                    ? (audioReady() ? 'الصوت مفعّل' : 'اضغط لتفعيل الصوت')
                     : 'تفعيل الصوت';
         }
     };
 
     const unlockAudio = async () => {
-        if (!audioContext) {
-            audioContext =
-                new (
-                    window.AudioContext
-                    ||
-                    window.webkitAudioContext
-                )();
-        }
-
-        if (
-            audioContext.state
-            === 'suspended'
-        ) {
-            await audioContext.resume();
-        }
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        try {
+            if (!audioContext) {
+                audioContext = new Ctx();
+                audioContext.addEventListener('statechange', updateSoundButton);
+            }
+            if (audioContext.state !== 'running') {
+                const resumed = audioContext.resume();
+                await Promise.race([resumed, new Promise(resolve => setTimeout(resolve, 900))]);
+            }
+            return audioReady();
+        } catch (_) { return false; }
     };
 
-    const playReadySound = async () => {
-        if (!soundEnabled) {
-            return;
-        }
-
+    const playReadySound = () => {
+        if (!soundEnabled || !audioReady()) return false;
         try {
-            await unlockAudio();
-
-            const now =
-                audioContext.currentTime;
-
-            [
-                [740, 0],
-                [980, .16],
-            ].forEach(
-                ([frequency, offset]) => {
-                    const oscillator =
-                        audioContext
-                            .createOscillator();
-
-                    const gain =
-                        audioContext
-                            .createGain();
-
-                    oscillator.type = 'sine';
-
-                    oscillator.frequency
-                        .setValueAtTime(
-                            frequency,
-                            now + offset
-                        );
-
-                    gain.gain
-                        .setValueAtTime(
-                            .0001,
-                            now + offset
-                        );
-
-                    gain.gain
-                        .exponentialRampToValueAtTime(
-                            .18,
-                            now + offset + .02
-                        );
-
-                    gain.gain
-                        .exponentialRampToValueAtTime(
-                            .0001,
-                            now + offset + .24
-                        );
-
-                    oscillator.connect(gain);
-
-                    gain.connect(
-                        audioContext.destination
-                    );
-
-                    oscillator.start(
-                        now + offset
-                    );
-
-                    oscillator.stop(
-                        now + offset + .26
-                    );
-                }
-            );
+            const now = audioContext.currentTime;
+            [[740, 0], [980, .16]].forEach(([frequency, offset]) => {
+                const oscillator = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(frequency, now + offset);
+                gain.gain.setValueAtTime(.0001, now + offset);
+                gain.gain.exponentialRampToValueAtTime(.18, now + offset + .02);
+                gain.gain.exponentialRampToValueAtTime(.0001, now + offset + .24);
+                oscillator.connect(gain).connect(audioContext.destination);
+                oscillator.start(now + offset);
+                oscillator.stop(now + offset + .26);
+                oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+            });
+            return true;
         } catch (error) {
-            console.debug(
-                'Customer display sound failed.',
-                error
-            );
+            console.debug('Customer display sound failed.', error);
+            return false;
         }
     };
 
@@ -1329,7 +1279,9 @@
             &&
             newlyReadyIds.size > 0
         ) {
-            playReadySound();
+            if (soundEnabled) pendingReadySound = !playReadySound();
+        } else if (pendingReadySound && soundEnabled && audioReady()) {
+            pendingReadySound = !playReadySound();
         }
 
         previousReadyIds =
@@ -1402,6 +1354,8 @@
                     .toLocaleTimeString(
                         'ar',
                         {
+                            timeZone: 'Asia/Gaza',
+                            hour12: true,
                             hour:
                                 '2-digit',
                             minute:
@@ -1439,7 +1393,9 @@
             now.toLocaleTimeString(
                 'ar',
                 {
-                    hour: '2-digit',
+                    timeZone: 'Asia/Gaza',
+                    hour12: true,
+                    hour: 'numeric',
                     minute: '2-digit',
                     second: '2-digit',
                 }
@@ -1449,6 +1405,7 @@
             now.toLocaleDateString(
                 'ar',
                 {
+                    timeZone: 'Asia/Gaza',
                     weekday: 'long',
                     year: 'numeric',
                     month: 'long',
@@ -1457,26 +1414,25 @@
             );
     };
 
-    soundButton?.addEventListener(
-        'click',
-        async () => {
-            soundEnabled =
-                !soundEnabled;
-
-            localStorage.setItem(
-                'customer_display_sound',
-                soundEnabled
-                    ? 'on'
-                    : 'off'
-            );
-
-            updateSoundButton();
-
-            if (soundEnabled) {
-                await unlockAudio();
-            }
+    soundButton?.addEventListener('click', async () => {
+        // A remembered preference is not proof of browser permission after reload.
+        if (soundEnabled && audioReady()) {
+            soundEnabled = false;
+            pendingReadySound = false;
+        } else {
+            soundEnabled = true;
+            if (await unlockAudio()) pendingReadySound = !playReadySound();
         }
-    );
+        try { localStorage.setItem('customer_display_sound', soundEnabled ? 'on' : 'off'); } catch (_) {}
+        updateSoundButton();
+    });
+
+    document.getElementById('customerSoundTest')?.addEventListener('click', async () => {
+        soundEnabled = true;
+        if (await unlockAudio()) pendingReadySound = !playReadySound();
+        try { localStorage.setItem('customer_display_sound', 'on'); } catch (_) {}
+        updateSoundButton();
+    });
 
     fullscreenButton?.addEventListener(
         'click',
