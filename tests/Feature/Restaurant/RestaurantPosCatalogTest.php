@@ -753,6 +753,65 @@ class RestaurantPosCatalogTest extends TestCase
             ->assertDontSee('READY');
     }
 
+    #[Test]
+    public function cashier_workflow_lists_only_open_branch_orders_and_respects_action_permissions(): void
+    {
+        $branch = $this->branch('WORKFLOW');
+        $other = $this->branch('WORKFLOW-OTHER');
+        $cashier = $this->cashier($branch);
+        $makeOrder = fn ($location, $number, $source, $status) => Order::query()->create([
+            'location_id' => $location->id, 'order_number' => $number, 'order_source' => $source,
+            'restaurant_service_type' => 'takeaway', 'status' => $status,
+            'payment_arrangement' => 'pay_on_pickup', 'created_by' => $cashier->id,
+        ]);
+        $qr = $makeOrder($branch, 'WF-QR', 'customer_menu', 'draft');
+        $pos = $makeOrder($branch, 'WF-POS', 'restaurant_pos', 'confirmed');
+        $makeOrder($branch, 'WF-CLOSED', 'restaurant_pos', 'completed');
+        $makeOrder($other, 'WF-OTHER', 'customer_menu', 'draft');
+
+        $this->actingAs($cashier);
+        $feed = route('restaurant.pos.qr-orders', ['scope' => 'workflow']);
+        $this->getJson($feed)->assertOk()->assertJsonCount(2, 'orders')
+            ->assertJsonMissing(['number' => 'WF-CLOSED'])
+            ->assertJsonMissing(['number' => 'WF-OTHER']);
+        $this->getJson(route('restaurant.pos.qr-orders', ['scope' => 'workflow', 'location_id' => $other->id]))
+            ->assertForbidden();
+        $this->getJson(route('restaurant.pos.qr-orders'))->assertOk()->assertJsonCount(1, 'orders')
+            ->assertJsonPath('orders.0.workflow.confirm_url', null);
+        $cashier->givePermissionTo(Permission::findOrCreate('orders.confirm', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('orders.complete', 'web'));
+        $this->getJson(route('restaurant.pos.qr-orders', ['scope' => 'workflow', 'q' => 'WF-QR']))
+            ->assertOk()->assertJsonPath('orders.0.workflow.confirm_url', route('orders.confirm', $qr))
+            ->assertJsonPath('orders.0.workflow.complete_url', null);
+        $this->getJson(route('restaurant.pos.qr-orders', ['scope' => 'workflow', 'q' => 'WF-POS']))
+            ->assertOk()->assertJsonPath('orders.0.workflow.complete_url', route('orders.complete', $pos))
+            ->assertJsonPath('orders.0.workflow.confirm_url', null);
+
+        Module::query()->create(['code' => 'kitchen', 'name' => 'Kitchen', 'type' => 'industry', 'is_active' => true]);
+        app(\App\Services\ModuleService::class)->invalidate();
+        $station = KitchenStation::query()->create([
+            'location_id' => $branch->id, 'name' => 'Main', 'code' => 'MAIN',
+            'is_default' => true, 'is_active' => true,
+        ]);
+        $ticket = \App\Models\KitchenTicket::query()->create([
+            'ticket_number' => 'WF-TICKET', 'order_id' => $pos->id, 'location_id' => $branch->id,
+            'kitchen_station_id' => $station->id, 'status' => 'queued', 'queued_at' => now(),
+            'dispatched_by' => $cashier->id,
+        ]);
+        $posFeed = route('restaurant.pos.qr-orders', ['scope' => 'workflow', 'q' => 'WF-POS']);
+        $this->getJson($posFeed)->assertOk()->assertJsonPath('orders.0.workflow.complete_url', null)
+            ->assertJsonPath('orders.0.workflow.tickets.0.url', null);
+        $cashier->givePermissionTo(Permission::findOrCreate('kitchen.ticket.start', 'web'));
+        $this->getJson($posFeed)->assertOk()
+            ->assertJsonPath('orders.0.workflow.tickets.0.url', route('kitchen.tickets.start', $ticket));
+        $this->postJson(route('kitchen.tickets.start', $ticket))->assertOk()->assertJsonPath('success', true);
+        $this->assertSame('preparing', $ticket->fresh()->statusValue());
+        $this->getJson($posFeed)->assertOk()->assertJsonPath('orders.0.workflow.tickets.0.url', null);
+        $cashier->givePermissionTo(Permission::findOrCreate('kitchen.ticket.ready', 'web'));
+        $this->getJson($posFeed)->assertOk()
+            ->assertJsonPath('orders.0.workflow.tickets.0.url', route('kitchen.tickets.ready', $ticket));
+    }
+
     private function branch(string $code): Location
     {
         return Location::query()->create([
