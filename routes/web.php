@@ -264,6 +264,9 @@ Route::prefix('locations/{location}')
             Route::resource('products', ProductController::class)
                 ->only(['edit', 'update', 'destroy']);
 
+            Route::post('products/{product}/gallery', [ProductController::class, 'updateGallery'])
+                ->name('products.gallery.update');
+
             Route::post(
                 'products/{product}/toggle-status',
                 [ProductController::class, 'toggleStatus']

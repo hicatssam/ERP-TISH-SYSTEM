@@ -114,6 +114,8 @@
             </div>
             @endif
 
+            @include('admin.products.partials.gallery')
+
             <table class="data-table">
                 <tr><td style="color:var(--text-muted)">الاسم العربي</td><td>{{ $product->name_ar ?? '—' }}</td></tr>
                 <tr><td style="color:var(--text-muted)">الاسم الإنجليزي</td><td>{{ $product->name }}</td></tr>
