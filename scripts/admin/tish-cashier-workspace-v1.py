@@ -27,7 +27,10 @@ l=layout.read_text()
 l=once(l,'<body class="dahab-body">',r'<body class="dahab-body{{ \App\Support\TishCashierMode::applies(auth()->user()) ? " tish-cashier-only" : "" }}">')
 l=once(l,'</head>',"<style id=\"tish-cashier-only-v1\">\nhtml body.tish-cashier-only #sidebar,html body.tish-cashier-only #sidebarOverlay,\nhtml body.tish-cashier-only .dahab-topbar,html body.tish-cashier-only #sidebarToggle{display:none!important}\nhtml body.tish-cashier-only .dahab-main{margin:0!important;width:100%!important;max-width:none!important;min-width:0!important}\nhtml body.tish-cashier-only .dahab-content{margin:0!important;padding:0!important;width:100%!important;max-width:none!important}\nhtml body.tish-cashier-only .rb-pos a.rb-back-system,\nhtml body.tish-cashier-only .rb-pos a[href*=\"/restaurant/menu\"],\nhtml body.tish-cashier-only .rb-pos a[href*=\"/payment-methods\"],\nhtml body.tish-cashier-only #rbDraftPreviewOpen{display:none!important}\nhtml body.tish-cashier-only a.rb-server-order-card{pointer-events:none!important;cursor:default!important}\nhtml body.tish-cashier-only .tish-cashier-logout{display:inline-flex;margin:0;flex:0 0 auto}\n</style>"+'\n</head>')
 p=pos.read_text()
-matches=[m for m in re.finditer(r'<a\b[^>]*>[\s\S]*?</a>',p,re.I) if 'rb-back-system' in m.group().split('>',1)[0] and 'restaurant.dashboard' in m.group().split('>',1)[0]]
+# Blade attribute values can contain PHP => and ->; do not split at the first >.
+# Match whole quoted attribute values, then identify the actual back-system class.
+anchor_pattern=r"""<a\b(?:"[^"]*"|'[^']*'|[^"'<>])*?>[\s\S]*?</a\s*>"""
+matches=[m for m in re.finditer(anchor_pattern,p,re.I) if re.search(r"""class\s*=\s*["'][^"']*\brb-back-system\b[^"']*["']""",m.group(),re.I) and "restaurant.dashboard" in m.group()]
 if len(matches)!=1:sys.exit('POS back link compatibility guard')
 m=matches[0]
 p=p[:m.start()]+"@if(\\App\\Support\\TishCashierMode::applies(auth()->user()))\n            <form method=\"POST\" action=\"{{ route('logout') }}\" class=\"tish-cashier-logout\">\n                @csrf\n                <button type=\"submit\" class=\"rb-btn rb-btn-light\" title=\"تسجيل الخروج من حساب الكاشير\">تسجيل الخروج</button>\n            </form>\n            @else\n            __BACK__\n            @endif".replace('__BACK__',m.group())+p[m.end():]
@@ -58,6 +61,17 @@ $router=$app['router'];
 foreach(['restaurant.pos.index','logout','auth.change-password'] as $n)if(!$router->getRoutes()->getByName($n))throw new RuntimeException('Missing route '.$n);
 foreach(['dashboard','products.index','restaurant.dashboard','financial.dashboard','orders.show'] as $n)if(\App\Support\TishCashierMode::allows($n))throw new RuntimeException('Unexpected allowed route '.$n);
 echo 'PASS: role, POS permission, location, admin exception and route policy'.PHP_EOL;
+$guard=new \App\Http\Middleware\EnsureTishCashierWorkspace();
+foreach(['dashboard','restaurant.dashboard','restaurant.pos.index','logout'] as $n){
+    $req=\Illuminate\Http\Request::create('/','GET');
+    $req->setUserResolver(fn()=>$u);
+    $req->setRouteResolver(fn()=>$router->getRoutes()->getByName($n));
+    $response=$guard->handle($req,fn($r)=>response('allowed',200));
+    $expected=\App\Support\TishCashierMode::allows($n)?200:302;
+    if($response->getStatusCode()!==$expected)throw new RuntimeException('Middleware test failed: '.$n);
+    if($expected===302 && $response->headers->get('Location')!==route($u->must_change_password?'auth.change-password':'restaurant.pos.index'))throw new RuntimeException('Redirect target incorrect');
+}
+echo 'PASS: cashier middleware redirects dashboard and allows POS/logout'.PHP_EOL;
 '''
     subprocess.run(['sudo','-u','user','php','-r',smoke],check=True)
     for cmd in ['route:clear','view:clear','view:cache']:subprocess.run(['sudo','-u','user','php','artisan',cmd],check=True)
