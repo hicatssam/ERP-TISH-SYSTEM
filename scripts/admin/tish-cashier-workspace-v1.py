@@ -9,7 +9,7 @@ auth=Path('app/Http/Controllers/Auth/LoginController.php')
 layout=Path('resources/views/layouts/app.blade.php')
 pos=Path('resources/views/restaurant/pos/index.blade.php')
 recent=Path('resources/views/restaurant/pos/partials/recent-orders.blade.php')
-files=[policy,middleware,bootstrap,auth,layout,pos,recent]
+files=[policy,middleware,bootstrap,auth,layout,pos]
 if not all(p.is_file() for p in [bootstrap,auth,layout,pos,recent]):sys.exit('Required live POS files missing')
 if policy.exists() or middleware.exists():sys.exit('Cashier workspace already exists; no files changed')
 def once(s,a,b):
@@ -26,6 +26,7 @@ a=once(a,"        return redirect()->intended(route('dashboard'));","        if 
 l=layout.read_text()
 l=once(l,'<body class="dahab-body">',r'<body class="dahab-body{{ \App\Support\TishCashierMode::applies(auth()->user()) ? " tish-cashier-only" : "" }}">')
 l=once(l,'</head>',"<style id=\"tish-cashier-only-v1\">\nhtml body.tish-cashier-only #sidebar,html body.tish-cashier-only #sidebarOverlay,\nhtml body.tish-cashier-only .dahab-topbar,html body.tish-cashier-only #sidebarToggle{display:none!important}\nhtml body.tish-cashier-only .dahab-main{margin:0!important;width:100%!important;max-width:none!important;min-width:0!important}\nhtml body.tish-cashier-only .dahab-content{margin:0!important;padding:0!important;width:100%!important;max-width:none!important}\nhtml body.tish-cashier-only .rb-pos a.rb-back-system,\nhtml body.tish-cashier-only .rb-pos a[href*=\"/restaurant/menu\"],\nhtml body.tish-cashier-only .rb-pos a[href*=\"/payment-methods\"],\nhtml body.tish-cashier-only #rbDraftPreviewOpen{display:none!important}\nhtml body.tish-cashier-only a.rb-server-order-card{pointer-events:none!important;cursor:default!important}\nhtml body.tish-cashier-only .tish-cashier-logout{display:inline-flex;margin:0;flex:0 0 auto}\n</style>"+'\n</head>')
+l=l.replace('</head>',"<script id=\"tish-cashier-nav-v1\">\ndocument.addEventListener('DOMContentLoaded',function(){\n if(!document.body.classList.contains('tish-cashier-only'))return;\n function restrictLinks(root){\n  root.querySelectorAll('a[href]').forEach(function(a){\n   let u;try{u=new URL(a.href,location.href)}catch(e){return}\n   if(u.origin!==location.origin)return;\n   if(/^\\/orders\\/[^/]+\\/?$/.test(u.pathname)||a.matches('.rb-back-system')){\n    a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.tabIndex=-1;\n   }\n  });\n }\n restrictLinks(document);\n const root=document.getElementById('rbPosRoot');\n if(root)new MutationObserver(function(records){\n  records.forEach(function(r){r.addedNodes.forEach(function(n){\n   if(n.nodeType===1){if(n.matches('a[href]'))restrictLinks(n.parentElement||root);else restrictLinks(n);}\n  });});\n }).observe(root,{childList:true,subtree:true});\n});\n</script>"+'\n</head>',1)
 p=pos.read_text()
 # Blade attribute values can contain PHP => and ->; do not split at the first >.
 # Match whole quoted attribute values, then identify the actual back-system class.
@@ -34,14 +35,13 @@ matches=[m for m in re.finditer(anchor_pattern,p,re.I) if re.search(r"""class\s*
 if len(matches)!=1:sys.exit('POS back link compatibility guard')
 m=matches[0]
 p=p[:m.start()]+"@if(\\App\\Support\\TishCashierMode::applies(auth()->user()))\n            <form method=\"POST\" action=\"{{ route('logout') }}\" class=\"tish-cashier-logout\">\n                @csrf\n                <button type=\"submit\" class=\"rb-btn rb-btn-light\" title=\"تسجيل الخروج من حساب الكاشير\">تسجيل الخروج</button>\n            </form>\n            @else\n            __BACK__\n            @endif".replace('__BACK__',m.group())+p[m.end():]
-q=recent.read_text()
-q=once(q,'href="{{ route(\'orders.show\', $order) }}"',r'@if(!\App\Support\TishCashierMode::applies(auth()->user())) href="{{ route(\'orders.show\', $order) }}" @else aria-disabled="true" tabindex="-1" @endif'.replace("\\'","'"))
+# Keep live recent-order template byte-for-byte; access is enforced by middleware.
 backup=Path('/root/tish-menu-backups')/('cashier-workspace-v1-'+datetime.now().strftime('%Y%m%d-%H%M%S'))
 backup.mkdir(parents=True)
 existing={p for p in files if p.exists()}
 for f in existing:shutil.copy2(f,backup/f.name)
 try:
-    for f,s in [(policy,"<?php\nnamespace App\\Support;\n\nfinal class TishCashierMode\n{\n    public static function applies($user): bool\n    {\n        if (!$user || $user->isAdmin()) return false;\n        // Explicit cashier roles only; never infer role from username or POS permission.\n        foreach ($user->getRoleNames() as $role) {\n            $name=mb_strtolower(trim(preg_replace('/[\\s_-]+/u',' ',(string)$role)));\n            if (in_array($name, ['cashier','restaurant cashier','pos cashier','كاشير','الكاشير','كاشير مطعم','كاشير المطعم','أمين صندوق','امين صندوق'],true)) return true;\n        }\n        return false;\n    }\n    public static function allows(string $name): bool\n    {\n        if (str_starts_with($name,'restaurant.pos.')) return true;\n        return in_array($name,[\n            'logout','auth.change-password','auth.change-password.post',\n            'pwa.cashier-manifest','pwa.cashier-icon','pwa.icon','pwa.manifest',\n            'profile.image','health.up',\n            'notifications.count','notifications.recent','notifications.check-new',\n            'notifications.pending-order-alerts','notifications.read','notifications.read-all',\n            'restaurant.tables.status-feed','restaurant.tables.account',\n            'restaurant.tables.open','restaurant.tables.close',\n            'restaurant.tables.groups.store','restaurant.tables.groups.show',\n        ],true);\n    }\n}\n"),(middleware,"<?php\nnamespace App\\Http\\Middleware;\n\nuse App\\Support\\TishCashierMode;\nuse Closure;\nuse Illuminate\\Http\\Request;\nuse Symfony\\Component\\HttpFoundation\\Response;\n\nfinal class EnsureTishCashierWorkspace\n{\n    public function handle(Request $request, Closure $next): Response\n    {\n        $user=$request->user();\n        if (!TishCashierMode::applies($user)) return $next($request);\n        $name=(string)$request->route()?->getName();\n        if (TishCashierMode::allows($name)) {\n            $response=$next($request);\n            if ($request->isMethod('GET') && str_contains((string)$response->headers->get('Content-Type'),'text/html')) {\n                $response->headers->set('Cache-Control','private, no-store, max-age=0');\n            }\n            return $response;\n        }\n        if ($request->expectsJson() || !in_array($request->method(),['GET','HEAD'],true)) {\n            abort(403,'هذا الحساب مخصص لنقطة البيع.');\n        }\n        return redirect()->route($user->must_change_password ? 'auth.change-password' : 'restaurant.pos.index')\n            ->header('Cache-Control','private, no-store, max-age=0');\n    }\n}\n"),(bootstrap,b),(auth,a),(layout,l),(pos,p),(recent,q)]:
+    for f,s in [(policy,"<?php\nnamespace App\\Support;\n\nfinal class TishCashierMode\n{\n    public static function applies($user): bool\n    {\n        if (!$user || $user->isAdmin()) return false;\n        // Explicit cashier roles only; never infer role from username or POS permission.\n        foreach ($user->getRoleNames() as $role) {\n            $name=mb_strtolower(trim(preg_replace('/[\\s_-]+/u',' ',(string)$role)));\n            if (in_array($name, ['cashier','restaurant cashier','pos cashier','كاشير','الكاشير','كاشير مطعم','كاشير المطعم','أمين صندوق','امين صندوق'],true)) return true;\n        }\n        return false;\n    }\n    public static function allows(string $name): bool\n    {\n        if (str_starts_with($name,'restaurant.pos.')) return true;\n        return in_array($name,[\n            'logout','auth.change-password','auth.change-password.post',\n            'pwa.cashier-manifest','pwa.cashier-icon','pwa.icon','pwa.manifest',\n            'profile.image','health.up',\n            'notifications.count','notifications.recent','notifications.check-new',\n            'notifications.pending-order-alerts','notifications.read','notifications.read-all',\n            'restaurant.tables.status-feed','restaurant.tables.account',\n            'restaurant.tables.open','restaurant.tables.close',\n            'restaurant.tables.groups.store','restaurant.tables.groups.show',\n        ],true);\n    }\n}\n"),(middleware,"<?php\nnamespace App\\Http\\Middleware;\n\nuse App\\Support\\TishCashierMode;\nuse Closure;\nuse Illuminate\\Http\\Request;\nuse Symfony\\Component\\HttpFoundation\\Response;\n\nfinal class EnsureTishCashierWorkspace\n{\n    public function handle(Request $request, Closure $next): Response\n    {\n        $user=$request->user();\n        if (!TishCashierMode::applies($user)) return $next($request);\n        $name=(string)$request->route()?->getName();\n        if (TishCashierMode::allows($name)) {\n            $response=$next($request);\n            if ($request->isMethod('GET') && str_contains((string)$response->headers->get('Content-Type'),'text/html')) {\n                $response->headers->set('Cache-Control','private, no-store, max-age=0');\n            }\n            return $response;\n        }\n        if ($request->expectsJson() || !in_array($request->method(),['GET','HEAD'],true)) {\n            abort(403,'هذا الحساب مخصص لنقطة البيع.');\n        }\n        return redirect()->route($user->must_change_password ? 'auth.change-password' : 'restaurant.pos.index')\n            ->header('Cache-Control','private, no-store, max-age=0');\n    }\n}\n"),(bootstrap,b),(auth,a),(layout,l),(pos,p)]:
         f.parent.mkdir(parents=True,exist_ok=True)
         f.write_text(s)
         if f not in existing:f.chmod(0o644)
@@ -71,6 +71,11 @@ foreach(['dashboard','restaurant.dashboard','restaurant.pos.index','logout'] as 
     if($response->getStatusCode()!==$expected)throw new RuntimeException('Middleware test failed: '.$n);
     if($expected===302 && $response->headers->get('Location')!==route($u->must_change_password?'auth.change-password':'restaurant.pos.index'))throw new RuntimeException('Redirect target incorrect');
 }
+$pos=$router->getRoutes()->getByName('restaurant.pos.index');
+$stack=$router->gatherRouteMiddleware($pos);
+if(!in_array(\App\Http\Middleware\EnsureTishCashierWorkspace::class,$stack,true))throw new RuntimeException('Cashier guard missing from actual POS middleware stack');
+$dash=$router->getRoutes()->getByName('dashboard');
+if(!$dash || !in_array(\App\Http\Middleware\EnsureTishCashierWorkspace::class,$router->gatherRouteMiddleware($dash),true))throw new RuntimeException('Cashier guard missing from dashboard middleware stack');
 echo 'PASS: cashier middleware redirects dashboard and allows POS/logout'.PHP_EOL;
 '''
     subprocess.run(['sudo','-u','user','php','-r',smoke],check=True)
@@ -78,10 +83,10 @@ echo 'PASS: cashier middleware redirects dashboard and allows POS/logout'.PHP_EO
     found=set()
     for f in Path('storage/framework/views').glob('*.php'):
         t=f.read_text(errors='ignore')
-        for src in [layout,pos,recent]:
+        for src in [layout,pos]:
             if str(src.resolve()) in t:
                 subprocess.run(['php','-l',str(f)],check=True);found.add(src)
-    if found!={layout,pos,recent}:raise RuntimeError('Compiled POS views missing')
+    if found!={layout,pos}:raise RuntimeError('Compiled POS views missing')
     print('SUCCESS: TISH CASHIER WORKSPACE V1')
     print('BACKUP:',backup)
     print('ROLE-BASED POS REDIRECT AND SERVER ROUTE GUARD; NO ROLE OR DATABASE CHANGES')
