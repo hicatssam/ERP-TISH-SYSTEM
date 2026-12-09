@@ -1,0 +1,39 @@
+from pathlib import Path
+import shutil,subprocess,datetime,sys
+p=Path('resources/views/customer-menu/cart/cart.blade.php')
+if not p.is_file():sys.exit('Cart view not found')
+s=p.read_text()
+if 'TISH-SMART-CART-V5051' in s:sys.exit('Already installed')
+if not all(t in s for t in ['cartItems','cartTotal','</head>','</body>']):sys.exit('Cart compatibility guard')
+j=Path('public/assets/js/customer-menu/tish-smart-cart-v5051.js')
+c=Path('public/assets/css/customer-menu/tish-smart-cart-v5051.css')
+b=Path('/root/tish-menu-backups')/('smart-cart-v5051-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))
+b.mkdir(parents=True)
+shutil.copy2(p,b/'cart.blade.php')
+JS="(()=>{const boot=()=>{const CM=window.CustomerMenu,root=document.getElementById('cartItems'),total=document.getElementById('cartTotal');if(!CM||!root||!total)return;const en=document.documentElement.lang.startsWith('en'),t=(a,b)=>en?b:a;const el=(tag,cls,txt)=>{const n=document.createElement(tag);n.className=cls||'';if(txt!==undefined)n.textContent=txt;return n};const money=n=>CM.money(n);const num=n=>Number(n)||0;const kind=p=>{const c=String(p?.category_name?.name||p?.category_name||'');return /مشروب|عصير|عصائر|drink|beverage|juice/i.test(c)?'drinks':/مقبلات|بطاطا|بطاطس|appeti[sz]er|side|fries|صوص|sauce/i.test(c)?'sides':'meals'};let last=null,frame=0;const breakdown=el('div','tc-breakdown');total.closest('.cart-total')?.before(breakdown);document.body.classList.add('tish-cart-smart');function line(parent,name,value,cls=''){const n=el('div','tc-line '+cls);n.append(el('span','',name),el('strong','',value));parent.append(n)}function paint(){const rows=CM.cartRows();const cards=[...root.querySelectorAll('.cart-row')];if(cards.length!==rows.length)return;let sums={meals:0,mods:0,drinks:0,sides:0};cards.forEach((card,i)=>{const x=rows[i],p=CM.product(x.product_id),q=num(x.quantity),mods=x.modifiers||[],extra=mods.reduce((s,m)=>s+num(m.price_delta)*num(m.quantity),0),base=num(x.price)-extra,k=kind(p);sums[k]+=base*q;sums.mods+=extra*q;card.dataset.tcKind=k;const copy=card.querySelector('.row-copy');if(!copy)return;copy.querySelector('.tc-details')?.remove();const box=el('div','tc-details');line(box,t('سعر المنتج الأساسي','Base product'),money(base)+' × '+q);if(x.variant_name)line(box,t('النوع','Variant'),x.variant_name);const ingredients=window.TishCartIngredients?.[String(x.product_id)];if(ingredients){const d=el('details','tc-ingredients'),s=el('summary','',t('مكونات المنتج','Ingredients'));d.append(s,el('p','',ingredients));box.append(d)}if(mods.length){box.append(el('h4','',t('الإضافات المختارة','Selected add-ons')));mods.forEach(m=>{const n=num(m.quantity)*q;line(box,m.name+' × '+n,money(num(m.price_delta))+' × '+n+' = '+money(num(m.price_delta)*n),'tc-mod');});}line(box,t('إجمالي الصنف','Line total'),money(num(x.price)*q),'tc-subtotal');const price=copy.querySelector('.tish-cart-line-price');if(price)price.before(box);else copy.append(box);});breakdown.replaceChildren();if(rows.length){for(const [k,label] of [['meals',t('المنتجات الأساسية','Base products')],['mods',t('الإضافات','Add-ons')],['drinks',t('المشروبات','Drinks')],['sides',t('المقبلات','Sides')]])if(sums[k]!==0)line(breakdown,label,money(sums[k]));}const next=CM.cartTotal();if(last!==null&&next!==last&&!matchMedia('(prefers-reduced-motion: reduce)').matches){total.animate?.([{transform:'translateY(0) scale(1)'},{transform:'translateY(-8px) scale(1.18)'},{transform:'translateY(2px) scale(.96)'},{transform:'translateY(0) scale(1)'}],{duration:440});const f=el('span','tc-delta', (next>last?'+':'−')+money(Math.abs(next-last)));total.parentElement.append(f);f.addEventListener('animationend',()=>f.remove(),{once:true});}last=next;}const obs=new MutationObserver(()=>schedule());function watch(){obs.observe(root,{childList:true,subtree:true})}function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;obs.disconnect();try{paint()}finally{watch()}})}paint();watch();document.addEventListener('customer-menu:cart-changed',schedule);};if(document.readyState==='complete')boot();else window.addEventListener('load',boot,{once:true});})();"
+CSS="body.tish-cart-smart #cartItems{display:flex!important;flex-direction:column!important;gap:12px!important}body.tish-cart-smart #cartItems .cart-row{width:100%!important;min-height:0!important;max-width:none!important;padding:15px!important;display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;align-items:start!important;gap:10px!important;background:#f8ead3!important;border-radius:10px!important;overflow:visible!important}body.tish-cart-smart #cartItems .cart-thumb{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;margin:0!important;padding:3px!important;grid-column:1!important}body.tish-cart-smart #cartItems .row-copy{grid-column:2!important;display:flex!important;align-items:stretch!important;text-align:start!important;gap:5px!important;width:100%!important}body.tish-cart-smart #cartItems .row-copy>strong{font-size:15px!important;text-align:start!important}body.tish-cart-smart #cartItems .row-copy>span{display:none!important}body.tish-cart-smart #cartItems .tish-cart-line-price{display:none!important}body.tish-cart-smart #cartItems .row-actions{grid-column:1/-1!important;justify-content:flex-start!important;gap:7px!important}body.tish-cart-smart #cartItems button[data-remove]{position:relative!important;inset:auto!important;margin-inline-start:auto!important}body.tish-cart-smart #cartItems .row-actions button{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex-basis:44px!important}.tc-details{font-size:12px;color:#533b29;width:100%;min-width:0}.tc-line{display:flex;justify-content:space-between;gap:8px;padding:4px 0;align-items:baseline}.tc-line strong{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}.tc-line span{overflow-wrap:anywhere}.tc-details h4{margin:7px 0 2px;font-size:12px;color:#a51b13}.tc-mod{border-bottom:1px dashed #d7bc96}.tc-subtotal{border-top:1px solid #d7bc96;margin-top:5px;color:#ad190f;font-weight:800}.tc-ingredients{padding:4px 0}.tc-ingredients p{font-size:11px;margin:5px 0}.tc-breakdown{font-size:12px;color:#533b29}.tish-cart-smart .cart-total{position:relative}.tc-delta{position:absolute;top:0;left:10%;color:#a51b13;font-weight:900;pointer-events:none;animation:tc-float .95s ease-out forwards}@keyframes tc-float{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}@media(prefers-reduced-motion:reduce){.tc-delta{display:none}}"
+try:
+ j.write_text(JS)
+ c.write_text(CSS)
+ if shutil.which('node'):subprocess.run(['node','--check',str(j)],check=True)
+ # Only public ingredient descriptions, scoped to existing branch menu products.
+ ingredients=r'''@php
+ $tishCartEnglish = \App\Support\CustomerMenuLanguage::isEnglish();
+ $tishCartIds = collect($menuItems ?? [])->map(fn($item) => data_get($item,'product_id',data_get($item,'id')))->filter()->unique()->values();
+ $tishCartIngredients = \App\Models\Product::query()->whereIn('id',$tishCartIds)->pluck($tishCartEnglish ? 'ingredients_en' : 'ingredients_ar','id');
+@endphp
+<script>window.TishCartIngredients = @json($tishCartIngredients);</script>
+'''
+ s=s.replace('</head>',"""<!-- TISH-SMART-CART-V5051 -->
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-smart-cart-v5051.css') }}?v=5051">
+</head>""",1)
+ s=s.replace('</body>',ingredients+"""<script defer src="{{ asset('assets/js/customer-menu/tish-smart-cart-v5051.js') }}?v=5051"></script>
+</body>""",1)
+ p.write_text(s)
+ for cmd in ['view:clear','view:cache']:subprocess.run(['sudo','-u','user','php','artisan',cmd],check=True)
+ print('SUCCESS SMART CART V5051',b)
+except Exception:
+ shutil.copy2(b/'cart.blade.php',p)
+ j.unlink(missing_ok=True);c.unlink(missing_ok=True)
+ subprocess.run(['sudo','-u','user','php','artisan','view:clear'])
+ raise
