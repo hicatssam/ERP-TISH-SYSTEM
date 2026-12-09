@@ -39,17 +39,34 @@ function webp(string $data): string {
     return $bytes;
 }
 function clean($s): string {return trim(html_entity_decode(strip_tags((string)$s),ENT_QUOTES|ENT_HTML5,'UTF-8'));}
+function trustedUpload($value): ?string {
+    if(!is_string($value))return null;
+    $url=trim(html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8'));
+    if(str_starts_with($url,'//'))$url='https:'.$url;
+    elseif(preg_match('#^http://upload\.wikimedia\.org/#i',$url))$url='https://'.substr($url,7);
+    $parts=parse_url($url);
+    if(!$parts||strtolower($parts['scheme']??'')!=='https'||strtolower($parts['host']??'')!=='upload.wikimedia.org'
+        ||isset($parts['user'])||isset($parts['pass'])||isset($parts['port'])
+        ||!str_starts_with($parts['path']??'','/wikipedia/commons/'))return null;
+    return $url;
+}
 if($mode==='--prepare'){
     if(is_file($manifest))throw new RuntimeException('Batch already staged; use --apply after review. No files overwritten.');
     $titles=implode('|',array_unique(array_map(fn($r)=>'File:'.$r[2],$spec)));
     $response=Http::withHeaders(['User-Agent'=>'TISH-RawMaterialCatalog/1.0 (https://letstish.com; reference image attribution)'])
         ->timeout(25)->get('https://commons.wikimedia.org/w/api.php',[
-            'action'=>'query','titles'=>$titles,'prop'=>'imageinfo','iiprop'=>'url|extmetadata',
-            'iiurlwidth'=>640,'format'=>'json','formatversion'=>2,'redirects'=>1,
+            'action'=>'query','titles'=>$titles,'prop'=>'imageinfo','iiprop'=>'url|size|extmetadata',
+            'iiurlwidth'=>500,'format'=>'json','formatversion'=>2,'redirects'=>1,
         ])->throw()->json();
     $pages=$response['query']['pages']??[];
     $normalize=fn($s)=>str_replace('_',' ',mb_strtolower($s));
     $lookup=[];foreach($pages as $page)$lookup[$normalize($page['title']??'')]=$page;
+    foreach(array_reverse($response['query']['redirects']??[]) as $redirect){
+        if(isset($lookup[$normalize($redirect['to'])]))$lookup[$normalize($redirect['from'])]=$lookup[$normalize($redirect['to'])];
+    }
+    foreach(array_reverse($response['query']['normalized']??[]) as $alias){
+        if(isset($lookup[$normalize($alias['to'])]))$lookup[$normalize($alias['from'])]=$lookup[$normalize($alias['to'])];
+    }
     $entries=[];$paths=[];
     try{
         foreach($spec as $row){
@@ -64,22 +81,35 @@ if($mode==='--prepare'){
                 $license=clean($meta['LicenseShortName']['value']??'');
                 $author=clean($meta['Artist']['value']??'');
                 $licenseUrl=$meta['LicenseUrl']['value']??'';
-                $src=$info['descriptionurl']??'';
-                $url=$info['thumburl']??$info['url']??'';
+                $canonical=$page['title']??'';
+                if(!is_string($canonical)||!str_starts_with($canonical,'File:')||empty($info))throw new RuntimeException('File not found in Commons metadata');
+                // Generate the attribution link from the verified canonical Commons title.
+                $src='https://commons.wikimedia.org/wiki/File:'.rawurlencode(str_replace(' ','_',substr($canonical,5)));
+                $urls=array_values(array_unique(array_filter([trustedUpload($info['thumburl']??null),trustedUpload($info['url']??null)])));
                 if(!preg_match('/^(CC0(?: 1\.0)?|Public domain|CC BY(?:-SA)? (?:2\.0|2\.5|3\.0|4\.0))$/i',$license))throw new RuntimeException('License not on verified allowlist: '.$license);
                 if(stripos($license,'CC BY')===0 && (!$author||!preg_match('#^https?://creativecommons\.org/licenses/#i',$licenseUrl)))throw new RuntimeException('Attribution metadata incomplete');
-                if(!preg_match('#^https://upload\.wikimedia\.org/#',$url)||!preg_match('#^https://commons\.wikimedia\.org/#',$src))throw new RuntimeException('Unexpected source URL');
-                $res=Http::withHeaders(['User-Agent'=>'TISH-RawMaterialCatalog/1.0 (https://letstish.com)'])->timeout(25)->withOptions(['allow_redirects'=>false])->get($url);
-                if(!$res->successful())throw new RuntimeException('Image HTTP '.$res->status());
-                $data=$res->body();
-                if(strlen($data)>6*1024*1024)throw new RuntimeException('Image too large');
-                $bytes=webp($data);
+                if(!$urls)throw new RuntimeException('No trusted download URL: thumb='.json_encode($info['thumburl']??null,JSON_UNESCAPED_SLASHES).' original='.json_encode($info['url']??null,JSON_UNESCAPED_SLASHES));
+                $bytes=null;$lastError='No suitable image';
+                foreach($urls as $url){
+                    try {
+                        // Avoid fetching an oversized original as fallback.
+                        if($url===trustedUpload($info['url']??null) && max((int)($info['width']??0),(int)($info['height']??0))>2400)throw new RuntimeException('Original dimensions too large');
+                        $res=Http::withHeaders(['User-Agent'=>'TISH-RawMaterialCatalog/1.1 (https://letstish.com)'])->timeout(20)->withOptions(['allow_redirects'=>false])->get($url);
+                        if(!$res->successful())throw new RuntimeException('Image HTTP '.$res->status());
+                        $data=$res->body();
+                        if(strlen($data)>6*1024*1024)throw new RuntimeException('Image too large');
+                        $bytes=webp($data);break;
+                    }catch(\Throwable $e){$lastError=$e->getMessage();}
+                }
+                if($bytes===null)throw new RuntimeException($lastError);
                 $path='products/raw-materials/reference-b01-'.$id.'-'.Str::uuid().'.webp';
                 if(!$disk->put($path,$bytes))throw new RuntimeException('Cannot stage image');
                 $paths[]=$path;
-                $entry=['id'=>$id,'name'=>$name,'title'=>$title,'path'=>$path,'sha256'=>hash('sha256',$bytes),'author'=>$author?:'See source','license'=>$license,'license_url'=>$licenseUrl,'source'=>$src,'modified'=>'Resized and encoded as WebP; representative image, not supplier packaging'];
+                $entry=['id'=>$id,'name'=>$name,'title'=>substr($canonical,5),'path'=>$path,'sha256'=>hash('sha256',$bytes),'author'=>$author?:'See source','license'=>$license,'license_url'=>$licenseUrl,'source'=>$src,'modified'=>'Resized and encoded as WebP; representative image, not supplier packaging'];
                 $entries[]=$entry;
-                echo 'PREVIEW #'.$id.' '.$name.' https://letstish.com'.\App\Support\PublicImageUrl::url($path).' | '.$license.' | '.$author.PHP_EOL;
+                $preview=\App\Support\PublicImageUrl::url($path);
+                if(!$preview)throw new RuntimeException('Stored image URL unavailable');
+                echo 'PREVIEW #'.$id.' '.$name.' '.(str_starts_with($preview,'/')?'https://letstish.com'.$preview:$preview).' | '.$license.' | '.$author.PHP_EOL;
             }catch(\Throwable $e){echo "SKIP #$id ".$e->getMessage().PHP_EOL;}
         }
         if(!$entries)throw new RuntimeException('No images successfully staged');
