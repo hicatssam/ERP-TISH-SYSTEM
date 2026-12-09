@@ -55,8 +55,12 @@ echo 'SAM-M roles: '.$u->getRoleNames()->implode(', ').PHP_EOL;
 if(!\App\Support\TishCashierMode::applies($u))throw new RuntimeException('SAM-M cashier role not recognized; no deployment');
 if(!$u->is_active || !$u->can('restaurant_pos.use') || !$u->can('restaurant.view'))throw new RuntimeException('SAM-M POS permissions missing');
 if(!$u->primaryLocation()?->is_active)throw new RuntimeException('SAM-M has no active primary location');
-$admin=\App\Models\User::role(['Admin','super-admin'])->first();
-if($admin && \App\Support\TishCashierMode::applies($admin))throw new RuntimeException('Admin incorrectly restricted');
+$admins=\App\Models\User::query()->whereHas('roles',fn($q)=>$q->whereIn('name',['Admin','super-admin'])->where('guard_name','web'))->with('roles')->get();
+foreach($admins as $admin){
+    if(\App\Support\TishCashierMode::applies($admin))throw new RuntimeException('Admin incorrectly restricted');
+}
+echo 'PASS: existing administrator accounts exempt ('.$admins->count().')'.PHP_EOL;
+$app->make(\Illuminate\Contracts\Http\Kernel::class);
 $router=$app['router'];
 foreach(['restaurant.pos.index','logout','auth.change-password'] as $n)if(!$router->getRoutes()->getByName($n))throw new RuntimeException('Missing route '.$n);
 foreach(['dashboard','products.index','restaurant.dashboard','financial.dashboard','orders.show'] as $n)if(\App\Support\TishCashierMode::allows($n))throw new RuntimeException('Unexpected allowed route '.$n);
