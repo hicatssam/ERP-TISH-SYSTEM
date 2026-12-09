@@ -45,6 +45,15 @@ if($pattern){
             if($f->getSize()>16*1024*1024){$blockers[]='Source file too large for compatibility scan: '.$f->getPathname();continue;}
             $data=file_get_contents($f->getPathname());
             if($data===false){$blockers[]='Cannot inspect '.$f->getPathname();continue;}
+            // This exact demo seeder predicate refers to the immutable SKU,
+            // not the barcode. Keep the seeder and its SKU unchanged.
+            if($f->getPathname()==='database/seeders/TishRestaurantOperationsDemoSeeder.php'){
+                $skuPredicate="Product::where('sku', 'BRG-ING-BEEF')->where('is_raw_material', true)->exists()";
+                if(substr_count($data,$skuPredicate)===1){
+                    $data=str_replace($skuPredicate,'/* verified SKU-only predicate */',$data);
+                    echo 'PASS: demo seeder BRG-ING-BEEF reference is SKU-only; SKU preserved'.PHP_EOL;
+                }
+            }
             if(preg_match_all($pattern,$data,$hits)){
                 $references[]=['file'=>$f->getPathname(),'codes'=>array_values(array_unique($hits[0]))];
             }
