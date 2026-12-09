@@ -1,0 +1,110 @@
+<?php
+// TISH raw reference image batch 01; prepare first, then explicitly apply.
+if(PHP_SAPI!=='cli')exit(1);
+require getcwd().'/vendor/autoload.php';
+$app=require getcwd().'/bootstrap/app.php';
+$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+use App\Models\Product;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+$spec=json_decode('[[85,"لحم بقري مفروم","Hackfleisch-1.jpg"],[87,"أجنحة دجاج خام","Raw chicken wings.jpg"],[199,"صدر دجاج","Kycklingfilé.jpg"],[194,"بطاطا مقرمشة","Frozen French Fries (09-04-2022).jpg"],[116,"مايونيز","Mayonaise.jpg"],[102,"صوص باربكيو","Barbecue sauce.JPG"],[83,"خبز برجر","Burger bun.jpg"],[96,"خس","Lettuce iceberg.jpg"],[97,"طماطم","Tomato (1).jpg"],[183,"بصل أحمر","Red onions.jpg"],[185,"كاتشب","Ketchup.jpg"],[86,"فيليه دجاج","Kycklingfilé.jpg"]]',true,512,JSON_THROW_ON_ERROR);
+$mode=$argv[1]??'--prepare';
+if(!in_array($mode,['--prepare','--apply'],true))throw new RuntimeException('Use --prepare or --apply');
+$dir=storage_path('app/private/tish-raw-images');
+if(!is_dir($dir)&&!mkdir($dir,0700,true))throw new RuntimeException('Cannot create private stage');
+$manifest=$dir.'/batch-01.json';
+$lock=fopen($dir.'/batch-01.lock','c');
+if(!$lock||!flock($lock,LOCK_EX|LOCK_NB))throw new RuntimeException('Another batch process is running');
+$disk=Storage::disk('public');
+function verifyMaterial($p,array $row): bool {
+    return $p && $p->is_raw_material && trim((string)($p->name_ar?:$p->name))===$row[1];
+}
+function webp(string $data): string {
+    $info=@getimagesizefromstring($data);
+    if(!$info||$info[0]<1||$info[1]<1||$info[0]>2400||$info[1]>2400||!in_array($info[2],[IMAGETYPE_JPEG,IMAGETYPE_PNG,IMAGETYPE_WEBP],true))throw new RuntimeException('Unexpected image type or dimensions');
+    $src=@imagecreatefromstring($data);
+    if(!$src)throw new RuntimeException('Image decode failed');
+    $w=imagesx($src);$h=imagesy($src);$s=min(1,640/max($w,$h));
+    $out=imagecreatetruecolor(max(1,(int)round($w*$s)),max(1,(int)round($h*$s)));
+    imagealphablending($out,false);imagesavealpha($out,true);
+    imagefill($out,0,0,imagecolorallocatealpha($out,255,255,255,127));
+    imagecopyresampled($out,$src,0,0,0,0,imagesx($out),imagesy($out),$w,$h);
+    ob_start();
+    try{$ok=imagewebp($out,null,86);$bytes=ob_get_contents();}
+    finally{ob_end_clean();imagedestroy($src);imagedestroy($out);}
+    if(!$ok||!is_string($bytes)||strlen($bytes)<20)throw new RuntimeException('WebP encode failed');
+    return $bytes;
+}
+function clean($s): string {return trim(html_entity_decode(strip_tags((string)$s),ENT_QUOTES|ENT_HTML5,'UTF-8'));}
+if($mode==='--prepare'){
+    if(is_file($manifest))throw new RuntimeException('Batch already staged; use --apply after review. No files overwritten.');
+    $titles=implode('|',array_unique(array_map(fn($r)=>'File:'.$r[2],$spec)));
+    $response=Http::withHeaders(['User-Agent'=>'TISH-RawMaterialCatalog/1.0 (https://letstish.com; reference image attribution)'])
+        ->timeout(25)->get('https://commons.wikimedia.org/w/api.php',[
+            'action'=>'query','titles'=>$titles,'prop'=>'imageinfo','iiprop'=>'url|extmetadata',
+            'iiurlwidth'=>640,'format'=>'json','formatversion'=>2,'redirects'=>1,
+        ])->throw()->json();
+    $pages=$response['query']['pages']??[];
+    $normalize=fn($s)=>str_replace('_',' ',mb_strtolower($s));
+    $lookup=[];foreach($pages as $page)$lookup[$normalize($page['title']??'')]=$page;
+    $entries=[];$paths=[];
+    try{
+        foreach($spec as $row){
+            [$id,$name,$title]=$row;
+            $p=Product::find($id);
+            if(!verifyMaterial($p,$row)){echo "SKIP #$id NAME OR RAW MATERIAL MISMATCH\n";continue;}
+            if(trim((string)$p->image)!==''){echo "SKIP #$id EXISTING IMAGE\n";continue;}
+            try{
+                $page=$lookup[$normalize('File:'.$title)]??null;
+                $info=$page['imageinfo'][0]??[];
+                $meta=$info['extmetadata']??[];
+                $license=clean($meta['LicenseShortName']['value']??'');
+                $author=clean($meta['Artist']['value']??'');
+                $licenseUrl=$meta['LicenseUrl']['value']??'';
+                $src=$info['descriptionurl']??'';
+                $url=$info['thumburl']??$info['url']??'';
+                if(!preg_match('/^(CC0(?: 1\.0)?|Public domain|CC BY(?:-SA)? (?:2\.0|2\.5|3\.0|4\.0))$/i',$license))throw new RuntimeException('License not on verified allowlist: '.$license);
+                if(stripos($license,'CC BY')===0 && (!$author||!preg_match('#^https?://creativecommons\.org/licenses/#i',$licenseUrl)))throw new RuntimeException('Attribution metadata incomplete');
+                if(!preg_match('#^https://upload\.wikimedia\.org/#',$url)||!preg_match('#^https://commons\.wikimedia\.org/#',$src))throw new RuntimeException('Unexpected source URL');
+                $res=Http::withHeaders(['User-Agent'=>'TISH-RawMaterialCatalog/1.0 (https://letstish.com)'])->timeout(25)->withOptions(['allow_redirects'=>false])->get($url);
+                if(!$res->successful())throw new RuntimeException('Image HTTP '.$res->status());
+                $data=$res->body();
+                if(strlen($data)>6*1024*1024)throw new RuntimeException('Image too large');
+                $bytes=webp($data);
+                $path='products/raw-materials/reference-b01-'.$id.'-'.Str::uuid().'.webp';
+                if(!$disk->put($path,$bytes))throw new RuntimeException('Cannot stage image');
+                $paths[]=$path;
+                $entry=['id'=>$id,'name'=>$name,'title'=>$title,'path'=>$path,'sha256'=>hash('sha256',$bytes),'author'=>$author?:'See source','license'=>$license,'license_url'=>$licenseUrl,'source'=>$src,'modified'=>'Resized and encoded as WebP; representative image, not supplier packaging'];
+                $entries[]=$entry;
+                echo 'PREVIEW #'.$id.' '.$name.' https://letstish.com'.\App\Support\PublicImageUrl::url($path).' | '.$license.' | '.$author.PHP_EOL;
+            }catch(\Throwable $e){echo "SKIP #$id ".$e->getMessage().PHP_EOL;}
+        }
+        if(!$entries)throw new RuntimeException('No images successfully staged');
+        if(file_put_contents($manifest,json_encode($entries,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),LOCK_EX)===false)throw new RuntimeException('Cannot save stage manifest');
+        chmod($manifest,0600);
+    }catch(\Throwable $e){foreach($paths as $path)$disk->delete($path);throw $e;}
+    echo 'STAGED='.count($entries).' / '.count($spec).' ; NO PRODUCT CHANGES'.PHP_EOL;
+    echo 'Review the PREVIEW links, then run --apply to attach the staged references.'.PHP_EOL;
+    exit(0);
+}
+if(!is_file($manifest))throw new RuntimeException('Run --prepare first');
+$entries=json_decode(file_get_contents($manifest),true,512,JSON_THROW_ON_ERROR);
+$byId=array_column($spec,null,0);
+$applied=[];
+DB::transaction(function()use($entries,$byId,$disk,&$applied){
+    $products=Product::query()->whereIn('id',array_column($entries,'id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+    foreach($entries as $e){
+        $id=$e['id'];$p=$products->get($id);
+        if(!isset($byId[$id])||!verifyMaterial($p,$byId[$id]))throw new RuntimeException('Material changed #'.$id);
+        if(trim((string)$p->image)!==''){echo 'SKIP #'.$id.' EXISTING IMAGE'.PHP_EOL;continue;}
+        if(!$disk->exists($e['path'])||!hash_equals($e['sha256'],hash('sha256',$disk->get($e['path']))))throw new RuntimeException('Staged image missing or modified #'.$id);
+        $p->update(['image'=>$e['path']]);
+        $applied[]=$id;
+    }
+});
+foreach($applied as $id)echo 'LINKED #'.$id.PHP_EOL;
+echo 'SUCCESS: RAW MATERIAL REFERENCES BATCH 01; LINKED='.count($applied).PHP_EOL;
+echo 'Only products.image and updated_at changed. Attribution: '.$manifest.PHP_EOL;
