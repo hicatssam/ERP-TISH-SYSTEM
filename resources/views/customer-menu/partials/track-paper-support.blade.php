@@ -12,7 +12,7 @@
     $supportPhone = $supportNormalize(data_get($branding, 'branch_phone'))
         ?? ($supportMain ? '+972595060888' : null);
     $supportWhatsApp = $supportMain ? '+972595060888' : null;
-    $supportInstagramHandle = ltrim(trim((string) \App\Models\SystemSetting::get('customer_menu_support_instagram', 'letstish')), '@');
+    $supportInstagramHandle = ltrim(trim((string) \App\Models\SystemSetting::get('customer_menu_support_instagram', 'lets.tish')), '@');
     $supportInstagram = $supportMain && preg_match('/^[A-Za-z0-9._]{1,30}$/', $supportInstagramHandle)
         ? 'https://www.instagram.com/'.$supportInstagramHandle.'/'
         : null;
