@@ -95,7 +95,7 @@ body.tish-paper-track .tish-support-fab:focus-visible,
         @if($supportInstagram)
             <a class="tish-support-link" href="{{ $supportInstagram }}" target="_blank" rel="noopener noreferrer">
                 <span class="tish-support-channel-icon tish-support-ig" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span>
-                <span class="tish-support-label"><strong>{{ $supportEnglish ? 'Instagram' : 'إنستغرام' }}</strong><small dir="ltr">@{{ $supportInstagramHandle }}</small></span>
+                <span class="tish-support-label"><strong>{{ $supportEnglish ? 'Instagram' : 'إنستغرام' }}</strong><small dir="ltr">{{ '@'.$supportInstagramHandle }}</small></span>
                 <svg class="tish-support-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
             </a>
         @endif
