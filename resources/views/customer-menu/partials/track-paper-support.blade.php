@@ -12,7 +12,10 @@
     $supportPhone = $supportNormalize(data_get($branding, 'branch_phone'))
         ?? ($supportMain ? '+972595060888' : null);
     $supportWhatsApp = $supportMain ? '+972595060888' : null;
-    $supportInstagram = $supportMain ? 'https://www.instagram.com/letstish/' : null;
+    $supportInstagramHandle = ltrim(trim((string) \App\Models\SystemSetting::get('customer_menu_support_instagram', '')), '@');
+    $supportInstagram = $supportMain && preg_match('/^[A-Za-z0-9._]{1,30}$/', $supportInstagramHandle)
+        ? 'https://www.instagram.com/'.$supportInstagramHandle.'/'
+        : null;
     $supportMessage = $supportEnglish
         ? 'Hello TISH, I would like to ask about order #'.$order->order_number.'.'
         : 'مرحباً TISH، بدي أستفسر عن طلبي رقم #'.$order->order_number.'.';
@@ -92,7 +95,7 @@ body.tish-paper-track .tish-support-fab:focus-visible,
         @if($supportInstagram)
             <a class="tish-support-link" href="{{ $supportInstagram }}" target="_blank" rel="noopener noreferrer">
                 <span class="tish-support-channel-icon tish-support-ig" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span>
-                <span class="tish-support-label"><strong>{{ $supportEnglish ? 'Instagram' : 'إنستغرام' }}</strong><small dir="ltr">＠letstish</small></span>
+                <span class="tish-support-label"><strong>{{ $supportEnglish ? 'Instagram' : 'إنستغرام' }}</strong><small dir="ltr">@{{ $supportInstagramHandle }}</small></span>
                 <svg class="tish-support-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
             </a>
         @endif
