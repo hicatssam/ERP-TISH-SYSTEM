@@ -1156,6 +1156,7 @@
         });
         window.addEventListener('pageshow', poll);
     </script>
+    @include('customer-menu.partials.track-paper-support')
 </body>
 </html>
 
