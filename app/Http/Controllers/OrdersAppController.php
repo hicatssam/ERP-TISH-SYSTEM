@@ -16,9 +16,9 @@ class OrdersAppController extends Controller
     {
         return response()->json([
             'id' => '/orders-app',
-            'name' => 'طلبات دهب',
-            'short_name' => 'طلبات دهب',
-            'description' => 'مركز متابعة طلبات حلويات دهب',
+            'name' => 'طلبات TISH',
+            'short_name' => 'TISH',
+            'description' => 'مركز متابعة طلبات مطعم TISH',
             'lang' => 'ar',
             'dir' => 'rtl',
             'start_url' => '/orders-app',

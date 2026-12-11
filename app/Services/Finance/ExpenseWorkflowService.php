@@ -210,7 +210,7 @@ class ExpenseWorkflowService
                 app(CashDayGuard::class)->forMethod(
                     (int) $locked->location_id,
                     \App\Models\PaymentMethod::withTrashed()->findOrFail($locked->payment_method_id),
-                    $locked->expense_date
+                    $locked->expense_date->toDateString()
                 );
             }
             $period = $this->periods->openForDate($locked->expense_date, true);

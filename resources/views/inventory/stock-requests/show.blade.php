@@ -105,7 +105,7 @@
                     </tr>
                     <tr>
                         <td style="color:var(--text-muted)">التاريخ</td>
-                        <td dir="ltr">{{ $stockRequest->created_at?->format('Y-m-d H:i') ?? '—' }}</td>
+                        <td dir="ltr">{{ $stockRequest->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</td>
                     </tr>
 
                     @if($stockRequest->reviewed_at)
@@ -115,7 +115,7 @@
                         </tr>
                         <tr>
                             <td style="color:var(--text-muted)">وقت المراجعة</td>
-                            <td dir="ltr">{{ $stockRequest->reviewed_at->format('Y-m-d H:i') }}</td>
+                            <td dir="ltr">{{ $stockRequest->reviewed_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }}</td>
                         </tr>
                     @endif
                 </tbody>

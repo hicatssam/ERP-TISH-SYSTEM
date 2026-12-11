@@ -119,7 +119,7 @@
                 @endif
                 <br>
                 <small>
-                    {{ $history->created_at?->format('Y-m-d H:i') }} ·
+                    {{ $history->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }} ·
                     {{ $history->changedBy?->employee?->full_name ?? $history->changedBy?->display_name ?? 'النظام' }}
                 </small>
                 @if($history->note)

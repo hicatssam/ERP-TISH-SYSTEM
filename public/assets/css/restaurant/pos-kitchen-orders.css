@@ -1,0 +1,933 @@
+
+#tishKitchenOpen {
+    position:relative;
+    gap:7px;
+}
+.tpk-badge {
+    min-width:22px;
+    height:22px;
+    padding:0 5px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    background:#d71947;
+    color:white;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:900;
+}
+#tpkDialog {
+    --tpk-accent:#d71947;
+    position:fixed;
+    inset:0;
+    margin:auto;
+    width:min(1450px,96vw);
+    max-width:96vw;
+    height:92dvh;
+    max-height:92dvh;
+    padding:0;
+    border:0;
+    border-radius:18px;
+    background:var(--rb-surface,#fff);
+    color:var(--rb-text,#222);
+    box-shadow:0 24px 100px #0004;
+    overflow:hidden;
+    font-family:inherit;
+}
+#tpkDialog[open] {
+    display:flex;
+    flex-direction:column;
+}
+#tpkDialog::backdrop {
+    background:#141414a6;
+    backdrop-filter:blur(3px);
+}
+#tpkDialog button,
+#tpkDialog input,
+#tpkDialog select {
+    font-family:inherit;
+    font-size:inherit;
+}
+#tpkDialog button {
+    cursor:pointer;
+}
+#tpkDialog button:disabled {
+    opacity:.5;
+    cursor:wait;
+}
+.tpk-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:18px 22px;
+    border-bottom:1px solid #8882;
+}
+.tpk-header h2 {
+    margin:0 0 4px;
+    font-size:23px;
+}
+.tpk-header small {
+    opacity:.65;
+}
+.tpk-header-actions {
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+.tpk-header-actions button {
+    padding:9px 14px;
+    background:transparent;
+    color:inherit;
+    border:1px solid #8883;
+    border-radius:9px;
+}
+#tpkClose {
+    font-size:26px!important;
+    padding:0 12px!important;
+}
+#tpkConnection {
+    color:#23835a;
+    font-size:12px;
+}
+#tpkConnection[data-error="1"] {
+    color:#d71947;
+}
+.tpk-stats {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:10px;
+    padding:16px 22px 8px;
+}
+.tpk-stats button {
+    display:grid;
+    gap:5px;
+    text-align:right;
+    background:transparent;
+    border:1px solid #8883;
+    border-radius:12px;
+    padding:12px;
+    color:inherit;
+}
+.tpk-stats button[aria-pressed="true"] {
+    border-color:var(--tpk-accent);
+    background:#d719470a;
+}
+.tpk-stats strong {
+    font-size:28px;
+    font-variant-numeric:tabular-nums;
+}
+.tpk-stats [data-tpk-filter="queued"] strong {
+    color:#d89421;
+}
+.tpk-stats [data-tpk-filter="preparing"] strong {
+    color:#3978c6;
+}
+.tpk-stats [data-tpk-filter="ready"] strong {
+    color:#21875b;
+}
+.tpk-tools {
+    display:flex;
+    gap:10px;
+    padding:10px 22px 16px;
+}
+.tpk-tools input,
+.tpk-tools select {
+    min-width:0;
+    padding:11px;
+    border:1px solid #8883;
+    border-radius:9px;
+    background:transparent;
+    color:inherit;
+}
+.tpk-tools input {
+    flex:1;
+}
+.tpk-tools select {
+    width:200px;
+}
+.tpk-board {
+    flex:1;
+    min-height:0;
+    overflow:auto;
+    display:grid;
+    align-content:start;
+    grid-template-columns:repeat(auto-fill,minmax(285px,1fr));
+    gap:14px;
+    padding:16px 22px;
+    background:var(--rb-soft,#f5f5f5);
+}
+.tpk-card {
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    background:var(--rb-surface,#fff);
+    border:1px solid #8883;
+    border-top:4px solid #d89421;
+    border-radius:12px;
+    padding:15px;
+}
+.tpk-card[data-state="preparing"] {
+    border-top-color:#3978c6;
+}
+.tpk-card[data-state="ready"] {
+    border-top-color:#21875b;
+}
+.tpk-card[data-urgent="1"] {
+    border-color:#d71947;
+}
+.tpk-card-head {
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+}
+.tpk-number {
+    display:block;
+    font-size:15px;
+    font-weight:900;
+}
+.tpk-sub {
+    display:block;
+    font-size:11px;
+    opacity:.7;
+    margin-top:4px;
+}
+.tpk-age {
+    display:block;
+    font-size:19px;
+    font-weight:900;
+    direction:ltr;
+    font-variant-numeric:tabular-nums;
+}
+.tpk-age[data-late="1"] {
+    color:#d71947;
+}
+.tpk-timeline {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:4px;
+}
+.tpk-step {
+    text-align:center;
+    font-size:10px;
+    opacity:.5;
+    border-top:3px solid #8884;
+    padding-top:8px;
+}
+.tpk-step.is-done {
+    opacity:1;
+    border-color:#21875b;
+    color:#21875b;
+}
+.tpk-step.is-current {
+    opacity:1;
+    font-weight:900;
+    border-color:#d71947;
+    color:#d71947;
+}
+.tpk-items {
+    display:grid;
+    gap:7px;
+    padding:8px 0;
+    border-top:1px dashed #8884;
+    border-bottom:1px dashed #8884;
+}
+.tpk-item {
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    font-size:14px;
+}
+.tpk-item small {
+    display:block;
+    color:#b57a23;
+    margin-top:4px;
+}
+.tpk-notes {
+    font-size:12px;
+    padding:8px;
+    background:#d8942112;
+    border-radius:6px;
+}
+.tpk-actions {
+    display:flex;
+    gap:8px;
+    margin-top:auto;
+}
+.tpk-action {
+    flex:1;
+    padding:11px 8px;
+    border:0;
+    border-radius:9px;
+    color:#fff;
+    background:var(--tpk-accent);
+    font-weight:800;
+}
+.tpk-priority {
+    min-width:44px;
+    padding:8px;
+    border:1px solid #8883;
+    background:transparent;
+    color:#d89421;
+    border-radius:9px;
+    font-size:20px!important;
+}
+.tpk-footer {
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    padding:12px 22px;
+    border-top:1px solid #8882;
+    font-size:12px;
+    opacity:.75;
+}
+.tpk-message {
+    padding:10px 22px;
+    font-size:13px;
+    color:#21875b;
+}
+.tpk-message[data-error="1"] {
+    color:#d71947;
+}
+.tpk-empty {
+    grid-column:1/-1;
+    text-align:center;
+    padding:65px 15px;
+    opacity:.65;
+}
+@media(max-width:650px) {
+    #tpkDialog {
+        width:100vw;
+        max-width:100vw;
+        height:100dvh;
+        max-height:100dvh;
+        border-radius:0;
+    }
+    .tpk-header {
+        padding:12px;
+        flex-wrap:wrap;
+    }
+    .tpk-stats {
+        grid-template-columns:repeat(2,1fr);
+        padding:10px;
+    }
+    .tpk-board {
+        padding:10px;
+        grid-template-columns:1fr;
+    }
+    .tpk-tools {
+        padding:10px;
+    }
+    .tpk-tools select {
+        width:115px;
+    }
+}
+
+
+/* TISH-POS-KITCHEN-V235 */
+
+#tpkDialog [hidden] {
+    display:none!important;
+}
+
+.tpk-tabs {
+    display:flex;
+    gap:8px;
+    padding:12px 22px 0;
+}
+
+.tpk-tabs button {
+    flex:1;
+    padding:12px;
+    border:1px solid #8883;
+    border-radius:10px;
+    color:inherit;
+    background:transparent;
+    font-weight:800;
+}
+
+.tpk-tabs button[aria-pressed="true"] {
+    color:white;
+    border-color:var(--tpk-accent);
+    background:var(--tpk-accent);
+}
+
+.tpk-history-stats {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:10px;
+    padding:16px 22px 8px;
+}
+
+.tpk-history-stats button {
+    display:grid;
+    gap:5px;
+    text-align:right;
+    padding:12px;
+    border:1px solid #8883;
+    border-radius:10px;
+    background:transparent;
+    color:inherit;
+}
+
+.tpk-history-stats strong {
+    font-size:28px;
+}
+
+.tpk-history-stats button[aria-pressed="true"] {
+    border-color:var(--tpk-accent);
+}
+
+#tpkCountServed {
+    color:#21875b;
+}
+
+#tpkCountCancelled,
+.tpk-cancelled {
+    color:#d71947;
+}
+
+.tpk-card[data-state="served"] {
+    border-top-color:#21875b;
+}
+
+.tpk-card[data-state="cancelled"] {
+    border-top-color:#d71947;
+}
+
+.tpk-stage-details {
+    padding:9px;
+    background:#8881;
+    border-radius:8px;
+    font-size:12px;
+}
+
+.tpk-stage-details summary {
+    cursor:pointer;
+    font-weight:800;
+}
+
+.tpk-stage-row {
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    padding:7px 0;
+    border-bottom:1px solid #8882;
+}
+
+.tpk-pagination {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:14px;
+    padding:8px;
+    border-top:1px solid #8882;
+    font-size:12px;
+}
+
+.tpk-pagination button {
+    color:inherit;
+    background:transparent;
+    border:1px solid #8883;
+    border-radius:8px;
+    padding:7px 15px;
+}
+
+@media(max-width:650px) {
+    .tpk-tools {
+        flex-wrap:wrap;
+    }
+    .tpk-history-stats {
+        padding:10px;
+    }
+    .tpk-tabs {
+        padding:8px 10px 0;
+    }
+    #tpkDate {
+        width:100%;
+    }
+}
+
+/* TISH-KITCHEN-UI-V29127437 */
+
+#tpkDialog {
+    box-sizing:border-box;
+    width:min(1500px,96vw);
+    max-width:96vw;
+    height:min(880px,calc(100dvh - 36px));
+    max-height:calc(100dvh - 36px);
+    margin:auto;
+    padding:0;
+    border-radius:16px;
+    overflow:hidden;
+}
+
+#tpkDialog[open] {
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+}
+
+/* Preserve space for the scrollable ticket board. */
+
+#tpkDialog > :not(#tpkBoard) {
+    flex-shrink:0;
+}
+
+#tpkDialog :is(div,section,main,form):has(#tpkBoard) {
+    display:flex;
+    flex-direction:column;
+    flex:1 1 0;
+    min-height:0;
+    overflow:hidden;
+}
+
+#tpkDialog .tpk-header {
+    padding:12px 18px;
+    gap:10px;
+    flex-shrink:0;
+}
+
+#tpkDialog .tpk-header h2,
+#tpkDialog .tpk-header h3 {
+    margin:0;
+    font-size:21px;
+    line-height:1.35;
+}
+
+#tpkDialog .tpk-header p {
+    margin:3px 0 0;
+    font-size:11px;
+}
+
+#tpkClose,
+#tpkRefresh {
+    min-height:34px;
+    border-radius:8px;
+    padding:7px 12px;
+}
+
+#tpkConnection {
+    font-size:11px;
+    white-space:normal;
+}
+
+/* Compact navigation and statistics. */
+
+#tpkDialog .tpk-tabs {
+    padding:10px 14px 0;
+    gap:6px;
+}
+
+#tpkDialog .tpk-tabs button {
+    min-height:36px;
+    padding:8px 12px;
+    font-size:13px;
+    border-radius:8px;
+}
+
+#tpkDialog .tpk-stats,
+#tpkDialog .tpk-history-stats {
+    padding:10px 14px 6px;
+    gap:8px;
+}
+
+#tpkDialog .tpk-stats button,
+#tpkDialog .tpk-history-stats button {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    min-height:50px;
+    gap:8px;
+    padding:8px 12px;
+    border-radius:9px;
+    font-size:12px;
+}
+
+#tpkDialog .tpk-stats strong,
+#tpkDialog .tpk-history-stats strong {
+    font-size:24px;
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+}
+
+#tpkDialog .tpk-tools {
+    padding:8px 14px;
+    gap:8px;
+    align-items:center;
+}
+
+#tpkDialog .tpk-tools input,
+#tpkDialog .tpk-tools select {
+    box-sizing:border-box;
+    min-height:36px;
+    height:36px;
+    padding:7px 10px;
+    font-size:12px;
+    border-radius:8px;
+}
+
+#tpkDialog .tpk-tools input {
+    min-width:0;
+}
+
+#tpkDialog .tpk-tools select {
+    width:165px;
+}
+
+/* The board is the primary scrolling region. */
+
+#tpkDialog #tpkBoard {
+    flex:1 1 0;
+    min-height:0;
+    min-width:0;
+
+    display:grid;
+
+    grid-template-columns:
+        repeat(auto-fit,minmax(min(100%,300px),1fr));
+
+    grid-auto-rows:max-content;
+
+    align-items:start;
+    align-content:start;
+
+    gap:12px;
+    padding:12px 14px;
+
+    overflow-x:hidden;
+    overflow-y:auto;
+
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-gutter:stable;
+}
+
+/* A single ticket gets a readable central layout. */
+
+#tpkDialog #tpkBoard:has(> .tpk-card:only-child) {
+    grid-template-columns:minmax(0,580px);
+    justify-content:center;
+}
+
+#tpkDialog #tpkBoard:has(> .tpk-card:nth-child(2):last-child) {
+    grid-template-columns:repeat(2,minmax(0,580px));
+    justify-content:center;
+}
+
+/* Ticket appearance follows its real kitchen status. */
+
+#tpkDialog .tpk-card {
+    --ticket-color:#d89421;
+
+    box-sizing:border-box;
+    min-width:0;
+    min-height:0;
+    height:auto;
+    max-height:none;
+
+    align-self:start;
+
+    gap:10px;
+    padding:14px;
+
+    border:1px solid #8883;
+    border-top:4px solid var(--ticket-color);
+    border-radius:12px;
+
+    overflow:visible;
+
+    background:var(--rb-surface,#fff);
+    box-shadow:0 3px 12px #00000008;
+}
+
+#tpkDialog .tpk-card[data-state="preparing"] {
+    --ticket-color:#3978c6;
+}
+
+#tpkDialog .tpk-card[data-state="ready"],
+#tpkDialog .tpk-card[data-state="served"] {
+    --ticket-color:#21875b;
+}
+
+#tpkDialog .tpk-card[data-state="cancelled"] {
+    --ticket-color:#d71947;
+}
+
+#tpkDialog .tpk-card[data-urgent="1"] {
+    border-color:#d71947;
+}
+
+#tpkDialog .tpk-card-head {
+    align-items:flex-start;
+    gap:10px;
+}
+
+#tpkDialog .tpk-card-head > div {
+    min-width:0;
+}
+
+#tpkDialog .tpk-card-head > div:last-child {
+    flex-shrink:0;
+    text-align:center;
+}
+
+#tpkDialog .tpk-number {
+    font-size:16px;
+    font-weight:900;
+    overflow-wrap:anywhere;
+}
+
+#tpkDialog .tpk-sub {
+    font-size:11px;
+    line-height:1.5;
+    margin-top:3px;
+    overflow-wrap:anywhere;
+}
+
+#tpkDialog .tpk-age {
+    color:var(--ticket-color);
+    font-size:20px;
+    line-height:1.2;
+    font-weight:900;
+}
+
+#tpkDialog .tpk-age[data-late="1"] {
+    color:#d71947;
+}
+
+#tpkDialog .tpk-status {
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    margin:6px 0 3px;
+    font-size:12px;
+    font-weight:800;
+    color:var(--ticket-color);
+}
+
+#tpkDialog .tpk-status::before {
+    content:"";
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:currentColor;
+    flex-shrink:0;
+}
+
+/* Show products before the preparation timeline. */
+
+#tpkDialog .tpk-items {
+    gap:8px;
+    padding:9px 0;
+}
+
+#tpkDialog .tpk-item {
+    align-items:flex-start;
+    font-size:14px;
+    line-height:1.5;
+}
+
+#tpkDialog .tpk-item > div {
+    min-width:0;
+    overflow-wrap:anywhere;
+}
+
+#tpkDialog .tpk-item > b {
+    flex-shrink:0;
+    padding:3px 8px;
+    background:#8881;
+    border-radius:6px;
+    font-size:12px;
+}
+
+#tpkDialog .tpk-notes {
+    overflow-wrap:anywhere;
+    white-space:pre-wrap;
+    padding:9px;
+    line-height:1.6;
+}
+
+#tpkDialog .tpk-timeline {
+    gap:5px;
+}
+
+#tpkDialog .tpk-step {
+    padding-top:6px;
+    font-size:11px;
+    border-radius:2px;
+}
+
+#tpkDialog .tpk-step.is-current {
+    color:var(--ticket-color);
+    border-color:var(--ticket-color);
+}
+
+#tpkDialog .tpk-stage-details {
+    padding:8px 10px;
+    border-radius:8px;
+}
+
+#tpkDialog .tpk-stage-row {
+    flex-wrap:wrap;
+    line-height:1.5;
+}
+
+#tpkDialog .tpk-actions {
+    margin-top:2px;
+    gap:7px;
+}
+
+#tpkDialog .tpk-actions:empty {
+    display:none;
+}
+
+#tpkDialog .tpk-action {
+    min-height:43px;
+    padding:10px 12px;
+    background:var(--ticket-color);
+    border-radius:8px;
+    font-size:13px;
+    font-weight:900;
+    cursor:pointer;
+}
+
+#tpkDialog .tpk-priority {
+    min-width:43px;
+    cursor:pointer;
+}
+
+#tpkDialog .tpk-action:disabled,
+#tpkDialog .tpk-priority:disabled {
+    opacity:.45;
+    cursor:not-allowed;
+}
+
+#tpkDialog button:focus-visible,
+#tpkDialog input:focus-visible,
+#tpkDialog select:focus-visible,
+#tpkDialog summary:focus-visible {
+    outline:2px solid var(--tpk-accent,#d71947);
+    outline-offset:2px;
+}
+
+/* Keep feedback and navigation compact. */
+
+#tpkDialog .tpk-message {
+    padding:6px 14px;
+    margin:0;
+    font-size:12px;
+    max-height:70px;
+    overflow:auto;
+}
+
+#tpkDialog .tpk-pagination {
+    padding:6px 10px;
+    gap:10px;
+    font-size:11px;
+}
+
+#tpkDialog .tpk-pagination button {
+    padding:5px 11px;
+    min-height:29px;
+}
+
+#tpkDialog .tpk-footer {
+    padding:8px 14px;
+    font-size:11px;
+}
+
+#tpkDialog .tpk-empty {
+    padding:45px 12px;
+    grid-column:1/-1;
+}
+
+#tpkDialog [hidden] {
+    display:none!important;
+}
+
+/* Responsive touch screens. */
+
+@media(max-width:650px) {
+
+    #tpkDialog {
+        width:100vw;
+        max-width:100vw;
+        height:100dvh;
+        max-height:100dvh;
+        border-radius:0;
+    }
+
+    #tpkDialog .tpk-header {
+        padding:10px 12px;
+        gap:7px;
+    }
+
+    #tpkDialog .tpk-header h2 {
+        font-size:17px;
+    }
+
+    #tpkDialog .tpk-stats {
+        grid-template-columns:repeat(4,minmax(0,1fr));
+    }
+
+    #tpkDialog .tpk-stats button,
+    #tpkDialog .tpk-history-stats button {
+        flex-direction:column;
+        justify-content:center;
+        gap:5px;
+        min-height:52px;
+        padding:6px 3px;
+        font-size:10px;
+    }
+
+    #tpkDialog .tpk-stats strong,
+    #tpkDialog .tpk-history-stats strong {
+        font-size:20px;
+    }
+
+    #tpkDialog .tpk-tools select {
+        width:115px;
+    }
+
+    #tpkDialog .tpk-tools #tpkDate {
+        width:100%;
+    }
+
+    #tpkDialog #tpkBoard,
+    #tpkDialog #tpkBoard:has(> .tpk-card:nth-child(2):last-child) {
+        grid-template-columns:minmax(0,1fr);
+        padding:10px;
+    }
+
+    #tpkDialog .tpk-card {
+        padding:12px;
+    }
+}
+
+/* Very short screens need a usable scroll fallback. */
+
+@media(max-height:480px) {
+
+    #tpkDialog[open] {
+        overflow-y:auto;
+    }
+
+    #tpkDialog #tpkBoard {
+        flex:1 0 auto;
+        min-height:220px;
+        overflow:visible;
+    }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+    #tpkDialog .tpk-action,
+    #tpkDialog .tpk-tabs button,
+    #tpkDialog .tpk-stats button {
+        transition:
+            background-color .15s ease,
+            border-color .15s ease,
+            opacity .15s ease;
+    }
+}
+

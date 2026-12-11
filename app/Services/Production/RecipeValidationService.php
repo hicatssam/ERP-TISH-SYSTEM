@@ -12,6 +12,19 @@ class RecipeValidationService
     {
         $recipe->loadMissing('items');
 
+        // TISH-RECIPE-DUPLICATE-GUARD-V1.1
+        $duplicates = $recipe->items
+            ->groupBy('ingredient_product_id')
+            ->filter(fn ($rows) => $rows->count() > 1);
+
+        if ($duplicates->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'recipe' => 'توجد مكونات مكررة داخل الوصفة. '
+                    .'يجب توحيد كميات كل مادة قبل الاعتماد.',
+            ]);
+        }
+
+
         if ($recipe->items->isEmpty()) {
             throw ValidationException::withMessages([
                 'recipe' => 'لا يمكن اعتماد وصفة بدون مكونات.',

@@ -126,7 +126,7 @@
                                     @php $cell = $spec['cells'][$size] ?? null; @endphp
                                     <td>
                                         @if($cell && $cell['total'] > 0)
-                                            <span class="cake-sheet-number">{{ number_format($cell['total']) }}</span>
+                                            <span class="cake-sheet-number">{{ \App\Support\SmartNumber::format($cell['total']) }}</span>
                                             <span class="cake-sheet-breakdown">
                                                 @if($cell['display'] > 0)معرض {{ $cell['display'] }}@endif
                                                 @if($cell['reserved'] > 0)محجوز {{ $cell['reserved'] }}@endif
@@ -138,16 +138,16 @@
                                     </td>
                                 @endforeach
                                 <td class="cake-sheet-total">
-                                    {{ number_format($spec['totals']['total']) }}
+                                    {{ \App\Support\SmartNumber::format($spec['totals']['total']) }}
                                 </td>
                             </tr>
                         @endforeach
                         <tr class="cake-sheet-foot">
                             <td class="cake-sheet-spec">إجمالي {{ $section['title'] }}</td>
                             @foreach($section['columns'] as $size => $label)
-                                <td>{{ number_format($section['column_totals'][$size]['total'] ?? 0) }}</td>
+                                <td>{{ \App\Support\SmartNumber::format($section['column_totals'][$size]['total'] ?? 0) }}</td>
                             @endforeach
-                            <td class="cake-sheet-total">{{ number_format($section['totals']['total']) }}</td>
+                            <td class="cake-sheet-total">{{ \App\Support\SmartNumber::format($section['totals']['total']) }}</td>
                         </tr>
                     </tbody>
                 </table>

@@ -322,7 +322,7 @@
                         <label class="form-label">ترتيب الدفع *</label>
                         <select name="payment_arrangement" id="paymentArrangement" class="form-select @error('payment_arrangement') is-invalid @enderror" required>
                             <option value="">اختر ترتيب الدفع</option>
-                            @foreach(\App\Enums\PaymentArrangement::cases() as $arrangement)
+                            @foreach(\App\Enums\PaymentArrangement::standardCases() as $arrangement)
                                 <option value="{{ $arrangement->value }}"
                                     @selected(old('payment_arrangement') === $arrangement->value)>
                                     {{ $arrangement->label() }}

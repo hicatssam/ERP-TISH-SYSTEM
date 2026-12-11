@@ -29,7 +29,7 @@
                         <td>{{ $receipt->purchaseOrder?->purchase_order_number }}</td>
                         <td>{{ $receipt->supplier?->name }}</td>
                         <td>{{ $receipt->location?->name }}</td>
-                        <td>{{ $receipt->received_at?->format('Y/m/d H:i') }}</td>
+                        <td>{{ \App\Support\TishDisplayTime::format($receipt->received_at, 'Y/m/d H:i') }}</td>
                         <td>{{ $receipt->statusLabel() }}</td>
                         <td><a class="btn btn-ghost btn-sm" href="{{ route('goods-receipts.show', $receipt) }}">عرض</a></td>
                 </tr>@empty<tr>

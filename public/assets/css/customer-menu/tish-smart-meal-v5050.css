@@ -1,0 +1,1339 @@
+/* TISH SMART MEAL V5050 — product detail only */
+body.tish-smart-ready{--ts-red:#ad190f;--ts-ink:#3e2a1d;--ts-paper:#f5e5cb;--ts-nav:0px;--ts-checkout:140px}
+body.tish-smart-ready .menu-area{padding-bottom:calc(var(--ts-nav) + var(--ts-checkout) + 24px)!important}
+body.tish-smart-ready #detailMedia{position:relative!important;overflow:visible!important;isolation:isolate}
+body.tish-smart-ready #detailMedia :is(#tishPaperStickers,#tishBuilderSelected){display:none!important}
+body.tish-smart-ready #detailMedia .fav{z-index:20!important}
+body.tish-smart-ready .tish-complete-meal[hidden]{display:none!important}
+body.tish-smart-ready .ts-ingredients{border:0;border-block:1px solid #c9ad86;padding:8px 0;margin:8px 0;color:var(--ts-ink)}
+body.tish-smart-ready .ts-ingredients summary{cursor:pointer;min-height:32px;font-size:13px;font-weight:800}
+body.tish-smart-ready .ts-ingredients .tish-ingredients-simple{margin:4px 0!important}
+body.tish-smart-ready .ts-section,body.tish-smart-ready #pickerContainer .picker-group:has(.ts-mod-rail){padding:12px 0!important;margin:8px 0!important;border:0!important;border-top:1px solid #d5ba93!important;background:transparent!important;box-shadow:none!important}
+body.tish-smart-ready .ts-heading,body.tish-smart-ready .ts-mod-heading{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;margin:0 0 8px!important;color:var(--ts-ink)!important}
+body.tish-smart-ready .ts-heading h3{font-size:15px!important;font-weight:850!important;margin:0!important}
+body.tish-smart-ready .ts-heading small,body.tish-smart-ready .ts-swipe-hint{font-size:10px!important;color:#846949!important;margin-inline-start:auto}
+body.tish-smart-ready .ts-rail{display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:9px!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;padding:5px 2px 7px!important;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;touch-action:pan-x pan-y;isolation:auto!important}
+body.tish-smart-ready .ts-rail::-webkit-scrollbar{display:none}
+body.tish-smart-ready .ts-arrows{display:none;gap:4px}
+body.tish-smart-ready .ts-arrow{border:0;background:transparent;color:var(--ts-red);font-size:24px;width:36px;height:36px;cursor:pointer}
+body.tish-smart-ready .ts-side,body.tish-smart-ready #pickerContainer .ts-mod-rail .ts-mod{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;flex:0 0 clamp(88px,24vw,102px)!important;width:clamp(88px,24vw,102px)!important;min-width:0!important;max-width:none!important;min-height:0!important;height:auto!important;gap:4px!important;padding:3px 1px!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;scroll-snap-align:start;isolation:isolate!important}
+body.tish-smart-ready #pickerContainer .ts-mod-rail .ts-mod::before,body.tish-smart-ready #pickerContainer .ts-mod-rail .ts-mod::after{content:none!important;display:none!important}
+body.tish-smart-ready .ts-disc{display:grid!important;place-items:center!important;position:relative!important;width:74px!important;height:74px!important;min-width:74px!important;min-height:74px!important;max-width:74px!important;max-height:74px!important;padding:4px!important;border:2px solid #d7b991!important;border-radius:50%!important;background:#ad190f url('../../tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;overflow:hidden!important;color:#fff2d9!important;font-size:24px!important;box-shadow:none!important;flex:none!important;cursor:pointer}
+body.tish-smart-ready .ts-disc img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;position:static!important;transform:none!important;filter:none!important}
+body.tish-smart-ready :is(.ts-selected,.ts-mod.selected) .ts-disc{border-color:#a91c12!important;box-shadow:0 0 0 2px #f7e6c9,0 0 0 4px #a91c12!important}
+body.tish-smart-ready :is(.ts-selected,.ts-mod.selected) .ts-disc::after{content:'✓';position:absolute;inset:2px 2px auto auto;width:17px;height:17px;border-radius:50%;background:#fff1d8;color:#a91c12;font-size:12px;display:grid;place-items:center;font-weight:900}
+body.tish-smart-ready #pickerContainer .ts-mod .mark{display:none!important}
+body.tish-smart-ready .ts-name,body.tish-smart-ready #pickerContainer .ts-mod .opt-copy{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center!important;font-size:11.5px!important;font-weight:750!important;line-height:1.3!important;min-height:30px!important;max-height:30px!important;flex:none!important;width:100%!important;color:var(--ts-ink)!important;margin:0!important;padding:0!important}
+body.tish-smart-ready #pickerContainer .ts-mod .opt-copy img{display:none!important}
+body.tish-smart-ready .ts-cost,body.tish-smart-ready #pickerContainer .ts-mod .opt-price{font-size:11.5px!important;font-weight:850!important;color:var(--ts-red)!important;min-height:15px!important;line-height:1.2!important;order:3!important;margin:0!important;padding:0!important;white-space:nowrap}
+body.tish-smart-ready .ts-controls,body.tish-smart-ready #pickerContainer .ts-mod .modifier-qty{display:flex!important;align-items:center!important;justify-content:center!important;gap:1px!important;min-height:44px!important;order:4!important;margin:0!important;width:100%!important;flex:none!important}
+body.tish-smart-ready .ts-small,body.tish-smart-ready #pickerContainer .ts-mod .modifier-qty button{display:grid!important;place-items:center!important;width:32px!important;height:44px!important;min-width:32px!important;min-height:44px!important;padding:0!important;border:0!important;border-radius:22px!important;background:#e4caa5!important;color:var(--ts-red)!important;font-size:20px!important;cursor:pointer;flex:none!important}
+body.tish-smart-ready .ts-small.ts-plus,body.tish-smart-ready #pickerContainer .ts-mod .modifier-qty [data-qty-plus]{background:var(--ts-red)!important;color:#fff3dc!important}
+body.tish-smart-ready .ts-small:disabled,body.tish-smart-ready #pickerContainer .ts-mod .modifier-qty button:disabled{opacity:.36!important;cursor:not-allowed!important}
+body.tish-smart-ready .ts-controls.ts-zero .ts-count,body.tish-smart-ready .ts-controls.ts-zero .ts-small:first-child{visibility:hidden}
+body.tish-smart-ready .ts-count,body.tish-smart-ready #pickerContainer .ts-mod .modifier-qty span{min-width:15px!important;text-align:center!important;font-size:12px!important;color:var(--ts-ink)!important}
+body.tish-smart-ready .ts-options{font-size:11px;display:grid;place-items:center;color:var(--ts-red);min-height:44px;text-align:center;text-decoration:underline}
+body.tish-smart-ready .ts-status{font-size:10px;color:#8e7460;line-height:1.2;text-align:center}
+body.tish-smart-ready .ts-blocked .ts-disc{filter:grayscale(.65);opacity:.48;cursor:not-allowed}
+body.tish-smart-ready .ts-blocked .ts-name,body.tish-smart-ready #pickerContainer .ts-blocked .opt-copy{opacity:.65}
+body.tish-smart-ready .ts-stickers{position:absolute!important;inset:0!important;z-index:15!important;pointer-events:none!important;overflow:visible!important}
+body.tish-smart-ready .ts-sticker{position:absolute!important;transform:translate(-50%,-50%) rotate(var(--ts-tilt,0deg))!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-height:32px!important;max-width:28%!important;width:max-content!important;padding:5px 7px!important;border:0!important;border-radius:2px!important;background:#f5e6cb!important;color:#4c2d1b!important;box-shadow:0 2px 4px #410b084d!important;pointer-events:auto!important;cursor:pointer;transition:left .25s,top .25s;white-space:nowrap}
+body.tish-smart-ready .ts-sticker::before{content:'';position:absolute;width:22px;height:9px;top:-5px;left:calc(50% - 11px);background:#d7b080b8;transform:rotate(-5deg);pointer-events:none}
+body.tish-smart-ready .ts-sticker-name{font-size:clamp(9px,2.6vw,11px);font-weight:850;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body.tish-smart-ready .ts-sticker-count{font-size:9px;color:var(--ts-red);font-weight:750}
+body.tish-smart-ready .ts-more{font-size:14px;font-weight:900}
+body.tish-smart-ready .ts-flying-sticker{position:fixed;z-index:100000;pointer-events:none;padding:5px 8px;background:#f5e6cb;color:#4c2d1b;font-size:11px;font-weight:850;box-shadow:0 2px 5px #410b0866;border-radius:2px;white-space:nowrap}
+body.tish-smart-ready .ts-selection-summary{max-width:420px;margin:0 auto 8px;text-align:center;color:#765d41;font-size:11px}
+body.tish-smart-ready .ts-selection-summary[hidden]{display:none!important}
+body.tish-smart-ready .ts-summary-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:4px}
+body.tish-smart-ready .ts-summary-chip{border:0;background:#e4c8a2;color:#4c2d1b;border-radius:3px;padding:5px 7px;min-height:32px;font-size:10px;cursor:pointer}
+body.tish-smart-ready #tishSmartCheckout{position:fixed!important;inset:auto 0 var(--ts-nav) 0!important;z-index:1001!important;background:#f7e8d1!important;border-top:1px solid #d2b58c!important;box-shadow:0 -4px 16px #3d21151a!important;padding:8px max(12px,env(safe-area-inset-right)) 9px!important;display:flex!important;flex-direction:column!important;gap:5px!important;max-width:520px!important;margin:0 auto!important;border-radius:14px 14px 0 0!important}
+body.tish-smart-ready #tishSmartCheckout .detail-meta{position:static!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;background:transparent!important;margin:0!important;padding:0!important;width:100%!important}
+body.tish-smart-ready #tishSmartCheckout #detailPrice{display:none!important}
+body.tish-smart-ready #tishSmartCheckout .qty{position:static!important;margin:0!important;display:flex!important;align-items:center!important;gap:5px!important}
+body.tish-smart-ready #tishSmartCheckout .qty button{position:static!important;min-height:44px!important;min-width:44px!important}
+body.tish-smart-ready .ts-total-wrap{position:relative;display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;min-width:0;flex:1}
+body.tish-smart-ready .ts-total-wrap>small{font-size:10px;color:#82674a}
+body.tish-smart-ready .ts-total{display:inline-block;color:var(--ts-red);font-size:clamp(23px,6vw,32px);font-weight:950;white-space:nowrap;font-variant-numeric:tabular-nums;transform-origin:center}
+body.tish-smart-ready .ts-delta{position:absolute;top:5px;inset-inline-end:0;font-size:14px;font-weight:900;pointer-events:none;white-space:nowrap;animation:ts-price-float .95s ease-out forwards}
+body.tish-smart-ready .ts-positive{color:#39784f}
+body.tish-smart-ready .ts-negative{color:#ad190f}
+@keyframes ts-price-float{0%{opacity:0;transform:translateY(4px) scale(.7)}20%{opacity:1;transform:translateY(-10px) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translateY(-48px) scale(.9)}}
+body.tish-smart-ready #tishSmartCheckout #detailAdd{position:static!important;inset:auto!important;transform:none!important;width:100%!important;min-height:46px!important;height:auto!important;margin:0!important;border:0!important;border-radius:9px!important;background:var(--ts-red)!important;color:#fff3dc!important;font-weight:850!important;box-shadow:none!important}
+body.tish-smart-ready #tishSmartCheckout #detailAdd:disabled{opacity:.5!important}
+body.tish-smart-ready:has(.bottom-nav) #detailOpenCart{display:none!important}
+@media(min-width:760px){body.tish-smart-ready .ts-arrows{display:flex}body.tish-smart-ready #tishSmartCheckout{max-width:650px!important}body.tish-smart-ready .ts-side,body.tish-smart-ready #pickerContainer .ts-mod-rail .ts-mod{flex-basis:102px!important;width:102px!important}}
+@media(prefers-reduced-motion:reduce){body.tish-smart-ready .ts-delta{display:none!important;animation:none!important}body.tish-smart-ready .ts-sticker{transition:none!important}}
+
+
+/* TISH-POLISH-V5052 */
+
+body.tish-smart-ready .ts-section,
+body.tish-smart-ready #pickerContainer
+.picker-group:has(.ts-mod-rail) {
+    padding:8px 0!important;
+    margin:4px 0!important;
+}
+
+body.tish-smart-ready .ts-heading,
+body.tish-smart-ready .ts-mod-heading {
+    margin-bottom:8px!important;
+}
+
+body.tish-smart-ready .ts-rail {
+    gap:10px!important;
+    padding:7px 3px!important;
+    align-items:flex-start!important;
+    min-height:0!important;
+    height:auto!important;
+}
+
+html body.tish-smart-ready .ts-side,
+html body.tish-smart-ready #pickerContainer
+.ts-mod-rail .ts-mod {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:4px!important;
+    padding:2px!important;
+    margin:0!important;
+    height:auto!important;
+    min-height:0!important;
+    flex:0 0 96px!important;
+    width:96px!important;
+    max-width:96px!important;
+    position:relative!important;
+}
+
+html body.tish-smart-ready .ts-disc {
+    width:76px!important;
+    height:76px!important;
+    min-width:76px!important;
+    min-height:76px!important;
+    max-width:76px!important;
+    max-height:76px!important;
+    position:relative!important;
+    inset:auto!important;
+    margin:0 auto!important;
+    padding:3px!important;
+    border-radius:50%!important;
+    flex:none!important;
+}
+
+html body.tish-smart-ready .ts-disc img {
+    position:static!important;
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    transform:none!important;
+}
+
+html body.tish-smart-ready .ts-name,
+html body.tish-smart-ready #pickerContainer
+.ts-mod-rail .ts-mod .opt-copy {
+    position:static!important;
+    inset:auto!important;
+    transform:none!important;
+    width:100%!important;
+    height:30px!important;
+    min-height:30px!important;
+    max-height:30px!important;
+    padding:2px 0!important;
+    margin:0!important;
+    text-align:center!important;
+    font-size:12px!important;
+    line-height:1.2!important;
+    overflow:hidden!important;
+}
+
+html body.tish-smart-ready #pickerContainer
+.ts-mod .opt-copy img {
+    display:none!important;
+}
+
+html body.tish-smart-ready #pickerContainer
+.ts-mod .mark {
+    display:none!important;
+}
+
+html body.tish-smart-ready .ts-cost,
+html body.tish-smart-ready #pickerContainer
+.ts-mod .opt-price {
+    position:static!important;
+    inset:auto!important;
+    transform:none!important;
+    margin:0!important;
+    padding:0!important;
+    min-height:18px!important;
+    font-size:12px!important;
+    text-align:center!important;
+}
+
+html body.tish-smart-ready .ts-controls,
+html body.tish-smart-ready #pickerContainer
+.ts-mod .modifier-qty {
+    position:static!important;
+    transform:none!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    min-height:44px!important;
+    height:44px!important;
+    gap:3px!important;
+}
+
+html body.tish-smart-ready .ts-small,
+html body.tish-smart-ready #pickerContainer
+.ts-mod .modifier-qty button {
+    width:40px!important;
+    height:40px!important;
+    min-width:40px!important;
+    min-height:40px!important;
+    max-width:40px!important;
+    max-height:40px!important;
+    flex:0 0 40px!important;
+    border-radius:50%!important;
+    font-size:20px!important;
+    padding:0!important;
+}
+
+html body.tish-smart-ready .ts-controls.ts-zero
+.ts-small:first-child,
+html body.tish-smart-ready .ts-controls.ts-zero
+.ts-count {
+    display:none!important;
+}
+
+html body.tish-smart-ready .ts-blocked .ts-disc {
+    opacity:.38!important;
+    filter:grayscale(.8)!important;
+}
+
+html body.tish-smart-ready .ts-sticker {
+    font-weight:800!important;
+    max-width:30%!important;
+}
+
+@media(max-width:759px) {
+
+    html body.tish-smart-ready #tishSmartCheckout {
+        border-radius:10px 10px 0 0!important;
+        padding:6px 12px!important;
+        gap:4px!important;
+    }
+
+    html body.tish-smart-ready #tishSmartCheckout
+    #detailAdd {
+        min-height:44px!important;
+    }
+
+    html body.tish-smart-ready .ts-total {
+        font-size:25px!important;
+    }
+}
+
+@media(min-width:760px) {
+
+    html body.tish-smart-ready #tishSmartCheckout {
+        max-width:460px!important;
+    }
+
+    html body.tish-smart-ready .ts-side,
+    html body.tish-smart-ready #pickerContainer
+    .ts-mod-rail .ts-mod {
+        flex-basis:100px!important;
+        width:100px!important;
+        max-width:100px!important;
+    }
+}
+
+/* TISH-POLISH-V5052-END */
+
+
+/* TISH-COMPACT-V5053 */
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-rail .ts-mod {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:76px 30px 18px 44px 12px!important;
+    justify-items:center!important;
+    align-items:center!important;
+    gap:3px!important;
+    padding:2px!important;
+    flex:0 0 100px!important;
+    width:100px!important;
+    min-height:0!important;
+    height:auto!important;
+    overflow:visible!important;
+    cursor:pointer;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod > :not(
+.ts-disc,
+.ts-clean-label,
+.ts-clean-cost,
+.ts-clean-status,
+.ts-mod-select,
+.modifier-qty
+) {
+    display:none!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod > .ts-disc {
+    grid-row:1!important;
+    grid-column:1!important;
+    position:relative!important;
+    inset:auto!important;
+    transform:none!important;
+    margin:0!important;
+}
+
+html body.tish-smart-ready .ts-clean-label {
+    grid-row:2!important;
+    grid-column:1!important;
+    display:-webkit-box!important;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    text-align:center;
+    line-height:1.25;
+    font-size:12px!important;
+    font-weight:800!important;
+    color:#493020!important;
+    width:100%!important;
+}
+
+html body.tish-smart-ready .ts-clean-cost {
+    grid-row:3!important;
+    grid-column:1!important;
+    font-size:12px!important;
+    font-weight:900!important;
+    color:#ad190f!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-select {
+    grid-row:4!important;
+    grid-column:1!important;
+    position:static!important;
+    display:grid!important;
+    place-items:center!important;
+    width:40px!important;
+    height:40px!important;
+    min-width:40px!important;
+    min-height:40px!important;
+    border-radius:50%!important;
+    border:0!important;
+    padding:0!important;
+    color:#fff6df!important;
+    background:#ad190f!important;
+    font-size:20px!important;
+    font-weight:800!important;
+    box-shadow:none!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-select[hidden] {
+    display:none!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod .modifier-qty {
+    grid-row:4!important;
+    grid-column:1!important;
+    position:static!important;
+    inset:auto!important;
+    transform:none!important;
+}
+
+html body.tish-smart-ready .ts-clean-status {
+    grid-row:5!important;
+    grid-column:1!important;
+    font-size:9px!important;
+    color:#95775c!important;
+    white-space:nowrap!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-blocked {
+    opacity:.62!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-blocked .ts-mod-select {
+    background:#cdb99a!important;
+    color:#785b41!important;
+}
+
+html body.tish-smart-ready .ts-rail {
+    min-height:0!important;
+    height:auto!important;
+    padding:5px 2px 8px!important;
+}
+
+html body.tish-smart-ready .ts-section {
+    padding:9px 0!important;
+    margin:3px 0!important;
+}
+
+html body.tish-smart-ready .ts-side .ts-name {
+    min-height:28px!important;
+    height:28px!important;
+    font-size:12px!important;
+}
+
+html body.tish-smart-ready .ts-side .ts-controls {
+    min-height:42px!important;
+    height:42px!important;
+}
+
+html body.tish-smart-ready .ts-side .ts-status:empty {
+    display:none!important;
+}
+
+html body.tish-smart-ready .ts-heading,
+html body.tish-smart-ready .ts-mod-heading {
+    margin:0 0 7px!important;
+    gap:6px!important;
+}
+
+@media(max-width:759px){
+
+    html body.tish-smart-ready .ts-disc {
+        width:68px!important;
+        height:68px!important;
+        min-width:68px!important;
+        min-height:68px!important;
+        max-width:68px!important;
+        max-height:68px!important;
+    }
+
+    html body.tish-smart-ready
+    #pickerContainer .ts-mod-rail .ts-mod {
+        flex-basis:92px!important;
+        width:92px!important;
+        max-width:92px!important;
+        grid-template-rows:
+            68px 30px 18px 40px 12px!important;
+    }
+
+    html body.tish-smart-ready .ts-side {
+        flex-basis:92px!important;
+        width:92px!important;
+        max-width:92px!important;
+    }
+
+    html body.tish-smart-ready .ts-small,
+    html body.tish-smart-ready
+    #pickerContainer .ts-mod .modifier-qty button {
+        width:34px!important;
+        height:34px!important;
+        min-width:34px!important;
+        min-height:34px!important;
+        max-width:34px!important;
+        max-height:34px!important;
+        flex-basis:34px!important;
+    }
+
+    html body.tish-smart-ready
+    .detail-body {
+        padding-block:8px!important;
+    }
+
+    html body.tish-smart-ready
+    .ts-ingredients {
+        margin:3px 0!important;
+        padding:4px 0!important;
+    }
+
+    html body.tish-smart-ready
+    .ts-ingredients summary {
+        min-height:25px!important;
+    }
+
+    html body.tish-smart-ready
+    .ts-section h3 {
+        font-size:15px!important;
+    }
+}
+
+/* TISH-COMPACT-V5053-END */
+
+
+/* TISH-ISOLATED-V5054 */
+
+html body.tish-smart-ready
+#pickerContainer .picker-group:has(.ts-mod-rail) {
+
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    padding:8px 0!important;
+    margin:4px 0!important;
+    background:transparent!important;
+    border-inline:0!important;
+    border-bottom:0!important;
+    box-shadow:none!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-rail {
+
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:0!important;
+    gap:9px!important;
+    padding:6px 3px!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:none!important;
+    align-items:start!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-rail
+.option-row.ts-mod[data-modifier] {
+
+    display:grid!important;
+    grid-template-areas:none!important;
+    grid-template-columns:100%!important;
+    grid-template-rows:
+        68px 28px 18px 44px 12px!important;
+
+    flex:0 0 94px!important;
+    width:94px!important;
+    min-width:94px!important;
+    max-width:94px!important;
+
+    min-height:0!important;
+    max-height:none!important;
+    height:auto!important;
+    aspect-ratio:auto!important;
+
+    position:relative!important;
+    inset:auto!important;
+    padding:3px!important;
+    margin:0!important;
+    gap:3px!important;
+
+    align-items:center!important;
+    justify-items:center!important;
+
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    filter:none!important;
+    clip-path:none!important;
+    mask:none!important;
+    transform:none!important;
+    overflow:visible!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-rail .ts-mod::before,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-rail .ts-mod::after {
+
+    display:none!important;
+    content:none!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod > :not(
+    .ts-disc,
+    .ts-clean-label,
+    .ts-clean-cost,
+    .ts-clean-status,
+    .ts-mod-select,
+    .modifier-qty
+) {
+    display:none!important;
+}
+
+/* Original image: one red circle only. */
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod > .ts-disc {
+
+    grid-area:1 / 1 / 2 / 2!important;
+    display:grid!important;
+    place-items:center!important;
+
+    width:68px!important;
+    height:68px!important;
+    min-width:68px!important;
+    min-height:68px!important;
+    max-width:68px!important;
+    max-height:68px!important;
+
+    position:relative!important;
+    inset:auto!important;
+    margin:0!important;
+    padding:3px!important;
+
+    border-radius:50%!important;
+    overflow:hidden!important;
+    transform:none!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod > .ts-disc img {
+
+    position:static!important;
+    inset:auto!important;
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    object-position:center!important;
+    clip-path:none!important;
+    mask:none!important;
+    transform:none!important;
+    margin:0!important;
+    padding:0!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-clean-label {
+
+    grid-area:2 / 1 / 3 / 2!important;
+    position:static!important;
+    inset:auto!important;
+    transform:none!important;
+    font-size:12px!important;
+    font-weight:800!important;
+    line-height:1.2!important;
+    height:28px!important;
+    width:100%!important;
+    text-align:center!important;
+    color:#402b1d!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-clean-cost {
+
+    grid-area:3 / 1 / 4 / 2!important;
+    position:static!important;
+    font-size:12px!important;
+    color:#ad190f!important;
+    font-weight:900!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-select,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod .modifier-qty {
+
+    grid-area:4 / 1 / 5 / 2!important;
+    position:static!important;
+    inset:auto!important;
+    transform:none!important;
+    margin:0!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-select {
+
+    width:40px!important;
+    height:40px!important;
+    min-width:40px!important;
+    min-height:40px!important;
+    border-radius:50%!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-select[hidden] {
+
+    display:none!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-clean-status {
+
+    grid-area:5 / 1 / 6 / 2!important;
+    position:static!important;
+    font-size:9px!important;
+    text-align:center!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-blocked .ts-disc {
+
+    opacity:.35!important;
+    filter:grayscale(1)!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-select:disabled {
+
+    opacity:.45!important;
+    background:#baa88c!important;
+    cursor:not-allowed!important;
+}
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-heading {
+
+    width:100%!important;
+    min-height:0!important;
+    margin:0 0 5px!important;
+}
+
+/* TISH-ISOLATED-V5054-END */
+
+
+/* TISH-SWIPE-V5055 */
+
+html body.tish-smart-ready #detailMedia {
+
+    touch-action:pan-y!important;
+    overscroll-behavior-x:contain;
+}
+
+html body.tish-smart-ready
+.ts-old-product-navigation {
+
+    display:none!important;
+}
+
+/* One visual sticker system. */
+
+html body.tish-smart-ready
+:is(#tishPaperStickers,#tishBuilderSelected) {
+
+    display:none!important;
+}
+
+html body.tish-smart-ready
+.ts-product-swipe-nav {
+
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:16px!important;
+    margin:2px auto!important;
+    width:max-content!important;
+}
+
+html body.tish-smart-ready
+.ts-product-swipe-arrow {
+
+    width:34px!important;
+    height:34px!important;
+    border-radius:50%!important;
+    border:0!important;
+    background:#e8d2b1!important;
+    color:#ad190f!important;
+    font-size:23px!important;
+    line-height:1!important;
+    cursor:pointer;
+}
+
+html body.tish-smart-ready
+.ts-product-counter {
+
+    font-size:12px!important;
+    font-weight:800!important;
+    color:#ad190f!important;
+}
+
+html body.tish-smart-ready
+.ts-product-hint {
+
+    display:block!important;
+    text-align:center!important;
+    color:#947858!important;
+    font-size:10px!important;
+    margin:0 auto 5px!important;
+}
+
+/* Full-width independent swipe rails. */
+
+html body.tish-smart-ready
+:is(#pickerContainer,.ts-sections,.ts-section) {
+
+    min-width:0!important;
+    max-width:100%!important;
+}
+
+html body.tish-smart-ready .ts-rail {
+
+    display:flex!important;
+    flex-wrap:nowrap!important;
+
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+
+    scroll-snap-type:x proximity!important;
+
+    scroll-padding-inline:6px!important;
+
+    overscroll-behavior-inline:contain!important;
+
+    -webkit-overflow-scrolling:touch;
+
+    scrollbar-width:none!important;
+    touch-action:pan-x pan-y!important;
+
+    justify-content:flex-start!important;
+
+    gap:8px!important;
+    padding:6px!important;
+
+    height:auto!important;
+    min-height:0!important;
+}
+
+html body.tish-smart-ready
+.ts-rail::-webkit-scrollbar {
+
+    display:none!important;
+}
+
+html body.tish-smart-ready
+.ts-rail > :is(.ts-side,.ts-mod) {
+
+    flex-shrink:0!important;
+    scroll-snap-align:start!important;
+    scroll-snap-stop:normal!important;
+}
+
+/* Keep quantity controls inside their own card. */
+
+html body.tish-smart-ready
+:is(.ts-controls,.modifier-qty) {
+
+    gap:2px!important;
+    justify-content:center!important;
+}
+
+html body.tish-smart-ready
+:is(.ts-controls,.modifier-qty) button {
+
+    width:34px!important;
+    min-width:34px!important;
+
+    height:34px!important;
+    min-height:34px!important;
+
+    flex:0 0 34px!important;
+    border-radius:50%!important;
+}
+
+/* Compact product preview. */
+
+@media(max-width:759px){
+
+    html body.tish-smart-ready
+    #detailMedia {
+
+        margin-bottom:0!important;
+    }
+
+    html body.tish-smart-ready
+    .ts-selection-summary {
+
+        margin:2px auto 4px!important;
+        font-size:10px!important;
+    }
+
+    html body.tish-smart-ready
+    .ts-summary-chips {
+
+        gap:3px!important;
+        margin-top:2px!important;
+    }
+
+    html body.tish-smart-ready
+    .ts-summary-chip {
+
+        padding:3px 5px!important;
+        min-height:26px!important;
+    }
+
+    html body.tish-smart-ready
+    .ts-product-swipe-arrow {
+
+        width:28px!important;
+        height:28px!important;
+    }
+}
+
+/* Reduce motion when requested by device settings. */
+
+@media(prefers-reduced-motion:reduce){
+
+    html body.tish-smart-ready
+    .ts-rail {
+
+        scroll-behavior:auto!important;
+    }
+}
+
+/* TISH-SWIPE-V5055-END */
+
+
+/* TISH-PAPER-MINI-V5057 */
+
+html body.tish-smart-ready {
+
+    --ts-mini-width:100px;
+    --ts-mini-disc:68px;
+    --ts-mini-height:190px;
+}
+
+/* Unified paper cards for all three rails */
+
+html body.tish-smart-ready
+.ts-rail > .ts-side,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-rail
+.option-row.ts-mod[data-modifier] {
+
+    box-sizing:border-box!important;
+
+    display:grid!important;
+
+    grid-template-areas:none!important;
+
+    grid-template-columns:minmax(0,1fr)!important;
+
+    grid-template-rows:
+        var(--ts-mini-disc)
+        28px
+        18px
+        44px
+        12px!important;
+
+    width:var(--ts-mini-width)!important;
+    min-width:var(--ts-mini-width)!important;
+    max-width:var(--ts-mini-width)!important;
+
+    flex:0 0 var(--ts-mini-width)!important;
+
+    height:var(--ts-mini-height)!important;
+    min-height:var(--ts-mini-height)!important;
+    max-height:var(--ts-mini-height)!important;
+
+    align-items:center!important;
+    justify-items:center!important;
+
+    gap:2px!important;
+    padding:5px 4px!important;
+    margin:0!important;
+
+    position:relative!important;
+    isolation:isolate!important;
+
+    background:
+        url('/assets/tish-paper/paper/category-ivory.webp')
+        center/100% 100% no-repeat!important;
+
+    border:0!important;
+    border-radius:5px!important;
+
+    box-shadow:0 2px 4px #53331b20!important;
+
+    filter:none!important;
+    clip-path:none!important;
+    mask:none!important;
+
+    aspect-ratio:auto!important;
+    overflow:visible!important;
+
+    scroll-snap-align:start!important;
+}
+
+/* Product image */
+
+html body.tish-smart-ready
+.ts-rail > .ts-side > .ts-disc,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod > .ts-disc {
+
+    grid-area:1 / 1 / 2 / 2!important;
+
+    width:var(--ts-mini-disc)!important;
+    height:var(--ts-mini-disc)!important;
+
+    min-width:var(--ts-mini-disc)!important;
+    min-height:var(--ts-mini-disc)!important;
+
+    max-width:var(--ts-mini-disc)!important;
+    max-height:var(--ts-mini-disc)!important;
+
+    margin:0!important;
+    padding:3px!important;
+
+    position:relative!important;
+    inset:auto!important;
+
+    border-radius:50%!important;
+}
+
+/* Product name */
+
+html body.tish-smart-ready
+.ts-rail > .ts-side > .ts-name,
+
+html body.tish-smart-ready
+#pickerContainer .ts-clean-label {
+
+    grid-area:2 / 1 / 3 / 2!important;
+
+    position:static!important;
+
+    width:100%!important;
+    height:28px!important;
+    min-height:28px!important;
+
+    margin:0!important;
+    padding:0!important;
+
+    text-align:center!important;
+    font-size:11.5px!important;
+    font-weight:800!important;
+    line-height:1.2!important;
+
+    color:#402b1d!important;
+
+    display:-webkit-box!important;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden!important;
+}
+
+/* Price */
+
+html body.tish-smart-ready
+.ts-rail > .ts-side > .ts-cost,
+
+html body.tish-smart-ready
+#pickerContainer .ts-clean-cost {
+
+    grid-area:3 / 1 / 4 / 2!important;
+
+    position:static!important;
+
+    color:#ad190f!important;
+    font-size:12px!important;
+    font-weight:900!important;
+
+    margin:0!important;
+    padding:0!important;
+}
+
+/* Quantity controls */
+
+html body.tish-smart-ready
+.ts-rail > .ts-side > .ts-controls,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod .modifier-qty,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-select {
+
+    grid-area:4 / 1 / 5 / 2!important;
+
+    position:static!important;
+    inset:auto!important;
+    transform:none!important;
+    margin:0!important;
+}
+
+html body.tish-smart-ready
+.ts-controls,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod .modifier-qty {
+
+    gap:2px!important;
+    width:100%!important;
+    justify-content:center!important;
+    align-items:center!important;
+}
+
+html body.tish-smart-ready
+.ts-controls button,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod .modifier-qty button,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-select {
+
+    width:34px!important;
+    height:34px!important;
+
+    min-width:34px!important;
+    min-height:34px!important;
+
+    max-width:34px!important;
+    max-height:34px!important;
+
+    flex:0 0 34px!important;
+
+    border-radius:50%!important;
+    font-size:19px!important;
+    padding:0!important;
+}
+
+/* Availability */
+
+html body.tish-smart-ready
+.ts-side > .ts-status,
+
+html body.tish-smart-ready
+#pickerContainer .ts-clean-status {
+
+    grid-area:5 / 1 / 6 / 2!important;
+
+    font-size:9px!important;
+    line-height:1.1!important;
+    text-align:center!important;
+}
+
+/* Selected paper card */
+
+html body.tish-smart-ready
+.ts-rail > .ts-side.ts-selected,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-rail
+.option-row.ts-mod.selected[data-modifier] {
+
+    box-shadow:
+        inset 0 0 0 1.5px #ad190f,
+        0 3px 6px #ad190f25!important;
+}
+
+/* Unavailable card */
+
+html body.tish-smart-ready
+.ts-rail > .ts-side.ts-blocked,
+
+html body.tish-smart-ready
+#pickerContainer .ts-mod-rail
+.option-row.ts-mod.ts-blocked[data-modifier] {
+
+    opacity:.58!important;
+}
+
+/* Horizontal scrolling */
+
+html body.tish-smart-ready .ts-rail {
+
+    gap:7px!important;
+    padding:5px 3px 8px!important;
+
+    align-items:flex-start!important;
+
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+
+    scroll-snap-type:x proximity!important;
+
+    scrollbar-width:none!important;
+}
+
+@media(max-width:759px){
+
+    html body.tish-smart-ready {
+
+        --ts-mini-width:96px;
+        --ts-mini-disc:64px;
+        --ts-mini-height:186px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce){
+
+    html body.tish-smart-ready .ts-rail {
+
+        scroll-behavior:auto!important;
+    }
+}
+
+/* TISH-PAPER-MINI-V5057-END */
+
+
+/* TISH-PAPER-FAV-AND-PRICE-V5082 */
+
+/* =========================
+   1) PRODUCT HERO FAV ICON
+   ========================= */
+
+html body.tish-category-viewer .tv-fav,
+html body.tish-category-viewer .tv-favorite,
+html body.tish-category-viewer .tv-like,
+html body.tish-category-viewer [data-favorite],
+html body.tish-category-viewer .hero-fav,
+html body.tish-category-viewer .product-fav {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    border-radius: 16px 18px 16px 18px !important;
+    background:
+        linear-gradient(180deg, #fffdf7 0%, #f4e7cf 100%) !important;
+    border: 1px solid rgba(107, 73, 43, 0.18) !important;
+    box-shadow:
+        0 3px 8px rgba(67, 33, 16, 0.14),
+        inset 0 1px 0 rgba(255,255,255,0.85) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transform: rotate(-6deg) !important;
+    overflow: hidden !important;
+}
+
+html body.tish-category-viewer .tv-fav svg,
+html body.tish-category-viewer .tv-favorite svg,
+html body.tish-category-viewer .tv-like svg,
+html body.tish-category-viewer [data-favorite] svg,
+html body.tish-category-viewer .hero-fav svg,
+html body.tish-category-viewer .product-fav svg,
+html body.tish-category-viewer .tv-fav i,
+html body.tish-category-viewer .tv-favorite i,
+html body.tish-category-viewer .tv-like i,
+html body.tish-category-viewer [data-favorite] i,
+html body.tish-category-viewer .hero-fav i,
+html body.tish-category-viewer .product-fav i {
+    color: #9c2017 !important;
+    font-size: 17px !important;
+    width: 17px !important;
+    height: 17px !important;
+    line-height: 17px !important;
+}
+
+/* =========================
+   2) PRODUCT PAGE PRICE
+   ========================= */
+
+html body.tish-category-viewer #tvTotal,
+html body.tish-category-viewer .tv-total,
+html body.tish-category-viewer .tv-total-amount,
+html body.tish-category-viewer .tv-buy-total,
+html body.tish-category-viewer .tv-price-main {
+    color: #87140f !important;
+    -webkit-text-fill-color: #87140f !important;
+    font-weight: 900 !important;
+    letter-spacing: 0 !important;
+    text-align: right !important;
+    min-width: 118px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+html body.tish-category-viewer .tv-price-box,
+html body.tish-category-viewer .tv-buy-price,
+html body.tish-category-viewer .tv-total-wrap {
+    min-width: 118px !important;
+    max-width: 140px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+}
+
+html body.tish-category-viewer .tv-price-box small,
+html body.tish-category-viewer .tv-buy-price small,
+html body.tish-category-viewer .tv-total-wrap small {
+    color: #5f4030 !important;
+    font-weight: 700 !important;
+}
+
+/* card/addon prices in product page */
+html body.tish-category-viewer #tvSections .tv-card-price,
+html body.tish-category-viewer #tvSections .tv-tag-value {
+    color: #87140f !important;
+    -webkit-text-fill-color: #87140f !important;
+    font-weight: 900 !important;
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+/* =========================
+   3) SAME PRICE STYLE IN CART
+   ========================= */
+
+html body .cart-item-total,
+html body .cart-total-value,
+html body .cart-line-total,
+html body .item-total-value,
+html body .item-total strong,
+html body .order-total-value,
+html body .summary-total-value,
+html body .summary-price,
+html body .checkout-total,
+html body .breakdown-total,
+html body .line-price,
+html body .unit-price strong,
+html body .price-value {
+    color: #87140f !important;
+    -webkit-text-fill-color: #87140f !important;
+    font-weight: 900 !important;
+    letter-spacing: 0 !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+/* cart delete button slightly cleaner */
+html body .cart-remove,
+html body .remove-item,
+html body [data-remove-item],
+html body .cart-delete-btn {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    min-height: 52px !important;
+    border-radius: 18px !important;
+}
+
+/* mobile fine tuning */
+@media (max-width: 600px) {
+    html body.tish-category-viewer .tv-fav,
+    html body.tish-category-viewer .tv-favorite,
+    html body.tish-category-viewer .tv-like,
+    html body.tish-category-viewer [data-favorite],
+    html body.tish-category-viewer .hero-fav,
+    html body.tish-category-viewer .product-fav {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+    }
+
+    html body.tish-category-viewer #tvTotal,
+    html body.tish-category-viewer .tv-total,
+    html body.tish-category-viewer .tv-total-amount,
+    html body.tish-category-viewer .tv-buy-total,
+    html body.tish-category-viewer .tv-price-main {
+        min-width: 104px !important;
+        font-size: 20px !important;
+    }
+}
+
+/* TISH-PAPER-FAV-AND-PRICE-V5082-END */
+

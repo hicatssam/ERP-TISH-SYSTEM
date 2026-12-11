@@ -19,7 +19,7 @@
                         <td>
                             <input type="number" name="items[{{ $item->id }}][actual_quantity]"
                                 class="form-input" style="max-width:120px"
-                                value="{{ $item->actual_quantity ?? $item->system_quantity }}"
+                                value="{{ old('items.'.$item->id.'.actual_quantity', $item->actual_quantity) }}" placeholder="أدخل الكمية الفعلية"
                                 min="0" step="0.001">
                         </td>
                     </tr>

@@ -36,7 +36,7 @@ class GeneralLedgerIntegrationService
     public function customerReceipt(CustomerPayment $payment, User $actor): void
     {
         $this->post('customer_payments', $payment->id, (int) $payment->location_id,
-            $payment->paid_at, (float) $payment->amount, $this->treasuryCode(PaymentMethod::withTrashed()->findOrFail($payment->payment_method_id)),
+            \App\Support\BusinessTime::localDate($payment->paid_at), (float) $payment->amount, $this->treasuryCode(PaymentMethod::withTrashed()->findOrFail($payment->payment_method_id)),
             '1100', "تحصيل من حساب العميل #{$payment->id}", $actor);
     }
 
@@ -111,7 +111,7 @@ class GeneralLedgerIntegrationService
         // credit remains a recoverable receivable until applied or refunded.
         $debit = $return->supplier_invoice_id ? '2000' : '1160';
         $this->post('purchase_returns', $return->id, (int) $return->location_id,
-            $return->posted_at ?? now(), (float) $return->base_grand_total,
+            \App\Support\BusinessTime::localDate($return->posted_at ?? now()), (float) $return->base_grand_total,
             $debit, '1200', "مرتجع للمورد {$return->return_number}", $actor);
     }
 
@@ -266,7 +266,7 @@ class GeneralLedgerIntegrationService
         }
         $lines[] = ['account_id' => $accounts[$treasuryCode]->id, 'debit' => 0, 'credit' => $basePaid];
         $this->books->postSourceEntry('payroll_payments', $payment->id,
-            (int) $payment->location_id, $payment->paid_at->toDateString(),
+            (int) $payment->location_id, \App\Support\BusinessTime::localDate($payment->paid_at),
             "صرف راتب #{$payment->id}", $lines, $actor);
     }
 
@@ -305,7 +305,7 @@ class GeneralLedgerIntegrationService
         ];
 
         $this->books->postSourceEntry('payroll_payment_reversals', $payment->id,
-            (int) $payment->location_id, now()->toDateString(),
+            (int) $payment->location_id, \App\Support\BusinessTime::today(),
             "إلغاء راتب #{$payment->id} وفتح ذمة استرداد", $lines, $actor);
     }
 
@@ -318,7 +318,7 @@ class GeneralLedgerIntegrationService
             default => throw ValidationException::withMessages(['type' => 'حركة نقدية غير مدعومة']),
         };
         $this->post('branch_cash_movements', $movement->id, (int) $movement->location_id,
-            $movement->occurred_at, (float) $movement->amount, $debit, $credit,
+            \App\Support\BusinessTime::localDate($movement->occurred_at), (float) $movement->amount, $debit, $credit,
             "حركة صندوق #{$movement->id}", $actor);
     }
 
@@ -334,7 +334,7 @@ class GeneralLedgerIntegrationService
             default => throw ValidationException::withMessages(['type' => 'حركة نقدية غير مدعومة']),
         };
         $this->post('branch_cash_movement_reversals', $movement->id, (int) $movement->location_id,
-            now(), (float) $movement->amount, $debit, $credit,
+            \App\Support\BusinessTime::today(), (float) $movement->amount, $debit, $credit,
             "عكس حركة صندوق #{$movement->id}", $actor);
     }
 
@@ -350,7 +350,49 @@ class GeneralLedgerIntegrationService
             return;
         }
         $this->post('order_costs', $order->id, (int) $order->location_id,
-            now(), $cost, '5000', '1200', "تكلفة طلب {$order->order_number}", $actor);
+            \App\Support\BusinessTime::today(), $cost, '5000', '1200', "تكلفة طلب {$order->order_number}", $actor);
+    }
+
+
+    // TISH-APPEND-V36
+    public function appendPosCost(
+        Order $order,
+        User $actor,
+        array $itemIds,
+        string $token
+    ): void {
+
+        $items=$order->items()
+            ->whereIn('id',$itemIds)
+            ->get();
+
+        // Keep original cost accounting and cancellation basis.
+        if (!$this->hasJournal('order_costs',$order->id)) {
+            $this->orderCost($order,$actor);
+            return;
+        }
+
+        $known=$items->filter(
+            fn ($item) => $item->cost_snapshotted_at
+        );
+
+        $cost=round(
+            (float)$known->sum('cost_total_snapshot'),2
+        );
+
+        if ($cost <= 0) return;
+
+        $this->post(
+            'order_cost_adjust_'.$token,
+            $order->id,
+            (int)$order->location_id,
+            now(),
+            $cost,
+            '5000',
+            '1200',
+            "تكلفة أصناف مضافة للطلب {$order->order_number}",
+            $actor
+        );
     }
 
     public function orderCostDifference(Order $order, float $previous, User $actor): void
@@ -367,19 +409,29 @@ class GeneralLedgerIntegrationService
             return;
         }
         $this->post('order_cost_adjust_'.Str::uuid(), $order->id, (int) $order->location_id,
-            now(), abs($delta), $delta > 0 ? '5000' : '1200',
+            \App\Support\BusinessTime::today(), abs($delta), $delta > 0 ? '5000' : '1200',
             $delta > 0 ? '1200' : '5000', "تسوية تكلفة طلب {$order->order_number}", $actor);
     }
 
-    public function cancelOrderCost(Order $order, User $actor): void
+    public function cancelOrderCost(Order $order, User $actor, ?float $restoredCost = null): void
     {
         if (! $this->hasJournal('order_costs', $order->id)) {
             return;
         }
-        $cost = round((float) $order->items()->sum('cost_total_snapshot'), 2);
+        $cost = round($restoredCost ?? (float) $order->items()->sum('cost_total_snapshot'), 2);
         if ($cost > 0) {
             $this->post('order_cost_cancellations', $order->id, (int) $order->location_id,
-                now(), $cost, '1200', '5000', "إلغاء تكلفة طلب {$order->order_number}", $actor);
+                \App\Support\BusinessTime::today(), $cost, '1200', '5000', "إلغاء تكلفة طلب {$order->order_number}", $actor);
+        }
+    }
+
+    public function classifyOrderWaste(Order $order, float $cost, User $actor): void
+    {
+        // Materials were deducted already. Reclassify the original expense;
+        // do not credit inventory again or record a duplicate expense.
+        if ($this->hasJournal('order_costs', $order->id) && $cost > 0) {
+            $this->post('order_waste', $order->id, (int) $order->location_id,
+                \App\Support\BusinessTime::today(), $cost, '6300', '5000', "هدر طلب ملغى {$order->order_number}", $actor);
         }
     }
 

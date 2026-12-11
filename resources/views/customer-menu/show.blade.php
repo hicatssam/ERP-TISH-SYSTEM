@@ -13,11 +13,11 @@
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-circle-v5.css') }}?v=5">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-featured-showcase-v6.css') }}?v=6">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-circle-card-v8.css') }}?v=9">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css') }}?v=12">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css?v=152') }}?v=12">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-motion-v10.css') }}?v=12">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-polish-v13.css') }}?v=17">
 @include('customer-menu.partials.pwa-head')
-<script src="{{ asset('assets/js/customer-menu/branch-entry.js') }}?v=1"
+<script src="{{ asset('assets/js/customer-menu/branch-entry.js') }}?v=13"
         data-branch-code="{{ $location->code }}"
         data-branch-entry-url="{{ route('customer-menu.index', ['choose' => 1]) }}"></script>
 @php
@@ -56,27 +56,7 @@
         'deep' => '0 18px 44px rgba(27, 19, 22, .16)',
         default => '0 10px 28px rgba(27, 19, 22, .08)',
     };
-    $categoryIconClasses = [
-        'burger' => 'fa-burger',
-        'pizza' => 'fa-pizza-slice',
-        'coffee' => 'fa-mug-hot',
-        'cake' => 'fa-cake-candles',
-        'croissant' => 'fa-bread-slice',
-        'donut' => 'fa-cookie-bite',
-        'icecream' => 'fa-ice-cream',
-        'juice' => 'fa-glass-water',
-        'drink' => 'fa-bottle-water',
-        'fries' => 'fa-box',
-        'chicken' => 'fa-drumstick-bite',
-        'salad' => 'fa-bowl-food',
-        'sandwich' => 'fa-burger',
-        'chocolate' => 'fa-cookie',
-        'tea' => 'fa-mug-saucer',
-        'breakfast' => 'fa-egg',
-        'gift' => 'fa-gift',
-        'dessert' => 'fa-cookie-bite',
-        'sparkles' => 'fa-wand-magic-sparkles',
-    ];
+    
 @endphp
 <style>
 .reference-home{
@@ -393,6 +373,8 @@ body.tish-paper #intro.tish-reel-intro{overflow:hidden;background:#f5e4cd;oversc
  transform-origin:center;
 }
 #intro.tish-reel-intro .intro-enter[hidden]{display:none!important}
+#intro.tish-reel-intro .intro-skip{position:absolute;z-index:20;inset-inline-end:16px;top:max(16px,env(safe-area-inset-top));padding:9px 15px;border:1px solid #fff8e8;border-radius:8px;background:#28221de8;color:#fff8e8;font:inherit;font-weight:800;cursor:pointer}
+#intro.tish-reel-intro .intro-skip:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #intro.tish-reel-intro .intro-enter:hover{
  filter:drop-shadow(0 8px 6px #2b120d66);
 }
@@ -695,6 +677,830 @@ body.tish-paper .tools .search:focus-within::before {
 }
 </style>
 
+
+<style>
+/* TISH HOME V1: one functional top-navigation row, separate from brand art.
+   Scoped to the homepage; preserve original image, background, badges and links. */
+html body.tish-paper.reference-home .reference-masthead .tish-drive-firstfold{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ position:relative!important;isolation:isolate!important;line-height:normal!important;
+ margin-bottom:10px!important;
+}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions{
+ position:relative!important;inset:auto!important;z-index:7!important;pointer-events:auto!important;
+ box-sizing:border-box!important;display:flex!important;flex-direction:row!important;
+ direction:ltr!important;align-items:center!important;justify-content:flex-end!important;
+ gap:8px!important;width:calc(100% - 24px)!important;min-height:66px!important;
+ height:auto!important;max-width:100%!important;padding:11px 1px 5px!important;margin:0 auto!important;
+ background:none!important;overflow:visible!important;
+}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .icon-btn,
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .tish-future-alert{
+ position:relative!important;inset:auto!important;top:auto!important;right:auto!important;left:auto!important;bottom:auto!important;
+ display:grid!important;place-items:center!important;flex:0 0 44px!important;
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ max-width:44px!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important;
+ background:transparent url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ color:#ad2117!important;filter:drop-shadow(0 3px 2px #54362240)!important;
+ pointer-events:auto!important;transform:none!important;translate:none!important;
+}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .tish-future-alert::before{content:none!important}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .icon-btn i{
+ font-size:20px!important;line-height:1!important;color:#ad2117!important;
+}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .tish-future-alert svg{width:23px!important;height:23px!important}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .tish-future-alert[aria-pressed="false"]{color:#8b3026!important}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .tish-future-alert{order:1!important}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .tish-drive-hero-fav{order:2!important}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .tish-drive-hero-cart{order:3!important}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .badge{
+ position:absolute!important;top:-2px!important;right:-3px!important;left:auto!important;
+ min-width:18px!important;height:18px!important;border:1.5px solid #fff4e6!important;
+ background:#ac2017!important;color:white!important;font-size:10px!important;
+}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .tish-drive-hero-fav .badge{display:grid!important}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .cm-language-switch{
+ position:relative!important;inset:auto!important;order:0!important;flex:0 0 auto!important;
+ min-width:70px!important;width:auto!important;min-height:40px!important;height:40px!important;
+ margin:0 auto 0 0!important;padding:6px 12px!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ background:transparent url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+ color:#27211d!important;filter:drop-shadow(0 3px 2px #54362235)!important;
+ font:900 13px/1.3 "TISH Noto",Arial,sans-serif!important;pointer-events:auto!important;
+}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions :is(button,a):focus-visible{
+ outline:2px solid #ad2117!important;outline-offset:3px!important;
+}
+html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-art{
+ display:block!important;width:100%!important;height:auto!important;aspect-ratio:630/360!important;
+ object-fit:contain!important;margin:0!important;flex:none!important;
+}
+html body.tish-paper.reference-home .reference-home-copy{margin:11px 0 14px!important;text-align:start!important}
+html body.tish-paper.reference-home .reference-home-copy h1{font-size:clamp(20px,5vw,27px)!important;line-height:1.35!important}
+html body.tish-paper.reference-home .reference-home-copy p{font-size:clamp(12px,3.05vw,15px)!important;line-height:1.65!important;margin-top:3px!important}
+html body.tish-paper.reference-home .tools{margin-bottom:19px!important;gap:8px!important}
+html body.tish-paper.reference-home .tools .search input:focus-visible{outline:2px solid #9d6351!important;outline-offset:-4px!important}
+html body.tish-paper.reference-home .reference-section{margin-top:17px!important;margin-bottom:20px!important}
+html body.tish-paper.reference-home .reference-section-head{margin-bottom:9px!important;gap:8px!important}
+html body.tish-paper.reference-home .reference-section-head h2{font-size:clamp(19px,4.5vw,26px)!important}
+html body.tish-paper.reference-home #categories{
+ direction:inherit!important;gap:8px!important;padding:7px 1px 10px!important;
+ justify-content:flex-start!important;align-items:flex-start!important;
+}
+html body.tish-paper.reference-home #categories .cat{
+ flex:0 0 clamp(67px,18.5vw,96px)!important;width:clamp(67px,18.5vw,96px)!important;
+ min-height:102px!important;gap:6px!important;
+}
+html body.tish-paper.reference-home #categories .cat>b{
+ font-size:clamp(11px,2.9vw,14px)!important;line-height:1.35!important;
+ min-height:2.7em!important;white-space:normal!important;
+}
+html[dir="ltr"] body.tish-paper.reference-home .reference-see-all .fa-chevron-left{transform:rotate(180deg)}
+html body.tish-paper.reference-home #homePromotion{margin-top:8px!important;margin-bottom:16px!important}
+@media(max-width:365px){
+ html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions{gap:5px!important;width:calc(100% - 18px)!important}
+ html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions .cm-language-switch{min-width:62px!important;font-size:12px!important}
+}
+@media(min-width:601px){
+ html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions{width:min(calc(100% - 24px),630px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions :is(button,a){transition:none!important;scale:none!important}
+}
+</style>
+
+<link rel="stylesheet" href="/assets/css/customer-menu/tish-round-categories-v2.css?v=2">
+
+<style>
+/* TISH SELECTED CATEGORY IMAGE ONLY */
+html body.tish-paper #categories.tish-round-reference button.cat::before,
+html body.tish-paper #categories.tish-round-reference button.cat::after,
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual::before,
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual::after {
+    display:none!important;
+    content:none!important;
+}
+
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual {
+    display:grid!important;
+    place-items:center!important;
+    background:none!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    clip-path:none!important;
+    mask:none!important;
+    -webkit-mask:none!important;
+    padding:0!important;
+    overflow:visible!important;
+    filter:none!important;
+    transform:none!important;
+}
+
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual img {
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    background:none!important;
+    border:0!important;
+    border-radius:0!important;
+    padding:0!important;
+    filter:none!important;
+    box-shadow:none!important;
+    clip-path:none!important;
+    transform:none!important;
+}
+
+html body.tish-paper #categories.tish-round-reference button.cat
+.cat-visual:not(:has(img:not([hidden]))) {
+    display:none!important;
+}
+
+.category-selected-image[hidden] {
+    display:none!important;
+}
+</style>
+
+@include('customer-menu.partials.category-selection-style')
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-red-paper-v1.css') }}?v=102">
+
+<style>
+#tishIntroSound{
+    position:absolute;
+    right:20px;
+    top:max(20px,env(safe-area-inset-top));
+    z-index:30;
+    display:grid;
+    place-items:center;
+    width:48px;
+    height:48px;
+    padding:0;
+    border:0;
+    background:transparent
+        url('/assets/tish-paper/paper/favorite-disc.webp')
+        center/contain no-repeat;
+    font-size:22px;
+    cursor:pointer;
+    filter:drop-shadow(0 3px 5px #0003);
+}
+
+#tishIntroSound:focus-visible{
+    outline:2px dashed #a3160d;
+    outline-offset:3px;
+}
+</style>
+
+<style>
+#tishIntroSound {
+    display:none!important;
+}
+</style>
+
+<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=152"></script>
+
+<style>
+/* TISH-MENU-BANNER-FULLWIDTH-V291273 */
+
+/* الحاوية العامة للبانر */
+.tish-menu-promo,
+.tish-menu-banner,
+.tish-menu-masthead,
+.tishPromoCarousel,
+.tishPromoSlider,
+.tishPromoWrap {
+    width: 100% !important;
+    max-width: 1300px !important;
+    margin-inline: auto !important;
+    padding-inline: 0 !important;
+}
+
+/* أي wrapper داخلي */
+.tish-menu-promo .swiper,
+.tish-menu-banner .swiper,
+.tish-menu-masthead .swiper,
+.tishPromoCarousel .swiper,
+.tishPromoSlider .swiper,
+.tishPromoWrap .swiper,
+.tish-menu-promo .swiper-wrapper,
+.tish-menu-banner .swiper-wrapper,
+.tish-menu-masthead .swiper-wrapper,
+.tishPromoCarousel .swiper-wrapper,
+.tishPromoSlider .swiper-wrapper,
+.tishPromoWrap .swiper-wrapper,
+.tish-menu-promo .swiper-slide,
+.tish-menu-banner .swiper-slide,
+.tish-menu-masthead .swiper-slide,
+.tishPromoCarousel .swiper-slide,
+.tishPromoSlider .swiper-slide,
+.tishPromoWrap .swiper-slide {
+    width: 100% !important;
+    max-width: 1300px !important;
+    margin-inline: auto !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+/* الصورة نفسها */
+.tish-menu-promo img,
+.tish-menu-banner img,
+.tish-menu-masthead img,
+.tishPromoCarousel img,
+.tishPromoSlider img,
+.tishPromoWrap img,
+.tish-menu-promo picture img,
+.tish-menu-banner picture img,
+.tish-menu-masthead picture img,
+.tishPromoCarousel picture img,
+.tishPromoSlider picture img,
+.tishPromoWrap picture img {
+    display: block !important;
+    width: 100% !important;
+    max-width: 1300px !important;
+    height: auto !important;
+    object-fit: cover !important;
+    margin-inline: auto !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+/* إزالة أي ظل أو pseudo shadow */
+.tish-menu-promo::before,
+.tish-menu-promo::after,
+.tish-menu-banner::before,
+.tish-menu-banner::after,
+.tish-menu-masthead::before,
+.tish-menu-masthead::after,
+.tishPromoCarousel::before,
+.tishPromoCarousel::after,
+.tishPromoSlider::before,
+.tishPromoSlider::after,
+.tishPromoWrap::before,
+.tishPromoWrap::after {
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+/* جوال: خليه ماسك المساحة بشكل أفضل */
+@media (max-width: 768px) {
+    .tish-menu-promo,
+    .tish-menu-banner,
+    .tish-menu-masthead,
+    .tishPromoCarousel,
+    .tishPromoSlider,
+    .tishPromoWrap {
+        max-width: 100% !important;
+        padding-inline: 0 !important;
+    }
+
+    .tish-menu-promo img,
+    .tish-menu-banner img,
+    .tish-menu-masthead img,
+    .tishPromoCarousel img,
+    .tishPromoSlider img,
+    .tishPromoWrap img {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+}
+</style>
+
+<style>
+/* TISH-MENU-BANNER-TEAR-V291278 — pronounced torn paper edge */
+body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame {
+  --tish-promo-width: min(920px, 100vw);
+  box-sizing: border-box !important;
+  width: var(--tish-promo-width) !important;
+  max-width: 920px !important;
+  margin-inline: calc((100% - var(--tish-promo-width)) / 2) !important;
+  padding-inline: 0 !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion .reference-hero,
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack,
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide,
+body.tish-paper.reference-home .reference-masthead #homePromotion .tish-paper-cover-banner {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion,
+body.tish-paper.reference-home .reference-masthead #homePromotion .reference-hero,
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack,
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide,
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide img {
+  box-shadow: none !important;
+  filter: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide::before,
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide::after {
+  background: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  display: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide .banner-copy {
+  background: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide {
+  aspect-ratio: 3 / 1 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+@media (max-width: 767px) {
+  body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame {
+    --tish-promo-width: min(920px, calc(100vw - max(8px, env(safe-area-inset-left, 0px)) - max(8px, env(safe-area-inset-right, 0px))));
+    margin-block: 8px 14px !important;
+    padding: 0 !important;
+  }
+  body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide {
+    aspect-ratio: 3 / 1 !important;
+    min-height: 0 !important;
+    background: transparent !important;
+  }
+  body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide img {
+    object-fit: contain !important;
+    object-position: center !important;
+    aspect-ratio: auto !important;
+  }
+  body.tish-paper.reference-home .reference-masthead #homePromotion #bannerDots {
+    padding: 7px 0 4px !important;
+    margin: 0 !important;
+  }
+}
+/* Paper backing stays within the existing promotion width. No drop shadow. */
+body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame {
+  position: relative !important;
+  isolation: isolate;
+  background: none !important;
+  padding: 12px 12px 18px !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame::before {
+  content: "" !important;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #f5e6cd;
+  background-image: linear-gradient(rgba(255,250,234,.36), rgba(255,250,234,.58)), url("{{ asset('assets/tish-paper/paper/background.webp') }}");
+  background-position: center;
+  background-size: 100% auto;
+  background-repeat: repeat-y;
+  clip-path: polygon(0.5% 3%, 3% 1%, 6% 2%, 9% 0.5%, 12% 2%, 16% 0%, 20% 1.5%, 24% 0.5%, 28% 2%, 32% 0%, 36% 1.5%, 40% 0.5%, 44% 2%, 48% 0%, 52% 1.5%, 56% 0.5%, 60% 2%, 64% 0%, 68% 1.5%, 72% 0.5%, 76% 2%, 80% 0%, 84% 1.5%, 88% 0.5%, 92% 2%, 96% 0.5%, 99.5% 3%, 98.5% 13%, 100% 25%, 98.8% 37%, 100% 49%, 98.5% 61%, 99.8% 73%, 98.5% 85%, 99.5% 94%, 98.0% 99%, 96.0% 96%, 94.0% 100%, 92.0% 95%, 90.0% 98%, 88.0% 94%, 86.0% 99%, 84.0% 97%, 82.0% 100%, 80.0% 95%, 78.0% 99%, 76.0% 94%, 74.0% 98%, 72.0% 96%, 70.0% 100%, 68.0% 95%, 66.0% 98%, 64.0% 94%, 62.0% 99%, 60.0% 96%, 58.0% 100%, 56.0% 95%, 54.0% 98%, 52.0% 94%, 50.0% 99%, 48.0% 96%, 46.0% 100%, 44.0% 95%, 42.0% 98%, 40.0% 94%, 38.0% 99%, 36.0% 96%, 34.0% 100%, 32.0% 95%, 30.0% 98%, 28.0% 94%, 26.0% 99%, 24.0% 96%, 22.0% 100%, 20.0% 95%, 18.0% 98%, 16.0% 94%, 14.0% 99%, 12.0% 96%, 10.0% 100%, 8.0% 95%, 6.0% 98%, 4.0% 94%, 2.0% 99%, 0.5% 94%, 1.2% 83%, 0% 71%, 1.3% 59%, 0.2% 47%, 1.4% 35%, 0% 23%, 1.2% 12%);
+  box-shadow: none !important;
+  filter: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack,
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide,
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerDots {
+  background: transparent !important;
+}
+@media (max-width: 767px) {
+  body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame {
+    padding: 9px 7px 14px !important;
+  }
+}
+</style>
+<style>
+/* TISH-MENU-RED-TEAR-ALL-V291279 — only the actual slide and the All category */
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide {
+  clip-path: polygon(0 0, 100% 0, 100% 96%, 98.8% 98.6%, 97.5% 96.8%, 96.3% 99.4%, 94.7% 98%, 93.1% 100%, 91.8% 97.7%, 90% 99.3%, 88.2% 96.9%, 86.7% 98.8%, 84.9% 97.9%, 83% 100%, 81.8% 98.3%, 79.9% 99.2%, 78.2% 96.7%, 76.7% 98.5%, 75% 97.6%, 73.1% 100%, 71.7% 98.5%, 70.2% 99.2%, 68.1% 96.5%, 66.6% 98.4%, 64.7% 100%, 63.1% 98.4%, 61.5% 99.5%, 59.8% 97.3%, 58.3% 99%, 56.4% 98%, 55% 100%, 53.6% 97.6%, 51.9% 98.8%, 50.1% 96.6%, 48.7% 98.5%, 47.1% 100%, 45.3% 98.4%, 43.8% 99.6%, 42% 97.6%, 40.1% 99%, 38.5% 98.2%, 36.9% 100%, 35.4% 97.5%, 33.6% 99.1%, 31.8% 96.8%, 30.2% 98.3%, 28.3% 100%, 26.7% 98.7%, 25% 99.4%, 23.3% 97.5%, 21.7% 99.3%, 20% 98.1%, 18.3% 100%, 16.7% 97.4%, 15% 99%, 13.4% 96.7%, 11.7% 98.5%, 10% 100%, 8.3% 98.3%, 6.7% 99.3%, 5.1% 97.2%, 3.3% 98.8%, 1.6% 97.6%, 0% 99%) !important;
+}
+body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual {
+  background: transparent url("{{ asset('assets/tish-paper/categories/all-ivory-v291279.webp') }}") center / contain no-repeat !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+body.tish-paper.reference-home #categories .cat.active[data-cat="all"] .cat-visual {
+  background-image: url("{{ asset('assets/tish-paper/categories/all-red-v291279.webp') }}") !important;
+}
+body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual > :is(i, img, svg),
+body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual::before,
+body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual::after,
+body.tish-paper.reference-home #categories .cat[data-cat="all"]::before {
+  display: none !important;
+  content: none !important;
+}
+</style>
+
+<style>
+/* TISH-ALL-ICON-FIX-V2912710 */
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat[data-cat="all"] .cat-visual {
+    display: grid !important;
+    place-items: center !important;
+    background: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    overflow: visible !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat[data-cat="all"] .cat-visual > img.tish-all-icon {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    grid-area: 1 / 1 !important;
+    background: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat[data-cat="all"] .cat-visual > img.tish-all-icon-ivory {
+    display: block !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat[data-cat="all"] .cat-visual > img.tish-all-icon-red {
+    display: none !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat.active[data-cat="all"] .cat-visual > img.tish-all-icon-ivory {
+    display: none !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat.active[data-cat="all"] .cat-visual > img.tish-all-icon-red {
+    display: block !important;
+}
+</style>
+
+
+<style>
+/* TISH-MENU-UX-TYPOGRAPHY-V2912711 */
+
+html body.tish-paper.reference-home {
+    --tish-text-gap: 4px;
+    --tish-content-gap: 12px;
+    --tish-section-gap: 24px;
+}
+
+/* Section rhythm */
+html body.tish-paper.reference-home
+.reference-section {
+    margin-block-start: var(--tish-section-gap) !important;
+}
+
+html body.tish-paper.reference-home
+.reference-section-head {
+    align-items: center !important;
+    gap: 12px !important;
+    margin-block-end: var(--tish-content-gap) !important;
+}
+
+html body.tish-paper.reference-home
+.reference-section-head > div {
+    min-width: 0 !important;
+}
+
+/* Heading hierarchy */
+html body.tish-paper.reference-home
+.reference-section-head h2 {
+    font-size: clamp(20px, 4.8vw, 25px) !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    margin: 0 !important;
+}
+
+html body.tish-paper.reference-home
+.reference-section-head p {
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    margin: 4px 0 0 !important;
+}
+
+html body.tish-paper.reference-home
+.reference-section-copy {
+    gap: 8px !important;
+}
+
+/* Section actions */
+html body.tish-paper.reference-home
+.reference-see-all {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    min-height: 44px !important;
+    align-items: center !important;
+}
+
+/* Category labels */
+html body.tish-paper.reference-home
+#categories.tish-round-reference button.cat {
+    gap: 6px !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference button.cat b {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+    margin: 0 !important;
+    text-align: center !important;
+}
+
+/* Product typography */
+html body.tish-paper.reference-home
+:is(#productGrid,#featuredGrid)
+:is(.product-name,.product-title,h3) {
+    font-size: clamp(14px, 3.7vw, 17px) !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+    margin-block: 0 !important;
+    overflow-wrap: anywhere !important;
+}
+
+html body.tish-paper.reference-home
+:is(#productGrid,#featuredGrid) .product-desc {
+    font-size: 12px !important;
+    line-height: 1.6 !important;
+    margin-block: 4px 8px !important;
+}
+
+html body.tish-paper.reference-home
+:is(#productGrid,#featuredGrid)
+:is(.product-price,.price) {
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Hide only the daily meals heading */
+html body.tish-paper.reference-home
+.tish-daily-meals-heading-hidden {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Search readability */
+html body.tish-paper.reference-home
+#searchInput {
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+}
+
+/* Desktop */
+@media (min-width: 768px) {
+    html body.tish-paper.reference-home {
+        --tish-section-gap: 28px;
+        --tish-content-gap: 14px;
+    }
+
+    html body.tish-paper.reference-home
+    #categories.tish-round-reference button.cat b {
+        font-size: 14px !important;
+    }
+
+    html body.tish-paper.reference-home
+    :is(#productGrid,#featuredGrid) .product-desc {
+        font-size: 13px !important;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const root = document.querySelector(
+        'body.tish-paper.reference-home .menu-area'
+    );
+
+    if (!root) return;
+
+    const labels = new Set([
+        'وجبات اليوم',
+        "Today's Meals",
+        'Today’s Meals',
+        'Daily Meals'
+    ]);
+
+    root.querySelectorAll(
+        'h1,h2,h3,h4,h5,h6,div,span,p,b,strong'
+    ).forEach(function (el) {
+        if (el.children.length !== 0) return;
+
+        const value = el.textContent
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        if (labels.has(value) &&
+            !el.closest('#productGrid,#featuredGrid,#categories')) {
+            el.classList.add(
+                'tish-daily-meals-heading-hidden'
+            );
+        }
+    });
+});
+</script>
+
+
+<style>
+/* TISH-DYNAMIC-MAIN-HERO-V2912714 */
+
+/* Prevent the legacy masthead image from appearing twice */
+html body.tish-paper.reference-home
+.reference-masthead > .reference-masthead-image {
+    display: none !important;
+}
+
+/* Uploaded image retains the existing hero width */
+html body.tish-paper.reference-home
+.reference-masthead .tish-custom-hero {
+    position: relative !important;
+    isolation: isolate !important;
+    overflow: hidden !important;
+}
+
+/* Respect the configured image height and position */
+html body.tish-paper.reference-home
+.reference-masthead .tish-custom-hero
+img.tish-drive-hero-art {
+    display: block !important;
+    width: 100% !important;
+    height: var(--masthead-height, 340px) !important;
+    max-height: 600px !important;
+    aspect-ratio: auto !important;
+    object-fit: cover !important;
+    object-position: var(--tish-upload-position, center) !important;
+}
+
+/* Admin-controlled overlay */
+html body.tish-paper.reference-home
+.reference-masthead .tish-custom-hero::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    background: #000 !important;
+    opacity: var(--masthead-overlay, 0) !important;
+    pointer-events: none !important;
+    z-index: 1 !important;
+}
+
+/* Preserve interactive hero buttons */
+html body.tish-paper.reference-home
+.reference-masthead .tish-custom-hero
+.tish-drive-hero-actions {
+    z-index: 3 !important;
+}
+
+@media(max-width:600px) {
+    html body.tish-paper.reference-home
+    .reference-masthead .tish-custom-hero
+    img.tish-drive-hero-art {
+        height: clamp(
+            180px,
+            calc(var(--masthead-height, 340px) * .62),
+            360px
+        ) !important;
+    }
+}
+</style>
+
+
+
+
+
+<style id="tish-mobile-card-v472">
+
+@media screen and (max-width: 600px) {
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product:has(.product-body):has(.product-price-row) {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        min-height: clamp(172px, 50vw, 250px) !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-media {
+        width: 72% !important;
+        height: clamp(70px, 22vw, 125px) !important;
+        aspect-ratio: auto !important;
+        margin-inline: auto !important;
+        flex-shrink: 0 !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-media img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-body {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+        position: relative !important;
+        inset: auto !important;
+        width: 88% !important;
+        max-width: 88% !important;
+        height: auto !important;
+        flex-shrink: 0 !important;
+        gap: 3px !important;
+        margin-inline: auto !important;
+        padding: 3px 0 !important;
+        text-align: center !important;
+        transform: none !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-body h3 {
+        position: relative !important;
+        inset: auto !important;
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical !important;
+        -webkit-line-clamp:unset!important;
+        font-size: clamp(12px, 3.65vw, 18px) !important;
+        line-height: 1.25 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        overflow: hidden !important;
+        transform: none !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-desc {
+        position: relative !important;
+        inset: auto !important;
+        display: block !important;
+        font-size: clamp(10px, 2.8vw, 13px) !important;
+        line-height: 1.4 !important;
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        white-space: nowrap !important;
+        text-overflow: ellipsis !important;
+        transform: none !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-price-row {
+        box-sizing: border-box !important;
+        width: 78% !important;
+        min-height: 26px !important;
+        height: auto !important;
+        flex-shrink: 0 !important;
+        margin-inline: auto !important;
+        margin-top: 4px !important;
+        gap: 4px !important;
+    }
+}
+
+</style>
+
+
+
+
+
+
+
+
+
 </head>
 <body class="crisp-customer-menu reference-home tish-paper">
 @php
@@ -723,7 +1529,8 @@ body.tish-paper .tools .search:focus-within::before {
 <div id="intro" class="intro tish-reel-intro" role="dialog" aria-modal="true" aria-label="{{ $introTitle }}" data-mode="{{ $introMode }}">
  <div class="tish-booth-panel tish-booth-panel--left" aria-hidden="true"></div>
  <div class="tish-booth-panel tish-booth-panel--right" aria-hidden="true"></div>
- <video id="introReel" class="intro-reel" data-src="{{ asset('assets/tish-paper/intro/menu-reel.mp4') }}" preload="auto" playsinline aria-hidden="true" hidden></video>
+ <video id="introReel" class="intro-reel" data-src="{{ asset('assets/tish-paper/intro/menu-reel.mp4?v=137') }}" preload="metadata" playsinline aria-hidden="true" hidden></video>
+ <button class="intro-skip" id="introSkip" type="button">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Skip to menu' : 'تصفح المنيو مباشرة' }}</button>
  <script>
   if (!document.documentElement.classList.contains('cm-skip-menu-intro')
       && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -757,14 +1564,7 @@ body.tish-paper .tools .search:focus-within::before {
    @endif
   {{-- Supplied TISH Drive hero replaces the old London-style header artwork.
        Keep cart/favorites as real links and preserve their badge IDs for JS sync. --}}
-  <div class="tish-drive-firstfold" aria-label="{{ $branding['name'] }}">
-   <img class="tish-drive-hero-art"
-        src="{{ asset('assets/tish-paper/brand/tish-drive-hero-clean.svg') }}"
-        alt="{{ $branding['name'] }} — Hear it. Feel it."
-        width="630" height="360" fetchpriority="high">
-   {{-- Preserve admin-editable brand identity for assistive technologies and
-        customer header customization, while the supplied art is visual. --}}
-   <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>
+  <div class="tish-drive-firstfold {{ !empty($theme['header_image']) ? 'tish-custom-hero' : 'tish-default-hero' }}" aria-label="{{ $branding['name'] }}">
    <nav class="tish-drive-hero-actions" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Quick actions' : 'أزرار المنيو' }}">
     <a class="icon-btn tish-drive-hero-cart"
        href="{{ route('customer-menu.cart', $location->code) }}"
@@ -777,6 +1577,14 @@ body.tish-paper .tools .search:focus-within::before {
      <i class="fa-regular fa-heart" aria-hidden="true"></i><span class="badge" id="favBadgeTop">0</span>
     </a>
    </nav>
+   <img class="tish-drive-hero-art"
+        src="{{ !empty($theme['header_image']) ? $theme['header_image'] : asset('assets/tish-paper/brand/tish-drive-hero-clean.svg') }}"
+        alt="{{ $branding['name'] }} — Hear it. Feel it."
+        width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};" >
+   {{-- Preserve admin-editable brand identity for assistive technologies and
+        customer header customization, while the supplied art is visual. --}}
+   <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>
+
   </div>
   <div class="reference-home-copy"><h1>{{ $homeTitle }}</h1><p>{{ $homeSubtitle }}</p></div>
 
@@ -788,6 +1596,8 @@ body.tish-paper .tools .search:focus-within::before {
   </div>
   @endif
 
+
+  @include('customer-menu.partials.meal-schedules')
 
   @if($showCategories)
   @php
@@ -804,23 +1614,26 @@ body.tish-paper .tools .search:focus-within::before {
     </div>
     <button class="reference-see-all" type="button" data-show-all>عرض الكل <i class="fa-solid fa-chevron-left"></i></button>
    </div>
-   <div class="categories" id="categories">
+   <div class="categories tish-round-reference" id="categories">
     <button class="cat active" type="button" data-cat="all">
-     <span class="cat-visual" style="--category-color:var(--primary)"><i class="fa-solid fa-utensils"></i></span>
+     <span class="cat-visual">
+<img class="tish-all-icon tish-all-icon-ivory"
+     src="{{ asset('assets/tish-paper/categories/all-ivory-v291279.webp') }}"
+     alt="" loading="eager" decoding="async">
+<img class="tish-all-icon tish-all-icon-red"
+     src="{{ asset('assets/tish-paper/categories/all-red-v291279.webp') }}"
+     alt="" loading="eager" decoding="async">
+</span>
      <b>الكل</b>
     </button>
     @foreach($homeCategories as $category)
-     @php
-      $iconClass = $categoryIconClasses[$category['icon_key'] ?? 'sparkles'] ?? 'fa-wand-magic-sparkles';
-     @endphp
+     
      <button class="cat" type="button" data-cat="{{ $category['id'] }}" data-cat-name="{{ $category['name'] }}">
-      <span class="cat-visual" style="--category-color:var(--tish-paper-red)">
-       @if(($theme['category_visual'] ?? 'icons') === 'images' && !empty($category['image']))
-        <img src="{{ $category['image'] }}" alt="" loading="lazy" onerror="this.outerHTML='<i class=&quot;fa-solid {{ $iconClass }}&quot;></i>'">
-       @else
-        <i class="fa-solid {{ $iconClass }}"></i>
-       @endif
-      </span>
+      <span class="cat-visual">
+@include('customer-menu.partials.category-icon', [
+    'category' => $category
+])
+</span>
       <b>{{ $category['name'] }}</b>
      </button>
     @endforeach
@@ -841,7 +1654,7 @@ body.tish-paper .tools .search:focus-within::before {
       @else
        <article class="banner-slide {{ ($banner['artwork_only'] ?? false) ? 'banner-artwork-only' : '' }}" @if($loop->first) data-banner-active @else inert @endif>
       @endif
-        <img src="{{ $banner['image'] }}" alt="{{ $banner['title'] ?: 'إعلان من ' . $branding['name'] }}" loading="eager">
+        <img src="{{ $banner['image'] }}" alt="{{ $banner['title'] ?: 'إعلان من ' . $branding['name'] }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" fetchpriority="{{ $loop->first ? 'auto' : 'low' }}">
         @if(!($banner['artwork_only'] ?? false) && ($banner['title'] || $banner['subtitle'] || $banner['badge_text'] || $banner['cta_text']))
         <div class="banner-copy">
          @if($banner['badge_text'])<span class="tag">{{ $banner['badge_text'] }}</span>@endif
@@ -920,9 +1733,84 @@ body.tish-paper .tools .search:focus-within::before {
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'home'])
 @include('customer-menu.partials.cart-engine')
 <script src="{{ asset('assets/js/customer-menu/tish-menu-cinematic.js') }}?v=2"></script>
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=8"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129b"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 <script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=3"></script>
+
+
+<script>
+window.TishMenuNavigation = (() => {
+
+    const path = location.pathname.replace(/\/+$/, '');
+    const key = 'tish-menu-navigation-v1:' + path;
+    const url = new URL(location.href);
+
+    let saved = null;
+
+    try {
+        if (url.searchParams.get('menu_return') === '1') {
+            saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+        } else {
+            saved = history.state?.tishMenu || null;
+        }
+    } catch (_) {}
+
+    if (saved && Date.now() - saved.savedAt > 7200000) {
+        saved = null;
+    }
+
+    if (url.searchParams.has('menu_return')) {
+        url.searchParams.delete('menu_return');
+        history.replaceState(history.state,'',url);
+    }
+
+    function save(state) {
+        const snapshot = {
+            ...state,
+            scrollY: window.scrollY,
+            savedAt: Date.now()
+        };
+
+        try {
+            sessionStorage.setItem(key, JSON.stringify(snapshot));
+
+            history.replaceState({
+                ...(history.state || {}),
+                tishMenu: snapshot
+            }, '', location.href);
+        } catch (_) {}
+    }
+
+    function productLink(value, state) {
+        const target = new URL(value, location.origin);
+
+        target.searchParams.set(
+            'menu_from',
+            path.endsWith('/products') ? 'products' : 'home'
+        );
+
+        return target.toString();
+    }
+
+    function restoreScroll() {
+        if (!saved) return;
+
+        const restore = () => {
+            window.scrollTo({
+                top: Number(saved.scrollY) || 0,
+                behavior: 'instant'
+            });
+        };
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(restore);
+        });
+    }
+
+    return { saved, save, productLink, restoreScroll };
+
+})();
+</script>
 
 <script>
 (function () {
@@ -934,10 +1822,42 @@ body.tish-paper .tools .search:focus-within::before {
     const popularProductIds = @json($popularProductIds ?? []);
     const popularSet = new Set(Array.from(popularProductIds).map(String));
     const showDescriptions = @json($showDescriptions);
-    let activeCat = 'all';
+    
+    const nav = window.TishMenuNavigation;
+
+    const savedNav = nav.saved || {};
+
+    let activeCat = String(savedNav.category || 'all');
+
+    if (!Array.from(document.querySelectorAll('[data-cat]'))
+        .some(b => b.dataset.cat === activeCat)) {
+        activeCat = 'all';
+    }
+
+    document.querySelectorAll('[data-cat]').forEach(b => {
+        b.classList.toggle('active', b.dataset.cat === activeCat);
+    });
+
+    const savedSearch = document.getElementById('searchInput');
+
+    if (savedSearch && savedNav.search !== undefined) {
+        savedSearch.value = savedNav.search;
+    }
+
+    window.addEventListener('pagehide', () => nav.save({
+        category: activeCat,
+        search: savedSearch?.value || ''
+    }));
+
+    nav.restoreScroll();
+
 
     function productUrl(id) {
-        return productUrlBase.replace('__ID__', encodeURIComponent(id));
+        
+        return nav.productLink(
+            productUrlBase.replace('__ID__', encodeURIComponent(id))
+        );
+
     }
 
     // Shared ProductCircleCard for homepage catalog and popular carousel.
@@ -970,17 +1890,27 @@ body.tish-paper .tools .search:focus-within::before {
         return burgers.concat(products.filter(product => !burgers.includes(product)));
     }
 
+    
+    document.addEventListener(
+        'tish:availability-changed',
+        () => render()
+    );
+
     function render() {
         const rows = filteredProducts();
         const ranked = popularProductIds
             .map(function (id) { return CM.product(id); })
-            .filter(function (product) { return product && product.available; });
+            .filter(function (product) { return product && product.available && !CM.mealUnavailable(product); });
         const fallback = CM.PRODUCTS.filter(function (product) {
-            return product.available && !ranked.some(function (rankedProduct) {
+            return product.available && !CM.mealUnavailable(product) && !ranked.some(function (rankedProduct) {
                 return String(rankedProduct.id) === String(product.id);
             });
         });
-        const featured = prioritizeBurgers(ranked).concat(prioritizeBurgers(fallback)).slice(0, featuredLimit);
+        // A closed meal window affects ordering only, never discovery.
+        const preview = CM.PRODUCTS.filter(function (product) {
+            return product.available && CM.mealUnavailable(product);
+        });
+        const featured = prioritizeBurgers(ranked).concat(prioritizeBurgers(fallback), prioritizeBurgers(preview)).slice(0, featuredLimit);
         const featuredGrid = document.getElementById('featuredGrid');
         const featuredSection = document.getElementById('featuredSection');
         const hasFocus = activeCat !== 'all' || Boolean(document.getElementById('searchInput')?.value.trim());
@@ -1023,7 +1953,9 @@ body.tish-paper .tools .search:focus-within::before {
         if (add) {
             event.preventDefault();
             const product = CM.product(add.dataset.add);
-            if (!product || !product.available || add.disabled) return;
+            if (!product || add.disabled) return;
+            if (CM.mealUnavailable(product)) { CM.mealToast(product); return; }
+            if (!product.available) return;
             const image = add.closest('.tish-circle-card')?.querySelector('.tish-circle-photo');
             if (window.TishProductCircleCard.addFromButton(add, product, productUrl(product.id))) {
                 window.TishMenuCinematic?.flyToCart(image, add);
@@ -1053,7 +1985,6 @@ body.tish-paper .tools .search:focus-within::before {
             item.classList.toggle('active', item === button);
         });
         render();
-        window.TishPaperMotion?.categories(document.getElementById('categories'), button);
         document.getElementById('menuCatalog').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
@@ -1076,6 +2007,7 @@ body.tish-paper .tools .search:focus-within::before {
             const active = slideIndex === bannerIndex;
             slide.toggleAttribute('data-banner-active', active);
             slide.inert = !active;
+            if (active) { const image = slide.querySelector('img'); if (image) image.loading = 'eager'; }
         });
         dots.forEach(function (dot, dotIndex) { dot.classList.toggle('active', dotIndex === bannerIndex); });
     }
@@ -1226,11 +2158,16 @@ body.tish-paper .tools .search:focus-within::before {
             }
 
             document.documentElement.classList.add('cm-intro-open');
-            enter.addEventListener('click', () => {
+            const dismissIntro = () => {
+                if (dismissed) return;
                 dismissed = true;
+                window.clearTimeout(startupTimeout);
+                window.clearTimeout(revealDeadline);
                 frameObserver?.disconnect();
                 hideIntro();
-            }, {once:true});
+            };
+            enter.addEventListener('click', dismissIntro, {once:true});
+            document.getElementById('introSkip')?.addEventListener('click', dismissIntro, {once:true});
 
             if (reducedMotion.matches) {
                 revealOrderButton();
@@ -1247,7 +2184,9 @@ body.tish-paper .tools .search:focus-within::before {
                 }
 
                 function checkOrderButtonCue(time) {
-                    if (time >= orderButtonCue) revealOrderButton();
+                    if (time >= orderButtonCue && !dismissed) {
+        enter.click();
+    }
                 }
 
                 if (typeof reel.requestVideoFrameCallback === 'function') {
@@ -1259,19 +2198,130 @@ body.tish-paper .tools .search:focus-within::before {
                 } else {
                     reel.addEventListener('timeupdate', () => checkOrderButtonCue(reel.currentTime));
                 }
-                reel.addEventListener('ended', revealOrderButton, {once:true});
+                
+// TISH-AUTO-ENTRY-V13
+reel.loop = false;
+
+reel.addEventListener('ended', () => {
+    if (!dismissed) enter.click();
+}, {once:true});
+
+if (reel.ended && !dismissed) {
+    enter.click();
+}
+
                 reel.addEventListener('error', () => {
                     reel.hidden = true;
                     intro.classList.remove('has-reel-frame');
                     revealOrderButton();
                 }, {once:true});
                 reel.hidden = false;
-                reel.muted = true;
-                if (!reel.src) reel.src = reel.dataset.src;
+                
+
+// TISH-AUDIO-V137
+
+let audioAttempt = 0;
+
+reel.defaultMuted = false;
+reel.removeAttribute('muted');
+reel.muted = false;
+reel.volume = 1;
+
+function enableIntroAudio(event){
+
+    if(!event.isTrusted || dismissed ||
+       !intro.isConnected)return;
+
+    if(event.target.closest('#introSkip,#introEnter'))return;
+
+    if(!reel.muted && !reel.paused)return;
+
+    const attempt = ++audioAttempt;
+
+    reel.muted = false;
+    reel.defaultMuted = false;
+    reel.volume = 1;
+
+    if(reel.readyState >= 1){
+        reel.currentTime = 0;
+    }
+
+    clearTimeout(revealDeadline);
+
+    revealDeadline = setTimeout(
+        revealOrderButton,8500
+    );
+
+    reel.play().then(()=>{
+
+        if(attempt !== audioAttempt)return;
+
+        console.info('[TISH] Intro audio enabled');
+
+        removeIntroAudioListeners();
+
+    }).catch(error=>{
+
+        if(attempt !== audioAttempt || dismissed)return;
+
+        console.warn('[TISH] Audio:',error.name);
+
+        reel.muted = true;
+        reel.play().catch(()=>{});
+    });
+}
+
+function removeIntroAudioListeners(){
+
+    document.removeEventListener(
+        'click',enableIntroAudio,true
+    );
+
+    document.removeEventListener(
+        'keydown',enableIntroAudio,true
+    );
+}
+
+document.addEventListener(
+    'click',enableIntroAudio,true
+);
+
+document.addEventListener(
+    'keydown',enableIntroAudio,true
+);
+
+reel.addEventListener('pause',()=>{
+    if(dismissed)removeIntroAudioListeners();
+});
+
+reel.addEventListener(
+    'ended',removeIntroAudioListeners,{once:true}
+);
+
+if (!reel.src) reel.src = reel.dataset.src;
                 startupTimeout = window.setTimeout(revealOrderButton, 3000);
                 revealDeadline = window.setTimeout(revealOrderButton, 8500);
-                // Muted autoplay avoids exposing a separate sound button.
-                reel.play().catch(() => {
+                // Try audible playback first.
+                const initialAudioAttempt = ++audioAttempt;
+
+                reel.play().catch(async (error) => {
+
+                    if (dismissed ||
+                        initialAudioAttempt !== audioAttempt)return;
+
+                    console.warn(
+                        '[TISH] Initial autoplay:',error.name
+                    );
+
+                    reel.muted = true;
+
+                    try {
+                        await reel.play();
+                        return;
+                    } catch (_) {}
+
+                    if(initialAudioAttempt !== audioAttempt)return;
+
                     if (dismissed) return;
                     if (reel.error) {
                         revealOrderButton();
@@ -1290,8 +2340,275 @@ body.tish-paper .tools .search:focus-within::before {
     } else {
         revealFirstProduct();
     }
-    window.TishPaperMotion?.categories(document.getElementById('categories'));
 })();
 </script>
+@include('customer-menu.partials.pwa-install')
+
+<script>
+// TISH-MENU-PRELOAD-V2
+(function () {
+
+    const CM = window.CustomerMenu;
+
+    if (!CM || !Array.isArray(CM.PRODUCTS)) return;
+
+    const connection = navigator.connection;
+
+    if (connection?.saveData) return;
+
+    if (['slow-2g','2g'].includes(connection?.effectiveType)) {
+        return;
+    }
+
+    const urls = new Set();
+
+    for (const product of CM.PRODUCTS) {
+
+        const source = product.cutoutImage;
+
+        if (!source) continue;
+
+        try {
+            const url = new URL(source, location.origin);
+
+            if (url.origin !== location.origin) continue;
+
+            if (!/^\/menu-assets\/menu-cutouts\/[a-f0-9]{40}\.v1-[0-9]+-[0-9]+\/webp$/.test(url.pathname)) {
+                continue;
+            }
+
+            urls.add(url.href);
+
+        } catch (_) {}
+    }
+
+    const queue = Array.from(urls);
+
+    if (!queue.length) return;
+
+    const workers = 3;
+
+    let cursor = 0;
+    let completed = 0;
+    let failed = 0;
+
+    function loadNext() {
+
+        if (cursor >= queue.length) return;
+
+        const source = queue[cursor++];
+
+        const image = new Image();
+
+        image.decoding = 'async';
+        image.fetchPriority = 'low';
+
+        image.onload = () => {
+            completed++;
+            loadNext();
+        };
+
+        image.onerror = () => {
+            failed++;
+            loadNext();
+        };
+
+        image.src = source;
+    }
+
+    function start() {
+
+        for (let i = 0; i < workers; i++) {
+            loadNext();
+        }
+
+    }
+
+    window.TishMenuPreload = {
+        status: () => ({
+            total: queue.length,
+            started: cursor,
+            completed,
+            failed
+        })
+    };
+
+    setTimeout(start, 150);
+
+})();
+</script>
+
+<script src="{{ asset('assets/js/customer-menu/tish-smart-shadow-v7.js') }}?v=7" defer></script>
+<script src="{{ asset('assets/js/customer-menu/tish-paper-studio-v8.js') }}?v=8" defer></script>
+@include('customer-menu.partials.smart-product-builder')
+
+
+
+
+
+
+
+
+
+<!-- TISH-MOBILE-CARD-V5044 -->
+
+<style id="tish-mobile-card-v5044">
+
+@media(max-width:600px){
+
+    /* One paper disc. Full-size image canvas. */
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-image{
+
+        position:absolute!important;
+
+        inset:0!important;
+
+        width:100%!important;
+        height:100%!important;
+
+        max-width:none!important;
+        max-height:none!important;
+
+        margin:0!important;
+        padding:0!important;
+
+        background:transparent!important;
+        background-image:none!important;
+
+        overflow:hidden!important;
+
+        transform:none!important;
+        scale:none!important;
+
+        -webkit-mask:
+            url('/assets/tish-paper/paper/product-disc.webp')
+            center/100% 100% no-repeat!important;
+
+        mask:
+            url('/assets/tish-paper/paper/product-disc.webp')
+            center/100% 100% no-repeat!important;
+
+        z-index:2!important;
+    }
+
+    /* Restore original desktop image proportions. */
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-image img{
+
+        position:absolute!important;
+
+        inset:auto!important;
+
+        top:-6%!important;
+        left:0!important;
+
+        width:100%!important;
+        height:100%!important;
+
+        min-width:0!important;
+        min-height:0!important;
+
+        max-width:none!important;
+        max-height:none!important;
+
+        object-fit:cover!important;
+        object-position:center!important;
+
+        transform:none!important;
+        translate:none!important;
+        scale:none!important;
+
+        margin:0!important;
+        padding:0!important;
+
+        background:transparent!important;
+
+        mix-blend-mode:normal!important;
+
+        filter:none!important;
+
+        -webkit-mask-image:linear-gradient(
+            to bottom,
+            #000 0%,
+            #000 82%,
+            transparent 100%
+        )!important;
+
+        mask-image:linear-gradient(
+            to bottom,
+            #000 0%,
+            #000 82%,
+            transparent 100%
+        )!important;
+
+        opacity:1!important;
+    }
+
+    /* No duplicate decorative layers. */
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-image::before,
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-image::after{
+
+        display:none!important;
+        content:none!important;
+    }
+
+    /* Keep information above the image. */
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-info{
+
+        top:65%!important;
+        height:15%!important;
+
+        z-index:4!important;
+    }
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-name{
+
+        color:#fff0d8!important;
+        font-weight:900!important;
+    }
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-category{
+
+        color:#f1d8bb!important;
+    }
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-favorite{
+
+        z-index:10!important;
+    }
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-badge{
+
+        z-index:9!important;
+    }
+}
+
+</style>
+<!-- TISH-MOBILE-CARD-V5044-END -->
+
+
+@include('customer-menu.partials.track-paper-support', ['tishSupportPlacement' => 'navigation'])
 </body>
 </html>

@@ -4,7 +4,9 @@
 <div class="page-actions"><div class="page-actions-title">جلسات الكاشير</div>
     <div class="action-btns">
         @if(!$activeSession)
-        <button type="button" class="btn btn-gold btn-sm" data-open-dialog="cash-open-dialog">فتح جلسة جديدة</button>
+        @if(\App\Support\CashSessionPermissions::allows(auth()->user(), 'open_own'))
+<button type="button" class="btn btn-gold btn-sm" data-open-dialog="cash-open-dialog">فتح جلسة جديدة</button>
+@endif
         @endif
     </div>
 </div>
@@ -13,7 +15,9 @@
 <div class="alert alert-banner alert-banner-warning mt-4" style="margin-bottom:1rem">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
     <span>جلسة كاشير مفتوحة منذ {{ $activeSession->opened_at->diffForHumans() }}</span>
-    <button type="button" class="btn btn-gold btn-sm alert-link" data-open-dialog="cash-close-dialog">إغلاق الجلسة</button>
+    @if(\App\Support\CashSessionPermissions::allows(auth()->user(), 'close_own'))
+<button type="button" class="btn btn-gold btn-sm alert-link" data-open-dialog="cash-close-dialog">إغلاق الجلسة</button>
+@endif
 </div>
 @endif
 
@@ -60,14 +64,16 @@
             <tr>
                 <td>{{ $s->employee?->full_name }}</td>
                 <td>{{ $s->location?->name }}</td>
-                <td>{{ $s->opened_at?->format('Y-m-d H:i') }}</td>
+                <td>{{ $s->opened_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}</td>
                 <td>₪{{ number_format($s->opening_balance, 2) }}</td>
                 <td>₪{{ number_format($s->cash_received ?? 0, 2) }}</td>
-                <td>{{ $s->closed_at?->format('Y-m-d H:i') ?? '—' }}</td>
+                <td>{{ $s->closed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</td>
                 <td @if($s->variance && $s->variance != 0) style="color:{{ $s->variance > 0 ? 'var(--success)' : 'var(--error)' }};font-weight:700" @endif>{{ $s->variance !== null ? (($s->variance >= 0 ? '+' : '') . number_format($s->variance, 2)) : '—' }}</td>
                 <td><span class="badge {{ $s->status === 'open' ? 'badge-active' : 'badge-inactive' }}">{{ $s->status === 'open' ? 'مفتوحة' : 'مغلقة' }}</span>
                     @if(! $s->isOpen())
-                        <a class="btn btn-ghost btn-sm" href="{{ route('cash-sessions.report', $s) }}" target="_blank" rel="noopener">تقرير الإغلاق</a>
+                        @if(!\App\Support\CashSessionPermissions::granular(auth()->user()) || \App\Support\CashSessionPermissions::canSession(auth()->user(), $s, 'report'))
+<a class="btn btn-ghost btn-sm" href="{{ route('cash-sessions.report', $s) }}" target="_blank" rel="noopener">تقرير الإغلاق</a>
+@endif
                     @endif</td>
             </tr>
         @empty

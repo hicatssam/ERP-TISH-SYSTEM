@@ -123,7 +123,7 @@
                         {{ \App\Support\BranchOrderMilestones::label($req) }}
                     </span>
                 </td>
-                <td>{{ $req->created_at->format('Y-m-d') }}</td>
+                <td>{{ $req->created_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d') }}</td>
                 <td>
                     <div class="actions">
                         <a href="{{ route('showroom-cake-requests.show', $req) }}" class="btn btn-ghost btn-sm">عرض</a>

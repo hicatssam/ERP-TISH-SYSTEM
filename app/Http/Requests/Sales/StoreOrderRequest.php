@@ -41,7 +41,7 @@ class StoreOrderRequest extends FormRequest
                     array_map(
                         fn (PaymentArrangement $arrangement): string =>
                             $arrangement->value,
-                        PaymentArrangement::cases()
+                        PaymentArrangement::standardCases()
                     )
                 ),
             ],

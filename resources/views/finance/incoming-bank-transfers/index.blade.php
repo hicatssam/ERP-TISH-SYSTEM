@@ -530,9 +530,9 @@
 
                 <tr>
                     <td>
-                        <strong>{{ $transfer->received_at?->format('Y-m-d') ?? '—' }}</strong>
+                        <strong>{{ $transfer->received_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('Y-m-d') ?? '—' }}</strong>
                         <small class="incoming-muted">
-                            {{ $transfer->received_at?->format('H:i') }}
+                            {{ $transfer->received_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') }}
                         </small>
                     </td>
 
@@ -612,7 +612,7 @@
                             <small class="incoming-muted">
                                 {{ $transfer->verifiedBy->display_name }}
                                 @if($transfer->verified_at)
-                                    · {{ $transfer->verified_at->format('Y-m-d H:i') }}
+                                    · {{ $transfer->verified_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }}
                                 @endif
                             </small>
                         @endif
@@ -977,6 +977,64 @@
                         @enderror
                     </div>
 
+                    {{-- TISH-INCOMING-MATCHING-V2791 --}}
+
+                    <div class="form-group">
+
+                        <label class="form-label">
+                            رقم العملية البنكية الحقيقي
+                        </label>
+
+                        <input
+                            type="text"
+                            name="bank_reference"
+                            class="form-input"
+                            maxlength="120"
+                            autocomplete="off"
+                            dir="ltr"
+                            value="{{ old('bank_reference') }}"
+                        >
+
+                        <small class="incoming-field-hint">
+                            الرقم الموجود في تطبيق البنك أو المحفظة،
+                            وليس الرقم الداخلي للنظام.
+                        </small>
+
+                        @error('bank_reference')
+                            <div class="incoming-error">{{ $message }}</div>
+                        @enderror
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label class="form-label">
+                            آخر 4 أرقام من حساب المحوّل
+                        </label>
+
+                        <input
+                            type="text"
+                            name="sender_account_last4"
+                            class="form-input"
+                            inputmode="numeric"
+                            pattern="[0-9]{4}"
+                            maxlength="4"
+                            autocomplete="off"
+                            dir="ltr"
+                            value="{{ old('sender_account_last4') }}"
+                            placeholder="0037"
+                        >
+
+                        <small class="incoming-field-hint">
+                            اختياري — يساعد في مطابقة حوالات طلبات QR.
+                        </small>
+
+                        @error('sender_account_last4')
+                            <div class="incoming-error">{{ $message }}</div>
+                        @enderror
+
+                    </div>
+
                     <div class="form-group">
                         <label class="form-label">رقم الجوال</label>
                         <input
@@ -1034,7 +1092,7 @@
                             type="datetime-local"
                             name="received_at"
                             class="form-input"
-                            value="{{ old('received_at', now()->format('Y-m-d\TH:i')) }}"
+                            value="{{ old('received_at', \App\Support\BusinessTime::now()->format('Y-m-d\TH:i')) }}"
                         >
                         @error('received_at')
                             <div class="incoming-error">{{ $message }}</div>

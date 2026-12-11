@@ -304,7 +304,7 @@
                 <div class="detail-row">
                     <span class="detail-label">آخر تسجيل دخول</span>
                     <span class="detail-value">
-                        {{ $currentUser->last_login_at?->format('Y/m/d H:i') ?? '—' }}
+                        {{ $currentUser->last_login_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y/m/d H:i') ?? '—' }}
                     </span>
                 </div>
             </div>

@@ -125,7 +125,7 @@
                     <div class="detail-row">
                         <span class="detail-label">تاريخ المرتجع</span>
                         <span class="detail-value">
-                            {{ $purchaseReturn->returned_at?->format('Y/m/d H:i') ?? '—' }}
+                            {{ \App\Support\TishDisplayTime::format($purchaseReturn->returned_at, 'Y/m/d H:i') ?? '—' }}
                         </span>
                     </div>
 
@@ -148,7 +148,7 @@
                     <div class="detail-row">
                         <span class="detail-label">تاريخ الترحيل</span>
                         <span class="detail-value">
-                            {{ $purchaseReturn->posted_at?->format('Y/m/d H:i') ?? '—' }}
+                            {{ $purchaseReturn->posted_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y/m/d H:i') ?? '—' }}
                         </span>
                     </div>
                 </div>

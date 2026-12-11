@@ -62,7 +62,7 @@
                     @enderror
 
                     <p style="font-size:.83rem;color:var(--text-muted);margin-bottom:10px">
-                        جميع صلاحيات النظام مفصولة حسب القسم والإجراء، بما فيها صلاحيات الكيك الخاص وكيك الفروع وحلويات الفروع. الأكواد لا تتغير، والبحث لا يحذف صلاحيات الدور.
+                        جميع صلاحيات النظام مفصولة حسب القسم والإجراء، بما يشمل العمليات التشغيلية ونقطة البيع والإدارة.
                     </p>
                     @include('admin.roles.partials.permission-matrix', [
                         'permissions' => $permissions,

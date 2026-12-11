@@ -28,12 +28,12 @@ class DailyCashReconciliationController extends Controller
         $this->permit($request, 'financial.cash.view');
         $validated = $request->validate([
             'location_id' => ['nullable', 'integer', 'exists:locations,id'],
-            'date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.\App\Support\BusinessTime::today()],
         ]);
         $locations = $this->locations($request);
         $locationId = (int) ($validated['location_id'] ?? $locations->first()->id);
         $this->assertLocation($request, $locationId);
-        $date = $validated['date'] ?? now()->toDateString();
+        $date = $validated['date'] ?? \App\Support\BusinessTime::today();
         $nextDate = CarbonImmutable::parse($date)->addDay()->toDateString();
 
         $closed = DailyCashReconciliation::query()->with('closedBy')
@@ -46,10 +46,10 @@ class DailyCashReconciliationController extends Controller
         $canCarry = $prior && $prior->business_date->toDateString() === CarbonImmutable::parse($date)->subDay()->toDateString();
         $opening = $closed?->opening_balance ?? ($canCarry ? $prior->actual_closing : null);
         $live = $this->cash->forDay($locationId, $date);
-        $start = CarbonImmutable::parse($date)->startOfDay();
+        [$start, $end] = \App\Support\BusinessTime::dayBounds($date);
         $movements = BranchCashMovement::query()->with('creator')
             ->where('location_id', $locationId)
-            ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addDay())
+            ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $end)
             ->latest('occurred_at')->latest('id')->get();
         $drift = $closed && collect(DailyCashReconciliationService::COMPONENTS)
             ->contains(fn (string $key) => abs((float) $closed->$key - $live['components'][$key]) > 0.005);
@@ -78,7 +78,7 @@ class DailyCashReconciliationController extends Controller
         $this->permit($request, 'financial.cash.movements.manage');
         $data = $request->validate([
             'location_id' => ['required', 'integer', 'exists:locations,id'],
-            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.\App\Support\BusinessTime::today()],
             'type' => ['required', Rule::in(['other_income', 'transfer_in', 'transfer_out'])],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.99'],
             'reference' => ['required_if:type,transfer_in,transfer_out', 'nullable', 'string', 'max:120'],
@@ -89,11 +89,14 @@ class DailyCashReconciliationController extends Controller
         $movement = DB::transaction(function () use ($request, $data): BranchCashMovement {
             Location::query()->whereKey($data['location_id'])->lockForUpdate()->firstOrFail();
             $this->assertDayEditable((int) $data['location_id'], $data['date']);
-            $time = $data['date'] === now()->toDateString() ? now()->format('H:i:s') : '12:00:00';
+            $localNow = \App\Support\BusinessTime::now();
+            $occurredAt = $data['date'] === $localNow->toDateString()
+                ? $localNow->utc()
+                : \App\Support\BusinessTime::fromLocal($data['date'].' 12:00:00');
 
             $movement = BranchCashMovement::query()->create([
                 'location_id' => $data['location_id'], 'type' => $data['type'],
-                'amount' => $data['amount'], 'occurred_at' => $data['date'].' '.$time,
+                'amount' => $data['amount'], 'occurred_at' => $occurredAt,
                 'reference' => $data['reference'] ?? null,
                 'description' => $data['description'], 'created_by' => $request->user()->id,
             ]);
@@ -117,7 +120,7 @@ class DailyCashReconciliationController extends Controller
         $this->permit($request, 'financial.cash.movements.manage');
         $this->assertLocation($request, (int) $movement->location_id);
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']]);
-        $date = $movement->occurred_at->toDateString();
+        $date = \App\Support\BusinessTime::localDate($movement->occurred_at);
 
         DB::transaction(function () use ($request, $movement, $date, $data): void {
             Location::query()->whereKey($movement->location_id)->lockForUpdate()->firstOrFail();
@@ -148,7 +151,7 @@ class DailyCashReconciliationController extends Controller
         $this->permit($request, 'financial.cash.close');
         $data = $request->validate([
             'location_id' => ['required', 'integer', 'exists:locations,id'],
-            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.\App\Support\BusinessTime::today()],
             'opening_balance' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99'],
             'actual_closing' => ['required', 'numeric', 'min:0', 'max:999999999999.99'],
             'note' => ['nullable', 'string', 'max:1000'],

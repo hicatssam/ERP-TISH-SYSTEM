@@ -6,7 +6,7 @@
     $english = \App\Support\CustomerMenuLanguage::isEnglish();
     $currency = $invoice->currency?->symbol ?? $printSettings['currency_symbol'] ?? '₪';
     $number = $invoice->invoice_number ?? $invoice->number ?? ('INV-' . $invoice->id);
-    $issuedAt = $invoice->issued_at ?? $invoice->created_at ?? $order->created_at ?? now();
+    $issuedAt = ($invoice->issued_at ?? $invoice->created_at ?? $order->created_at ?? now())->copy()->timezone('Asia/Gaza');
     $businessName = $branding['name'] ?? $printSettings['business_name'] ?? 'Tish Restaurant';
     // Match the real torn-paper TISH emblem used in the menu and PNG export.
     $logo = asset('assets/tish-paper/brand/logo-disc.webp');
@@ -41,13 +41,17 @@
     $paymentArrangement = $order->payment_arrangement instanceof \BackedEnum
         ? $order->payment_arrangement->value
         : (string) ($order->payment_arrangement ?? '');
+    $refundSummary = $invoice->refundSummary();
+    if ($refundSummary['state']) {
+        $paymentStatus = $refundSummary['state'];
+    }
     $paymentLabels = [
         'payment_pending' => ['في انتظار الدفع', 'Payment pending', 'pending'],
         'partially_paid' => ['مدفوع جزئيًا', 'Partially paid', 'partial'],
         'paid' => ['مدفوع', 'Paid', 'paid'],
         'pending_payment_verification' => ['بانتظار التحقق من الدفع', 'Payment under review', 'review'],
-        'partially_refunded' => ['مسترجع جزئيًا', 'Partially refunded', 'refunded'],
-        'refunded' => ['مسترجع', 'Refunded', 'refunded'],
+        'partially_refunded' => ['مستردة جزئيًا', 'Partially refunded', 'refunded'],
+        'refunded' => ['مستردة بالكامل', 'Fully refunded', 'refunded'],
     ];
     $paymentInfo = $paymentLabels[$paymentStatus] ?? ['الحالة غير متاحة', 'Payment status unavailable', 'unknown'];
     $paymentLabel = $paymentInfo[$english ? 1 : 0];
@@ -64,6 +68,64 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-invoice-v2.css') }}?v=6">
+@include('customer-menu.partials.order-alert-toggle')
+
+<style>
+.tish-paper-table-head th {
+    padding:12px 5px;
+    color:#a82416;
+    border-bottom:1px dashed #ad916b;
+    font-weight:800;
+}
+.tish-invoice-items td {
+    padding:14px 5px !important;
+    vertical-align:middle;
+}
+.tish-paper-qty {
+    text-align:center;
+    font-weight:700;
+    width:18%;
+}
+.tish-invoice-item-money {
+    white-space:nowrap;
+    width:27%;
+}
+@media(max-width:480px) {
+    .tish-invoice-items table {
+        width:100%;
+        font-size:13px;
+    }
+}
+</style>
+
+
+<style>
+.tish-invoice-customer {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    padding:15px 8px;
+    margin:10px 0;
+    border-top:1px dashed #a9906e;
+    border-bottom:1px dashed #a9906e;
+}
+.tish-invoice-customer div {
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    overflow-wrap:anywhere;
+}
+.tish-invoice-customer span {
+    font-size:12px;
+    color:#796347;
+}
+.tish-invoice-customer strong {
+    font-size:15px;
+    color:#30251c;
+    font-weight:800;
+}
+</style>
+
 </head>
 <body class="tish-customer-invoice">
 <div class="tish-invoice-toolbar" aria-label="{{ $english ? 'Invoice actions' : 'إجراءات الفاتورة' }}">
@@ -91,7 +153,7 @@
    </div>
    <div class="tish-invoice-datetime-part">
     <span>{{ $english ? 'Time' : 'الوقت' }}</span>
-    <time dir="ltr" datetime="{{ $issuedAt->format('Y-m-d\TH:i:sP') }}">{{ $issuedAt->format('H:i') }}</time>
+    <time dir="ltr" datetime="{{ $issuedAt->format('Y-m-d\TH:i:sP') }}">{{ \App\Support\TishDisplayTime::format($issuedAt, 'H:i') }}</time>
    </div>
   </div>
   <div class="tish-invoice-payment" role="status" data-payment-state="{{ $paymentInfo[2] }}">
@@ -102,21 +164,41 @@
   <p class="tish-invoice-order-reference">{{ $english ? 'Order number:' : 'رقم الطلب:' }} <bdi dir="ltr">{{ $order->order_number }}</bdi></p>
  </header>
 
+ 
+  {{-- TISH-INVOICE-CUSTOMER-V3 --}}
+  <section class="tish-invoice-customer">
+   <div>
+    <span>{{ $english ? 'Customer name' : 'اسم العميل' }}</span>
+    <strong>{{ $order->guest_name ?: ($order->customer?->name ?: '—') }}</strong>
+   </div>
+   <div>
+    <span>{{ $english ? 'Mobile number' : 'رقم الموبايل' }}</span>
+    <strong dir="ltr">{{ $order->guest_phone ?: ($order->customer?->phone ?: '—') }}</strong>
+   </div>
+  </section>
+
  <section class="tish-invoice-items" aria-label="{{ $english ? 'Items' : 'الأصناف' }}">
   <table>
-   <thead class="tish-visually-hidden">
-    <tr><th>{{ $english ? 'Item' : 'الصنف' }}</th><th>{{ $english ? 'Unit price and quantity' : 'سعر الوحدة والكمية' }}</th></tr>
+   <thead class="tish-paper-table-head">
+    <tr>
+     <th>{{ $english ? 'Item' : 'الصنف' }}</th>
+     <th>{{ $english ? 'Qty' : 'الكمية' }}</th>
+     <th>{{ $english ? 'Total' : 'الإجمالي' }}</th>
+    </tr>
    </thead>
    <tbody>
    @forelse($lines as $line)
     <tr>
      <td class="tish-invoice-item-title">{{ $line['description'] }}</td>
-     <td class="tish-invoice-item-money">
-      <span dir="ltr">{{ $currency }} {{ number_format($line['unit_price'], 2) }} <span class="tish-invoice-multiply">× {{ number_format($line['quantity'], 3) }}</span></span>
+     <td class="tish-paper-qty" dir="ltr">
+      {{ rtrim(rtrim(number_format($line['quantity'], 3, '.', ''), '0'), '.') }}
+     </td>
+     <td class="tish-invoice-item-money" dir="ltr">
+      {{ $currency }} {{ number_format($line['line_total'], 2) }}
      </td>
     </tr>
    @empty
-    <tr><td class="tish-invoice-no-items" colspan="2">{{ $english ? 'No invoice items.' : 'لا توجد أصناف في الفاتورة.' }}</td></tr>
+    <tr><td class="tish-invoice-no-items" colspan="3">{{ $english ? 'No invoice items.' : 'لا توجد أصناف في الفاتورة.' }}</td></tr>
    @endforelse
    </tbody>
   </table>
@@ -135,6 +217,12 @@
    <strong>{{ $english ? 'Tax:' : 'الضريبة:' }}</strong>
    <span dir="ltr">{{ $currency }} {{ number_format($tax, 2) }}</span>
   </div>
+  @if($refundSummary['refunded'] > 0)
+  <div class="tish-invoice-total-row"><strong>{{ $english ? 'Collected before refunds:' : 'التحصيل قبل الاسترداد:' }}</strong><span dir="ltr">{{ $currency }} {{ number_format($refundSummary['collected'], 2) }}</span></div>
+  <div class="tish-invoice-total-row"><strong>{{ $english ? 'Refunded:' : 'المسترد:' }}</strong><span dir="ltr">-{{ $currency }} {{ number_format($refundSummary['refunded'], 2) }}</span></div>
+  <div class="tish-invoice-total-row"><strong>{{ $english ? 'Net paid:' : 'صافي المدفوع:' }}</strong><span dir="ltr">{{ $currency }} {{ number_format($refundSummary['net'], 2) }}</span></div>
+  @endif
+  @if(!$invoice->isActive())<div class="tish-invoice-total-row"><strong>{{ $english ? 'Invoice cancelled' : 'الفاتورة ملغاة' }}</strong></div>@endif
   <div class="tish-invoice-grand">
    <strong>{{ $english ? 'Total:' : 'الإجمالي:' }}</strong>
    <span dir="ltr">{{ $currency }} {{ number_format($total, 2) }}</span>
@@ -151,7 +239,7 @@ window.addEventListener('load', function () {
   ready.then(function () {
     Promise.all(Array.from(document.images).map(function (image) {
       return image.decode ? image.decode().catch(function () {}) : Promise.resolve();
-    })).then(function () { window.print(); });
+    })).then(function () {});
   });
 });
 </script>

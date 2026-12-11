@@ -187,6 +187,12 @@ class KitchenTicketController extends Controller
         Request $request,
         KitchenTicket $ticket
     ) {
+
+        // TISH-POS-ALTERNATE-ROUTES-V29127299
+        \App\Support\PosPermissions::require(
+            $request->user(), 'kitchen.serve'
+        );
+
         $this->context->authorizeTicket(
             $request->user(),
             $ticket

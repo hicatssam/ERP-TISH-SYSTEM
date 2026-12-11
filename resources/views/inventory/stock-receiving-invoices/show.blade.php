@@ -52,7 +52,7 @@
     <div class="stat-card">
         <div class="stat-info">
             <div class="stat-label">تاريخ الاستلام</div>
-            <div class="stat-value" style="font-size:1rem">{{ $stockReceivingInvoice->issued_at?->format('Y/m/d H:i') }}</div>
+            <div class="stat-value" style="font-size:1rem">{{ \App\Support\TishDisplayTime::format($stockReceivingInvoice->issued_at, 'Y/m/d H:i') }}</div>
         </div>
     </div>
 </div>

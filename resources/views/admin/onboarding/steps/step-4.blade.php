@@ -48,10 +48,8 @@
                     <input class="form-input" name="invoice_prefix" value="{{ old('invoice_prefix', $data['invoice_prefix'] ?? 'INV') }}" required>
                 </div>
 
-                <div>
-                    <label class="form-label">بادئة طلب الكيك</label>
-                    <input class="form-input" name="cake_order_prefix" value="{{ old('cake_order_prefix', $data['cake_order_prefix'] ?? 'CKO') }}">
-                </div>
+                <input type="hidden" name="cake_order_prefix"
+        value="{{ $data['cake_order_prefix'] ?? 'CKO' }}">
 
                 <div>
                     <label class="form-label">بادئة طلب المخزون</label>

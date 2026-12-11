@@ -63,7 +63,7 @@
                     <td>
                         @php
                         $typeNames = [
-                            'orders'=>'الطلبات','cake-orders'=>'طلبات الكيك','inventory'=>'المخزون',
+                            'orders'=>'الطلبات','cake-orders'=>'نوع تقرير متوقف','inventory'=>'المخزون',
                             'stock-movements'=>'حركات المخزون','low-stock'=>'المخزون المنخفض',
                             'stock-transfers'=>'التحويلات','payments'=>'الدفعات','invoices'=>'الفواتير',
                             'cash-sessions'=>'جلسات الكاشير','daily-sales'=>'المبيعات اليومية',
@@ -89,7 +89,7 @@
                         {{ $schedule->recipients }}
                     </td>
                     <td style="font-size:.8rem;color:var(--text-muted)">
-                        {{ $schedule->last_run_at ? $schedule->last_run_at->format('d/m/Y H:i') : '—' }}
+                        {{ $schedule->last_run_at ? $schedule->last_run_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('d/m/Y H:i') : '—' }}
                     </td>
                     <td>
                         <form method="POST" action="{{ route('report-schedules.toggle', $schedule) }}">

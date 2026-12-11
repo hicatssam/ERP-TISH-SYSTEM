@@ -15,7 +15,7 @@ class PaymentCheckoutSettingsController extends Controller
     public function index(PaymentCheckoutSettings $checkout): View
     {
         return view('admin.settings.payment-checkout', [
-            'arrangements' => PaymentArrangement::cases(),
+            'arrangements' => PaymentArrangement::standardCases(),
             'enabledPos' => collect($checkout->posOptions())->map(fn ($a) => $a->value)->all(),
             'customerCash' => $checkout->customerCashEnabled(),
             'customerNonCash' => $checkout->customerNonCashEnabled(),
@@ -27,7 +27,7 @@ class PaymentCheckoutSettingsController extends Controller
         $validated = $request->validate([
             'pos_arrangements' => ['required', 'array', 'min:1'],
             'pos_arrangements.*' => ['required', 'string', 'distinct',
-                Rule::in(array_map(fn (PaymentArrangement $a) => $a->value, PaymentArrangement::cases()))],
+                Rule::in(array_map(fn (PaymentArrangement $a) => $a->value, PaymentArrangement::standardCases()))],
             'customer_cash' => ['required', 'boolean'],
             'customer_non_cash' => ['required', 'boolean'],
         ]);

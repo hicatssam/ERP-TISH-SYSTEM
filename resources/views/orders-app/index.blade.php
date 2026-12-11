@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2d">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="manifest" href="{{ route('orders-app.manifest') }}">
-<title>طلبات دهب</title>
+<title>طلبات TISH</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -52,7 +52,7 @@ button:hover,.button:hover{border-color:#b8994b}.gold{background:#d6a128;color:#
 </head>
 <body>
 <header>
- <div><small>حلويات دهب</small><h1>طلبات دهب</h1></div>
+ <div><small>TISH</small><h1>طلبات TISH</h1></div>
  <div class="actions">
   <button id="installButton" type="button" class="gold">تثبيت التطبيق</button>
   <button id="windowSizeButton" type="button" class="dark" title="ضبط حجم التطبيق وموضعه على سطح المكتب" hidden>ضبط النافذة</button>
@@ -65,11 +65,6 @@ button:hover,.button:hover{border-color:#b8994b}.gold{background:#d6a128;color:#
  <div class="panel">
   <nav class="tabs" role="tablist" aria-label="أقسام الطلبات">
    <button type="button" role="tab" data-filter="all" aria-selected="true">الكل <span class="tab-count" data-count="all">0</span></button>
-   <button type="button" role="tab" data-filter="cake" aria-selected="false">الكيك <span class="tab-count" data-count="cake">0</span></button>
-   <button type="button" role="tab" data-filter="sweets" aria-selected="false">الحلويات <span class="tab-count" data-count="sweets">0</span></button>
-   <button type="button" role="tab" data-filter="special" aria-selected="false">الكيك الخاص <span class="tab-count" data-count="special">0</span></button>
-   <button type="button" role="tab" data-filter="branch-cake" aria-selected="false">كيك الفروع <span class="tab-count" data-count="branch-cake">0</span></button>
-   <button type="button" role="tab" data-filter="branch-sweets" aria-selected="false">حلويات الفروع <span class="tab-count" data-count="branch-sweets">0</span></button>
   </nav>
   <div class="actions" style="margin-top:13px"><input id="search" class="search" type="search" placeholder="بحث برقم الطلب، الفرع أو الوصف..." aria-label="بحث في الطلبات"><button id="refresh" type="button">تحديث</button></div>
  </div>
@@ -103,7 +98,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installButton.textContent='تثبيت التطبيق';});
  window.addEventListener('appinstalled',()=>{installPrompt=null;installButton.textContent='التطبيق مثبت';});
  installButton.addEventListener('click',async()=>{
-  if(!installPrompt){alert('لتثبيت طلبات دهب، افتح قائمة Chrome أو Edge واختر «تثبيت التطبيق» أو «Install app». إذا كان مثبتًا بالفعل، افتحه من قائمة التطبيقات.');return;}
+  if(!installPrompt){alert('لتثبيت طلبات TISH، افتح قائمة Chrome أو Edge واختر «تثبيت التطبيق» أو «Install app». إذا كان مثبتًا بالفعل، افتحه من قائمة التطبيقات.');return;}
   installPrompt.prompt();
   await installPrompt.userChoice;
   installPrompt=null;installButton.textContent='تثبيت التطبيق';
@@ -113,14 +108,29 @@ document.addEventListener('DOMContentLoaded',()=>{
  let seen=new Set();
  try{seen=new Set(JSON.parse(localStorage.getItem(seenKey)||'[]'));}catch(_){seen=new Set();}
  function remember(ids){ids.forEach(id=>seen.add(id));if(seen.size>500)seen=new Set([...seen].slice(-500));try{localStorage.setItem(seenKey,JSON.stringify([...seen]));}catch(_){}}
- const classify=n=>{
-  const path=String(n.url||'');
-  if(path.includes('showroom-sweets-requests'))return 'branch-sweets';
-  if(path.includes('showroom-cake-requests'))return 'branch-cake';
-  return 'special';
+
+ const orderPath=n=>{
+  try {
+   const url=new URL(String(n.url||''),location.origin);
+   return url.origin===location.origin ? url.pathname : '';
+  }catch(_){return '';}
  };
- const matches=(n,key)=>key==='all'||(key==='cake'&&classify(n)!=='branch-sweets')||(key==='sweets'&&classify(n)==='branch-sweets')||classify(n)===key;
- const categoryLabel=n=>({'special':'كيك خاص','branch-cake':'كيك فروع','branch-sweets':'حلويات فروع'})[classify(n)];
+
+ const isRestaurantOrder=n=>{
+  const path=orderPath(n);
+
+  if(/cake-orders|showroom-cake|showroom-sweets|showroom-daily/i.test(path)){
+   return false;
+  }
+
+  return /^\/orders(?:\/|$)/.test(path)
+      || /^\/restaurant(?:\/|$)/.test(path);
+ };
+
+ const matches=(n,key)=>key==='all'&&isRestaurantOrder(n);
+
+ const categoryLabel=n=>'طلب مطعم';
+
  function draw(){
   const q=search.value.trim().toLocaleLowerCase();
   const visible=items.filter(n=>matches(n,filter)&&[n.title,n.message].join(' ').toLocaleLowerCase().includes(q));
@@ -131,7 +141,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!visible.length){const empty=document.createElement('div');empty.className='empty muted';empty.textContent='لا توجد طلبات تطابق البحث حاليًا';cards.append(empty);return;}
   visible.forEach(n=>{
    const row=document.createElement('a');row.className='order-row';row.href=n.url||'#';
-   const reference=(String(n.title||'')+' '+String(n.message||'')).match(/(?:SSR|CKO|SCR)-\d{4}-\d+/i);
+   const reference=(String(n.title||'')+' '+String(n.message||'')).match(/[A-Z][A-Z0-9]*-\d{4}-\d+/i);
    const id=document.createElement('div');id.className='order-number';id.textContent=reference?reference[0]:'طلب جديد';
    const description=document.createElement('div');description.className='order-description';
    const title=document.createElement('div');title.className='order-title';title.textContent=n.title||'طلب جديد';
@@ -187,7 +197,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    const response=await fetch(endpoint,{cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
    if(!response.ok)throw new Error('تعذر تحميل التنبيهات');
    const json=await response.json();
-   items=Array.isArray(json.items)?json.items:[];
+   items=Array.isArray(json.items)?json.items.filter(isRestaurantOrder):[];
    const ids=items.map(x=>x.id);
    // Establish a silent baseline on first load. Only later, genuinely new
    // notification IDs can trigger the single chime.

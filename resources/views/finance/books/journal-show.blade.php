@@ -9,7 +9,7 @@
         <button type="button" class="btn btn-outline" onclick="window.print()">طباعة</button>
     </div></div>
 <div class="card" style="margin-bottom:1rem"><div class="card-header"><span class="card-title">{{ $journal->description }}</span></div><div class="card-body">
-    <p>النوع: {{ ['manual' => 'تسوية يدوية', 'receipt' => 'سند قبض', 'payment' => 'سند صرف', 'reversal' => 'قيد عكسي'][$journal->kind] ?? $journal->kind }} · سجله {{ $journal->creator?->display_name ?? '—' }} في {{ $journal->posted_at?->format('Y-m-d H:i') }}</p>
+    <p>النوع: {{ ['manual' => 'تسوية يدوية', 'receipt' => 'سند قبض', 'payment' => 'سند صرف', 'reversal' => 'قيد عكسي'][$journal->kind] ?? $journal->kind }} · سجله {{ $journal->creator?->display_name ?? '—' }} في {{ $journal->posted_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}</p>
     @if($journal->original)<p>عكس القيد <a href="{{ route('accounting.books.journals.show', $journal->original) }}">{{ $journal->original->number }}</a></p>@endif
     @if($journal->reversal)<p>تم عكس هذا القيد عبر <a href="{{ route('accounting.books.journals.show', $journal->reversal) }}">{{ $journal->reversal->number }}</a></p>@endif
     <div class="table-wrap"><table class="data-table"><thead><tr><th>رمز الحساب</th><th>الحساب</th><th>شرح السطر</th><th>مدين</th><th>دائن</th></tr></thead><tbody>

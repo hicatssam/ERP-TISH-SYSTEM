@@ -1,0 +1,192 @@
+
+.tcad-panel{border:1px solid var(--bs-border-color,#d7dbe0);border-radius:14px;padding:18px;margin:18px 0;color:inherit;background:var(--bs-body-bg,transparent)}
+.tcad-header,.tcad-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tcad-header h3,.tcad-header h4{font-size:1.1rem;font-weight:800;margin:0 0 5px}
+.tcad-header p,.tcad-footer small,.tcad-price small{font-size:.82rem;opacity:.8;line-height:1.7;margin:0}
+.tcad-chip,.tcad-count{font-size:.83rem;padding:6px 10px;border-radius:8px;background:#9b211b12;color:inherit}
+.tcad-select{display:grid;gap:6px;margin:16px 0;font-weight:650}
+.tcad-form{border-top:1px solid var(--bs-border-color,#d7dbe0);padding-top:16px}
+.tcad-form[hidden],.tcad-product[hidden]{display:none!important}
+.tcad-tools{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin:14px 0}
+.tcad-btn,.tcad-primary{font:inherit;font-size:.85rem;font-weight:650;padding:9px 13px;min-height:42px;border-radius:8px;border:1px solid var(--bs-border-color,#cbd1d9);background:transparent;color:inherit;cursor:pointer}
+.tcad-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:440px;overflow:auto;padding:2px}
+.tcad-product{display:flex;align-items:center;gap:10px;border:1px solid var(--bs-border-color,#d7dbe0);border-radius:9px;padding:10px;min-width:0;cursor:pointer}
+.tcad-product:has(input:checked){border-color:#39734c;background:#39734c0b}
+.tcad-product:has(input:disabled){opacity:.7;cursor:not-allowed}
+.tcad-product input,.tcad-confirm input,.tcad-price input[type=checkbox]{width:18px;height:18px;accent-color:#9b211b;flex-shrink:0}
+.tcad-product-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.tcad-product-copy strong{font-size:.88rem;overflow-wrap:anywhere}
+.tcad-product-copy small,.tcad-product-price{font-size:.75rem;line-height:1.5}
+.tcad-product-price{white-space:nowrap;font-weight:700}
+.tcad-price{display:grid;grid-template-columns:1fr 140px;gap:10px;align-items:center;margin-top:16px}
+.tcad-price small{grid-column:1/-1}
+.tcad-review{padding:10px;border:1px dashed var(--bs-border-color,#cbd1d9);border-radius:8px;margin:14px 0;font-weight:700;font-size:.88rem}
+.tcad-confirm{display:flex;align-items:center;gap:8px;font-size:.83rem;line-height:1.6;margin:12px 0}
+.tcad-primary{background:#9b211b;color:#fff;border-color:#9b211b}
+.tcad-primary:disabled{opacity:.45;cursor:not-allowed}
+.tcad-alert{color:#a76516;font-size:.82rem}.tcad-success{color:#258344;font-size:.85rem}
+.tcad-panel :is(input,button,select):focus-visible{outline:2px solid #9b211b;outline-offset:2px}
+@media(max-width:760px){.tcad-panel{padding:12px}.tcad-products,.tcad-tools{grid-template-columns:1fr}.tcad-price{grid-template-columns:1fr}.tcad-product-price{white-space:normal}}
+
+/* TISH CENTRAL ADDONS UX V4 */
+
+/* V4 — unified addon catalog/editor, scoped to these screens */
+.tcad-panel[hidden],.tcad-select[hidden]{display:none!important}
+.ta86-card-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:auto;align-items:stretch}
+.ta86-card-actions .ta86-action{margin:0}
+.ta86-card-actions .ta86-secondary{min-height:42px}
+.ta86-card h4{font-size:1.04rem}
+.ta86-card .ta86-facts strong{font-variant-numeric:tabular-nums}
+.ta86-card .ta86-chips{max-height:115px;overflow:auto;align-content:flex-start}
+.ta86-card .ta86-chip.ta86-off{opacity:.8}
+.tcad-integrated{scroll-margin-top:90px;margin:18px 0 6px;border-top:3px solid #9b211b;max-width:100%}
+.tcad-tools{grid-template-columns:minmax(140px,1.4fr) minmax(140px,1fr) auto auto}
+.tcad-visible{font-size:.8rem;opacity:.8;margin:4px 0 9px}
+.tcad-products{grid-template-columns:repeat(2,minmax(0,1fr));max-height:360px}
+.tcad-close{margin-inline-start:auto}
+.tcad-price{padding:12px;border:1px solid var(--bs-border-color,#d7dbe0);border-radius:9px}
+.tcad-footer .tcad-primary{min-width:150px}
+.tcad-footer .tcad-btn:disabled{opacity:.5;cursor:not-allowed}
+.tcad-review{font-weight:650;line-height:1.65}
+@media(max-width:1200px){.tcad-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.tcad-tools,.tcad-products{grid-template-columns:1fr}.ta86-card-actions{grid-template-columns:1fr auto}}
+
+
+/* TISH CENTRAL ADDONS MODAL V5 */
+html.tcad-modal-open{overflow:hidden!important;overscroll-behavior:none}
+dialog.tcad-dialog{
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;
+ width:min(920px,calc(100vw - 32px));max-width:calc(100vw - 32px);
+ max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:16px;
+ color:var(--bs-body-color,inherit);background:var(--bs-body-bg,#fff);
+ box-shadow:0 24px 80px #0005;overflow:hidden;
+}
+dialog.tcad-dialog:not([open]){display:none!important}
+dialog.tcad-dialog::backdrop{background:rgba(15,19,24,.58);backdrop-filter:blur(2px)}
+dialog.tcad-dialog[open]{display:flex;flex-direction:column;animation:tcadModalIn .16s ease-out}
+@keyframes tcadModalIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+.tcad-dialog .tcad-panel{
+ display:flex;flex-direction:column;box-sizing:border-box;
+ max-height:calc(100dvh - 32px);min-height:0;
+ margin:0;padding:0;border:0;border-radius:0;
+ overflow:auto;background:transparent;
+}
+.tcad-dialog .tcad-panel>.tcad-header{
+ padding:18px 22px;border-bottom:1px solid var(--bs-border-color,#d7dbe0);gap:8px;flex-shrink:0
+}
+.tcad-dialog .tcad-panel>.tcad-header>div{flex:1;min-width:0}
+.tcad-dialog .tcad-panel>.tcad-header p{max-width:640px}
+.tcad-dialog .tcad-panel>.tcad-chip{display:none}
+.tcad-dialog .tcad-panel>.tcad-alert,.tcad-dialog .tcad-panel>.tcad-success{padding:12px 22px;margin:0;flex-shrink:0}
+.tcad-dialog .tcad-select{padding:10px 22px;margin:0;flex-shrink:0}
+.tcad-dialog .tcad-form:not([hidden]){display:flex;flex-direction:column;min-height:0;flex:1 1 auto;padding:0;border:0;overflow:hidden}
+.tcad-dialog .tcad-form-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 22px}
+.tcad-dialog .tcad-products{max-height:none;overflow:visible}
+.tcad-dialog .tcad-form-bottom{
+ flex:0 0 auto;padding:12px 22px 16px;
+ border-top:1px solid var(--bs-border-color,#d7dbe0);
+ background:var(--bs-body-bg,#fff)
+}
+.tcad-dialog .tcad-review{margin:0 0 8px}
+.tcad-dialog .tcad-confirm{margin:8px 0}
+.tcad-dialog .tcad-footer{justify-content:flex-start;gap:8px}
+.tcad-dialog .tcad-footer small{flex-basis:100%;font-size:.75rem}
+.tcad-dialog .tcad-primary{margin-inline-start:auto}
+.tcad-dialog .tcad-close{flex-shrink:0;min-width:42px}
+@media(max-width:700px){
+ dialog.tcad-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:12px}
+ .tcad-dialog .tcad-panel{max-height:calc(100dvh - 16px)}
+ .tcad-dialog .tcad-panel>.tcad-header,.tcad-dialog .tcad-form-body,.tcad-dialog .tcad-form-bottom{padding:12px}
+ .tcad-dialog .tcad-select{padding:8px 12px}
+ .tcad-dialog .tcad-header h3,.tcad-dialog .tcad-header h4{font-size:1rem}
+ .tcad-dialog .tcad-footer .tcad-primary{min-width:0;flex:1}
+}
+@media(max-height:520px){
+ .tcad-dialog .tcad-panel{overflow:auto}
+ .tcad-dialog .tcad-form:not([hidden]){display:block;overflow:visible;flex-shrink:0}
+ .tcad-dialog .tcad-form-body{overflow:visible}
+ .tcad-dialog .tcad-form-bottom{position:sticky;bottom:0}
+}
+@media(prefers-reduced-motion:reduce){dialog.tcad-dialog[open]{animation:none}}
+
+
+/* TISH CENTRAL ADDONS MODAL V6 — compact workspace */
+html dialog.tcad-dialog{
+ width:min(1040px,calc(100vw - 40px))!important;
+ max-width:calc(100vw - 40px)!important;
+ max-height:calc(100dvh - 48px)!important;
+ border-radius:14px!important;
+}
+html .tcad-dialog .tcad-panel{
+ width:100%!important;max-height:calc(100dvh - 48px)!important;
+ padding:0!important;gap:0!important;border:0!important;
+}
+html .tcad-dialog .tcad-panel>.tcad-header{
+ padding:12px 18px!important;gap:10px!important;
+ flex-wrap:nowrap!important;align-items:center!important;
+}
+html .tcad-dialog .tcad-panel>.tcad-header h3{font-size:1.05rem!important;line-height:1.4!important;margin:0!important}
+html .tcad-dialog .tcad-panel>.tcad-header p{font-size:.76rem!important;line-height:1.45!important;margin:3px 0 0!important}
+html .tcad-dialog .tcad-panel>.tcad-header .tcad-chip{display:none!important}
+html .tcad-dialog .tcad-close{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-width:36px!important;width:36px!important;min-height:36px!important;height:36px!important;
+ padding:0!important;font-size:23px!important;font-weight:400!important;line-height:1!important;border-radius:8px!important;
+}
+html .tcad-dialog .tcad-form-body{padding:12px 18px!important}
+html .tcad-dialog .tcad-form-body>.tcad-header{gap:8px!important;margin:0 0 8px!important}
+html .tcad-dialog .tcad-form-body>.tcad-header h4{font-size:1.08rem!important;line-height:1.4!important;margin:0!important}
+html .tcad-dialog .tcad-form-body>.tcad-header p{font-size:.78rem!important;line-height:1.45!important;margin:3px 0 0!important}
+html .tcad-dialog .tcad-count{padding:5px 9px!important;font-size:.78rem!important;white-space:nowrap}
+html .tcad-dialog .tcad-tools{
+ display:grid!important;grid-template-columns:minmax(140px,1.4fr) minmax(130px,1fr) auto auto!important;
+ gap:6px!important;margin:10px 0 7px!important;
+}
+html .tcad-dialog :is(.tcad-search,.tcad-category,.tcad-tools .tcad-btn,.tcad-price-input){
+ box-sizing:border-box!important;min-height:36px!important;height:36px!important;
+ padding:5px 9px!important;border:1px solid var(--bs-border-color,#d5d9df)!important;
+ border-radius:7px!important;font-size:.78rem!important;line-height:1.4!important;
+}
+html .tcad-dialog .tcad-visible{font-size:.73rem!important;margin:5px 0 8px!important;line-height:1.5!important}
+html .tcad-dialog .tcad-products{
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;
+ padding:0!important;max-height:none!important;
+}
+html .tcad-dialog .tcad-product{
+ min-height:54px!important;padding:7px 9px!important;gap:8px!important;
+ border-radius:8px!important;box-sizing:border-box!important;
+}
+html .tcad-dialog .tcad-product-copy{gap:1px!important}
+html .tcad-dialog .tcad-product-copy strong{font-size:.81rem!important;line-height:1.45!important}
+html .tcad-dialog .tcad-product-copy small{font-size:.7rem!important;line-height:1.35!important;opacity:.8}
+html .tcad-dialog .tcad-product-price{font-size:.73rem!important}
+html .tcad-dialog .tcad-price{
+ margin:9px 0 5px!important;padding:7px 10px!important;gap:5px 10px!important;
+ grid-template-columns:minmax(0,1fr) 116px!important;font-size:.8rem!important;
+}
+html .tcad-dialog .tcad-price label{display:flex!important;align-items:center!important;gap:7px!important;line-height:1.5!important}
+html .tcad-dialog .tcad-price small{font-size:.72rem!important;line-height:1.45!important}
+html .tcad-dialog .tcad-price:has(.tcad-sync:not(:checked)) small{display:none!important}
+html .tcad-dialog .tcad-form-bottom{padding:9px 18px 12px!important}
+html .tcad-dialog .tcad-review{
+ border:0!important;background:#9b211b08!important;padding:6px 9px!important;margin:0 0 6px!important;
+ font-size:.78rem!important;line-height:1.45!important;min-height:0!important;
+}
+html .tcad-dialog .tcad-confirm{font-size:.75rem!important;line-height:1.45!important;margin:6px 0 9px!important;gap:7px!important}
+html .tcad-dialog .tcad-footer{gap:7px!important;justify-content:flex-end!important;flex-wrap:wrap!important}
+html .tcad-dialog .tcad-footer button{min-height:36px!important;padding:6px 14px!important;font-size:.8rem!important}
+html .tcad-dialog .tcad-footer .tcad-primary{margin-inline-start:0!important;min-width:145px!important}
+html .tcad-dialog .tcad-footer small{flex-basis:100%!important;font-size:.69rem!important;line-height:1.4!important;margin-top:1px!important}
+@media(max-width:950px){
+ html .tcad-dialog .tcad-products{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:680px){
+ html dialog.tcad-dialog{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important}
+ html .tcad-dialog .tcad-panel{max-height:calc(100dvh - 16px)!important}
+ html .tcad-dialog .tcad-panel>.tcad-header,html .tcad-dialog .tcad-form-body,html .tcad-dialog .tcad-form-bottom{padding:10px 12px!important}
+ html .tcad-dialog .tcad-tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html .tcad-dialog .tcad-products{grid-template-columns:1fr!important}
+ html .tcad-dialog .tcad-product{min-height:48px!important}
+ html .tcad-dialog .tcad-price{grid-template-columns:minmax(0,1fr) 100px!important}
+}
+@media(max-height:520px){html .tcad-dialog .tcad-form-bottom{position:static!important}}

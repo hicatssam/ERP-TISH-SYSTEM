@@ -25,7 +25,7 @@ class PosQuickCustomerTest extends TestCase
         ]);
         $user = User::factory()->create();
         $user->employee->locations()->attach($branch->id, ['is_primary' => true]);
-        foreach (['restaurant.view', 'restaurant_pos.use', 'customers.create'] as $permission) {
+        foreach (['restaurant.view', 'restaurant_pos.use', 'customers.create', 'restaurant_pos.customers.create'] as $permission) {
             $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
         }
 
@@ -78,7 +78,7 @@ class PosQuickCustomerTest extends TestCase
         ]);
         $user = User::factory()->create();
         $user->employee->locations()->attach($branch->id, ['is_primary' => true]);
-        foreach (['restaurant.view', 'restaurant_pos.use', 'customers.create'] as $permission) {
+        foreach (['restaurant.view', 'restaurant_pos.use', 'customers.create', 'restaurant_pos.customers.create'] as $permission) {
             $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
         }
 
@@ -123,7 +123,7 @@ class PosQuickCustomerTest extends TestCase
         ]);
         $user = User::factory()->create();
         $user->employee->locations()->attach($branch->id, ['is_primary' => true]);
-        foreach (['restaurant.view', 'restaurant_pos.use', 'customers.create'] as $permission) {
+        foreach (['restaurant.view', 'restaurant_pos.use', 'customers.create', 'restaurant_pos.customers.create'] as $permission) {
             $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
         }
         $base = [
@@ -151,7 +151,7 @@ class PosQuickCustomerTest extends TestCase
         ]);
         $user = User::factory()->create();
         $user->employee->locations()->attach($branch->id, ['is_primary' => true]);
-        foreach (['restaurant.view', 'restaurant_pos.use', 'customers.create', 'customers.view_all'] as $permission) {
+        foreach (['restaurant.view', 'restaurant_pos.use', 'customers.create', 'restaurant_pos.customers.create', 'customers.view_all'] as $permission) {
             $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
         }
 

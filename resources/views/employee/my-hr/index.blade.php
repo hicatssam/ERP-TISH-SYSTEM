@@ -28,8 +28,8 @@
         <div class="card-header"><span class="card-title">دوامي اليوم · {{ now()->format('Y-m-d') }}</span></div>
         <div class="card-body">
             <div class="myhr-punch-times">
-                <div><small>الحضور</small><strong>{{ $todayRecord?->check_in_at?->format('H:i') ?? $selfAttendanceRequest?->check_in_at?->format('H:i') ?? 'لم يُسجّل' }}</strong></div>
-                <div><small>الانصراف</small><strong>{{ $todayRecord?->check_out_at?->format('H:i') ?? $selfAttendanceRequest?->check_out_at?->format('H:i') ?? 'لم يُسجّل' }}</strong></div>
+                <div><small>الحضور</small><strong>{{ $todayRecord?->check_in_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') ?? $selfAttendanceRequest?->check_in_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') ?? 'لم يُسجّل' }}</strong></div>
+                <div><small>الانصراف</small><strong>{{ $todayRecord?->check_out_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') ?? $selfAttendanceRequest?->check_out_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') ?? 'لم يُسجّل' }}</strong></div>
                 <div><small>الحالة</small><strong>{{ $todayRecord ? match($todayRecord->status) {'present' => 'حاضر', 'leave' => 'إجازة', 'absent' => 'غائب', 'holiday' => 'عطلة', default => $todayRecord->status} : ($selfAttendanceRequest ? match($selfAttendanceRequest->status) {'approved' => 'معتمد', 'rejected' => 'مرفوض', default => ($selfAttendanceRequest->check_out_at ? 'بانتظار اعتماد المسؤول' : 'حضور مسجل مبدئيًا')} : 'بانتظار أول تسجيل') }}</strong></div>
             </div>
             @if($selfAttendanceRequest && $selfAttendanceRequest->work_date->toDateString() !== now()->toDateString())
@@ -139,7 +139,7 @@
                 @csrf
                 <input type="hidden" name="_form" value="correction">
                 <p class="page-subheading">اختر يومًا مضى أو اليوم، وأدخل وقت الحضور أو الانصراف الصحيح مع السبب (مثل عطل جهاز البصمة). يظهر الطلب للمسؤول المخوّل بمراجعة الحضور في فرعك؛ لن يتغير السجل إلا بعد اعتماده، ويظهر القرار ضمن «طلباتي الأخيرة».</p>
-                <div><label class="form-label" for="myWorkDate">يوم الدوام</label><input class="form-input" id="myWorkDate" name="work_date" type="date" max="{{ now()->toDateString() }}" value="{{ old('work_date') }}" required></div>
+                <div><label class="form-label" for="myWorkDate">يوم الدوام</label><input class="form-input" id="myWorkDate" name="work_date" type="date" max="{{ \App\Support\BusinessTime::today() }}" value="{{ old('work_date') }}" required></div>
                 <div class="myhr-dates">
                     <div><label class="form-label" for="myCheckIn">الحضور المطلوب</label><input class="form-input" id="myCheckIn" name="check_in_at" type="datetime-local" value="{{ old('check_in_at') }}"></div>
                     <div><label class="form-label" for="myCheckOut">الانصراف المطلوب</label><input class="form-input" id="myCheckOut" name="check_out_at" type="datetime-local" value="{{ old('check_out_at') }}"></div>
@@ -187,7 +187,7 @@
                     <div class="myhr-row">
                         <span>{{ $record->work_date?->format('Y-m-d') }}</span>
                         <strong>{{ match($record->status) {'present' => 'حاضر', 'absent' => 'غائب', 'leave' => 'إجازة', 'holiday' => 'عطلة', default => $record->status} }}</strong>
-                        <small>حضور: {{ $record->check_in_at?->format('H:i') ?? '—' }} · انصراف: {{ $record->check_out_at?->format('H:i') ?? '—' }}</small>
+                        <small>حضور: {{ $record->check_in_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') ?? '—' }} · انصراف: {{ $record->check_out_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') ?? '—' }}</small>
                         <button class="btn btn-outline btn-sm" type="button" data-myhr-open="myCorrectionDialog" data-myhr-date="{{ $record->work_date?->toDateString() }}">طلب تصحيح</button>
                     </div>
                 @empty
@@ -216,7 +216,7 @@
                     <div class="myhr-row">
                         <span>تسجيل دوام · {{ $attendanceRequest->work_date->format('Y-m-d') }}</span>
                         <strong>{{ match($attendanceRequest->status) {'approved' => 'معتمد', 'rejected' => 'مرفوض', default => ($attendanceRequest->check_out_at ? 'بانتظار المراجعة' : 'على رأس العمل')} }}</strong>
-                        <small>حضور: {{ $attendanceRequest->check_in_at->format('H:i') }} · انصراف: {{ $attendanceRequest->check_out_at?->format('H:i') ?? '—' }}</small>
+                        <small>حضور: {{ $attendanceRequest->check_in_at->copy()->timezone(\App\Support\BusinessTime::timezone())->format('H:i') }} · انصراف: {{ $attendanceRequest->check_out_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') ?? '—' }}</small>
                         @if($attendanceRequest->decision_note)<small>{{ $attendanceRequest->decision_note }}</small>@endif
                     </div>
                 @endforeach

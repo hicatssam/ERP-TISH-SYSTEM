@@ -21,6 +21,116 @@ final class PublicImageUrl
         'payment-methods/',
     ];
 
+
+    // TISH-OPTIMIZED-IMAGE-V17
+
+    private static function optimizedImageUrl(
+        string $path
+    ): ?string {
+        if (!app()->bound('request') ||
+            app()->runningInConsole()) {
+            return null;
+        }
+
+        $route = request()->route()?->getName();
+
+        $profile = match ($route) {
+            'restaurant.pos.index',
+            'restaurant.pos.catalog' => 'pos',
+
+            'customer-menu.show',
+            'customer-menu.products',
+            'customer-menu.favorites' => 'menu',
+
+            default => null,
+        };
+
+        if (!$profile) {
+            return null;
+        }
+
+        // TISH-EXTRA-FAST-IMAGES-V17-3
+
+        $extraSize = null;
+
+        if ($profile === 'menu') {
+            $extraSize = match (true) {
+                str_starts_with($path, 'categories/') => 320,
+
+                str_starts_with($path, 'branding/') =>
+                    str_contains(
+                        strtolower(basename($path)), 'favicon'
+                    ) ? 96 : (
+                        str_contains(
+                            strtolower(basename($path)), 'logo'
+                        ) ? 512 : null
+                    ),
+
+                str_starts_with($path, 'customer-menu/'),
+                str_starts_with($path, 'banners/'),
+                str_starts_with($path, 'menu-banners/') => 1200,
+
+                str_starts_with($path, 'product-variants/') => 600,
+
+                default => null,
+            };
+        }
+
+        if ($extraSize === null && !preg_match(
+            '#^(products|menu-cutouts|restaurant-menu|product-variants)/#',
+            $path
+        )) {
+            return null;
+        }
+
+        try {
+            $disk = Storage::disk('public');
+            $source = $disk->path($path);
+
+            if (!is_file($source) ||
+                !is_readable($source)) {
+                return null;
+            }
+
+            $key = 'tish-image-hash-v17:'.hash(
+                'sha256',
+                $path.'|'.filemtime($source).'|'.filesize($source)
+            );
+
+            $hash = \Illuminate\Support\Facades\Cache::remember(
+                $key,
+                86400,
+                fn () => hash_file('sha256', $source)
+            );
+
+            if (!$hash) {
+                return null;
+            }
+
+            $suffix = $extraSize !== null
+                ? '-'.$extraSize
+                : '';
+
+            $relative = "tish-optimized/{$profile}/{$hash}{$suffix}.webp";
+
+            $local = realpath($disk->path($relative));
+            $web = realpath(public_path('storage/'.$relative));
+
+            if ($local !== false &&
+                $web === $local &&
+                is_file($web) &&
+                is_readable($web)) {
+
+                return '/storage/'.$relative;
+            }
+
+        } catch (\Throwable $e) {
+            // The original image remains the fallback.
+        }
+
+        return null;
+    }
+
     public static function url(?string $path): ?string
     {
         $path = trim((string) $path);
@@ -47,6 +157,24 @@ final class PublicImageUrl
         }
 
         if (self::allowedDiskPath($normalized) && Storage::disk('public')->exists($normalized)) {
+
+            $optimized = self::optimizedImageUrl($normalized);
+
+            if ($optimized !== null) {
+                return $optimized;
+            }
+
+            // Prefer the already-public file when the deployment's storage
+            // mapping points to this exact disk file. Static-only web server
+            // rules may otherwise intercept image requests to the Laravel route.
+            $local = realpath(Storage::disk('public')->path($normalized));
+            $web = realpath(public_path('storage/'.$normalized));
+
+            if ($local !== false && $web === $local && is_file($web) && is_readable($web)) {
+                return '/storage/'.implode('/', array_map('rawurlencode', explode('/', $normalized)));
+            }
+
+            // Preserve delivery on installations without a working storage link.
             return route('customer-menu.assets.show', ['path' => $normalized], false);
         }
 

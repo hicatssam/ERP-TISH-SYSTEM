@@ -49,5 +49,7 @@
 </main>
 @include('customer-menu.partials.pwa-install')
 <script src="{{ asset('assets/js/customer-menu/branch-picker.js') }}?v=1"></script>
+
+@include('customer-menu.partials.track-paper-support', ['tishSupportPlacement' => 'branches'])
 </body>
 </html>

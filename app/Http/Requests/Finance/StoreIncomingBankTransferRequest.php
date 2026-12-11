@@ -44,11 +44,24 @@ class StoreIncomingBankTransferRequest extends FormRequest
             'location_id' => ['required', 'integer', 'exists:locations,id'],
             'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
             'location_payment_account_id' => [
+                'required_with:bank_reference',
                 'nullable',
                 'integer',
                 'exists:location_payment_accounts,id',
             ],
             'sender_name' => ['required', 'string', 'max:150'],
+
+            'bank_reference' => [
+                'nullable',
+                'string',
+                'max:120',
+            ],
+
+            'sender_account_last4' => [
+                'nullable',
+                'string',
+                'regex:/\A[0-9]{4}\z/',
+            ],
             'sender_phone' => [
                 'nullable',
                 'string',
@@ -76,6 +89,20 @@ class StoreIncomingBankTransferRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             $user = $this->user();
+            // TISH-INCOMING-MATCHING-V2791
+
+            if (
+                $user
+                && $this->input('approval_status') === 'confirmed'
+                && ! $user->isAdmin()
+                && ! $user->can('payments.verify')
+            ) {
+                $validator->errors()->add(
+                    'approval_status',
+                    'ليس لديك صلاحية اعتماد الحوالات المالية.'
+                );
+            }
+
             $locationId = (int) $this->input('location_id', 0);
             $methodId = (int) $this->input('payment_method_id', 0);
 
@@ -142,6 +169,25 @@ class StoreIncomingBankTransferRequest extends FormRequest
                 ->where('is_active', true);
 
             $accountId = (int) $this->input('location_payment_account_id', 0);
+
+            $bankReference = $this->input('bank_reference');
+
+            if (
+                $accountId > 0
+                && is_string($bankReference)
+                && trim($bankReference) !== ''
+                && ! $validator->errors()->has('bank_reference')
+                && (clone $activeAccounts)->whereKey($accountId)->exists()
+                && \App\Models\IncomingBankTransfer::query()
+                    ->where('location_payment_account_id', $accountId)
+                    ->where('bank_reference', trim($bankReference))
+                    ->exists()
+            ) {
+                $validator->errors()->add(
+                    'bank_reference',
+                    'رقم العملية البنكية مسجل مسبقًا لهذا الحساب.'
+                );
+            }
 
             if ((clone $activeAccounts)->exists() && $accountId <= 0) {
                 $validator->errors()->add(

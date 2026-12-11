@@ -64,7 +64,30 @@
                         @endif
                     </td>
                 @endif
-                <td>₪{{ number_format($o->total_amount, 2) }}</td>
+                <td>
+                    {{-- TISH-ORDER-LIST-DISCOUNT-V2882 --}}
+                    <strong style="white-space:nowrap"><bdi>₪{{ number_format((float) $o->total_amount, 2) }}</bdi></strong>
+                    @if((float) $o->discount_amount > 0 || (float) ($o->channel_discount_amount ?? 0) > 0)
+                        <small style="display:block;color:var(--text-muted);line-height:1.6">
+                            المجموع الفرعي: <bdi>₪{{ number_format((float) $o->subtotal, 2) }}</bdi>
+                        </small>
+                    @endif
+                    @if((float) $o->discount_amount > 0)
+                        <small style="display:block;color:#15803d;font-weight:700;line-height:1.6">
+                            خصم الطلب: <bdi>₪{{ number_format((float) $o->discount_amount, 2) }}</bdi>
+                            @if(($o->discount_type instanceof \BackedEnum ? $o->discount_type->value : $o->discount_type) === 'percentage')
+                                <bdi>({{ rtrim(rtrim(number_format((float) $o->discount_value, 3, '.', ''), '0'), '.') }}%)</bdi>
+                            @elseif(($o->discount_type instanceof \BackedEnum ? $o->discount_type->value : $o->discount_type) === 'fixed')
+                                (ثابت)
+                            @endif
+                        </small>
+                    @endif
+                    @if((float) ($o->channel_discount_amount ?? 0) > 0)
+                        <small style="display:block;color:#15803d;line-height:1.6">
+                            خصم القناة: <bdi>₪{{ number_format((float) $o->channel_discount_amount, 2) }}</bdi>
+                        </small>
+                    @endif
+                    </td>
                 <td>
     <span class="badge {{ match($o->status->value) { 'confirmed' => 'badge-active', 'cancelled' => 'badge-inactive', default => 'badge-pending' } }}">
         {{ ['draft' => 'بانتظار التأكيد','confirmed' => 'مؤكد','completed' => 'مكتمل','cancelled' => 'ملغى'][$o->status->value] ?? \App\Support\ArabicDisplay::status($o->status) }}
@@ -80,7 +103,7 @@
                     @endphp
                     <span class="badge {{ $paymentLabel === 'مدفوع' ? 'badge-active' : 'badge-pending' }}">{{ $paymentLabel }}</span>
                 </td>
-                <td>{{ $o->created_at->format('Y-m-d') }}</td>
+                <td>{{ $o->created_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d') }}</td>
                 <td><div class="actions"><a href="{{ route('orders.show', $o) }}" class="btn btn-ghost btn-sm">عرض</a></div></td>
             </tr>
         @empty

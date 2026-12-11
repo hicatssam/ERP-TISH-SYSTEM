@@ -63,6 +63,8 @@ class CategoryController extends Controller
         $this->ensureUserHasBranchWhenRequired($request->user());
 
         $data = $this->validatedData($request);
+        $data['icon_key'] = $this->resolveCategoryImageChoice($request, $data);
+
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')
@@ -134,6 +136,8 @@ class CategoryController extends Controller
         $this->ensureCategoryAccess($category, $request->user());
 
         $data = $this->validatedData($request);
+        $data['icon_key'] = $this->resolveCategoryImageChoice($request, $data, $category);
+
 
         if ($request->hasFile('image')) {
             $this->deleteCategoryImage($category);
@@ -150,8 +154,8 @@ class CategoryController extends Controller
         $data['slug'] = Str::slug($data['name']);
 
         $iconPayload = [
-            'icon_key' => $data['icon_key'] ?? 'sparkles',
-            'icon_color' => $data['icon_color'] ?? '#111111',
+            'icon_key' => $data['icon_key'] ?? $category->icon_key ?? 'sparkles',
+            'icon_color' => $data['icon_color'] ?? $category->icon_color ?? '#111111',
         ];
 
         unset($data['icon_key'], $data['icon_color']);
@@ -194,6 +198,39 @@ class CategoryController extends Controller
         ]);
 
         return back()->with('success', 'تم تحديث حالة الفئة.');
+    }
+
+
+    private function resolveCategoryImageChoice(
+        Request $request,
+        array $data,
+        ?Category $category = null
+    ): string {
+        $key = $data['icon_key'] ?? $category?->icon_key;
+
+        if (MenuIconLibrary::artwork($key)) {
+            return $key;
+        }
+
+        if ($request->hasFile('image')) {
+            return 'custom';
+        }
+
+        if ($request->boolean('remove_image') || $key === 'none') {
+            return 'none';
+        }
+
+        if ($category?->image) {
+            return 'custom';
+        }
+
+        if ($key === 'custom') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'image' => 'اختر صورة أو ارفع صورة للفئة.',
+            ]);
+        }
+
+        return 'none';
     }
 
     private function validatedData(Request $request): array

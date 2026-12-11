@@ -125,14 +125,14 @@
         @if($report->submittedBy)
             <small>
                 أرسله {{ $report->submittedBy->display_name }}
-                @if($report->submitted_at) · {{ $report->submitted_at->format('Y-m-d H:i') }} @endif
+                @if($report->submitted_at) · {{ $report->submitted_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }} @endif
             </small>
         @endif
 
         @if($report->reviewedBy)
             <small>
                 راجعه {{ $report->reviewedBy->display_name }}
-                @if($report->reviewed_at) · {{ $report->reviewed_at->format('Y-m-d H:i') }} @endif
+                @if($report->reviewed_at) · {{ $report->reviewed_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }} @endif
             </small>
         @endif
     </div>
@@ -167,7 +167,7 @@
                         <strong>{{ $sourceRequest->request_number }}</strong>
                         <small>
                             {{ $sourceRequest->factoryLocation?->name ?? 'المصنع' }}
-                            · {{ $sourceRequest->fulfilled_at?->format('H:i') ?? '—' }}
+                            · {{ $sourceRequest->fulfilled_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('H:i') ?? '—' }}
                         </small>
                     </div>
                     @php

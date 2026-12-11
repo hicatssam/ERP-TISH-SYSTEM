@@ -118,12 +118,30 @@ class KitchenTicketService
 
             $groups = [];
 
+            // TISH-READY-TO-SELL-V2912732
+            $readyProductIds = \App\Models\RestaurantMenuItem::query()
+                ->where('location_id', $lockedOrder->location_id)
+                ->where('is_active', true)
+                ->whereIn('product_id', $lockedOrder->items->pluck('product_id')->unique())
+                ->get(['product_id', 'requires_kitchen'])
+                ->groupBy('product_id')
+                ->filter(fn ($menus) => $menus->every(
+                    fn ($menu) => $menu->requires_kitchen === false
+                ))
+                ->keys()
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
             foreach ($lockedOrder->items as $item) {
                 if (! $item->product) {
                     throw ValidationException::withMessages([
                         'kitchen' =>
                             'تعذر إرسال أحد بنود الطلب للمطبخ لأن المنتج غير موجود.',
                     ]);
+                }
+
+                if (in_array((int) $item->product_id, $readyProductIds, true)) {
+                    continue;
                 }
 
                 [$station, $source] = $this->routing->resolve(
@@ -140,6 +158,11 @@ class KitchenTicketService
                     'order_item' => $item,
                     'routing_source' => $source,
                 ];
+            }
+
+            // A ready-to-sell-only order needs no kitchen ticket.
+            if ($groups === []) {
+                return collect();
             }
 
             $createdTickets = collect();
@@ -233,6 +256,112 @@ class KitchenTicketService
         }
 
         return $tickets;
+    }
+
+
+    // TISH-APPEND-V36
+    public function dispatchAppendedItems(
+        Order $order,
+        User $actor,
+        array $itemIds
+    ): void {
+
+        if (!$this->modules->isEnabled('kitchen')) {
+            return;
+        }
+
+        if (DB::transactionLevel()<1 ||
+            $order->statusValue()!=='confirmed') {
+
+            throw ValidationException::withMessages([
+                'order'=>'الطلب ليس متاحًا للإضافة.'
+            ]);
+        }
+
+        $items=$order->items()
+            ->whereIn('id',$itemIds)
+            ->with(['product.category','modifiers'])
+            ->get();
+
+        $tickets=KitchenTicket::query()
+            ->where('order_id',$order->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $affected=[];
+
+        foreach ($items as $item) {
+
+            [$station,$source]=$this->routing->resolve(
+                (int)$order->location_id,
+                $item->product
+            );
+
+            $matching=$tickets->where(
+                'kitchen_station_id',$station->id
+            );
+
+            if ($matching->count()>1) {
+                throw ValidationException::withMessages([
+                    'kitchen'=>'توجد عدة تذاكر لهذه المحطة. راجع مسؤول المطبخ.'
+                ]);
+            }
+
+            $ticket=$matching->first();
+
+            if ($ticket &&
+                $ticket->statusValue()!=='queued') {
+
+                throw ValidationException::withMessages([
+                    'kitchen'=>'بدأ تحضير الطلب في محطة هذا الصنف. لا يمكن تغيير التذكرة الحالية.'
+                ]);
+            }
+
+            if (!$ticket) {
+
+                $ticket=KitchenTicket::query()->create([
+                    'order_id'=>$order->id,
+                    'kitchen_station_id'=>$station->id,
+                    'ticket_number'=>$this->ticketNumber(
+                        $order->id,$station->id
+                    ),
+                    'location_id'=>$order->location_id,
+                    'status'=>KitchenTicketStatus::QUEUED->value,
+                    'priority'=>0,
+                    'notes'=>$order->notes,
+                    'queued_at'=>now(),
+                    'dispatched_by'=>$actor->id,
+                ]);
+
+                $tickets->push($ticket);
+            }
+
+            $ticket->items()->firstOrCreate(
+                ['order_item_id'=>$item->id],
+                [
+                    'product_id'=>$item->product_id,
+                    'product_name'=>$item->product_name,
+                    'quantity'=>$item->quantity,
+                    'status'=>KitchenTicketStatus::QUEUED->value,
+                    'routing_source'=>$source instanceof \BackedEnum
+                        ? $source->value : (string)$source,
+                    'kitchen_notes'=>$this->kitchenLineNotes($item)
+                ]
+            );
+
+            $affected[$ticket->id]=$ticket;
+        }
+
+        if (!$order->kitchen_dispatched_at) {
+            $order->update(['kitchen_dispatched_at'=>now()]);
+        }
+
+        DB::afterCommit(function () use ($affected) {
+            foreach ($affected as $ticket) {
+                $this->notifyQueued($ticket->fresh());
+            }
+        });
     }
 
     public function assertOrderItemChangesAllowed(

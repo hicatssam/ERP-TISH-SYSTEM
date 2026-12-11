@@ -168,7 +168,7 @@
                             </strong>
 
                             <span>
-                                {{ $user->last_login_at->format('Y/m/d H:i') }}
+                                {{ $user->last_login_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y/m/d H:i') }}
                             </span>
                         </div>
                     @else

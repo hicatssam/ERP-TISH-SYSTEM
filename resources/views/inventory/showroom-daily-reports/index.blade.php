@@ -220,7 +220,7 @@
                 أرسله:
                 {{ $report->submittedBy->display_name }}
                 @if($report->submitted_at)
-                    · {{ $report->submitted_at->format('Y-m-d H:i') }}
+                    · {{ $report->submitted_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }}
                 @endif
             </small>
         @endif
@@ -230,7 +230,7 @@
                 راجعه:
                 {{ $report->reviewedBy->display_name }}
                 @if($report->reviewed_at)
-                    · {{ $report->reviewed_at->format('Y-m-d H:i') }}
+                    · {{ $report->reviewed_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }}
                 @endif
             </small>
         @endif
@@ -247,7 +247,7 @@
                     <span>أرسله: {{ $report->submittedBy->display_name }}</span>
                 @endif
                 @if($report->submitted_at)
-                    <span>وقت الإرسال: {{ $report->submitted_at->format('Y-m-d H:i') }}</span>
+                    <span>وقت الإرسال: {{ $report->submitted_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }}</span>
                 @endif
             </div>
         </div>

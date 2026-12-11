@@ -67,7 +67,7 @@
 
 @if($invoice?->isConfirmed())
     @if($shipment->status === \App\Models\BranchShipment::CLOSED_SHORT)
-        <div class="alert alert-warning" style="margin-bottom:1rem"><strong>أُغلقت بنقص:</strong> {{ $shipment->closure_reason }} — بواسطة {{ $shipment->closedBy?->display_name ?? '—' }} · {{ $shipment->closed_at?->format('Y-m-d H:i') }}</div>
+        <div class="alert alert-warning" style="margin-bottom:1rem"><strong>أُغلقت بنقص:</strong> {{ $shipment->closure_reason }} — بواسطة {{ $shipment->closedBy?->display_name ?? '—' }} · {{ $shipment->closed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}</div>
     @endif
     <div class="card" style="margin-bottom:1rem">
         <div class="card-header">
@@ -97,10 +97,10 @@
     </div>
     <div class="card-body">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:.85rem;margin-bottom:1rem">
-            <div><small class="text-muted">موعد التحميل المخطط</small><div><strong>{{ $shipment->planned_loading_at?->format('Y-m-d H:i') ?? 'لم يحدد' }}</strong></div></div>
-            <div><small class="text-muted">موعد الاستلام المخطط</small><div><strong>{{ $shipment->planned_receiving_at?->format('Y-m-d H:i') ?? 'لم يحدد' }}</strong></div></div>
-            <div><small class="text-muted">{{ $shipment->multi_trip_enabled ? 'آخر تحميل فعلي (راجع النقلات)' : 'التحميل الفعلي' }}</small><div><strong>{{ $shipment->loaded_at?->format('Y-m-d H:i') ?? 'لم ينفذ' }}</strong></div></div>
-            <div><small class="text-muted">الاستلام النهائي الفعلي</small><div><strong>{{ $shipment->received_at?->format('Y-m-d H:i') ?? 'بانتظار الاستلام' }}</strong></div></div>
+            <div><small class="text-muted">موعد التحميل المخطط</small><div><strong>{{ \App\Support\TishDisplayTime::format($shipment->planned_loading_at, 'Y-m-d H:i') ?? 'لم يحدد' }}</strong></div></div>
+            <div><small class="text-muted">موعد الاستلام المخطط</small><div><strong>{{ \App\Support\TishDisplayTime::format($shipment->planned_receiving_at, 'Y-m-d H:i') ?? 'لم يحدد' }}</strong></div></div>
+            <div><small class="text-muted">{{ $shipment->multi_trip_enabled ? 'آخر تحميل فعلي (راجع النقلات)' : 'التحميل الفعلي' }}</small><div><strong>{{ $shipment->loaded_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? 'لم ينفذ' }}</strong></div></div>
+            <div><small class="text-muted">الاستلام النهائي الفعلي</small><div><strong>{{ \App\Support\TishDisplayTime::format($shipment->received_at, 'Y-m-d H:i') ?? 'بانتظار الاستلام' }}</strong></div></div>
         </div>
         @if($canFactoryOperate && $shipment->status === \App\Models\BranchShipment::PENDING_LOADING && !$shipment->trips->count())
             <form method="POST" action="{{ route('branch-shipments.schedule', $shipment) }}">

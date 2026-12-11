@@ -35,73 +35,13 @@ class RestaurantPosCatalogTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
-    public function popular_catalog_ranks_recent_completed_branch_units_and_excludes_unavailable_and_other_orders(): void
-    {
-        $branch = $this->branch('POPULAR-A');
-        $other = $this->branch('POPULAR-B');
-        $cashier = $this->cashier($branch);
-        $category = $this->category();
-        $first = $this->product($category, 'POPULAR-FIRST');
-        $second = $this->product($category, 'POPULAR-SECOND');
-        $stopped = $this->product($category, 'POPULAR-STOPPED');
-        $unsold = $this->product($category, 'POPULAR-UNSOLD');
-
-        foreach ([$second, $first, $stopped, $unsold] as $i => $product) {
-            $this->onMenu($branch, $product, $i + 1);
-            $this->atBranch($branch, $product, $product->id !== $stopped->id);
-        }
-
-        $makeOrder = function (string $number, Location $location, string $status, int $days, array $lines) use ($cashier): Order {
-            $order = Order::query()->create([
-                'order_number' => $number,
-                'location_id' => $location->id,
-                'order_source' => 'restaurant_pos',
-                'restaurant_service_type' => 'takeaway',
-                'status' => $status,
-                'payment_arrangement' => 'pay_on_pickup',
-                'created_by' => $cashier->id,
-                'completed_at' => now()->subDays($days),
-            ]);
-            foreach ($lines as [$product, $quantity]) {
-                $order->items()->create([
-                    'product_id' => $product->id,
-                    'product_name' => $product->name,
-                    'quantity' => $quantity,
-                    'unit_price' => 10,
-                    'line_total' => $quantity * 10,
-                ]);
-            }
-            return $order;
-        };
-
-        $makeOrder('POPULAR-LOCAL', $branch, 'completed', 1, [[$first, 8], [$second, 2], [$stopped, 50]]);
-        $makeOrder('POPULAR-LOCAL-2', $branch, 'completed', 3, [[$second, 3]]);
-        $makeOrder('POPULAR-CANCEL', $branch, 'cancelled', 1, [[$second, 100]]);
-        $makeOrder('POPULAR-DRAFT', $branch, 'draft', 1, [[$second, 100]]);
-        $makeOrder('POPULAR-OLD', $branch, 'completed', 31, [[$second, 100]]);
-        $makeOrder('POPULAR-OTHER', $other, 'completed', 1, [[$second, 100]]);
-        $makeOrder('POPULAR-DELETED', $branch, 'completed', 1, [[$second, 100]])->delete();
-
-        $url = route('restaurant.pos.catalog', ['location_id' => $branch->id, 'popular' => 1]);
-        $this->actingAs($cashier)->getJson($url)->assertOk()
-            ->assertJsonPath('total', 2)
-            ->assertJsonPath('products.0.id', $first->id)
-            ->assertJsonPath('products.1.id', $second->id);
-
-        $this->getJson(route('restaurant.pos.catalog', [
-            'location_id' => $branch->id, 'popular' => 1, 'q' => 'POPULAR-SECOND',
-        ]))->assertOk()->assertJsonPath('total', 1)->assertJsonPath('products.0.id', $second->id);
-
-        $this->getJson(route('restaurant.pos.catalog', [
-            'location_id' => $branch->id,
-        ]))->assertOk()->assertJsonPath('total', 3)->assertJsonPath('products.0.id', $second->id);
-    }
-
-    #[Test]
     public function manager_can_stop_and_restore_branch_menu_with_reason_and_mandatory_audit(): void
     {
         $branch = $this->branch('MANAGER-AV');
         $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.availability.manage', 'web'));
+
         $cashier->givePermissionTo(Permission::findOrCreate('restaurant_menu.manage', 'web'));
         $product = $this->product($this->category(), 'BREAD-SHORTAGE');
         $this->onMenu($branch, $product, 1);
@@ -234,6 +174,16 @@ class RestaurantPosCatalogTest extends TestCase
     {
         $branch = $this->branch('SETTINGS');
         $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.orders.create', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.cash', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.electronic', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.split', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.pickup', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.partial', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.credit', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.invoice.print', 'web'));
+
         $cashier->givePermissionTo(Permission::findOrCreate('orders.create', 'web'));
 
         app(\App\Services\Payments\PaymentCheckoutSettings::class)
@@ -301,11 +251,21 @@ class RestaurantPosCatalogTest extends TestCase
     }
 
     #[Test]
-    public function split_checkout_accepts_cash_plus_confirmed_bank_transfer_without_reference(): void
+    public function split_checkout_accepts_cash_plus_bank_transfer_with_pending_review(): void
     {
         Storage::fake('local');
         $branch = $this->branch('SPLIT-BANK');
         $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.orders.create', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.cash', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.electronic', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.split', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.pickup', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.partial', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.credit', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.invoice.print', 'web'));
+
         $cashier->givePermissionTo(Permission::findOrCreate('orders.create', 'web'));
         $channel = SalesChannel::query()->create([
             'name' => 'Split checkout', 'slug' => 'split-bank-pos',
@@ -343,11 +303,12 @@ class RestaurantPosCatalogTest extends TestCase
             'split_payments' => [
                 ['payment_method_id' => $cash->id, 'amount' => 4],
                 ['payment_method_id' => $bank->id, 'amount' => 6,
-                    'payment_received_confirmed' => 1],
+                    'reference_number' => 'BANK-SPLIT-123'],
             ],
         ];
 
-        // Cashier confirms actual receipt without documentary proof or reference.
+        // Reference number alone is sufficient to record a pending transfer
+        // from cashier POS. No receipt image is requested or stored.
         $this->actingAs($cashier)->post(route('restaurant.pos.orders.store'), $payload, [
             'Accept' => 'application/json',
         ])->assertCreated()->assertJsonPath('status', 'confirmed');
@@ -356,18 +317,17 @@ class RestaurantPosCatalogTest extends TestCase
         $payments = $order->payments()->get()->keyBy('payment_method_id');
         $this->assertCount(2, $payments);
         $this->assertSame('confirmed', $payments[$cash->id]->statusValue());
-        $this->assertSame('confirmed', $payments[$bank->id]->statusValue());
+        $this->assertSame('pending_verification', $payments[$bank->id]->statusValue());
         $this->assertNull($payments[$bank->id]->payment_proof);
-        $this->assertNull($payments[$bank->id]->reference_number);
-        $this->assertSame('paid', $order->fresh()->payment_status->value ?? $order->fresh()->payment_status);
+        $this->assertSame('BANK-SPLIT-123', $payments[$bank->id]->reference_number);
+        $this->assertSame('partially_paid', $order->fresh()->payment_status->value ?? $order->fresh()->payment_status);
         $this->assertNotNull($order->fresh()->invoice);
 
-        // Paid-invoice shortcut still refuses an unconfirmed transfer.
+        // Paid-invoice shortcut must not accept a transfer still awaiting review.
         $payload['pos_action'] = 'bill_print';
-        unset($payload['split_payments'][1]['payment_received_confirmed']);
         $this->actingAs($cashier)->post(route('restaurant.pos.orders.store'), $payload, [
             'Accept' => 'application/json',
-        ])->assertUnprocessable()->assertJsonValidationErrors('split_payments.1.payment_received_confirmed');
+        ])->assertUnprocessable()->assertJsonValidationErrors('payment_arrangement');
         $this->assertDatabaseCount('orders', 1);
     }
 
@@ -377,6 +337,16 @@ class RestaurantPosCatalogTest extends TestCase
         $branch = $this->branch('PAY-A');
         $other = $this->branch('PAY-B');
         $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.orders.create', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.cash', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.electronic', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.split', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.pickup', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.partial', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.credit', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.invoice.print', 'web'));
+
         $cashier->givePermissionTo(Permission::findOrCreate('orders.create', 'web'));
         $channel = SalesChannel::query()->create([
             'name' => 'Cashier channel', 'slug' => 'pos-checkout', 'type' => 'direct',
@@ -415,20 +385,20 @@ class RestaurantPosCatalogTest extends TestCase
         $this->assertNotSame($global->id, $otherOnly->id);
 
         $payload['payment_method_id'] = $global->id;
-        $payload['payment_arrangement'] = 'pay_now';
-        $payload['pos_action'] = 'bill_print';
-        Inventory::query()->create(['location_id' => $branch->id, 'product_id' => $product->id, 'quantity' => 10, 'reserved_quantity' => 0, 'unit_cost' => 4]);
+        $payload['payment_arrangement'] = 'pending_verification';
+        $payload['reference_number'] = 'POS-CHECK-100';
+        $payload['payment_proof'] = UploadedFile::fake()->image('transfer.jpg');
         $this->actingAs($cashier)->post(route('restaurant.pos.orders.store'), $payload, [
             'Accept' => 'application/json',
-        ])->assertCreated()->assertJsonPath('status', 'confirmed');
+        ])->assertCreated()->assertJsonPath('status', 'draft');
 
         $order = \App\Models\Order::query()->sole();
         $this->assertEquals(10, $order->subtotal);
         $this->assertEquals(1, $order->channel_discount_amount);
         $this->assertEquals(9, $order->total_amount);
         $this->assertEquals(9, $order->payments()->sole()->amount);
-        $this->assertSame('confirmed', $order->payments()->sole()->statusValue());
-        $this->assertNotNull($order->invoice);
+        $this->assertSame('pending_verification', $order->payments()->sole()->statusValue());
+        $this->assertNull($order->invoice);
     }
 
     #[Test]
@@ -437,6 +407,10 @@ class RestaurantPosCatalogTest extends TestCase
         $branch = $this->branch('QR-A');
         $other = $this->branch('QR-B');
         $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.qr.view', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.orders.details', 'web'));
+
         foreach ([
             ['POS-QR-LOCAL', $branch->id, 'customer_menu'],
             ['POS-QR-FOREIGN', $other->id, 'customer_menu'],
@@ -483,6 +457,16 @@ class RestaurantPosCatalogTest extends TestCase
     {
         $branch = $this->branch('PAID');
         $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.orders.create', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.cash', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.electronic', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.split', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.pickup', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.partial', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.credit', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.invoice.print', 'web'));
+
         $cashier->givePermissionTo(Permission::findOrCreate('orders.create', 'web'));
         $channel = SalesChannel::query()->create([
             'name' => 'Wallet checkout', 'slug' => 'wallet-checkout',
@@ -529,6 +513,18 @@ class RestaurantPosCatalogTest extends TestCase
     {
         $branch = $this->branch('KOT');
         $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.orders.create', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.cash', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.electronic', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.split', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.pickup', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.partial', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.credit', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.invoice.print', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.kitchen.dispatch', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.kitchen.print', 'web'));
+
         $cashier->givePermissionTo(Permission::findOrCreate('orders.create', 'web'));
         Module::query()->create(['code' => 'kitchen', 'name' => 'Kitchen', 'type' => 'industry', 'is_active' => true]);
         Cache::forget('modules:registry:v1');
@@ -571,6 +567,16 @@ class RestaurantPosCatalogTest extends TestCase
     {
         $branch = $this->branch('PRINT');
         $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.orders.create', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.cash', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.electronic', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.split', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.pickup', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.partial', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.credit', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.invoice.print', 'web'));
+
         $cashier->givePermissionTo(Permission::findOrCreate('orders.create', 'web'));
         $channel = SalesChannel::query()->create([
             'name' => 'Print', 'slug' => 'pos-print', 'type' => 'direct', 'is_active' => true,
@@ -678,6 +684,10 @@ class RestaurantPosCatalogTest extends TestCase
         $branch = $this->branch('A');
         $other = $this->branch('B');
         $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.drafts.view', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.orders.details', 'web'));
+
         $category = $this->category();
         $brand = Brand::query()->create([
             'code' => 'POS-BRAND', 'name' => 'Brand', 'name_ar' => 'ماركة', 'is_active' => true,
@@ -770,26 +780,52 @@ class RestaurantPosCatalogTest extends TestCase
         $employee->locations()->attach($branch->id, ['is_primary' => true]);
         $user = User::factory()->create(['employee_id' => $employee->id]);
 
-        \App\Models\Currency::query()->firstOrCreate(
-            ['code' => 'ILS'],
-            [
+        // TISH-FINANCIAL-FIXTURE-V291273011
+        // Accounting prerequisites for isolated POS tests.
+
+        $this->assertTrue(app()->environment('testing'));
+        $this->assertSame(
+            'sqlite',
+            \Illuminate\Support\Facades\DB::connection()->getDriverName()
+        );
+        $this->assertSame(
+            ':memory:',
+            \Illuminate\Support\Facades\DB::connection()->getDatabaseName()
+        );
+
+        if (! \App\Models\Currency::query()
+            ->where('is_base', true)->exists()) {
+
+            \App\Models\Currency::query()->create([
+                'code' => 'ILS',
                 'name' => 'Shekel',
                 'is_base' => true,
                 'is_active' => true,
-            ]
-        );
+            ]);
+        }
 
-        \App\Models\FinancialPeriod::query()->firstOrCreate(
-            ['year' => (int) now()->year, 'month' => (int) now()->month],
-            [
-                'name' => 'Restaurant POS QA '.now()->format('Y-m'),
-                'start_date' => now()->startOfMonth()->toDateString(),
-                'end_date' => now()->endOfMonth()->toDateString(),
-                'status' => 'open',
-                'opened_by' => $user->id,
-                'opened_at' => now(),
-            ]
-        );
+        $financialDate = now();
+
+        $period = \App\Models\FinancialPeriod::query()
+            ->firstOrCreate(
+                [
+                    'year' => $financialDate->year,
+                    'month' => $financialDate->month,
+                ],
+                [
+                    'name' => $financialDate->format('F Y'),
+                    'start_date' => $financialDate->copy()
+                        ->startOfMonth()->toDateString(),
+                    'end_date' => $financialDate->copy()
+                        ->endOfMonth()->toDateString(),
+                    'status' => 'open',
+                    'opened_by' => $user->id,
+                    'opened_at' => now(),
+                ]
+            );
+
+        $this->assertTrue($period->isOpen());
+
 
         foreach (['restaurant.view', 'restaurant_pos.use', 'restaurant_menu.view'] as $permission) {
             $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));

@@ -159,7 +159,7 @@ class EmployeeWebauthnAttendanceService
         abort_unless($request->user()->is_active, 403, 'حساب الموظف غير نشط.');
         $employee = $request->user()->employee()->first();
         abort_unless($employee && $employee->isActive(), 403, 'الحساب غير مرتبط بموظف نشط.');
-        $today = now()->toDateString();
+        $today = \App\Support\BusinessTime::today();
         $assignment = $employee->employeeLocations()->with('location')->where('is_primary', true)
             ->where(fn ($q) => $q->whereNull('started_at')->orWhereDate('started_at', '<=', $today))
             ->where(fn ($q) => $q->whereNull('ended_at')->orWhereDate('ended_at', '>=', $today))
@@ -173,17 +173,17 @@ class EmployeeWebauthnAttendanceService
     private function punchContext(Employee $employee): array
     {
         abort_if(EmployeeSelfAttendanceRequest::query()->where('employee_id', $employee->id)->where('status', 'pending')
-            ->where(fn ($q) => $q->whereDate('work_date', now()->toDateString())
+            ->where(fn ($q) => $q->whereDate('work_date', \App\Support\BusinessTime::today())
                 ->orWhere(fn ($open) => $open->whereNull('check_out_at')->where('check_in_at', '>=', now()->subDay())))
             ->exists(), 409, 'راجع تسجيل الدوام الذاتي المفتوح قبل استخدام هذا الخيار.');
         $record = AttendanceRecord::query()->where('employee_id', $employee->id)
             ->whereNotNull('check_in_at')->whereNull('check_out_at')
-            ->whereDate('work_date', '<', now()->toDateString())->latest('work_date')->first();
+            ->whereDate('work_date', '<', \App\Support\BusinessTime::today())->latest('work_date')->first();
         if ($record && $record->check_in_at->lt(now()->subDay())) {
             throw ValidationException::withMessages(['attendance' => 'يوجد دوام قديم مفتوح؛ راجعه مع المسؤول.']);
         }
         $record ??= AttendanceRecord::query()->where('employee_id', $employee->id)
-            ->whereDate('work_date', now()->toDateString())->first();
+            ->whereDate('work_date', \App\Support\BusinessTime::today())->first();
         if ($record && ($record->approved_at || $record->source !== 'webauthn'
             || $record->status !== 'present' || $record->check_out_at)) {
             throw ValidationException::withMessages(['attendance' => 'سجل الدوام مكتمل أو معتمد أو مسجل بطريقة أخرى؛ راجع المسؤول.']);
@@ -194,7 +194,7 @@ class EmployeeWebauthnAttendanceService
         }
 
         return ['action' => $record?->check_in_at ? 'check_out' : 'check_in',
-            'work_date' => $record?->work_date->toDateString() ?? now()->toDateString(), 'record_id' => $record?->id];
+            'work_date' => $record?->work_date->toDateString() ?? \App\Support\BusinessTime::today(), 'record_id' => $record?->id];
     }
 
     private function audit(Request $request, string $action, int $id, array $values): void

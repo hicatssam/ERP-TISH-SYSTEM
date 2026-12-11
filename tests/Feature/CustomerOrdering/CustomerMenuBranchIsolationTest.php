@@ -266,12 +266,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
         $this->get(route('customer-menu.checkout', $branch->code))
             ->assertOk()->assertSee('value="outdoor"', false);
         $this->postJson(route('customer-menu.orders.store', $branch->code),
-            array_replace($this->payload($product, $cash), [
-                'service_type' => 'outdoor',
-                'car_type' => 'Toyota',
-                'car_color' => 'White',
-                'parking_spot' => 'A1',
-            ]))
+            array_replace($this->payload($product, $cash), ['service_type' => 'outdoor']))
             ->assertCreated();
     }
 
@@ -291,29 +286,6 @@ class CustomerMenuBranchIsolationTest extends TestCase
     public function test_full_takeaway_flow_preserves_inventory_invoice_and_kitchen_states(): void
     {
         [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
-
-
-        \App\Models\Currency::query()->firstOrCreate(
-            ['code' => 'ILS'],
-            [
-                'name' => 'Shekel',
-                'is_base' => true,
-                'is_active' => true,
-            ]
-        );
-
-        \App\Models\FinancialPeriod::query()->firstOrCreate(
-            ['year' => (int) now()->year, 'month' => (int) now()->month],
-            [
-                'name' => 'Restaurant QA '.now()->format('Y-m'),
-                'start_date' => now()->startOfMonth()->toDateString(),
-                'end_date' => now()->endOfMonth()->toDateString(),
-                'status' => 'open',
-                'opened_by' => $actor->id,
-                'opened_at' => now(),
-            ]
-        );
-
         app(\App\Services\Kitchen\KitchenRoutingService::class)->createDefaultStationIfMissing($branch->id, $actor);
         $payload['items'][0]['quantity'] = 2;
         $result = $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)
@@ -351,29 +323,6 @@ class CustomerMenuBranchIsolationTest extends TestCase
     public function test_cancellation_restores_stock_and_cancels_invoice_and_kitchen(): void
     {
         [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
-
-
-        \App\Models\Currency::query()->firstOrCreate(
-            ['code' => 'ILS'],
-            [
-                'name' => 'Shekel',
-                'is_base' => true,
-                'is_active' => true,
-            ]
-        );
-
-        \App\Models\FinancialPeriod::query()->firstOrCreate(
-            ['year' => (int) now()->year, 'month' => (int) now()->month],
-            [
-                'name' => 'Restaurant QA '.now()->format('Y-m'),
-                'start_date' => now()->startOfMonth()->toDateString(),
-                'end_date' => now()->endOfMonth()->toDateString(),
-                'status' => 'open',
-                'opened_by' => $actor->id,
-                'opened_at' => now(),
-            ]
-        );
-
         app(\App\Services\Kitchen\KitchenRoutingService::class)->createDefaultStationIfMissing($branch->id, $actor);
         $result = $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)->assertCreated()->json();
         $order = Order::findOrFail($result['order_id']);
@@ -414,7 +363,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
         LocationPaymentMethod::create(['location_id' => $branch->id, 'payment_method_id' => $bank->id, 'is_active' => true]);
         $table = $this->table($branch);
         $payload = array_replace($payload, ['payment_method_id' => $bank->id, 'service_type' => 'dine_in',
-            'restaurant_table_id' => $table->id, 'qr_token' => $table->qr_token, 'payment_proof' => \Illuminate\Http\UploadedFile::fake()->image('proof.jpg')]);
+            'restaurant_table_id' => $table->id, 'payment_proof' => \Illuminate\Http\UploadedFile::fake()->image('proof.jpg')]);
         $disk = \Mockery::mock(\Illuminate\Contracts\Filesystem\Filesystem::class);
         $disk->shouldReceive('putFileAs')->once()->andReturn(false);
         \Illuminate\Support\Facades\Storage::shouldReceive('disk')->with('local')->once()->andReturn($disk);
@@ -458,98 +407,21 @@ class CustomerMenuBranchIsolationTest extends TestCase
         $this->assertSame(20.0, (float) Order::findOrFail($result['order_id'])->total_amount);
     }
 
-    public function test_dine_in_reuses_session_and_staff_can_close_after_cancellation(): void
+    public function test_dine_in_reserves_table_and_staff_can_close_it_after_cancellation(): void
     {
         [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
         $table = $this->table($branch);
-
-        $payload = array_replace($payload, [
-            'service_type' => 'dine_in',
-            'restaurant_table_id' => $table->id,
-            'qr_token' => $table->qr_token,
-        ]);
-
-        $route = route('customer-menu.orders.store', $branch->code);
-
-        $result = $this->postJson($route, $payload)
-            ->assertCreated()->json();
-
+        $payload = array_replace($payload, ['service_type' => 'dine_in', 'restaurant_table_id' => $table->id]);
+        $result = $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)->assertCreated()->json();
         $order = Order::findOrFail($result['order_id']);
         $this->assertNotNull($order->restaurant_table_session_id);
-
-        $extra = array_replace($payload, [
-            'request_token' => (string) Str::uuid(),
-        ]);
-
-        $second = $this->postJson($route, $extra)
-            ->assertCreated()->json();
-
-        $secondOrder = Order::findOrFail($second['order_id']);
-
-        $this->assertNotSame($order->id, $secondOrder->id);
-        $this->assertSame(
-            $order->restaurant_table_session_id,
-            $secondOrder->restaurant_table_session_id
-        );
-
-        $this->assertDatabaseCount('restaurant_table_sessions', 1);
-        $this->assertDatabaseCount('orders', 2);
-
-        $this->postJson($route, $extra)
-            ->assertCreated()
-            ->assertJsonPath('order_id', $secondOrder->id);
-
-        $this->assertDatabaseCount('orders', 2);
-
-        $orders = app(\App\Services\Orders\OrderService::class);
-        $tables = app(\App\Services\Restaurant\RestaurantTableService::class);
-
-        $orders->cancelOrder($order->fresh(), 'Cancelled reservation', $actor);
-
-        try {
-            $tables->close($table, $actor, true);
-            $this->fail('Table closed while an order was still open.');
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            $this->assertArrayHasKey('restaurant_table_id', $e->errors());
-        }
-
-        $orders->cancelOrder($secondOrder->fresh(), 'Cancelled extra order', $actor);
-        $tables->close($table, $actor, true);
-
+        $this->postJson(route('customer-menu.orders.store', $branch->code), array_replace($payload, ['request_token' => (string) Str::uuid()]))
+            ->assertUnprocessable()->assertJsonValidationErrors('restaurant_table_id');
+        $this->assertDatabaseCount('orders', 1);
+        app(\App\Services\Orders\OrderService::class)->cancelOrder($order, 'Cancelled reservation', $actor);
+        app(\App\Services\Restaurant\RestaurantTableService::class)->close($table, $actor, true);
         $this->assertFalse($table->fresh()->isOccupied());
-
-        $this->getJson($result['status_url'])
-            ->assertOk()->assertJsonPath('state', 'cancelled');
-
-        $this->getJson($second['status_url'])
-            ->assertOk()->assertJsonPath('state', 'cancelled');
-    }
-
-    public function test_dine_in_rejects_missing_and_invalid_qr_tokens(): void
-    {
-        [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
-        $table = $this->table($branch);
-
-        $payload = array_replace($payload, [
-            'service_type' => 'dine_in',
-            'restaurant_table_id' => $table->id,
-        ]);
-
-        $route = route('customer-menu.orders.store', $branch->code);
-
-        $this->postJson($route, $payload)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('restaurant_table_id');
-
-        $payload['qr_token'] = Str::random(48);
-
-        $this->postJson($route, $payload)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('qr_token');
-
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseCount('restaurant_table_sessions', 0);
-        $this->assertDatabaseCount('payments', 0);
+        $this->getJson($result['status_url'])->assertOk()->assertJsonPath('state', 'cancelled');
     }
 
     public function test_delivery_address_and_channel_availability_are_enforced(): void

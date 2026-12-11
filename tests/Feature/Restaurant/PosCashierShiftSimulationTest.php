@@ -39,7 +39,82 @@ class PosCashierShiftSimulationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function fixture(int $stock = 40): array
+
+    // TISH-POS-REGRESSION-V291272912
+    private function grantPosTestPermissions(User $user): void
+    {
+        foreach ([
+            'orders.create',
+            'orders.confirm',
+            'orders.complete',
+            'orders.details',
+            'orders.recent',
+            'drafts.view',
+            'drafts.update',
+            'drafts.remove_items',
+            'drafts.cancel',
+            'drafts.update_others',
+            'drafts.save_local',
+            'drafts.restore_local',
+            'drafts.delete_local',
+            'cart.clear',
+            'cart.remove_items',
+            'followup.view',
+            'qr.view',
+            'discount.fixed',
+            'discount.percentage',
+            'payments.cash',
+            'payments.electronic',
+            'payments.partial',
+            'payments.pickup',
+            'payments.credit',
+            'payments.split',
+            'payments.approve',
+            'payments.reject',
+            'payments.proofs.view',
+            'transfers.collect',
+            'kitchen.dispatch',
+            'kitchen.print',
+            'kitchen.serve',
+            'kitchen.view_queued',
+            'kitchen.cancel_line',
+            'invoice.print',
+            'invoice.combined_print',
+            'receipts.search',
+            'tables.account',
+            'tables.transfer',
+            'tables.transfer_occupied',
+            'customers.create',
+            'availability.manage',
+            'customer_screen.view',
+            'customer_screen.settings',
+            'customer_screen.media',
+        ] as $action) {
+            $user->givePermissionTo(
+                Permission::findOrCreate(
+                    'restaurant_pos.'.$action, 'web'
+                )
+            );
+        }
+
+        foreach ([
+            'view_own',
+            'open_own',
+            'close_own',
+            'report_own',
+            'view_others',
+            'close_others',
+            'report_others',
+        ] as $action) {
+            $user->givePermissionTo(
+                Permission::findOrCreate(
+                    'cash_sessions.'.$action, 'web'
+                )
+            );
+        }
+    }
+
+    private function fixture(int $stock = 40, bool $fullPos = true): array
     {
         $this->withoutMiddleware(EnsureModuleEnabled::class);
         $branch = Location::query()->create([
@@ -52,27 +127,52 @@ class PosCashierShiftSimulationTest extends TestCase
         $employee->locations()->attach($branch->id, ['is_primary' => true]);
         $cashier = User::factory()->create(['employee_id' => $employee->id]);
 
+        // TISH-FINANCIAL-FIXTURE-V291273011
+        // Accounting prerequisites for isolated POS tests.
 
-        \App\Models\Currency::query()->firstOrCreate(
-            ['code' => 'ILS'],
-            [
+        $this->assertTrue(app()->environment('testing'));
+        $this->assertSame(
+            'sqlite',
+            \Illuminate\Support\Facades\DB::connection()->getDriverName()
+        );
+        $this->assertSame(
+            ':memory:',
+            \Illuminate\Support\Facades\DB::connection()->getDatabaseName()
+        );
+
+        if (! \App\Models\Currency::query()
+            ->where('is_base', true)->exists()) {
+
+            \App\Models\Currency::query()->create([
+                'code' => 'ILS',
                 'name' => 'Shekel',
                 'is_base' => true,
                 'is_active' => true,
-            ]
-        );
+            ]);
+        }
 
-        \App\Models\FinancialPeriod::query()->firstOrCreate(
-            ['year' => (int) now()->year, 'month' => (int) now()->month],
-            [
-                'name' => 'Restaurant QA '.now()->format('Y-m'),
-                'start_date' => now()->startOfMonth()->toDateString(),
-                'end_date' => now()->endOfMonth()->toDateString(),
-                'status' => 'open',
-                'opened_by' => $cashier->id,
-                'opened_at' => now(),
-            ]
-        );
+        $financialDate = now();
+
+        $period = \App\Models\FinancialPeriod::query()
+            ->firstOrCreate(
+                [
+                    'year' => $financialDate->year,
+                    'month' => $financialDate->month,
+                ],
+                [
+                    'name' => $financialDate->format('F Y'),
+                    'start_date' => $financialDate->copy()
+                        ->startOfMonth()->toDateString(),
+                    'end_date' => $financialDate->copy()
+                        ->endOfMonth()->toDateString(),
+                    'status' => 'open',
+                    'opened_by' => $cashier->id,
+                    'opened_at' => now(),
+                ]
+            );
+
+        $this->assertTrue($period->isOpen());
+
 
         foreach (['restaurant.view', 'restaurant_pos.use', 'restaurant_menu.view', 'orders.create'] as $ability) {
             $cashier->givePermissionTo(Permission::findOrCreate($ability, 'web'));
@@ -114,6 +214,10 @@ class PosCashierShiftSimulationTest extends TestCase
             'type' => 'electronic_wallet', 'is_active' => true,
             'requires_verification' => false,
         ]);
+        if ($fullPos) {
+            $this->grantPosTestPermissions($cashier);
+        }
+
         return compact('branch', 'cashier', 'products', 'channel', 'method');
     }
 
@@ -220,25 +324,26 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_54_split_tender_requires_confirmation_for_verification_methods_and_rejects_disabled_methods(): void
+    public function pos_54_split_tender_requires_reference_for_verification_methods_and_rejects_disabled_methods(): void
     {
         $f = $this->fixture();
         $payload = $this->mixedPayload($f);
         $method = PaymentMethod::query()
             ->findOrFail($payload['split_payments'][1]['payment_method_id']);
 
-        // A cashier must confirm receipt even when the reference is optional.
+        // In cashier checkout, a verification-required wallet/bank method
+        // needs a reference number only. No proof image is required.
         $method->update(['requires_verification' => true]);
-        unset($payload['split_payments'][1]['reference_number'], $payload['split_payments'][1]['payment_received_confirmed']);
+        unset($payload['split_payments'][1]['reference_number']);
         $this->actingAs($f['cashier'])
             ->postJson(route('restaurant.pos.orders.store'), $payload)
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('split_payments.1.payment_received_confirmed');
+            ->assertJsonValidationErrors('split_payments.1.reference_number');
         $this->assertDatabaseCount('orders', 0);
         $this->assertDatabaseCount('payments', 0);
 
         // A genuinely disabled method remains forbidden even with a reference.
-        $payload['split_payments'][1]['payment_received_confirmed'] = 1;
+        $payload['split_payments'][1]['reference_number'] = 'VALID-REFERENCE-54';
         $method->update(['is_active' => false]);
         $this->actingAs($f['cashier'])
             ->postJson(route('restaurant.pos.orders.store'), $payload)
@@ -574,7 +679,7 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_18_wallet_without_reference_number_is_confirmed(): void
+    public function pos_18_wallet_without_reference_number_is_rejected(): void
     {
         $f = $this->fixture();
         $payload = $this->orderPayload($f, [
@@ -582,11 +687,8 @@ class PosCashierShiftSimulationTest extends TestCase
         ]);
         unset($payload['reference_number']);
         $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'), $payload)
-            ->assertCreated();
-        $order = Order::query()->sole();
-        $this->assertSame('confirmed', $order->payments()->sole()->statusValue());
-        $this->assertNull($order->payments()->sole()->reference_number);
-        $this->assertNotNull($order->invoice);
+            ->assertUnprocessable()->assertJsonValidationErrors('reference_number');
+        $this->assertDatabaseCount('payments', 0);
     }
 
     #[Test]
@@ -727,23 +829,26 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_28_confirmed_bank_transfer_without_reference_consumes_inventory_and_issues_invoice(): void
+    public function pos_28_pending_verification_does_not_consume_inventory_or_issue_invoice(): void
     {
         $f = $this->fixture(20);
         $f['method']->update(['requires_verification' => true]);
         $payload = $this->orderPayload($f, [
             ['product_id' => $f['products'][0]->id, 'quantity' => 1],
         ]);
-        $payload['pos_action'] = 'bill_print';
-        unset($payload['reference_number']);
-        $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'), $payload)
-            ->assertCreated()->assertJsonPath('status', 'confirmed');
+        $payload['payment_arrangement'] = 'pending_verification';
+        // POS collects the transfer reference only; it does not require
+        // uploading a receipt or falsely mark the transfer as settled.
+        $this->actingAs($f['cashier'])->post(route('restaurant.pos.orders.store'), $payload, [
+            'Accept' => 'application/json',
+        ])->assertCreated()->assertJsonPath('status', 'draft');
+
         $order = Order::query()->sole();
-        $this->assertNotNull($order->invoice);
-        $this->assertEquals(19, Inventory::query()->where('product_id', $f['products'][0]->id)->sole()->quantity);
-        $this->assertSame('confirmed', $order->payments()->sole()->statusValue());
+        $this->assertNull($order->invoice);
+        $this->assertEquals(20, Inventory::query()->where('product_id', $f['products'][0]->id)->sole()->quantity);
+        $this->assertSame('pending_verification', $order->payments()->sole()->statusValue());
         $this->assertNull($order->payments()->sole()->payment_proof);
-        $this->assertNull($order->payments()->sole()->reference_number);
+        $this->assertNotEmpty($order->payments()->sole()->reference_number);
     }
 
     #[Test]
@@ -757,8 +862,9 @@ class PosCashierShiftSimulationTest extends TestCase
         $payload['payment_arrangement'] = 'pending_verification';
         $payload['payment_proof'] = \Illuminate\Http\UploadedFile::fake()->image('pending.png');
 
-        // Existing pending drafts remain readable; new cashier sales no longer use this arrangement.
-        app(\App\Services\Restaurant\RestaurantOrderService::class)->createPosOrder($payload, $f['cashier']);
+        $this->actingAs($f['cashier'])->post(route('restaurant.pos.orders.store'), $payload, [
+            'Accept' => 'application/json',
+        ])->assertCreated()->assertJsonPath('status', 'draft');
 
         $draft = Order::query()->sole();
         $this->actingAs($f['cashier'])->getJson(route('restaurant.pos.drafts', [
@@ -1605,6 +1711,8 @@ class PosCashierShiftSimulationTest extends TestCase
             $secondCashier->givePermissionTo(Permission::findOrCreate($ability, 'web'));
         }
 
+        $this->grantPosTestPermissions($secondCashier);
+
         $productId = $f['products'][0]->id;
         foreach (range(1, 10) as $index) {
             $cashier = $index % 2 ? $f['cashier'] : $secondCashier;
@@ -1694,4 +1802,580 @@ class PosCashierShiftSimulationTest extends TestCase
             ->assertForbidden();
         $this->assertDatabaseCount('orders', 0);
     }
+
+
+    // TISH-POS-GRANULAR-TESTS-V291272910
+
+    #[Test]
+    public function granular_cashier_without_create_permission_is_forbidden(): void
+    {
+        $f = $this->fixture(fullPos: false);
+
+        $this->assertTrue(
+            \App\Support\PosPermissions::granular($f['cashier'])
+        );
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $this->orderPayload($f, [
+                    [
+                        'product_id' => $f['products'][0]->id,
+                        'quantity' => 1,
+                    ],
+                ])
+            )->assertForbidden();
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    #[Test]
+    public function granular_cashier_without_electronic_permission_is_forbidden(): void
+    {
+        $f = $this->fixture(fullPos: false);
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate(
+                'restaurant_pos.orders.create', 'web'
+            )
+        );
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $this->orderPayload($f, [
+                    [
+                        'product_id' => $f['products'][0]->id,
+                        'quantity' => 1,
+                    ],
+                ])
+            )->assertForbidden();
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    #[Test]
+    public function granular_cashier_without_cash_permission_is_forbidden(): void
+    {
+        $f = $this->fixture(fullPos: false);
+
+        $f['method']->update(['type' => 'cash']);
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate(
+                'restaurant_pos.orders.create', 'web'
+            )
+        );
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $this->orderPayload($f, [
+                    [
+                        'product_id' => $f['products'][0]->id,
+                        'quantity' => 1,
+                    ],
+                ])
+            )->assertForbidden();
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    #[Test]
+    public function granular_cashier_cannot_open_customer_screen_without_permission(): void
+    {
+        $f = $this->fixture(fullPos: false);
+
+        $this->actingAs($f['cashier'])
+            ->get(route(
+                'restaurant.pos.customer-screen',
+                ['location_id' => $f['branch']->id]
+            ))
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function granular_cashier_cannot_list_recent_orders_without_permission(): void
+    {
+        $f = $this->fixture(fullPos: false);
+
+        $this->actingAs($f['cashier'])
+            ->get(route('restaurant.pos.index', [
+                'location_id' => $f['branch']->id,
+                'recent_orders_only' => 1,
+            ]))
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function granular_cashier_permission_revocation_is_effective(): void
+    {
+        $f = $this->fixture(fullPos: false);
+
+        $permission = Permission::findOrCreate(
+            'restaurant_pos.payments.cash', 'web'
+        );
+
+        $f['cashier']->givePermissionTo($permission);
+
+        $this->assertTrue(
+            \App\Support\PosPermissions::allows(
+                $f['cashier']->fresh(), 'payments.cash'
+            )
+        );
+
+        $f['cashier']->revokePermissionTo($permission);
+
+        $this->assertFalse(
+            \App\Support\PosPermissions::allows(
+                $f['cashier']->fresh(), 'payments.cash'
+            )
+        );
+
+        $this->assertTrue(
+            \App\Support\PosPermissions::granular(
+                $f['cashier']->fresh()
+            )
+        );
+    }
+
+
+
+    // TISH-READY-TO-SELL-TESTS-V29127322
+
+    #[Test]
+    public function pos_ready_only_has_invoice_but_no_kitchen_ticket(): void
+    {
+        $f = $this->fixture();
+        $this->kitchenFixture($f);
+
+        $drink = $f['products'][2];
+
+        RestaurantMenuItem::query()
+            ->where('location_id', $f['branch']->id)
+            ->where('product_id', $drink->id)
+            ->update(['requires_kitchen' => false]);
+
+        $payload = $this->orderPayload($f, [
+            ['product_id' => $drink->id, 'quantity' => 2],
+        ]);
+
+        $payload['pos_action'] = 'bill_print';
+
+        $response = $this->actingAs($f['cashier'])
+            ->postJson(route('restaurant.pos.orders.store'), $payload);
+
+        $response->assertCreated()
+            ->assertJsonPath('kitchen_dispatched', false)
+            ->assertJsonPath('kitchen_print_url', null)
+            ->assertJsonPath('thermal_kitchen_print_url', null);
+
+        $order = Order::query()->findOrFail($response->json('order_id'));
+
+        $this->assertSame(0, $order->kitchenTickets()->count());
+        $this->assertNotNull($order->invoice);
+        $this->assertEquals(40, $order->invoice->total_amount);
+        $this->assertEquals(40, $order->invoice->paid_amount);
+
+        $this->assertEquals(38, Inventory::query()
+            ->where('location_id', $f['branch']->id)
+            ->where('product_id', $drink->id)->sole()->quantity);
+
+        parse_str(
+            parse_url($response->json('combined_print_url'), PHP_URL_QUERY),
+            $query
+        );
+
+        $this->assertSame('0', (string) ($query['kitchen'] ?? ''));
+    }
+
+    #[Test]
+    public function pos_ready_mixed_dispatches_preparation_items_only(): void
+    {
+        $f = $this->fixture();
+        $this->kitchenFixture($f);
+
+        $burger = $f['products'][0];
+        $drink = $f['products'][2];
+
+        RestaurantMenuItem::query()
+            ->where('location_id', $f['branch']->id)
+            ->where('product_id', $drink->id)
+            ->update(['requires_kitchen' => false]);
+
+        $payload = $this->orderPayload($f, [
+            ['product_id' => $burger->id, 'quantity' => 1],
+            ['product_id' => $drink->id, 'quantity' => 2],
+        ]);
+
+        $payload['pos_action'] = 'bill_print';
+
+        $response = $this->actingAs($f['cashier'])
+            ->postJson(route('restaurant.pos.orders.store'), $payload);
+
+        $response->assertCreated()
+            ->assertJsonPath('kitchen_dispatched', true);
+
+        $order = Order::query()->findOrFail($response->json('order_id'));
+
+        $this->assertSame(2, $order->items()->count());
+        $this->assertNotNull($order->invoice);
+        $this->assertEquals(50, $order->invoice->total_amount);
+        $this->assertEquals(50, $order->invoice->paid_amount);
+        $this->assertSame(1, $order->kitchenTickets()->count());
+
+        $ticket = $order->kitchenTickets()->sole();
+
+        $this->assertSame(1, $ticket->items()->count());
+        $this->assertEquals(
+            $burger->id,
+            $ticket->items()->sole()->product_id
+        );
+
+        foreach ([
+            [$burger->id, 39],
+            [$drink->id, 38],
+        ] as [$productId, $expected]) {
+            $this->assertEquals($expected, Inventory::query()
+                ->where('location_id', $f['branch']->id)
+                ->where('product_id', $productId)->sole()->quantity);
+        }
+
+        parse_str(
+            parse_url($response->json('combined_print_url'), PHP_URL_QUERY),
+            $query
+        );
+
+        $this->assertSame('1', (string) ($query['kitchen'] ?? ''));
+    }
+
+    #[Test]
+    public function pos_ready_pay_later_does_not_create_empty_kitchen_ticket(): void
+    {
+        $f = $this->fixture();
+        $this->kitchenFixture($f);
+
+        $drink = $f['products'][2];
+
+        RestaurantMenuItem::query()
+            ->where('location_id', $f['branch']->id)
+            ->where('product_id', $drink->id)
+            ->update(['requires_kitchen' => false]);
+
+        $payload = $this->orderPayload($f, [
+            ['product_id' => $drink->id, 'quantity' => 1],
+        ]);
+
+        $payload['pos_action'] = 'kot_print';
+
+        $response = $this->actingAs($f['cashier'])
+            ->postJson(route('restaurant.pos.orders.store'), $payload);
+
+        $response->assertCreated()
+            ->assertJsonPath('kitchen_dispatched', false)
+            ->assertJsonPath('kitchen_print_url', null)
+            ->assertJsonPath('thermal_kitchen_print_url', null);
+
+        $order = Order::query()->findOrFail($response->json('order_id'));
+
+        $this->assertSame(0, $order->kitchenTickets()->count());
+        $this->assertNotNull($order->invoice);
+        $this->assertEquals(20, $order->invoice->total_amount);
+        $this->assertEquals(0, $order->invoice->paid_amount);
+
+        $this->assertEquals(39, Inventory::query()
+            ->where('location_id', $f['branch']->id)
+            ->where('product_id', $drink->id)->sole()->quantity);
+    }
+
+
+
+    // TISH-COMPLIMENTARY-TEST-V29127403
+
+    private function complimentaryPayload(array $f): array
+    {
+        $payload=$this->orderPayload($f,[
+            [
+                'product_id'=>$f['products'][0]->id,
+                'quantity'=>2,
+            ],
+        ]);
+
+        $payload['payment_arrangement']='complimentary';
+        $payload['complimentary_reason']='Hospitality test';
+
+        unset(
+            $payload['payment_method_id'],
+            $payload['paid_amount'],
+            $payload['reference_number'],
+            $payload['payment_received_confirmed'],
+            $payload['split_payments']
+        );
+
+        return $payload;
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function complimentary_order_is_settled_without_collection(): void
+    {
+        $f=$this->fixture();
+
+        $f['cashier']->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create','web'
+            )
+        );
+
+        $payload=$this->complimentaryPayload($f);
+
+        $response=$this->actingAs($f['cashier'])
+            ->postJson(route('restaurant.pos.orders.store'),$payload)
+            ->assertCreated();
+
+        $order=\App\Models\Order::query()->sole();
+
+        $this->assertSame(
+            'complimentary',
+            $order->getRawOriginal('payment_arrangement')
+        );
+
+        $this->assertEquals(20,$order->subtotal);
+        $this->assertEquals(20,$order->discount_amount);
+        $this->assertEquals(0,$order->total_amount);
+
+        $this->assertEquals(
+            0,$order->invoice->total_amount
+        );
+
+        $this->assertEquals(
+            0,$order->invoice->paid_amount
+        );
+
+        $this->assertEquals(
+            0,$order->invoice->remaining_amount
+        );
+
+        $this->assertSame(
+            'confirmed',
+            $order->getRawOriginal('status')
+        );
+
+        $this->assertSame(
+            'paid',
+            $order->getRawOriginal('payment_status')
+        );
+
+        $this->assertDatabaseCount('payments',0);
+        $this->assertDatabaseCount('invoices',1);
+
+        $this->assertEquals(
+            38,
+            \App\Models\Inventory::query()
+                ->where('product_id',$f['products'][0]->id)
+                ->sole()->quantity
+        );
+
+        $this->assertDatabaseMissing('sales_ledger_entries',[
+            'invoice_id'=>$order->invoice->id,
+            'entry_type'=>'sale',
+        ]);
+
+        $this->assertSame(
+            'Hospitality test',
+            data_get($order->public_order_meta,'complimentary.reason')
+        );
+
+        $this->actingAs($f['cashier'])
+            ->postJson(route('restaurant.pos.orders.store'),$payload)
+            ->assertCreated()
+            ->assertJsonPath('order_id',$response->json('order_id'));
+
+        $this->assertDatabaseCount('orders',1);
+        $this->assertDatabaseCount('payments',0);
+        $this->assertDatabaseCount('invoices',1);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function complimentary_order_requires_permission(): void
+    {
+        $f=$this->fixture();
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $this->complimentaryPayload($f)
+            )
+            ->assertUnprocessable();
+
+        $this->assertDatabaseCount('orders',0);
+        $this->assertDatabaseCount('payments',0);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function complimentary_order_rejects_payment_method(): void
+    {
+        $f=$this->fixture();
+
+        $f['cashier']->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create','web'
+            )
+        );
+
+        $payload=$this->complimentaryPayload($f);
+
+        $payload['payment_method_id']=$f['method']->id;
+
+        $this->actingAs($f['cashier'])
+            ->postJson(route('restaurant.pos.orders.store'),$payload)
+            ->assertUnprocessable();
+
+        $this->assertDatabaseCount('orders',0);
+        $this->assertDatabaseCount('payments',0);
+    }
+
+
+
+    // TISH-COMPLIMENTARY-FINAL-TEST-V291274051
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function complimentary_order_cannot_be_edited(): void
+    {
+        $f = $this->fixture();
+
+        $f['cashier']->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create','web'
+            )
+        );
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $this->complimentaryPayload($f)
+            )
+            ->assertCreated();
+
+        $order = \App\Models\Order::query()->sole();
+
+        $this->expectException(
+            \Illuminate\Validation\ValidationException::class
+        );
+
+        app(\App\Services\Orders\OrderService::class)
+            ->updateOrder(
+                $order,
+                ['payment_arrangement'=>'pay_now'],
+                $f['cashier']
+            );
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function complimentary_order_cancellation_has_no_financial_collection(): void
+    {
+        $f = $this->fixture();
+
+        $f['cashier']->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create','web'
+            )
+        );
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $this->complimentaryPayload($f)
+            )
+            ->assertCreated();
+
+        $order = \App\Models\Order::query()->sole();
+
+        $invoiceId = $order->invoice->id;
+
+        app(\App\Services\Orders\OrderService::class)
+            ->cancelOrder(
+                $order,
+                'Cancelled hospitality test',
+                $f['cashier']
+            );
+
+        $this->assertSame(
+            'cancelled',
+            $order->fresh()->getRawOriginal('status')
+        );
+
+        $this->assertDatabaseCount('payments',0);
+
+        $this->assertDatabaseMissing('sales_ledger_entries',[
+            'invoice_id'=>$invoiceId,
+            'entry_type'=>'sale',
+        ]);
+
+        $this->assertDatabaseMissing('sales_ledger_entries',[
+            'invoice_id'=>$invoiceId,
+            'entry_type'=>'sale_cancellation',
+        ]);
+    }
+
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function complimentary_order_supports_automatic_printing(): void
+    {
+        $f=$this->fixture();
+
+        foreach ([
+            'restaurant_pos.complimentary.create',
+            'restaurant_pos.invoice.print',
+            'restaurant_pos.invoice.combined_print',
+            'restaurant_pos.kitchen.print',
+        ] as $permission) {
+            $f['cashier']->givePermissionTo(
+                \Spatie\Permission\Models\Permission::findOrCreate(
+                    $permission,'web'
+                )
+            );
+        }
+
+        $payload=$this->complimentaryPayload($f);
+
+        $payload['pos_action']='bill_print';
+
+        $response=$this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $payload
+            )->assertCreated();
+
+        $order=\App\Models\Order::query()->sole();
+
+        $this->assertSame(
+            'complimentary',
+            $order->getRawOriginal('payment_arrangement')
+        );
+
+        $this->assertEquals(0,$order->invoice->total_amount);
+        $this->assertEquals(0,$order->invoice->paid_amount);
+        $this->assertEquals(0,$order->invoice->remaining_amount);
+
+        $this->assertDatabaseCount('payments',0);
+        $this->assertDatabaseCount('invoices',1);
+
+        $printUrl=$response->json('combined_print_url')
+            ?: $response->json('invoice_print_url');
+
+        $this->assertNotEmpty(
+            $printUrl,
+            'Missing automatic print URL'
+        );
+
+        $this->get($printUrl)->assertOk();
+
+        $this->assertDatabaseCount('orders',1);
+        $this->assertDatabaseCount('payments',0);
+    }
+
 }

@@ -1,413 +1,1226 @@
 @extends('layouts.app')
-
-@section('title', 'المخزون')
-
+@section('title','المخزون الحالي')
 @section('content')
 
+{{-- TISH-CURRENT-STOCK-V18 --}}
+
+@php
+    $labels = [
+        'available'=>'متوفر',
+        'out'=>'نافد',
+        'low'=>'مخزون منخفض',
+        'expired'=>'منتهي الصلاحية',
+        'undated'=>'صلاحية غير معروفة',
+        'mismatch'=>'اختلاف رصيد الدفعات',
+    ];
+
+    $kinds = [
+        'all'=>'كل أنواع المواد',
+        'raw'=>'مواد خام',
+        'semi'=>'نصف مصنعة',
+        'finished'=>'منتجات جاهزة',
+        'supply'=>'مستلزمات',
+    ];
+
+    $fmt = fn($n)=>rtrim(
+        rtrim(number_format((float)$n,3,'.',','),'0'),
+        '.'
+    );
+@endphp
+
 <style>
-    .inventory-page{display:flex;flex-direction:column;gap:1rem}
-    .inventory-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-    .inventory-header h1{margin:0;font-size:1.2rem;font-weight:850}
-    .inventory-header p{margin:.25rem 0 0;color:var(--text-muted);font-size:.78rem}
-    .inventory-scope-badge{display:inline-flex;align-items:center;gap:.35rem;margin-top:.4rem;padding:.28rem .55rem;border-radius:999px;background:color-mix(in srgb,var(--theme-primary) 10%,transparent);color:var(--theme-primary);font-size:.68rem;font-weight:800}
-    .expiry-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
-    .expiry-summary-card{position:relative;overflow:hidden;padding:1rem;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
-    .expiry-summary-card::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--theme-primary)}
-    .expiry-summary-card.is-expired::before,.expiry-summary-card.is-critical::before{background:var(--danger)}
-    .expiry-summary-card.is-warning::before{background:var(--warning)}
-    .expiry-summary-label{color:var(--text-muted);font-size:.72rem}
-    .expiry-summary-value{margin-top:.35rem;font-size:1.5rem;font-weight:900;line-height:1}
-    .expiry-summary-note{margin-top:.35rem;color:var(--text-muted);font-size:.68rem}
-    .inventory-section{border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden}
-    .inventory-unit{display:inline-flex;align-items:center;justify-content:center;padding:.25rem .55rem;border-radius:8px;background:color-mix(in srgb,var(--theme-primary) 8%,var(--surface));color:var(--text);font-weight:750;font-size:.75rem;white-space:nowrap}
-    .inventory-section-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.1rem;border-bottom:1px solid var(--border)}
-    .inventory-section-header h2{margin:0;font-size:.95rem;font-weight:850}
-    .inventory-section-header p{margin:.2rem 0 0;color:var(--text-muted);font-size:.7rem}
-    .inventory-filter{padding:.9rem 1rem;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
-    .expiry-product{display:flex;flex-direction:column;gap:.15rem}
-    .expiry-product strong{font-size:.78rem}
-    .expiry-product small{color:var(--text-muted);font-size:.66rem}
-    .expiry-date{font-weight:850;white-space:nowrap}
-    .expiry-days{display:block;margin-top:.15rem;font-size:.66rem;font-weight:750}
-    .expiry-status{display:inline-flex;align-items:center;justify-content:center;min-width:82px;padding:.32rem .55rem;border-radius:999px;font-size:.66rem;font-weight:850}
-    .expiry-status.expired,.expiry-status.critical{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
-    .expiry-status.warning{color:var(--warning);background:color-mix(in srgb,var(--warning) 11%,transparent)}
-    .expiry-status.soon{color:var(--theme-primary);background:color-mix(in srgb,var(--theme-primary) 10%,transparent)}
-    .inventory-pagination{padding:.8rem 1rem;border-top:1px solid var(--border)}
-    .stock-summary{display:flex;gap:.75rem;flex-wrap:wrap}
-    .stock-summary a{flex:1;min-width:190px;padding:1rem;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none}
-    .stock-summary strong{display:block;font-size:1.5rem;margin:.2rem 0}
-    .stock-summary .is-out{border-color:var(--danger)}
-    .stock-summary .is-low{border-color:var(--warning)}
-    .missing-stock-heading{padding:1rem 1.1rem;border-top:1px solid var(--border)}
-    .missing-stock-heading h3{margin:0;font-size:.86rem}
-    .missing-stock-heading p{margin:.2rem 0 0;color:var(--text-muted);font-size:.7rem}
-    .missing-stock-action{margin-top:.3rem}
-    .missing-stock-action summary{cursor:pointer;color:var(--theme-primary);font-weight:700;font-size:.72rem}
-    .missing-stock-action form{display:flex;gap:.4rem;align-items:end;flex-wrap:wrap;margin-top:.5rem}
-    .missing-stock-action label{display:flex;flex-direction:column;gap:.2rem;font-size:.7rem}
-    .missing-stock-action input{max-width:130px;padding:.4rem;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text)}
-    @media(max-width:900px){.expiry-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:560px){.expiry-summary-grid{grid-template-columns:1fr}}
+.tiv{
+    --iv-green:#39795b;
+    --iv-red:#b65d55;
+    --iv-amber:#b18a42;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    direction:rtl;
+}
+
+.tiv h1,.tiv h2,.tiv p{margin:0}
+
+.tiv-header{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+}
+
+.tiv h1{
+    font-size:1.6rem;
+    font-weight:850;
+}
+
+.tiv-muted{
+    color:var(--text-muted);
+    font-size:.78rem;
+}
+
+.tiv-actions{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+}
+
+.tiv-grid{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:12px;
+}
+
+.tiv-kpi{
+    display:block;
+    padding:17px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    color:inherit;
+    text-decoration:none;
+}
+
+.tiv-kpi strong{
+    display:block;
+    margin-top:9px;
+    font-size:1.8rem;
+    font-variant-numeric:tabular-nums;
+}
+
+.tiv-panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    overflow:hidden;
+}
+
+.tiv-toolbar{
+    display:flex;
+    align-items:end;
+    flex-wrap:wrap;
+    padding:16px;
+    gap:10px;
+    border-bottom:1px solid var(--border);
+}
+
+.tiv-toolbar label{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    font-size:.78rem;
+}
+
+.tiv-search{
+    flex:1;
+    min-width:200px;
+}
+
+.tiv-tabs{
+    display:flex;
+    gap:7px;
+    flex-wrap:wrap;
+    padding:12px 16px;
+    border-bottom:1px solid var(--border);
+}
+
+.tiv-tab{
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:7px 11px;
+    text-decoration:none;
+    color:inherit;
+    font-size:.77rem;
+}
+
+.tiv-tab.active{
+    background:rgba(57,121,91,.12);
+    border-color:var(--iv-green);
+    color:var(--iv-green);
+    font-weight:700;
+}
+
+.tiv-table{
+    width:100%;
+    border-collapse:collapse;
+    white-space:nowrap;
+}
+
+.tiv-table th,.tiv-table td{
+    padding:12px 11px;
+    border-bottom:1px solid var(--border);
+    text-align:right;
+}
+
+.tiv-table th{
+    background:var(--surface);
+    font-size:.75rem;
+    color:var(--text-muted);
+}
+
+.tiv-product{
+    min-width:185px;
+}
+
+.tiv-product strong{
+    display:block;
+    font-size:.88rem;
+}
+
+.tiv-product small{
+    display:block;
+    margin-top:5px;
+    color:var(--text-muted);
+    font-size:.7rem;
+}
+
+.tiv-number{
+    font-variant-numeric:tabular-nums;
+    font-weight:650;
+}
+
+.tiv-green{color:var(--iv-green)}
+.tiv-red{color:var(--iv-red)}
+.tiv-amber{color:var(--iv-amber)}
+
+.tiv-status{
+    display:inline-flex;
+    align-items:center;
+    padding:5px 9px;
+    border-radius:6px;
+    font-size:.71rem;
+    font-weight:700;
+    background:rgba(128,128,128,.08);
+}
+
+.tiv-status::before{
+    content:'';
+    width:6px;
+    height:6px;
+    background:currentColor;
+    border-radius:50%;
+    margin-inline-end:6px;
+}
+
+.tiv-details td{
+    background:rgba(128,128,128,.035);
+    white-space:normal;
+}
+
+.tiv-batches{
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:14px;
+}
+
+.tiv-meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:18px;
+    margin:12px 0;
+}
+
+.tiv-footer{
+    padding:14px;
+    border-top:1px solid var(--border);
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    align-items:center;
+    justify-content:space-between;
+}
+
+.tiv-alert{
+    border:1px solid var(--border);
+    border-inline-start:4px solid var(--iv-amber);
+    border-radius:8px;
+    padding:14px;
+}
+
+.tiv [hidden]{display:none!important}
+
+@media(max-width:1000px){
+    .tiv-grid{
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+
+@media(max-width:540px){
+    .tiv-grid{gap:8px}
+    .tiv-kpi{padding:12px}
+    .tiv-kpi strong{font-size:1.35rem}
+    .tiv h1{font-size:1.3rem}
+}
+
+/* TISH-INVENTORY-UI-V19 */
+
+/* Keep the inventory layout within available width */
+.tiv,
+.tiv-panel,
+.tiv-grid,
+.tiv-toolbar,
+.tiv-tabs {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.tiv {
+    width: 100%;
+    gap: 12px;
+}
+
+/* Compact summary cards */
+.tiv-grid {
+    gap: 10px;
+}
+
+.tiv-kpi {
+    min-width: 0;
+    padding: 12px 14px;
+}
+
+.tiv-kpi strong {
+    margin-top: 5px;
+    font-size: 1.55rem;
+}
+
+/* Compact filters */
+.tiv-toolbar {
+    padding: 12px;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.tiv-toolbar label {
+    min-width: 0;
+    gap: 4px;
+    font-size: .75rem;
+}
+
+.tiv-toolbar input:not([type="checkbox"]):not([type="radio"]),
+.tiv-toolbar select {
+    min-width: 0;
+    max-width: 100%;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding-block: 6px !important;
+    font-size: .82rem;
+}
+
+.tiv-toolbar button {
+    min-height: 40px;
+}
+
+.tiv-search {
+    flex: 1 1 180px;
+    min-width: 150px;
+}
+
+/* Stock filter tabs */
+.tiv-tabs {
+    padding: 10px 12px;
+    gap: 6px;
+}
+
+.tiv-tab {
+    padding: 6px 9px;
+    font-size: .75rem;
+}
+
+.tiv-tab.active[href*="stock=out"],
+.tiv-tab.active[href*="stock=expired"] {
+    color: var(--iv-red);
+    background: rgba(182,93,85,.09);
+    border-color: var(--iv-red);
+}
+
+.tiv-tab.active[href*="stock=low"] {
+    color: var(--iv-amber);
+    background: rgba(177,138,66,.10);
+    border-color: var(--iv-amber);
+}
+
+/* Main stock table: scroll instead of clipping */
+.tiv .tiv-stock-scroll {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: auto;
+    scrollbar-color: var(--iv-red) var(--surface);
+    direction: rtl;
+}
+
+.tiv-stock-scroll::-webkit-scrollbar {
+    height: 10px;
+}
+
+.tiv-stock-scroll::-webkit-scrollbar-thumb {
+    background: #b65d55;
+    border-radius: 8px;
+}
+
+.tiv .tiv-stock-main {
+    width: 100%;
+    min-width: 960px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: auto;
+}
+
+/* Compact cells without removing columns */
+.tiv-stock-main > thead > tr > th,
+.tiv-stock-main > tbody > tr > td {
+    padding: 9px 7px;
+    vertical-align: middle;
+    font-size: .79rem;
+}
+
+.tiv-stock-main > thead > tr > th {
+    white-space: normal;
+    font-size: .72rem;
+    line-height: 1.4;
+    font-weight: 750;
+}
+
+/* Product and branch names can wrap */
+.tiv-stock-main > tbody > tr:not(.tiv-details) > td:first-child,
+.tiv-stock-main > tbody > tr:not(.tiv-details) > td:nth-child(2) {
+    white-space: normal;
+}
+
+.tiv-stock-main .tiv-product {
+    min-width: 145px;
+    max-width: 220px;
+}
+
+.tiv-stock-main .tiv-product strong {
+    font-size: .82rem;
+    line-height: 1.5;
+}
+
+.tiv-stock-main .tiv-product small {
+    font-size: .66rem;
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+
+.tiv-stock-main .tiv-product img {
+    width: 42px !important;
+    height: 42px !important;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.tiv-stock-main .tiv-number {
+    font-size: .82rem;
+}
+
+/* Sticky product and details columns */
+@media (min-width: 700px) {
+
+    .tiv-stock-main > thead > tr > th:first-child,
+    .tiv-stock-main > tbody > tr:not(.tiv-details) >
+    td:first-child:not([colspan]) {
+        position: sticky;
+        right: 0;
+        z-index: 2;
+        background: var(--surface);
+        box-shadow: -4px 0 8px rgba(0,0,0,.035);
+    }
+
+    .tiv-stock-main > thead > tr > th:last-child,
+    .tiv-stock-main > tbody > tr:not(.tiv-details) >
+    td:last-child:not([colspan]) {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background: var(--surface);
+        box-shadow: 4px 0 8px rgba(0,0,0,.035);
+    }
+
+    .tiv-stock-main > thead > tr > th:first-child,
+    .tiv-stock-main > thead > tr > th:last-child {
+        z-index: 3;
+    }
+}
+
+/* Hover state */
+.tiv-stock-main > tbody > tr:not(.tiv-details):hover > td {
+    background: color-mix(
+        in srgb,
+        var(--theme-primary, #881337) 3%,
+        var(--surface)
+    );
+}
+
+/* Expanded batch details stay readable */
+.tiv-details .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.tiv-status {
+    font-size: .69rem;
+    padding: 4px 7px;
+}
+
+.tiv-footer {
+    padding: 10px 12px;
+}
+
+@media (max-width: 699px) {
+    .tiv-stock-main {
+        min-width: 940px !important;
+    }
+
+    .tiv-toolbar label {
+        flex: 1 1 125px;
+    }
+
+    .tiv-search {
+        flex: 1 1 100%;
+    }
+
+    .tiv-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .tiv-tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+
+    .tiv-tab {
+        flex-shrink: 0;
+    }
+}
+
+@media (min-width: 1600px) {
+    .tiv-stock-main > thead > tr > th,
+    .tiv-stock-main > tbody > tr > td {
+        padding: 11px 10px;
+    }
+}
+
+/* END TISH-INVENTORY-UI-V19 */
+
 </style>
 
-<div class="inventory-page">
+<div class="tiv" id="tivV18">
 
-    <div class="inventory-header">
+    <div class="tiv-header">
+
         <div>
-            <h1>المخزون</h1>
+            <div class="tiv-muted">
+                المخزون / المخزون الحالي
+            </div>
 
-            <p>
-                متابعة الكميات الحالية والدفعات القريبة
-                من انتهاء الصلاحية.
+            <h1>مركز المخزون الحالي</h1>
+
+            <p class="tiv-muted" style="margin-top:6px">
+
+                {{ $showAllLocations
+                    ? 'جميع المواقع والفروع'
+                    : ($location?->name ?? '—') }}
+
+                · الرصيد الفعلي المسجل بالنظام
+
+            </p>
+        </div>
+
+        <div class="tiv-actions">
+
+            @if(\Illuminate\Support\Facades\Route::has('stock-counts.index'))
+
+                <a class="btn btn-outline btn-sm"
+                   href="{{ route('stock-counts.index') }}">
+                    جرد المخزون
+                </a>
+
+            @endif
+
+            <a class="btn btn-gold btn-sm"
+               href="{{ request()->fullUrl() }}">
+                تحديث الأرصدة
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="tiv-grid">
+
+        <div class="tiv-kpi">
+
+            <span class="tiv-muted">
+                القيمة الدفترية المسجلة
+            </span>
+
+            <strong>
+                ₪{{ number_format($summary['value'],2) }}
+            </strong>
+
+            <small class="tiv-muted">
+                تشمل الأرصدة غير الصالحة المسجلة
+            </small>
+
+        </div>
+
+        <a class="tiv-kpi"
+           href="{{ request()->fullUrlWithQuery(['stock'=>'available','page'=>1]) }}">
+
+            <span class="tiv-muted">مواد متوفرة</span>
+
+            <strong class="tiv-green">
+                {{ $summary['available'] }}
+            </strong>
+
+            <small class="tiv-muted">
+                لها رصيد صالح ومتاح
+            </small>
+
+        </a>
+
+        <a class="tiv-kpi"
+           href="{{ request()->fullUrlWithQuery(['stock'=>'out','page'=>1]) }}">
+
+            <span class="tiv-muted">مواد غير متوفرة</span>
+
+            <strong class="tiv-red">
+                {{ $summary['out'] }}
+            </strong>
+
+            <small class="tiv-muted">
+                المتاح للاستخدام يساوي صفر
+            </small>
+
+        </a>
+
+        <a class="tiv-kpi"
+           href="{{ request()->fullUrlWithQuery(['stock'=>'expired','page'=>1]) }}">
+
+            <span class="tiv-muted">
+                مواد لها دفعات منتهية
+            </span>
+
+            <strong class="tiv-amber">
+                {{ $summary['expired'] }}
+            </strong>
+
+            <small class="tiv-muted">
+                لا تدخل في الرصيد الصالح
+            </small>
+
+        </a>
+
+    </div>
+
+    @if(
+        $summary['unknown_cost'] ||
+        $summary['mismatch'] ||
+        $summary['undated']
+    )
+
+        <div class="tiv-alert">
+
+            <strong>تنبيهات تحتاج المراجعة</strong>
+
+            <div class="tiv-meta">
+
+                @if($summary['unknown_cost'])
+
+                    <span>
+                        مواد برصيد موجب دون تكلفة موجبة:
+                        {{ $summary['unknown_cost'] }}
+                    </span>
+
+                @endif
+
+                @if($summary['mismatch'])
+
+                    <span class="tiv-red">
+                        اختلاف رصيد الدفعات:
+                        {{ $summary['mismatch'] }}
+                    </span>
+
+                @endif
+
+                @if($summary['undated'])
+
+                    <span>
+                        صلاحية غير معروفة:
+                        {{ $summary['undated'] }}
+                    </span>
+
+                @endif
+
+            </div>
+
+            <p class="tiv-muted">
+                القيمة الدفترية لا تمثل قيمة نهائية مكتملة
+                عندما توجد أرصدة دون تكلفة.
             </p>
 
-            <div class="inventory-scope-badge">
-                @if($showAllLocations)
-                    كل المواقع والفروع
-                @else
-                    {{ $location?->name ?? 'لا يوجد موقع' }}
-                @endif
-            </div>
         </div>
-    </div>
 
-    @if($locations->count() > 1)
-        <div class="inventory-filter">
-            <form method="GET" class="filter-grid">
-                <div class="filter-group">
-                    <label class="filter-label">الموقع</label>
-
-                    <select
-                        name="location_id"
-                        class="form-select"
-                        onchange="this.form.submit()"
-                    >
-                        @if(auth()->user()?->isAdmin())
-                            <option value="" @selected($showAllLocations)>
-                                كل المواقع والفروع
-                            </option>
-                        @endif
-
-                        @foreach($locations as $loc)
-                            <option
-                                value="{{ $loc->id }}"
-                                @selected(
-                                    ! $showAllLocations
-                                    && $loc->id == $location?->id
-                                )
-                            >
-                                {{ $loc->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-            </form>
-        </div>
     @endif
 
-    <div class="stock-summary" aria-label="تنبيهات كمية المخزون">
-        <a class="is-out" href="{{ route('inventory.index', array_filter(['location_id' => $location?->id, 'stock' => 'out'])) }}#currentStock">
-            <span>منتجات نافدة</span><strong>{{ number_format($outOfStockCount) }}</strong>
-            <small>يشمل المنتجات المفعّلة بلا سجل مخزون ({{ number_format($missingStockCount) }})</small>
-        </a>
-        <a class="is-low" href="{{ route('inventory.index', array_filter(['location_id' => $location?->id, 'stock' => 'low'])) }}#currentStock">
-            <span>منتجات تحت الحد الأدنى</span><strong>{{ number_format($lowStockCount) }}</strong>
-            <small>المتاح بعد حسم الكمية المحجوزة</small>
-        </a>
-    </div>
+    <div class="tiv-panel">
 
-    <div class="expiry-summary-grid">
-        <div class="expiry-summary-card is-expired">
-            <div class="expiry-summary-label">منتهي الصلاحية</div>
-            <div class="expiry-summary-value">{{ number_format($expirySummary['expired']) }}</div>
-            <div class="expiry-summary-note">دفعات ما زالت تحتوي كمية متاحة</div>
-        </div>
+        <form method="GET" class="tiv-toolbar">
 
-        <div class="expiry-summary-card is-critical">
-            <div class="expiry-summary-label">خلال 7 أيام</div>
-            <div class="expiry-summary-value">{{ number_format($expirySummary['within_7_days']) }}</div>
-            <div class="expiry-summary-note">تنبيه حرج</div>
-        </div>
+            @if(auth()->user()?->isAdmin())
 
-        <div class="expiry-summary-card is-warning">
-            <div class="expiry-summary-label">خلال 30 يومًا</div>
-            <div class="expiry-summary-value">{{ number_format($expirySummary['within_30_days']) }}</div>
-            <div class="expiry-summary-note">تنبيه مهم</div>
-        </div>
+                <label>
 
-        <div class="expiry-summary-card">
-            <div class="expiry-summary-label">خلال 60 يومًا</div>
-            <div class="expiry-summary-value">{{ number_format($expirySummary['within_60_days']) }}</div>
-            <div class="expiry-summary-note">تنبيه مبكر قبل شهرين</div>
-        </div>
-    </div>
+                    الموقع
 
-    <section class="inventory-section">
-        <div class="inventory-section-header">
-            <div>
-                <h2>الدفعات القريبة من انتهاء الصلاحية</h2>
-                <p>يعرض الدفعات المنتهية أو التي ستنتهي خلال 60 يومًا ولديها كمية متاحة.</p>
-            </div>
-        </div>
+                    <select name="location_id" class="form-input">
 
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>المنتج</th>
-                        @if($showAllLocations)<th>الموقع</th>@endif
-                        <th>Batch</th>
-                        <th>تاريخ الإنتاج</th>
-                        <th>تاريخ الصلاحية</th>
-                        <th>الكمية المتاحة</th>
-                        <th>الحالة</th>
-                    </tr>
-                </thead>
+                        <option value="">جميع المواقع</option>
 
-                <tbody>
-                    @forelse($expiryBatches as $batch)
-                        @php
-                            $expiryDate = \Carbon\Carbon::parse($batch->expiry_date)->startOfDay();
-                            $daysLeft = (int) now()->startOfDay()->diffInDays($expiryDate, false);
+                        @foreach($locations as $loc)
 
-                            if ($daysLeft < 0) {
-                                $expiryClass = 'expired';
-                                $expiryLabel = 'منتهي';
-                                $daysLabel = 'منتهي منذ ' . abs($daysLeft) . ' يوم';
-                            } elseif ($daysLeft === 0) {
-                                $expiryClass = 'critical';
-                                $expiryLabel = 'ينتهي اليوم';
-                                $daysLabel = 'اليوم';
-                            } elseif ($daysLeft <= 7) {
-                                $expiryClass = 'critical';
-                                $expiryLabel = 'حرج';
-                                $daysLabel = 'متبقي ' . $daysLeft . ' يوم';
-                            } elseif ($daysLeft <= 30) {
-                                $expiryClass = 'warning';
-                                $expiryLabel = 'قريب';
-                                $daysLabel = 'متبقي ' . $daysLeft . ' يوم';
-                            } else {
-                                $expiryClass = 'soon';
-                                $expiryLabel = 'مبكر';
-                                $daysLabel = 'متبقي ' . $daysLeft . ' يوم';
-                            }
-                        @endphp
+                            <option value="{{ $loc->id }}"
+                                @selected($location?->id == $loc->id)>
 
-                        <tr>
-                            <td>
-                                <div class="expiry-product">
-                                    <strong>{{ $batch->name_ar ?: $batch->name ?: 'منتج' }}</strong>
-                                    <small>{{ $batch->sku ?: '—' }}</small>
-                                </div>
-                            </td>
+                                {{ $loc->name }}
 
-                            @if($showAllLocations)
-                                <td>
-                                    <strong>{{ $batch->location_name ?? '—' }}</strong>
-                                    @if($batch->location_code)
-                                        <div style="font-size:.68rem;color:var(--text-muted)">
-                                            {{ $batch->location_code }}
-                                        </div>
-                                    @endif
-                                </td>
-                            @endif
+                            </option>
 
-                            <td><strong dir="ltr">{{ $batch->batch_number ?: '—' }}</strong></td>
-
-                            <td dir="ltr">
-                                {{ $batch->manufacturing_date
-                                    ? \Carbon\Carbon::parse($batch->manufacturing_date)->format('Y-m-d')
-                                    : '—' }}
-                            </td>
-
-                            <td>
-                                <span class="expiry-date" dir="ltr">{{ $expiryDate->format('Y-m-d') }}</span>
-                                <small
-                                    class="expiry-days"
-                                    style="color:{{
-                                        $daysLeft <= 7
-                                            ? 'var(--danger)'
-                                            : ($daysLeft <= 30 ? 'var(--warning)' : 'var(--text-muted)')
-                                    }}"
-                                >
-                                    {{ $daysLabel }}
-                                </small>
-                            </td>
-
-                            <td><strong>{{ number_format((float) $batch->available_quantity, 3) }}</strong></td>
-
-                            <td>
-                                <span class="expiry-status {{ $expiryClass }}">
-                                    {{ $expiryLabel }}
-                                </span>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ $showAllLocations ? 7 : 6 }}">
-                                <div class="empty-state-sm">
-                                    لا توجد دفعات منتهية أو قريبة من الانتهاء خلال 60 يومًا في النطاق المحدد.
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        @if($expiryBatches instanceof \Illuminate\Contracts\Pagination\Paginator)
-            <div class="inventory-pagination">
-                {{ $expiryBatches->withQueryString()->links() }}
-            </div>
-        @endif
-    </section>
-
-    <section class="inventory-section" id="currentStock">
-        <div class="inventory-section-header">
-            <div>
-                <h2>مستوى المخزون الحالي {{ $stockState === 'out' ? '— النافد' : ($stockState === 'low' ? '— تحت الحد الأدنى' : '') }}</h2>
-                <p>الكمية المتاحة = الرصيد الحالي ناقص المحجوز. <a href="{{ route('inventory.index', array_filter(['location_id' => $location?->id])) }}#currentStock">عرض الكل</a></p>
-            </div>
-        </div>
-
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>المنتج</th>
-                        @if($showAllLocations)<th>الموقع</th>@endif
-                        <th>الفئة</th>
-                        <th>المتاح / الرصيد</th>
-                        <th>الوحدة</th>
-                        <th>الحد الأدنى</th>
-                        <th>الحالة</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @forelse($inventories as $inv)
-                        @php
-                            $rowLocationId = (int) $inv->location_id;
-
-                            $lp = $inv->product
-                                ?->locationProducts
-                                ->where('location_id', $rowLocationId)
-                                ->first();
-
-                            $unitCode = strtolower(trim((string) ($inv->product?->unit ?? '')));
-                            $unitLabel = match ($unitCode) {
-                                'kg', 'kilogram', 'kilograms' => 'كغ',
-                                'g', 'gram', 'grams' => 'غرام',
-                                'liter', 'litre', 'l', 'liters', 'litres' => 'لتر',
-                                'ml', 'milliliter', 'millilitre' => 'مل',
-                                'piece', 'pieces', 'pcs', 'pc' => 'قطعة',
-                                'cup', 'cups' => 'كوب',
-                                'box', 'boxes' => 'علبة',
-                                'pack', 'packet', 'packs' => 'عبوة',
-                                default => $inv->product?->unit ?: '—',
-                            };
-                            $minStock = $lp?->minimum_stock_level ?? 0;
-                            $available = max(0, (float) $inv->quantity - (float) $inv->reserved_quantity);
-                            $isOut = $available <= 0;
-                            $isLow = ! $isOut && $available <= (float) $minStock;
-                        @endphp
-
-                        <tr>
-                            <td>
-                                <strong>{{ $inv->product?->name_ar ?? $inv->product?->name }}</strong>
-                                <div style="font-size:.75rem;color:var(--text-muted)">
-                                    {{ $inv->product?->sku }}
-                                </div>
-                            </td>
-
-                            @if($showAllLocations)
-                                <td>{{ $inv->location?->name ?? '—' }}</td>
-                            @endif
-
-                            <td>
-                                {{ $inv->product?->category?->name_ar
-                                    ?? $inv->product?->category?->name
-                                    ?? '—' }}
-                            </td>
-
-                            <td>
-                                <strong style="{{ $isOut ? 'color:var(--danger)' : ($isLow ? 'color:var(--warning)' : '') }}">
-                                    {{ number_format($available, 2) }} / {{ number_format((float) $inv->quantity, 2) }}
-                                </strong>
-                            </td>
-
-                            <td><span class="inventory-unit" title="{{ $inv->product?->unit ?? '' }}">{{ $unitLabel }}</span></td>
-
-                            <td>{{ number_format((float) $minStock, 2) }}</td>
-
-                            <td>
-                                @if($isOut)
-                                    <span class="badge badge-inactive">نافد</span>
-                                @elseif($isLow)
-                                    <span class="badge badge-inactive">منخفض</span>
-                                @else
-                                    <span class="badge badge-active">جيد</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ $showAllLocations ? 7 : 6 }}">
-                                <div class="empty-state-sm">لا توجد بيانات مخزون.</div>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        @if($stockState === 'out' && $missingStockCount > 0)
-            <div class="missing-stock-heading" id="missingStock">
-                <h3>منتجات مفعّلة بلا سجل مخزون ({{ number_format($missingStockCount) }})</h3>
-                <p>الرصيد المتاح صفر. سجّل الرصيد الفعلي بعد الجرد، أو استكمل التوريد قبل تأكيد الطلبات المرتبطة.</p>
-            </div>
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead><tr><th>المنتج</th><th>الرمز</th>@if($showAllLocations)<th>الفرع</th>@endif<th>الحالة والإجراء</th></tr></thead>
-                    <tbody>
-                        @foreach($missingStock as $row)
-                            <tr>
-                                <td><strong>{{ $row->name_ar ?: $row->name }}</strong></td>
-                                <td>{{ $row->sku ?: '—' }}</td>
-                                @if($showAllLocations)<td>{{ $row->location_name }}</td>@endif
-                                <td>
-                                    <span class="badge badge-inactive">بلا رصيد</span>
-                                    @can('inventory.adjust')
-                                        @if(auth()->user()?->isAdmin() || (int) auth()->user()?->primaryLocation()?->id === (int) $row->location_id)
-                                            <details class="missing-stock-action">
-                                                <summary>تسجيل رصيد بعد الجرد</summary>
-                                                <form method="POST" action="{{ route('inventory.adjust') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="location_id" value="{{ $row->location_id }}">
-                                                    <input type="hidden" name="product_id" value="{{ $row->product_id }}">
-                                                    <label>الكمية الفعلية<input type="number" name="quantity" min="0.001" step="0.001" required></label>
-                                                    <label>سبب التسوية<input type="text" name="reason" minlength="3" required placeholder="نتيجة الجرد"></label>
-                                                    <button type="submit" class="btn btn-primary">حفظ الحركة</button>
-                                                </form>
-                                            </details>
-                                        @endif
-                                    @endcan
-                                </td>
-                            </tr>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-            <div class="inventory-pagination">{{ $missingStock->fragment('missingStock')->links() }}</div>
-        @endif
 
-        @if($inventories instanceof \Illuminate\Contracts\Pagination\Paginator)
-            <div class="inventory-pagination">
-                {{ $inventories->withQueryString()->links() }}
-            </div>
-        @endif
-    </section>
+                    </select>
+
+                </label>
+
+            @endif
+
+            <label class="tiv-search">
+
+                البحث
+
+                <input name="q"
+                       class="form-input"
+                       value="{{ $search }}"
+                       placeholder="اسم المادة، SKU، باركود">
+
+            </label>
+
+            <label>
+
+                نوع المادة
+
+                <select name="kind" class="form-input">
+
+                    @foreach($kinds as $value=>$label)
+
+                        <option value="{{ $value }}"
+                            @selected($kind===$value)>
+
+                            {{ $label }}
+
+                        </option>
+
+                    @endforeach
+
+                </select>
+
+            </label>
+
+            <label>
+
+                الفئة
+
+                <select name="category_id" class="form-input">
+
+                    <option value="">كل الفئات</option>
+
+                    @foreach($categories as $id=>$name)
+
+                        @if($id)
+
+                            <option value="{{ $id }}"
+                                @selected($categoryId==(int)$id)>
+
+                                {{ $name }}
+
+                            </option>
+
+                        @endif
+
+                    @endforeach
+
+                </select>
+
+            </label>
+
+            <label>
+
+                الترتيب
+
+                <select name="sort" class="form-input">
+
+                    <option value="name"
+                        @selected($sort==='name')>
+                        الاسم
+                    </option>
+
+                    <option value="alerts"
+                        @selected($sort==='alerts')>
+                        التنبيهات أولاً
+                    </option>
+
+                    <option value="value_desc"
+                        @selected($sort==='value_desc')>
+                        القيمة الأعلى
+                    </option>
+
+                    <option value="available_desc"
+                        @selected($sort==='available_desc')>
+                        الكمية الأعلى
+                    </option>
+
+                </select>
+
+            </label>
+
+            <label>
+
+                عدد النتائج
+
+                <select name="per_page" class="form-input">
+
+                    @foreach([30,50,100] as $n)
+
+                        <option value="{{ $n }}"
+                            @selected($perPage===$n)>
+
+                            {{ $n }}
+
+                        </option>
+
+                    @endforeach
+
+                </select>
+
+            </label>
+
+            <input type="hidden"
+                   name="stock"
+                   value="{{ $state }}">
+
+            <label style="flex-direction:row;align-items:center">
+
+                <input type="checkbox"
+                       name="include_inactive"
+                       value="1"
+                       @checked(request()->boolean('include_inactive'))>
+
+                المواد غير المفعلة
+
+            </label>
+
+            <button type="submit" class="btn btn-gold">
+                تطبيق
+            </button>
+
+            <a class="btn btn-ghost"
+               href="{{ route('inventory.index') }}">
+                مسح الفلاتر
+            </a>
+
+        </form>
+
+        <div class="tiv-tabs">
+
+            @foreach([
+                'all'=>'الكل',
+                'available'=>'متوفر',
+                'out'=>'غير متوفر',
+                'low'=>'منخفض',
+                'expired'=>'منتهي',
+                'undated'=>'بدون صلاحية',
+                'mismatch'=>'اختلاف الدفعات',
+                'missing'=>'بلا سجل مخزون',
+            ] as $value=>$label)
+
+                <a class="tiv-tab {{ $state===$value?'active':'' }}"
+                   href="{{ request()->fullUrlWithQuery(['stock'=>$value,'page'=>1]) }}">
+
+                    {{ $label }}
+
+                    {{ $summary[$value==='all'?'total':$value] ?? 0 }}
+
+                </a>
+
+            @endforeach
+
+        </div>
+
+        <div class="table-wrap tiv-stock-scroll">
+
+            <table class="tiv-table tiv-stock-main">
+
+                <thead>
+
+                    <tr>
+
+                        <th>المادة</th>
+
+                        @if($showAllLocations)
+                            <th>الموقع</th>
+                        @endif
+
+                        <th>الوحدة</th>
+                        <th>الرصيد الدفتري</th>
+                        <th>المتاح</th>
+                        <th>المحجوز</th>
+                        <th>المنتهي</th>
+                        <th>تكلفة الوحدة</th>
+                        <th>قيمة الرصيد</th>
+                        <th>الحالة</th>
+                        <th>التفاصيل</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                @forelse($paginator as $row)
+
+                    @php
+
+                        $key = $row['location_id']
+                            .':'.$row['product_id'];
+
+                        $batches = $batchMap->get(
+                            $key,collect()
+                        );
+
+                        $statusClass = match($row['state']){
+
+                            'available'=>'tiv-green',
+                            'low','undated'=>'tiv-amber',
+
+                            default=>'tiv-red',
+                        };
+
+                    @endphp
+
+                    <tr>
+
+                        <td class="tiv-product">
+
+                            <strong>{{ $row['name'] }}</strong>
+
+                            <small>
+                                #{{ $row['product_id'] }}
+                                · {{ $row['category'] }}
+                            </small>
+
+                            @if($row['sku'])
+                                <small>{{ $row['sku'] }}</small>
+                            @endif
+
+                            @unless($row['active'])
+                                <small>غير مفعل</small>
+                            @endunless
+
+                        </td>
+
+                        @if($showAllLocations)
+                            <td>{{ $row['location'] }}</td>
+                        @endif
+
+                        <td>{{ $row['unit'] }}</td>
+
+                        <td class="tiv-number">
+                            {{ $fmt($row['on_hand']) }}
+                        </td>
+
+                        <td class="tiv-number {{ $row['available']>0?'tiv-green':'tiv-red' }}">
+                            {{ $fmt($row['available']) }}
+                        </td>
+
+                        <td class="tiv-number">
+                            {{ $fmt($row['reserved']) }}
+                        </td>
+
+                        <td class="tiv-number {{ $row['expired']>0?'tiv-red':'' }}">
+                            {{ $fmt($row['expired']) }}
+                        </td>
+
+                        <td class="tiv-number">
+                            {{ $row['cost']>0
+                                ? '₪'.$fmt($row['cost'])
+                                : '—' }}
+                        </td>
+
+                        <td class="tiv-number">
+                            {{ $row['on_hand']>0 && $row['cost']<=0
+                                ? 'غير مكتملة'
+                                : '₪'.number_format($row['value'],2) }}
+                        </td>
+
+                        <td>
+
+                            <span class="tiv-status {{ $statusClass }}">
+                                {{ $labels[$row['state']] }}
+                            </span>
+
+                            @unless($row['has_inventory'])
+                                <small class="tiv-muted" style="display:block">
+                                    بلا سجل مخزون
+                                </small>
+                            @endunless
+
+                        </td>
+
+                        <td>
+
+                            <button type="button"
+                                class="btn btn-outline btn-sm"
+                                data-inv-toggle="{{ $key }}"
+                                aria-expanded="false">
+
+                                عرض التفاصيل
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    <tr class="tiv-details"
+                        data-inv-detail="{{ $key }}"
+                        hidden>
+
+                        <td colspan="{{ $showAllLocations?11:10 }}">
+
+                            <div class="tiv-batches">
+
+                                <strong>{{ $row['name'] }}</strong>
+
+                                <div class="tiv-meta">
+
+                                    <span>
+                                        النوع:
+                                        {{ $kinds[$row['kind']] }}
+                                    </span>
+
+                                    <span>
+                                        الحد الأدنى:
+                                        {{ $fmt($row['minimum']) }}
+                                    </span>
+
+                                    <span>
+                                        تالف:
+                                        {{ $fmt($row['damaged']) }}
+                                    </span>
+
+                                    <span>
+                                        قيد النقل:
+                                        {{ $fmt($row['in_transit']) }}
+                                    </span>
+
+                                    <span>
+                                        صلاحية غير معروفة:
+                                        {{ $fmt($row['undated']) }}
+                                    </span>
+
+                                </div>
+
+                                @if($row['batch_mismatch'])
+
+                                    <p class="tiv-red">
+                                        الرصيد غير مطابق للدفعات.
+                                        يلزم إجراء تسوية مخزنية.
+                                    </p>
+
+                                @endif
+
+                                @if($row['tracked'])
+
+                                    <div class="table-wrap">
+
+                                        <table class="tiv-table">
+
+                                            <thead>
+                                                <tr>
+                                                    <th>رقم الدفعة</th>
+                                                    <th>الرصيد</th>
+                                                    <th>الإنتاج</th>
+                                                    <th>الصلاحية</th>
+                                                    <th>تكلفة الوحدة</th>
+                                                    <th>الحالة</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+
+                                            @forelse($batches as $batch)
+
+                                                @php
+
+                                                    $expired =
+                                                        $batch->expiry_date &&
+                                                        \Illuminate\Support\Carbon::parse(
+                                                            $batch->expiry_date
+                                                        )->toDateString() <
+                                                        today()->toDateString();
+
+                                                @endphp
+
+                                                <tr>
+
+                                                    <td>{{ $batch->batch_number }}</td>
+
+                                                    <td>{{ $fmt($batch->available_quantity) }}</td>
+
+                                                    <td>{{ $batch->manufacturing_date ?? '—' }}</td>
+
+                                                    <td>{{ $batch->expiry_date ?? 'غير محدد' }}</td>
+
+                                                    <td>₪{{ $fmt($batch->base_unit_cost) }}</td>
+
+                                                    <td class="{{ $expired?'tiv-red':'tiv-muted' }}">
+
+                                                        {{ $expired
+                                                            ? 'منتهية'
+                                                            : ($batch->expiry_date
+                                                                ? 'صالحة حسب التاريخ'
+                                                                : 'بدون تاريخ صلاحية') }}
+
+                                                    </td>
+
+                                                </tr>
+
+                                            @empty
+
+                                                <tr>
+                                                    <td colspan="6">
+                                                        لا توجد دفعات برصيد موجب.
+                                                    </td>
+                                                </tr>
+
+                                            @endforelse
+
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                @else
+
+                                    <p class="tiv-muted">
+                                        المادة لا تتبع نظام الدفعات.
+                                    </p>
+
+                                @endif
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                @empty
+
+                    <tr>
+
+                        <td colspan="{{ $showAllLocations?11:10 }}"
+                            style="padding:35px;text-align:center">
+
+                            لا توجد مواد تطابق الفلاتر.
+
+                        </td>
+
+                    </tr>
+
+                @endforelse
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="tiv-footer">
+
+            <span class="tiv-muted">
+
+                عرض {{ $paginator->firstItem() ?? 0 }}
+                – {{ $paginator->lastItem() ?? 0 }}
+
+                من {{ $paginator->total() }} مادة/موقع
+
+            </span>
+
+            {{ $paginator->links() }}
+
+        </div>
+
+    </div>
+
+    <p class="tiv-muted">
+
+        المتاح المخزني محسوب من محرك الصلاحية والدفعات
+        بعد استبعاد الكميات غير الصالحة والمحجوزة.
+        لا تعني الكمية المتاحة بالضرورة أن المنتج منشور للبيع.
+        تعديل المخزون يتم من خلال المستندات المعتمدة.
+
+    </p>
+
 </div>
+
+<script>
+(function(){
+
+    const root=document.getElementById('tivV18');
+
+    if(!root)return;
+
+    const details=new Map(
+        [...root.querySelectorAll('[data-inv-detail]')]
+            .map(el=>[el.dataset.invDetail,el])
+    );
+
+    root.querySelectorAll('[data-inv-toggle]')
+        .forEach(button=>{
+
+            button.addEventListener('click',()=>{
+
+                const row=details.get(
+                    button.dataset.invToggle
+                );
+
+                if(!row)return;
+
+                const open=row.hidden;
+
+                row.hidden=!open;
+
+                button.setAttribute(
+                    'aria-expanded',String(open)
+                );
+
+                button.textContent=open
+                    ?'إغلاق التفاصيل'
+                    :'عرض التفاصيل';
+
+            });
+
+        });
+
+})();
+</script>
 
 @endsection

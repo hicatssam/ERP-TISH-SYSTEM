@@ -427,7 +427,7 @@ class EmployeeController extends Controller
             'employee_id' => $employee->id,
             'username' => $validated['username'],
             'email' => $employee->email
-                ?? $validated['username'] . '@dahabsweets.local',
+                ?? $validated['username'] . '@tish.local',
             'profile_image' => $employee->profile_image,
             'password' => Hash::make($tempPassword),
             'is_active' => $employee->isActive(),

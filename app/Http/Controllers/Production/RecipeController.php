@@ -119,7 +119,12 @@ class RecipeController extends Controller
         $missing = (clone $query)->whereDoesntHave('items')->count();
         $draft = (clone $query)->where('status', RecipeStatus::Draft->value)->count();
 
+        $modalProducts = $request->user()->can('recipes.manage')
+            ? Product::query()->active()->with(['unitDefinition','activeVariants.size','activeVariants.attributeValues.attribute'])->orderByRaw('COALESCE(name_ar, name)')->get()
+            : collect();
+
         return view('production.recipes.index', [
+            'modalProducts' => $modalProducts,
             'recipes' => $query->orderByDesc('id')->paginate(20)->withQueryString(),
             'statuses' => RecipeStatus::cases(),
             'products' => $products,
@@ -164,6 +169,10 @@ class RecipeController extends Controller
                     $request->validated(),
                     $request->user()
                 );
+
+        if ($request->boolean('recipe_modal')) {
+            return redirect()->route('production.recipes.index')->with('success','تم إنشاء مسودة الوصفة بنجاح.');
+        }
 
         return redirect()
             ->route(

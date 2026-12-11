@@ -1,0 +1,165 @@
+
+/* TISH Smart Cart V5069 — original cart engine remains authoritative. */
+html body.tish-cart-v5069{--tc69-red:#ad190f;--tc69-ink:#40291b;--tc69-nav:76px;--tc69-dock:120px}
+html body.tish-cart-v5069 [hidden]{display:none!important}
+html body.tish-cart-v5069 .menu-area{padding-bottom:calc(var(--tc69-nav) + var(--tc69-dock) + 26px)!important}
+html body.tish-cart-v5069 #cartItems{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;width:100%!important;max-width:100%!important}
+html body.tish-cart-v5069 #cartItems .tc69-group{display:flex;flex-direction:column;gap:9px;min-width:0}
+html body.tish-cart-v5069 #cartItems .tc69-group-title{font-size:15px;line-height:1.3;font-weight:900;color:var(--tc69-ink);margin:7px 3px 1px;text-align:start}
+html body.tish-cart-v5069 #cartItems .cart-row{
+ box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ position:relative!important;inset:auto!important;width:100%!important;min-width:0!important;max-width:none!important;
+ height:auto!important;min-height:0!important;max-height:none!important;gap:8px!important;padding:12px!important;margin:0!important;
+ background:#f7ead2 url('/assets/tish-paper/paper/background.webp') center/cover!important;border:1px solid #d4b99170!important;border-radius:5px!important;
+ box-shadow:0 2px 5px #4d2f1714!important;overflow:hidden!important;transform:none!important;aspect-ratio:auto!important;
+}
+html body.tish-cart-v5069 #cartItems .cart-row::before,html body.tish-cart-v5069 #cartItems .cart-row::after{display:none!important;content:none!important}
+html body.tish-cart-v5069 #cartItems .tc69-head{display:grid;grid-template-columns:76px minmax(0,1fr) 34px;gap:9px;align-items:center;min-width:0}
+html body.tish-cart-v5069 #cartItems .tc69-thumb,html body.tish-cart-v5069 #cartItems .tc69-mod-art{
+ display:grid;place-items:center;position:relative;isolation:isolate;aspect-ratio:1;overflow:visible;color:#fff0d5;
+}
+html body.tish-cart-v5069 #cartItems .tc69-thumb{width:76px;height:76px}
+html body.tish-cart-v5069 #cartItems :is(.tc69-thumb,.tc69-mod-art)::before{content:'';position:absolute;inset:0;z-index:-1;background:#b9140b url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;background-blend-mode:multiply;mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;mask-mode:alpha}
+html body.tish-cart-v5069 #cartItems :is(.tc69-thumb,.tc69-mod-art) img{display:block!important;width:90%!important;height:90%!important;object-fit:contain!important;object-position:center!important;max-width:90%!important;max-height:90%!important;mask-image:radial-gradient(ellipse closest-side,#000 74%,transparent 100%);margin:0!important;padding:0!important;transform:none!important;border:0!important}
+html body.tish-cart-v5069 #cartItems .tc69-copy{min-width:0;text-align:start;display:flex;flex-direction:column;gap:4px}
+html body.tish-cart-v5069 #cartItems .tc69-name{font-size:15px;line-height:1.3;color:var(--tc69-ink);font-weight:900;white-space:normal;overflow-wrap:anywhere;margin:0}
+html body.tish-cart-v5069 #cartItems .tc69-unit,html body.tish-cart-v5069 #cartItems .tc69-variant{color:#795e40;font-size:11px;line-height:1.4}
+html body.tish-cart-v5069 #cartItems .tc69-qty{display:flex;align-items:center;gap:8px;margin-top:2px}
+html body.tish-cart-v5069 #cartItems .tc69-qty b{font-size:15px;font-weight:900;min-width:20px;text-align:center;color:var(--tc69-ink)}
+html body.tish-cart-v5069 #cartItems .cart-row :is(button[data-inc],button[data-dec],button[data-remove]){
+ position:relative!important;inset:auto!important;display:grid!important;place-items:center!important;isolation:isolate!important;
+ width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important;flex:0 0 36px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;box-shadow:none!important;clip-path:none!important;transform:none!important;color:#fff0d5!important;font-size:20px!important;line-height:1!important;
+}
+html body.tish-cart-v5069 #cartItems .cart-row :is(button[data-inc],button[data-dec],button[data-remove])::before{
+ content:''!important;position:absolute!important;inset:0!important;z-index:-1!important;display:block!important;width:100%!important;height:100%!important;
+ background:#b9140b url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;background-blend-mode:multiply!important;mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;mask-mode:alpha;clip-path:none!important;filter:none!important;border-radius:0!important;
+}
+html body.tish-cart-v5069 #cartItems .cart-row button[data-dec]{color:#ad190f!important}
+html body.tish-cart-v5069 #cartItems .cart-row button[data-dec]::before{background:#dfc7a1 url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;background-blend-mode:multiply!important}
+html body.tish-cart-v5069 #cartItems .cart-row button[data-remove]{align-self:start!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;color:#ad190f!important}
+html body.tish-cart-v5069 #cartItems .cart-row button[data-remove]::before{background:none!important;mask:none!important}
+html body.tish-cart-v5069 #cartItems .cart-row button[data-remove] i{font-size:14px!important;color:#ad190f!important}
+html body.tish-cart-v5069 #cartItems .tc69-content:empty{display:none}
+html body.tish-cart-v5069 #cartItems .tc69-mods{background:#e9d5b44f;border:1px solid #d2b78c66;padding:7px 9px;border-radius:4px;display:flex;flex-direction:column;gap:6px}
+html body.tish-cart-v5069 #cartItems .tc69-mod-heading{display:flex;align-items:center;gap:6px;color:#705234;font-size:11px}
+html body.tish-cart-v5069 #cartItems .tc69-mod-heading i{color:var(--tc69-red)}
+html body.tish-cart-v5069 #cartItems .tc69-mod-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:7px;padding:3px 0}
+html body.tish-cart-v5069 #cartItems .tc69-mod-art{width:30px;height:30px;font-size:11px}
+html body.tish-cart-v5069 #cartItems .tc69-mod-copy{display:flex;flex-direction:column;gap:2px;min-width:0;color:var(--tc69-ink);font-size:12px;overflow-wrap:anywhere}
+html body.tish-cart-v5069 #cartItems .tc69-mod-copy small{font-size:10px;color:#826344}
+html body.tish-cart-v5069 #cartItems .tc69-mod-price{font-size:12px;color:var(--tc69-red);white-space:nowrap}
+html body.tish-cart-v5069 #cartItems .tc69-ingredients{font-size:11px;color:#74583c;padding:6px 2px 0}
+html body.tish-cart-v5069 #cartItems .tc69-ingredients summary{cursor:pointer;font-weight:700}
+html body.tish-cart-v5069 #cartItems .tc69-ingredients p{font-size:11px;line-height:1.6;margin:5px 0 0;white-space:pre-line}
+html body.tish-cart-v5069 #cartItems .tc69-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #cdb38b;padding-top:7px;color:#74583c;font-size:11px}
+html body.tish-cart-v5069 #cartItems .tc69-subtotal{font-size:18px;font-weight:900;color:var(--tc69-red);font-variant-numeric:tabular-nums}
+html body.tish-cart-v5069 .tc69-dock{
+ box-sizing:border-box;position:fixed!important;z-index:1001;bottom:var(--tc69-nav);left:var(--tc69-left,0px);width:var(--tc69-width,100%);max-width:none;
+ max-height:calc(100dvh - var(--tc69-nav) - 24px);overflow-y:auto;overscroll-behavior:contain;
+ display:flex;flex-direction:column;gap:6px;padding:9px 12px 10px;background:#f7e9d0;border:1px solid #d4b88d;border-radius:12px 12px 0 0;box-shadow:0 -4px 15px #3f271c1f;color:var(--tc69-ink);
+}
+html body.tish-cart-v5069 .tc69-dock .tc69-summary{font-size:11px;color:#715336;margin:0}
+html body.tish-cart-v5069 .tc69-dock summary{font-weight:800;cursor:pointer}
+html body.tish-cart-v5069 .tc69-line{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;padding:3px 0}
+html body.tish-cart-v5069 .tc69-line strong{white-space:nowrap}
+html body.tish-cart-v5069 .tc69-dock :is(.summary-row,.cart-total){position:static!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:0!important;margin:0!important;min-height:0!important;background:none!important;border:0!important;color:var(--tc69-ink)!important;font-size:12px!important}
+html body.tish-cart-v5069 .tc69-dock .cart-total{border-top:1px solid #d5ba9466!important;padding-top:5px!important}
+html body.tish-cart-v5069 .tc69-dock #cartTotal{display:inline-block!important;font-size:24px!important;color:var(--tc69-red)!important;font-weight:900!important;white-space:nowrap!important}
+html body.tish-cart-v5069 .tc69-dock #checkoutStart{display:block!important;position:static!important;width:100%!important;max-width:none!important;min-height:44px!important;padding:8px 12px!important;margin:0!important;border:0!important;border-radius:6px!important;background:#ad190f!important;color:#fff1d9!important;font-size:15px!important;font-weight:900!important;box-shadow:none!important;transform:none!important}
+html body.tish-cart-v5069 .tc69-dock #checkoutStart:disabled{opacity:.55!important}
+html body.tish-cart-v5069 .tc69-dock .cart-note{font-size:9px!important;line-height:1.3!important;margin:0!important;padding:0!important;color:#795e40!important}
+@media(min-width:760px){html body.tish-cart-v5069 #cartItems .tc69-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}html body.tish-cart-v5069 #cartItems .tc69-group-title{grid-column:1/-1}html body.tish-cart-v5069 .tc69-dock{max-width:560px;left:50%;transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){html body.tish-cart-v5069 *{scroll-behavior:auto!important}}
+
+html body .tc69-ghost-layer .tc69-head{display:flex;align-items:center;gap:10px}.tc69-ghost-layer .tc69-thumb{width:70px;height:70px;flex:0 0 70px;border-radius:50%;background:#ad190f;overflow:hidden}.tc69-ghost-layer img{width:100%;height:100%;object-fit:contain}.tc69-ghost-layer .tc69-mod-art{display:none}.tc69-ghost-layer button{display:none!important}
+
+
+/* TISH CART LAYOUT ISOLATION V5070 */
+html body.tish-cart-v5069 #cartItems#cartItems{
+ display:flex!important;flex-direction:column!important;grid-template-columns:none!important;
+ align-items:stretch!important;justify-content:flex-start!important;gap:12px!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-group{width:100%!important;min-width:0!important}
+html body.tish-cart-v5069 #cartItems#cartItems .cart-row.tc70-card{
+ display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;
+ grid-template:none!important;align-items:stretch!important;justify-content:flex-start!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ min-height:0!important;height:auto!important;max-height:none!important;gap:9px!important;
+ padding:12px!important;margin:0!important;box-sizing:border-box!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc70-card > div{
+ grid-area:auto!important;position:relative!important;inset:auto!important;float:none!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;
+ min-height:0!important;max-height:none!important;flex:0 0 auto!important;align-self:stretch!important;
+ margin:0!important;transform:none!important;box-sizing:border-box!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc70-card .tc69-head{
+ display:grid!important;grid-template-columns:76px minmax(0,1fr) 32px!important;
+ grid-template-rows:auto!important;align-items:center!important;gap:10px!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-head > .tc69-thumb{
+ grid-area:1/1/2/2!important;position:relative!important;inset:auto!important;
+ width:76px!important;height:76px!important;min-width:76px!important;max-width:76px!important;
+ margin:0!important;align-self:center!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-head > .tc69-copy{
+ grid-area:1/2/2/3!important;display:flex!important;flex-direction:column!important;
+ position:relative!important;inset:auto!important;align-items:stretch!important;justify-content:center!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;
+ margin:0!important;padding:0!important;gap:5px!important;transform:none!important;text-align:start!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-copy .tc69-name{
+ display:block!important;width:100%!important;min-width:0!important;max-width:none!important;
+ font-size:16px!important;line-height:1.4!important;white-space:normal!important;
+ word-break:normal!important;overflow-wrap:break-word!important;writing-mode:horizontal-tb!important;
+ margin:0!important;text-align:start!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-unit{width:100%!important;font-size:12px!important;line-height:1.5!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-qty{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;width:100%!important;margin:3px 0 0!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-qty > b{width:auto!important;min-width:18px!important;flex:0 0 auto!important;height:auto!important;line-height:1.2!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-head > button[data-remove]{
+ grid-area:1/3/2/4!important;position:relative!important;inset:auto!important;align-self:start!important;margin:0!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-content{display:flex!important;flex-direction:column!important;gap:6px!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-content:empty{display:none!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-mods{width:100%!important;box-sizing:border-box!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-mod-row{
+ display:grid!important;grid-template-columns:32px minmax(0,1fr) auto!important;align-items:center!important;gap:8px!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-mod-copy{width:100%!important;min-width:0!important;word-break:normal!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-mod-price{white-space:nowrap!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-footer{
+ display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;
+ gap:8px!important;padding-top:8px!important;
+}
+html body.tish-cart-v5069 #cartItems#cartItems .tc69-subtotal{white-space:nowrap!important;flex:0 0 auto!important;font-size:19px!important}
+html body.tish-cart-v5069 .tc69-dock #checkoutStart{min-height:46px!important}
+@media(max-width:359px){
+ html body.tish-cart-v5069 #cartItems#cartItems .tc70-card .tc69-head{grid-template-columns:60px minmax(0,1fr) 28px!important;gap:6px!important}
+ html body.tish-cart-v5069 #cartItems#cartItems .tc69-head > .tc69-thumb{width:60px!important;height:60px!important;min-width:60px!important;max-width:60px!important}
+}
+
+
+/* TISH CART COMPACT V5071 */
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card{border:1px solid #d4b99155!important;border-radius:5px!important;background:#f7ead2 url('/assets/tish-paper/paper/background.webp') center/cover!important;box-shadow:0 2px 4px #4d2f1714!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-qty::before,
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-qty::after{content:none!important;display:none!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-qty button{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;border:0!important;background:transparent!important;box-shadow:none!important;clip-path:none!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-qty button::before{border-radius:50%!important;clip-path:none!important;background:#b9140b url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;background-blend-mode:multiply!important;mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-qty button[data-dec]::before{background:#dfc7a1!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-unit{font-size:12px!important;color:#74563b!important;line-height:1.35!important;text-align:start!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-mods{padding:7px 9px!important;gap:3px!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-mod-row{grid-template-columns:34px minmax(0,1fr) auto!important;gap:8px!important;text-align:start!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-mod-copy{align-items:flex-start!important;text-align:start!important;font-size:13px!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-mod-art{width:34px!important;height:34px!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-ingredients{text-align:start!important;margin:0!important;padding:4px 1px!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-footer{font-size:12px!important}
+html body.tish-cart-v5069 #cartItems#cartItems .tc71-card .tc69-subtotal{font-size:20px!important}
+html body.tish-cart-v5069 .tc69-dock{gap:4px!important;padding:8px 12px!important}
+html body.tish-cart-v5069 .tc69-dock .tc69-summary>summary{font-size:12px!important;padding:3px 0!important}
+html body.tish-cart-v5069 .tc69-dock .tc69-summary .summary-row{padding:5px 0!important}
+html body.tish-cart-v5069 .tc69-dock .cart-note{font-size:10px!important;line-height:1.35!important}
+html body.tish-cart-v5069 .tc69-dock #checkoutStart{min-height:46px!important;font-size:16px!important}
+html body.tish-cart-v5069 #pwaInstallBtn{display:none!important}
+@media(max-width:759px){html body.tish-cart-v5069 .tc69-dock{max-height:45dvh!important}}

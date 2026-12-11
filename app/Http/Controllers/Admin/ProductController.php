@@ -40,6 +40,23 @@ class ProductController extends Controller
         $user = $request->user();
         $isAdmin = $this->isSystemAdmin($user);
 
+        // Persist only catalog filter state, not unrelated request parameters.
+        $filterKeys = ['q', 'category_id', 'status', 'location_id', 'page'];
+        $stateKey = 'products.list.filters.'.$user->id;
+        if ($request->boolean('reset_filters')) {
+            $request->session()->forget($stateKey);
+            return redirect()->route('products.index');
+        }
+        if (!array_intersect($filterKeys, array_keys($request->query()))) {
+            $saved = $this->cleanProductListFilters($request->session()->get($stateKey, []));
+            if ($saved !== []) {
+                $request->session()->reflash();
+                return redirect()->route('products.index', $saved);
+            }
+        }
+        $filters = $this->cleanProductListFilters($request->only($filterKeys));
+        $request->session()->put($stateKey, $filters);
+
         $query = Product::query()
             ->with([
                 'category',
@@ -102,6 +119,12 @@ class ProductController extends Controller
         $products = $query
             ->paginate(25)
             ->appends($request->except(['sort', 'page']));
+        if ($products->currentPage() > $products->lastPage()) {
+            $filters['page'] = $products->lastPage();
+            $request->session()->put($stateKey, $filters);
+            $request->session()->reflash();
+            return redirect()->route('products.index', $filters);
+        }
         $categories = Category::query()->active()->orderBy('sort_order')->get();
         $brands = collect();
         $variantsEnabled = true;
@@ -220,7 +243,7 @@ class ProductController extends Controller
                 ->with('success', $message . ' أضف المتغيرات الآن.');
         }
 
-        return redirect()->route('products.index')->with('success', $message);
+        return redirect()->route('products.index', $this->productListReturnFilters($request))->with('success', $message);
     }
 
     public function show(Request $request, Product $product)
@@ -351,7 +374,22 @@ class ProductController extends Controller
             $product->fill($data);
             if (blank($product->sku)) $product->sku = $this->codes->generateProductSku();
             if (blank($product->barcode)) $product->barcode = $this->codes->generateEan13();
+            // TISH-PRODUCT-NAME-SYNC-V1
+            $oldName = $product->getOriginal('name');
+            $oldNameAr = $product->getOriginal('name_ar');
             $product->save();
+
+            if ($product->wasChanged('name') && filled($oldName)) {
+                $product->restaurantMenuItems()
+                    ->where('display_name', $oldName)
+                    ->update(['display_name' => null]);
+            }
+
+            if ($product->wasChanged('name_ar') && filled($oldNameAr)) {
+                $product->restaurantMenuItems()
+                    ->where('display_name_ar', $oldNameAr)
+                    ->update(['display_name_ar' => null]);
+            }
             if ($isAdmin) $this->syncProductLocations($product, $locationIds ?? [], true);
         });
 
@@ -365,10 +403,41 @@ class ProductController extends Controller
         return redirect()->route('products.show', [$product, 'return_query' => $this->productListReturnQuery($request)])->with('success', 'تم تحديث المنتج بنجاح.');
     }
 
+    public function updateGallery(Request $request, Product $product, \App\Services\ProductGalleryService $gallery)
+    {
+        $this->ensureProductAccess($product, $request->user());
+        $gallery->save($product, $request);
+        return redirect()->route('products.show', [$product, 'return_query' => $this->productListReturnQuery($request)])->with('success', 'تم حفظ معرض صور المنتج بنجاح.');
+    }
+
     private function productListReturnQuery(Request $request): string
     {
-        parse_str((string) $request->input('return_query', ''), $params);
-        return http_build_query(array_filter(array_intersect_key($params, array_flip(['q', 'category_id', 'status', 'location_id', 'page'])), 'is_scalar'));
+        return http_build_query($this->productListReturnFilters($request));
+    }
+
+    private function productListReturnFilters(Request $request): array
+    {
+        if ($request->has('return_query') && is_string($request->input('return_query'))) {
+            parse_str($request->input('return_query'), $params);
+            return $this->cleanProductListFilters($params);
+        }
+        return $this->cleanProductListFilters($request->session()->get('products.list.filters.'.$request->user()->id, []));
+    }
+
+    private function cleanProductListFilters(mixed $params): array
+    {
+        if (!is_array($params)) return [];
+        $clean = [];
+        if (isset($params['q']) && is_scalar($params['q']) && trim((string) $params['q']) !== '') {
+            $clean['q'] = mb_substr(trim((string) $params['q']), 0, 255);
+        }
+        foreach (['category_id', 'location_id', 'page'] as $key) {
+            if (isset($params[$key]) && is_scalar($params[$key]) && filter_var($params[$key], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false) {
+                $clean[$key] = (int) $params[$key];
+            }
+        }
+        if (in_array($params['status'] ?? null, ['active', 'inactive'], true)) $clean['status'] = $params['status'];
+        return $clean;
     }
 
     public function destroy(Request $request, Product $product)
@@ -390,7 +459,7 @@ class ProductController extends Controller
         $product->delete();
 
         return redirect()
-            ->route('products.index')
+            ->route('products.index', $this->productListReturnFilters($request))
             ->with(
                 'success',
                 'تم حذف المنتج من الكتالوج مع الاحتفاظ بسجلاته السابقة.'
@@ -565,13 +634,13 @@ class ProductController extends Controller
                 $product->locationProducts()->create([
                     'location_id' => $locationId,
                     'is_available' => true,
-                    'local_selling_price' => $product->base_selling_price,
+                    'local_selling_price' => null, // Inherit the catalog price until explicitly overridden.
                     'minimum_stock_level' => 0,
                 ]);
                 continue;
             }
             $locationProduct->is_available = true;
-            if ($locationProduct->local_selling_price === null) $locationProduct->local_selling_price = $product->base_selling_price;
+            // A null local price deliberately inherits the current catalog price.
             if ($locationProduct->minimum_stock_level === null) $locationProduct->minimum_stock_level = 0;
             $locationProduct->save();
         }

@@ -95,7 +95,7 @@ class ProductionOrderController extends Controller
                 ->active()
                 ->with([
                     'product.unitDefinition',
-                    'outputUnit',
+                    
                 ])
                 ->orderBy('product_id')
                 ->orderByDesc('version')

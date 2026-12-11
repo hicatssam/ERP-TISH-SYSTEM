@@ -44,11 +44,11 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;margin-bottom:1rem">
                     <div>
                         <small class="text-muted">وقت التحميل المخطط</small>
-                        <div style="font-weight:800">{{ $shipment->planned_loading_at?->format('Y-m-d H:i') ?? 'لم يحدد' }}</div>
+                        <div style="font-weight:800">{{ \App\Support\TishDisplayTime::format($shipment->planned_loading_at, 'Y-m-d H:i') ?? 'لم يحدد' }}</div>
                     </div>
                     <div>
                         <small class="text-muted">وقت الاستلام المخطط</small>
-                        <div style="font-weight:800">{{ $shipment->planned_receiving_at?->format('Y-m-d H:i') ?? 'لم يحدد' }}</div>
+                        <div style="font-weight:800">{{ \App\Support\TishDisplayTime::format($shipment->planned_receiving_at, 'Y-m-d H:i') ?? 'لم يحدد' }}</div>
                     </div>
                     <div>
                         <small class="text-muted">الموصّل</small>
@@ -56,12 +56,12 @@
                     </div>
                     <div>
                         <small class="text-muted">وقت التحميل</small>
-                        <div style="font-weight:800">{{ $shipment->loaded_at?->format('Y-m-d H:i') ?? '—' }}</div>
+                        <div style="font-weight:800">{{ $shipment->loaded_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</div>
                     </div>
 
                     <div>
                         <small class="text-muted">وقت الاستلام</small>
-                        <div style="font-weight:800">{{ $shipment->received_at?->format('Y-m-d H:i') ?? '—' }}</div>
+                        <div style="font-weight:800">{{ \App\Support\TishDisplayTime::format($shipment->received_at, 'Y-m-d H:i') ?? '—' }}</div>
                     </div>
                 </div>
 

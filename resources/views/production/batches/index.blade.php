@@ -52,7 +52,7 @@
                     <td>{{ number_format((float)$batch->planned_output_quantity, 3) }}</td>
                     <td>{{ $batch->actual_output_quantity !== null ? number_format((float)$batch->actual_output_quantity, 3) : '—' }}</td>
                     <td><span class="badge badge-pending">{{ $batch->status->label() }}</span></td>
-                    <td>{{ $batch->planned_date?->format('d/m/Y') ?: $batch->created_at->format('d/m/Y') }}</td>
+                    <td>{{ $batch->planned_date?->format('d/m/Y') ?: $batch->created_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('d/m/Y') }}</td>
                     <td><a class="btn btn-ghost btn-sm" href="{{ route('production.batches.show', $batch) }}">فتح</a></td>
                 </tr>
             @empty

@@ -75,7 +75,7 @@
                 @forelse($employee->employeeLocations->sortByDesc('started_at') as $assignment)
                     <div class="hr-file-row">
                         <strong>{{ $assignment->location?->name ?? 'فرع محذوف' }}</strong>
-                        <span>{{ $assignment->started_at?->format('Y-m-d') ?? '—' }} — {{ $assignment->ended_at?->format('Y-m-d') ?? 'الآن' }}</span>
+                        <span>{{ $assignment->started_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d') ?? '—' }} — {{ $assignment->ended_at?->format('Y-m-d') ?? 'الآن' }}</span>
                     </div>
                 @empty
                     <p>لا يوجد سجل فروع.</p>

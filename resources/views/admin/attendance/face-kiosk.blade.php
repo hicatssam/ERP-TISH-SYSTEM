@@ -249,10 +249,10 @@
 <body>
     <main class="kiosk-shell">
         <div class="kiosk-brand">
-            <div class="kiosk-brand-mark">دهب</div>
+            <div class="kiosk-brand-mark">{{ \App\Models\SystemSetting::get('system_name', 'TISH') }}</div>
             <div class="kiosk-brand-copy">
                 <strong>نظام الحضور</strong>
-                <span>حلويات دهب · الحضور والانصراف</span>
+                <span>TISH · الحضور والانصراف</span>
             </div>
         </div>
 

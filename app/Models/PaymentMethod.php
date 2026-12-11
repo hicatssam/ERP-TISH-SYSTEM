@@ -19,6 +19,7 @@ class PaymentMethod extends Model
         'type',
         'requires_verification',
         'requires_reference',
+        'customer_evidence_modes',
         'is_active',
         'sort_order',
         'description',
@@ -32,8 +33,48 @@ class PaymentMethod extends Model
             'is_active' => 'boolean',
             'requires_verification' => 'boolean',
             'requires_reference' => 'boolean',
+            'customer_evidence_modes' => 'array',
             'sort_order' => 'integer',
         ];
+    }
+
+    // TISH-PAYMENT-POLICY-V277
+
+    public const CUSTOMER_EVIDENCE_MODES = [
+        'upload',
+        'reference',
+        'manual',
+    ];
+
+    public function requiresCustomerVerification(): bool
+    {
+        return (string) $this->type !== 'cash'
+            && (
+                (bool) $this->requires_verification
+                || in_array(
+                    (string) $this->type,
+                    ['bank_transfer', 'electronic_wallet'],
+                    true
+                )
+            );
+    }
+
+    public function customerEvidenceModes(): array
+    {
+        $configured = $this->customer_evidence_modes;
+
+        // Existing methods retain their current behavior.
+        if ($configured === null) {
+            return self::CUSTOMER_EVIDENCE_MODES;
+        }
+
+        $allowed = array_values(array_intersect(
+            self::CUSTOMER_EVIDENCE_MODES,
+            is_array($configured) ? $configured : []
+        ));
+
+        // Fail safely if stored configuration is invalid.
+        return $allowed ?: ['upload'];
     }
 
     public function locationPaymentMethods(): HasMany

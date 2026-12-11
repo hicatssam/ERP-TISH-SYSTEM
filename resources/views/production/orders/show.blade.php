@@ -69,10 +69,10 @@
                     <tr><td>الوصفة</td><td><a href="{{ route('production.recipes.show',$order->recipe) }}">{{ $order->recipe?->name }} v{{ $order->recipe_version }}</a></td></tr>
                     <tr><td>الموقع</td><td>{{ $order->location?->name }}</td></tr>
                     <tr><td>وحدة الناتج</td><td>{{ $order->outputUnit?->displayName() ?? $order->product?->unitDefinition?->displayName() ?? $order->product?->unit }}</td></tr>
-                    <tr><td>وقت التخطيط</td><td>{{ $order->planned_at?->format('Y/m/d H:i') ?? '—' }}</td></tr>
-                    <tr><td>وقت الاعتماد</td><td>{{ $order->released_at?->format('Y/m/d H:i') ?? '—' }}</td></tr>
-                    <tr><td>وقت البدء</td><td>{{ $order->started_at?->format('Y/m/d H:i') ?? '—' }}</td></tr>
-                    <tr><td>وقت الإكمال</td><td>{{ $order->completed_at?->format('Y/m/d H:i') ?? '—' }}</td></tr>
+                    <tr><td>وقت التخطيط</td><td>{{ \App\Support\TishDisplayTime::format($order->planned_at, 'Y/m/d H:i') ?? '—' }}</td></tr>
+                    <tr><td>وقت الاعتماد</td><td>{{ $order->released_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y/m/d H:i') ?? '—' }}</td></tr>
+                    <tr><td>وقت البدء</td><td>{{ $order->started_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y/m/d H:i') ?? '—' }}</td></tr>
+                    <tr><td>وقت الإكمال</td><td>{{ $order->completed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y/m/d H:i') ?? '—' }}</td></tr>
                     @if($order->notes)<tr><td>ملاحظات</td><td>{{ $order->notes }}</td></tr>@endif
                 </tbody>
             </table>

@@ -38,6 +38,9 @@ class PaymentMethodController extends Controller
             'is_active'   => 'boolean',
             'requires_verification' => 'boolean',
             'requires_reference'    => 'boolean',
+            'customer_evidence_policy_present' => 'sometimes|in:1',
+            'customer_evidence_modes' => 'required_with:customer_evidence_policy_present|array|min:1|max:3',
+            'customer_evidence_modes.*' => 'required|string|distinct|in:upload,reference,manual',
             'logo'        => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
 
@@ -58,6 +61,7 @@ class PaymentMethodController extends Controller
             'is_active'              => $request->boolean('is_active', true),
             'requires_verification'  => $request->boolean('requires_verification'),
             'requires_reference'     => $request->boolean('requires_reference'),
+            'customer_evidence_modes' => $validated['customer_evidence_modes'] ?? null,
             'logo_path'              => $logoPath,
             'logo'                   => $logoPath ? Storage::url($logoPath) : null,
         ]);
@@ -76,7 +80,11 @@ class PaymentMethodController extends Controller
             module:     'settings',
             recordType: 'payment_methods',
             recordId:   $method->id,
-            newValues:  ['name' => $method->name, 'code' => $method->code],
+            newValues:  [
+                'name' => $method->name,
+                'code' => $method->code,
+                'customer_evidence_modes' => $method->customerEvidenceModes(),
+            ],
         );
 
         return redirect()->route('payment-methods.index')
@@ -107,6 +115,9 @@ class PaymentMethodController extends Controller
             'is_active'   => 'boolean',
             'requires_verification' => 'boolean',
             'requires_reference'    => 'boolean',
+            'customer_evidence_policy_present' => 'sometimes|in:1',
+            'customer_evidence_modes' => 'required_with:customer_evidence_policy_present|array|min:1|max:3',
+            'customer_evidence_modes.*' => 'required|string|distinct|in:upload,reference,manual',
             'logo'        => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
 
@@ -123,6 +134,11 @@ class PaymentMethodController extends Controller
             'requires_verification'  => $request->boolean('requires_verification'),
             'requires_reference'     => $request->boolean('requires_reference'),
         ];
+
+        if (array_key_exists('customer_evidence_modes', $validated)) {
+            $updates['customer_evidence_modes'] =
+                $validated['customer_evidence_modes'];
+        }
 
         if ($request->hasFile('logo')) {
             // Remove old logo
@@ -142,7 +158,10 @@ class PaymentMethodController extends Controller
             module:     'settings',
             recordType: 'payment_methods',
             recordId:   $paymentMethod->id,
-            newValues:  ['name' => $paymentMethod->name],
+            newValues:  [
+                'name' => $paymentMethod->name,
+                'customer_evidence_modes' => $paymentMethod->customerEvidenceModes(),
+            ],
         );
 
         return redirect()->route('payment-methods.index')

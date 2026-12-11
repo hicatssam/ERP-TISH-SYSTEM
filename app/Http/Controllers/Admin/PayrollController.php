@@ -175,6 +175,11 @@ class PayrollController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        // TISH-PAYROLL-TIME-V2491
+        $data['paid_at'] = \App\Support\BusinessTime::fromLocal(
+            (string) $data['paid_at']
+        )->toDateTimeString();
+
         $payment = $this->settlements->createPayment(
             $item,
             $data,

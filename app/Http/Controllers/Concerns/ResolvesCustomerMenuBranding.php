@@ -175,6 +175,7 @@ trait ResolvesCustomerMenuBranding
     protected function menuItemsFor(Location $location): Collection
     {
         $cutouts = app(\App\Services\Restaurant\MenuCutoutService::class);
+        $mealSchedule = app(\App\Services\Restaurant\MealScheduleService::class)->snapshot((int) $location->id);
         $showUnavailable = (bool) SystemSetting::get('customer_menu_show_unavailable', false);
 
         $categoryColumns = ['id', 'name', 'name_ar'];
@@ -217,9 +218,15 @@ trait ResolvesCustomerMenuBranding
 
         return $menuQuery
             ->get()
-            ->map(function (RestaurantMenuItem $menuItem) use ($location, $cutouts): array {
+            ->map(function (RestaurantMenuItem $menuItem) use ($location, $cutouts, $mealSchedule): array {
                 $product = $menuItem->product;
+                $meal = $mealSchedule['assignments'][(int) $menuItem->product_id] ?? null;
+                $mealWindow = $meal ? $mealSchedule['windows'][$meal] : null;
+                $mealClosed = $mealWindow !== null && $mealWindow['state'] !== 'open';
                 $locationProduct = $product?->locationProducts->first();
+                // The relation is already eager-loaded and scoped to this branch.
+                // Reuse its price rather than executing a query per product/variant.
+                $effectivePrice = (float) ($locationProduct?->local_selling_price ?? $product->base_selling_price);
 
                 $variants = $product->isVariantProduct()
                     ? $product->activeVariants
@@ -230,7 +237,7 @@ trait ResolvesCustomerMenuBranding
                                 : $variant->displayName(),
                             'price' => $variant->selling_price !== null
                                 ? (float) $variant->selling_price
-                                : (float) $product->getEffectivePriceForLocation((int) $location->id),
+                                : $effectivePrice,
                             'is_default' => (bool) $variant->is_default,
                             'image' => $this->assetFromPath($variant->image),
                             'cutout_image' => $cutouts->cutoutUrl($variant->image),
@@ -280,6 +287,9 @@ trait ResolvesCustomerMenuBranding
                                     'id' => (int) $modifier->id,
                                     'name' => CustomerMenuLanguage::name($modifier->name, $modifier->name_ar),
                                     'price_delta' => (float) $modifier->price_delta,
+                                    // TISH-MENU-ADDON-IMAGES-V26
+                                    'image_url' => self::tishPublicModifierImage($modifier),
+
                                     'allow_quantity' => (bool) $modifier->allow_quantity,
                                     'max_quantity' => max(1, (int) $modifier->max_quantity),
                                     'is_default' => (bool) $modifier->is_default,
@@ -334,9 +344,14 @@ trait ResolvesCustomerMenuBranding
                         ),
                     'category_icon_color' => $product->category?->icon_color ?: '#111111',
                     'sku' => $product->sku,
-                    'price' => (float) $product->getEffectivePriceForLocation((int) $location->id),
+                    'price' => $effectivePrice,
                     'prep_time_minutes' => $product->prep_time_minutes !== null ? (int) $product->prep_time_minutes : null,
                     'available' => (bool) ($locationProduct?->is_available ?? false),
+                    'meal_period' => $meal,
+                    'meal_closed' => $mealClosed,
+                    'meal_ends_ms' => $mealWindow['ends_ms'] ?? null,
+                    'meal_window' => $mealWindow,
+                    'meal_server_ms' => $mealSchedule['server_ms'],
                     'delivery_available' => (bool) $menuItem->show_in_delivery,
                     'is_variant_product' => (bool) $product->isVariantProduct(),
                     'variants' => $variants,
@@ -614,6 +629,23 @@ trait ResolvesCustomerMenuBranding
         return \App\Models\Order::query()
             ->where('location_id', $location->id)
             ->whereIn('status', ['draft', 'confirmed'])
+            // TISH-KITCHEN-QUEUE-V9
+            ->whereExists(function ($query) {
+                $query->selectRaw('1')
+                    ->from('kitchen_tickets')
+                    ->whereColumn(
+                        'kitchen_tickets.order_id',
+                        'orders.id'
+                    )
+                    ->whereColumn(
+                        'kitchen_tickets.location_id',
+                        'orders.location_id'
+                    )
+                    ->whereIn(
+                        'kitchen_tickets.status',
+                        ['queued', 'preparing']
+                    );
+            })
             ->when($excludeOrderId, fn ($query) => $query->where('id', '!=', $excludeOrderId))
             ->count();
     }
@@ -664,5 +696,46 @@ trait ResolvesCustomerMenuBranding
     {
         return PublicImageUrl::url($path);
     }
-}
 
+
+    private static function tishPublicModifierImage(
+        \App\Models\Modifier $modifier
+    ): ?string {
+
+        $cfg = $modifier->configuration ?? [];
+
+        if (!is_array($cfg)) {
+            return null;
+        }
+
+        $paths = [
+            $cfg['tish_central_image'] ?? null,
+            $cfg['tish_builder_layer']['image'] ?? null,
+        ];
+
+        foreach ($paths as $path) {
+
+            if (!is_string($path)) {
+                continue;
+            }
+
+            if (!preg_match(
+                '~^/assets/tish-paper/builder/[a-zA-Z0-9_-]+\.(png|webp|jpg|jpeg)$~D',
+                $path
+            )) {
+                continue;
+            }
+
+            if (!is_file(
+                public_path(ltrim($path,'/'))
+            )) {
+                continue;
+            }
+
+            return asset(ltrim($path,'/'));
+        }
+
+        return null;
+    }
+
+}

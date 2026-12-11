@@ -16,8 +16,8 @@ class DailyCashReconciliationService
 
     public function forDay(int $locationId, string $businessDate): array
     {
-        $start = CarbonImmutable::parse($businessDate)->startOfDay();
-        $end = $start->addDay();
+        [$start, $end] = \App\Support\BusinessTime::dayBounds($businessDate);
+        $nextBusinessDate = \App\Support\BusinessTime::nextDate($businessDate);
 
         $cashSales = DB::table('payments as p')
             ->join('payment_methods as pm', 'pm.id', '=', 'p.payment_method_id')
@@ -83,7 +83,7 @@ class DailyCashReconciliationService
             // Eloquent date casts can persist midnight timestamps on SQLite.
             // An indexed range accepts both a DATE and its timestamp representation.
             ->where('e.expense_date', '>=', $businessDate)
-            ->where('e.expense_date', '<', $end->toDateString());
+            ->where('e.expense_date', '<', $nextBusinessDate);
         $unclassifiedExpenses = (clone $expenses)->whereNull('e.payment_method_id')->count();
         $cashExpenses = (clone $expenses)->where('pm.type', 'cash')->sum('e.amount');
 
@@ -102,7 +102,7 @@ class DailyCashReconciliationService
             ->join('currencies as c', 'c.id', '=', 'sp.currency_id')
             ->where('sp.location_id', $locationId)->where('sp.status', 'confirmed')
             ->where('sp.payment_date', '>=', $businessDate)
-            ->where('sp.payment_date', '<', $end->toDateString())
+            ->where('sp.payment_date', '<', $nextBusinessDate)
             ->where('pm.type', 'cash');
         // Foreign notes cannot be added to an ILS/base-currency physical count.
         $foreignCashPayments = (clone $supplierPayments)->where('c.is_base', false)->count();

@@ -731,7 +731,7 @@
                                                     <tbody>
                                                         @foreach($advance->repayments as $repayment)
                                                             <tr>
-                                                                <td>{{ $repayment->paid_at?->format('Y-m-d H:i') }}</td>
+                                                                <td>{{ $repayment->paid_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}</td>
                                                                 <td>{{ $repayment->document_number }}</td>
                                                                 <td class="pay-money pay-credit">
                                                                     {{ number_format((float) $repayment->amount, 2) }}
@@ -1282,7 +1282,7 @@
                             class="form-input"
                             type="datetime-local"
                             name="paid_at"
-                            value="{{ now()->format('Y-m-d\TH:i') }}"
+                            value="{{ \App\Support\BusinessTime::now()->format('Y-m-d\TH:i') }}"
                             required
                         >
                     </div>

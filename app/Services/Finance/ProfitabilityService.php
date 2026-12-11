@@ -203,8 +203,8 @@ class ProfitabilityService
         return (float) Invoice::query()
             ->whereIn('location_id', $ids)
             ->where('status', 'active')
-            ->whereDate('issued_at', '>=', $from)
-            ->whereDate('issued_at', '<=', $to)
+            ->where('issued_at', '>=', \App\Support\BusinessTime::dayBounds($from)[0])
+            ->where('issued_at', '<', \App\Support\BusinessTime::dayBounds($to)[1])
             ->when($orderType !== null, fn ($query) => $query->where('order_type', $orderType))
             ->selectRaw('COALESCE(SUM(subtotal - discount_amount), 0) AS value')
             ->value('value');
@@ -217,8 +217,8 @@ class ProfitabilityService
             ->whereNull('orders.deleted_at')
             ->whereIn('orders.location_id', $ids)
             ->whereIn('orders.status', ['confirmed', 'completed'])
-            ->whereDate(DB::raw('COALESCE(orders.confirmed_at, orders.created_at)'), '>=', $from)
-            ->whereDate(DB::raw('COALESCE(orders.confirmed_at, orders.created_at)'), '<=', $to)
+            ->where(DB::raw('COALESCE(orders.confirmed_at, orders.created_at)'), '>=', \App\Support\BusinessTime::dayBounds($from)[0])
+            ->where(DB::raw('COALESCE(orders.confirmed_at, orders.created_at)'), '<', \App\Support\BusinessTime::dayBounds($to)[1])
             ->whereExists(function ($query): void {
                 $query->selectRaw('1')
                     ->from('invoices')

@@ -14,7 +14,7 @@
         </td>
 
         <td style="text-align:left" dir="ltr">
-            {{ now()->format('d/m/Y H:i') }}
+            {{ now(\App\Support\ArabicDate::timezone())->format('d/m/Y H:i') }}
         </td>
     </tr>
 </table>

@@ -28,7 +28,11 @@ class CostingService
      * Missing/zero costs never block a sale; the line remains unsnapshotted and
      * is surfaced by the profitability data-quality metrics.
      */
-    public function snapshotAtConfirmation(Order $order, ?User $user = null): array
+    public function snapshotAtConfirmation(
+        Order $order,
+        ?User $user = null,
+        ?array $onlyItemIds = null
+    ): array
     {
         if (! $this->enabled()) {
             return ['snapshotted' => 0, 'missing_costs' => []];
@@ -46,6 +50,11 @@ class CostingService
             ->groupBy('order_item_id');
 
         foreach ($order->items as $item) {
+
+            if ($onlyItemIds !== null &&
+                !in_array((int)$item->id,$onlyItemIds,true)) {
+                continue;
+            }
             if ($item->cost_snapshotted_at) {
                 continue;
             }
@@ -153,6 +162,38 @@ class CostingService
      * Never replace their historical unit cost with today's cost; keep the
      * original snapshot and only recompute quantity total + revenue allocation.
      */
+
+    // TISH-APPEND-V36
+    public function refreshAppendRevenue(Order $order): void
+    {
+        if (!$this->enabled()) return;
+
+        $order->loadMissing('items');
+
+        $allocations=$this->netRevenueAllocations($order);
+
+        foreach ($order->items as $item) {
+
+            $revenue=round(
+                (float)($allocations[$item->id] ?? $item->line_total),
+                2
+            );
+
+            $updates=['net_revenue_snapshot'=>$revenue];
+
+            if ($item->cost_snapshotted_at &&
+                $item->cost_total_snapshot !== null) {
+
+                $updates['gross_profit_snapshot']=round(
+                    $revenue-(float)$item->cost_total_snapshot,
+                    2
+                );
+            }
+
+            $item->update($updates);
+        }
+    }
+
     public function recalculateConfirmedOrder(Order $order): void
     {
         if (! $this->enabled()) {

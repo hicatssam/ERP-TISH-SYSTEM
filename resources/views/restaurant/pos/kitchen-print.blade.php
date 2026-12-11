@@ -14,12 +14,12 @@
     </style>
 </head>
 <body>
-    <button class="no-print" type="button" onclick="document.fonts.ready.then(() => window.print())">طباعة التذكرة</button>
+    <button class="no-print" type="button" onclick="window.focus(); window.print()">طباعة التذكرة</button>
     <div class="receipt">
         <h1>تذكرة المطبخ</h1>
         <div class="meta">
             <div><strong>{{ $order->order_number }}</strong> — {{ $order->location?->name }}</div>
-            <div>الوقت: {{ $order->confirmed_at?->format('Y-m-d H:i') ?? $order->created_at?->format('Y-m-d H:i') }}</div>
+            <div>الوقت: {{ ($order->confirmed_at ?? $order->created_at)?->copy()->timezone('Asia/Gaza')->format('Y-m-d H:i') }}</div>
             @if($order->restaurantTable)<div>الطاولة: {{ $order->restaurantTable->displayName() }}</div>@endif
         </div>
         @foreach($order->kitchenTickets as $ticket)
@@ -30,7 +30,87 @@
             @endforeach
         @endforeach
     </div>
-    <script>window.addEventListener('load', () => document.fonts.ready.then(() => window.print()));</script>
+    
+<script>
+// TISH-KITCHEN-PRINT-V28.1
+(() => {
+
+    let clicked = false;
+
+    document.querySelector('.no-print')
+        ?.addEventListener('click', () => {
+            clicked = true;
+        });
+
+    if (new URLSearchParams(location.search).has('preview')) {
+        return;
+    }
+
+    Promise.race([
+        document.fonts?.ready || Promise.resolve(),
+        new Promise(resolve => setTimeout(resolve,2500))
+    ]).catch(() => {}).then(() => {
+
+        if (!clicked) {
+            window.focus();
+            window.print();
+        }
+
+    });
+
+})();
+</script>
+
+
+<script>
+(() => {
+    if (window.parent === window) return;
+    if (window.name !== 'tish-pos-print-frame') return;
+
+    let finished = false;
+
+    // TISH-POS-DIRECT-PRINT-V30
+    if (new URLSearchParams(window.location.search)
+        .get('tish_direct') === '1') {
+
+        window.addEventListener('afterprint', finishPrint);
+    }
+
+
+    function finishPrint() {
+        if (finished) return;
+
+        finished = true;
+
+        window.parent.postMessage({
+            type: 'tish-pos-print-finished'
+        }, window.location.origin);
+    }
+
+    // V28.1: close only on explicit request.
+
+    document.addEventListener('click', event => {
+        const button = event.target.closest('button, a');
+
+        if (!button) return;
+
+        const text = button.textContent.trim();
+
+        const handler = button.getAttribute('onclick') || '';
+
+        if (
+            handler.includes('window.close()')
+            || /^(إغلاق|اغلاق|close|إغلاق\s*\/\s*close)$/i.test(text)
+        ) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            finishPrint();
+        }
+
+    }, true);
+})();
+</script>
+
 </body>
 </html>
 

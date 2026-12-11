@@ -25,7 +25,7 @@
     <div class="meta">
         <div class="meta-row"><span class="meta-label">اسم الجدول:</span> <span>{{ $schedule->name }}</span></div>
         <div class="meta-row"><span class="meta-label">نوع التقرير:</span> <span>{{ [
-            'orders'=>'تقرير الطلبات','cake-orders'=>'تقرير طلبات الكيك الخاصة',
+            'orders'=>'تقرير الطلبات','cake-orders'=>'نوع تقرير متوقف',
             'inventory'=>'تقرير المخزون','stock-movements'=>'تقرير حركات المخزون',
             'low-stock'=>'تقرير المخزون المنخفض','stock-transfers'=>'تقرير التحويلات',
             'payments'=>'تقرير الدفعات','invoices'=>'تقرير الفواتير',

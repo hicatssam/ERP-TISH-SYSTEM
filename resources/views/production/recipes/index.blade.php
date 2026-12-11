@@ -10,7 +10,7 @@
         <p class="page-subheading">تصفّح وصفات المنتجات حسب الفئة والمنتج، وراجع المكونات قبل الاعتماد.</p>
     </div>
     @can('recipes.manage')
-        <a href="{{ route('production.recipes.create') }}" class="btn btn-gold">+ إضافة وصفة</a>
+        <a id="tish-recipe-open" href="{{ route('production.recipes.create') }}" class="btn btn-gold">+ إضافة وصفة</a>
     @endcan
 </div>
 
@@ -136,6 +136,34 @@
 
     <div class="recipe-pagination">{{ $recipes->links() }}</div>
 </div>
+
+
+@can('recipes.manage')
+<dialog id="tish-recipe-dialog" dir="rtl" aria-labelledby="tish-recipe-title">
+<div class="tish-recipe-head"><strong id="tish-recipe-title">إضافة وصفة جديدة</strong><button type="button" class="btn btn-outline" data-recipe-close aria-label="إغلاق">إغلاق ×</button></div>
+<div class="tish-recipe-body">
+@include('production.recipes.modal-fields',['recipe'=>null,'products'=>$modalProducts])
+</div>
+</dialog>
+<style>
+#tish-recipe-dialog{position:fixed!important;inset:0!important;margin:auto!important;width:min(1100px,94vw)!important;max-width:94vw!important;height:auto;max-height:90vh!important;padding:0;border:1px solid var(--border,#ddd);border-radius:16px;background:var(--card-bg,#fff);color:inherit;overflow:auto}
+#tish-recipe-dialog::backdrop{background:rgba(0,0,0,.48)}
+#tish-recipe-dialog .tish-recipe-head{position:sticky;top:0;z-index:2;background:var(--card-bg,#fff);display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--border,#ddd)}
+#tish-recipe-dialog .tish-recipe-body{padding:18px}
+#tish-recipe-dialog .page-header{display:none}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+ const link=document.getElementById('tish-recipe-open'),d=document.getElementById('tish-recipe-dialog');
+ if(!link||!d||typeof d.showModal!=='function')return;
+ link.addEventListener('click',function(e){if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;e.preventDefault();d.showModal();});
+ d.querySelectorAll('[data-recipe-close]').forEach(b=>b.addEventListener('click',()=>d.close()));
+ if(@json((bool)old('recipe_modal')))d.showModal();
+});
+</script>
+@endcan
+
+
 @endsection
 
 @push('styles')

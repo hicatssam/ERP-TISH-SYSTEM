@@ -40,6 +40,19 @@ class RestaurantDiningGroupController extends Controller
             $data['notes'] ?? null
         );
 
+        // TISH-POS-DINING-GROUP-V29127334
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'group_id' => $group->id,
+                'name' => $group->name,
+                'account_url' => route('restaurant.tables.groups.show', [
+                    'restaurantDiningGroup' => $group,
+                    'location_id' => $location->id,
+                ]),
+            ], 201);
+        }
+
         return redirect()->route('restaurant.tables.groups.show', [
             'restaurantDiningGroup' => $group,
             'location_id' => $location->id,

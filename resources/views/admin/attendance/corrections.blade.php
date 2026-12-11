@@ -32,9 +32,9 @@
                         @php($currentRecord = $records->get($correction->employee_id.'|'.$correction->work_date?->toDateString()))
                         <td><strong>{{ $correction->employee?->full_name }}</strong><br><small>{{ $correction->employee?->employee_number }} · مقدم الطلب: {{ $correction->requester?->employee?->full_name ?? $correction->requester?->name ?? '—' }}</small></td>
                         <td>{{ $correction->work_date?->format('Y-m-d') }}</td>
-                        <td>{{ $currentRecord?->status ?? 'لا يوجد سجل' }}<small>حضور: {{ $currentRecord?->check_in_at?->format('H:i') ?? '—' }} · انصراف: {{ $currentRecord?->check_out_at?->format('H:i') ?? '—' }}</small></td>
-                        <td>{{ $correction->requested_check_in_at?->format('Y-m-d H:i') ?? 'دون تغيير' }}</td>
-                        <td>{{ $correction->requested_check_out_at?->format('Y-m-d H:i') ?? 'دون تغيير' }}</td>
+                        <td>{{ $currentRecord?->status ?? 'لا يوجد سجل' }}<small>حضور: {{ $currentRecord?->check_in_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') ?? '—' }} · انصراف: {{ $currentRecord?->check_out_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') ?? '—' }}</small></td>
+                        <td>{{ $correction->requested_check_in_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('Y-m-d H:i') ?? 'دون تغيير' }}</td>
+                        <td>{{ $correction->requested_check_out_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('Y-m-d H:i') ?? 'دون تغيير' }}</td>
                         <td style="min-width:170px;white-space:normal">{{ $correction->reason }}</td>
                         <td>
                             @if($correction->status === 'pending')

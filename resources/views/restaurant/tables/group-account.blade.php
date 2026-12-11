@@ -7,7 +7,7 @@
     <header class="dining-group-heading">
         <div>
             <h1>{{ $group->name }} — مجموعة #{{ $group->id }}</h1>
-            <p>{{ $group->guest_count }} ضيوف · {{ $group->opened_at?->format('Y-m-d H:i') }}
+            <p>{{ $group->guest_count }} ضيوف · {{ $group->opened_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}
             · {{ $group->isOpen() ? 'قيد الخدمة' : 'منتهية' }}</p>
             <p class="dining-group-disclaimer">هذا كشف حساب موحّد للزيارة، وليس فاتورة ضريبية جديدة. لا تتغير فواتير الطاولات والمدفوعات الأصلية.</p>
         </div>

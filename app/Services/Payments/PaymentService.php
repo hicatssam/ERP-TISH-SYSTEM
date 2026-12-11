@@ -21,14 +21,41 @@ class PaymentService
 {
     public function __construct(private readonly FinancialPostingService $posting) {}
 
-    public function recordPayment(array $data, User $user, bool $cashierCheckout = false): Payment
+    public function recordPayment(array $data, User $user, bool $cashierCheckout = false, bool $internalCollection = false): Payment
     {
-        $payment = DB::transaction(function () use ($data, $user, $cashierCheckout): Payment {
+        $payment = DB::transaction(function () use ($data, $user, $cashierCheckout, $internalCollection): Payment {
             [$source, $locationId, $total] = $this->lockSource((string) $data['order_type'], (int) $data['order_id']);
             $this->assertLocationAccess($user, $locationId);
 
+            // TISH-INTERNAL-PAYMENT-V192
+            $internalCollection = $internalCollection
+                && $user->can('payments.record');
+
             $method = PaymentMethod::query()->active()->findOrFail($data['payment_method_id']);
             $this->assertMethodAvailable($method, $locationId);
+
+            // TISH-POS-FINANCIAL-PERMISSIONS-V291272910
+            if (\App\Support\PosPermissions::granular($user)) {
+
+                \App\Support\PosPermissions::require(
+                    $user,
+                    $method->type === 'cash'
+                        ? 'payments.cash'
+                        : 'payments.electronic'
+                );
+
+                if (!$cashierCheckout) {
+                    abort_unless(
+                        $user->can('payments.record'),
+                        403
+                    );
+
+                    \App\Support\PosPermissions::require(
+                        $user, 'transfers.collect'
+                    );
+                }
+            }
+
 
             $account = null;
 
@@ -52,7 +79,7 @@ class PaymentService
                 && (int) $source->created_by === (int) $user->id
                 && $user->can('restaurant_pos.use') && $user->can('orders.create')
                 && ($method->type === 'cash' || filter_var($data['payment_received_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN));
-            if ($method->requires_reference && ! $directCollection && blank($data['reference_number'] ?? null)) {
+            if ($method->requires_reference && ! $directCollection && ! $internalCollection && blank($data['reference_number'] ?? null)) {
                 throw ValidationException::withMessages(['reference_number' => 'طريقة الدفع المختارة تتطلب رقم مرجع.']);
             }
 
@@ -60,13 +87,13 @@ class PaymentService
             $isCashierPosPayment = $data['order_type'] === 'order'
                 && $source instanceof \App\Models\Order
                 && $source->order_source === 'restaurant_pos';
-            if ($method->requires_verification && ! $isCashierPosPayment
+            if ($method->requires_verification && ! $isCashierPosPayment && ! $internalCollection
                 && ! $proof instanceof UploadedFile) {
                 throw ValidationException::withMessages([
                     'payment_proof' => 'طريقة الدفع المختارة تتطلب إرفاق إثبات دفع.',
                 ]);
             }
-            if ($method->requires_verification && $isCashierPosPayment && ! $directCollection
+            if ($method->requires_verification && $isCashierPosPayment && ! $directCollection && ! $internalCollection
                 && blank($data['reference_number'] ?? null)) {
                 throw ValidationException::withMessages([
                     'reference_number' => 'رقم الحوالة مطلوب في نقطة البيع قبل تسجيل دفعة بانتظار التحقق.',
@@ -127,11 +154,41 @@ class PaymentService
         return $payment;
     }
 
-    public function verify(Payment $payment, bool $approved, ?string $reason, User $user): Payment
+    public function verify(
+        Payment $payment,
+        bool $approved,
+        ?string $reason,
+        User $user,
+        ?int $incomingTransferId = null
+    ): Payment
     {
-        return DB::transaction(function () use ($payment, $approved, $reason, $user): Payment {
+        return DB::transaction(function () use (
+            $payment,
+            $approved,
+            $reason,
+            $user,
+            $incomingTransferId
+        ): Payment {
             $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             $this->assertLocationAccess($user, (int) $locked->location_id);
+
+            // TISH-POS-FINAL-DEPENDENCIES-V29127295
+            if (!$user->isAdmin() &&
+                \App\Support\PosPermissions::granular($user)) {
+
+                abort_unless(
+                    $user->can('payments.verify'),
+                    403
+                );
+
+                \App\Support\PosPermissions::require(
+                    $user,
+                    $approved
+                        ? 'payments.approve'
+                        : 'payments.reject'
+                );
+            }
+
             if ($locked->statusValue() !== 'pending_verification') {
                 throw ValidationException::withMessages(['payment' => 'تمت معالجة هذه الدفعة مسبقًا.']);
             }
@@ -156,6 +213,30 @@ class PaymentService
                 app(CashDayGuard::class)->forMethod((int) $locked->location_id, PaymentMethod::withTrashed()->findOrFail($locked->payment_method_id));
             }
 
+            // TISH-TRANSFER-LINK-V2710
+
+            if ($incomingTransferId !== null) {
+
+                if (! $approved || ! ($source instanceof \App\Models\Order)) {
+                    throw ValidationException::withMessages([
+                        'incoming_transfer_id' =>
+                            'لا يمكن ربط الحوالة بهذه العملية.',
+                    ]);
+                }
+
+                $transfer = app(
+                    IncomingTransferMatchingService::class
+                )->lockEligibleTransfer(
+                    $locked,
+                    $source,
+                    $incomingTransferId,
+                    $user
+                );
+
+                // Saved together with payment confirmation below.
+                $locked->incoming_bank_transfer_id = $transfer->id;
+            }
+
             $locked->update([
                 'status' => $approved ? 'confirmed' : 'rejected',
                 'rejection_reason' => $approved ? null : $reason,
@@ -177,7 +258,12 @@ class PaymentService
                 recordId: $locked->id,
                 oldValues: ['status' => 'pending_verification'],
                 newValues: ['status' => $approved ? 'confirmed' : 'rejected'],
-                metadata: ['location_id' => $locked->location_id, 'reason' => $reason],
+                metadata: [
+                    'location_id' => $locked->location_id,
+                    'reason' => $reason,
+                    'incoming_bank_transfer_id' =>
+                        $locked->incoming_bank_transfer_id,
+                ],
             );
 
             return $locked->fresh();
@@ -313,6 +399,20 @@ class PaymentService
 
     private function syncSourcePaymentStatus(Order|SpecialCakeOrder $source, string $type): void
     {
+
+        // TISH-REFUND-SYNC-V1
+
+        if ($type === 'order' && $source instanceof Order) {
+
+            $result = app(
+                \App\Services\Payments\UninvoicedOrderPaymentSync::class
+            )->sync((int) $source->id);
+
+            if ($result !== null) {
+                return;
+            }
+        }
+
         $total = $type === 'order' ? (float) $source->total_amount : (float) ($source->net_price ?? $source->total_price);
         $paid = $this->effectivePaid($type, (int) $source->id);
         $status = $paid <= 0 ? 'payment_pending' : ($paid + 0.004 >= $total ? 'paid' : 'partially_paid');

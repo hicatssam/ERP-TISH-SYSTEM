@@ -391,7 +391,7 @@ body.tish-paper .page-head .tish-paper-sublogo img{
 [dir="ltr"] .crisp-customer-menu .page-back i { transform:scaleX(-1); }
 @media (max-width:420px){.cm-language-switch {padding:6px 9px;font-size:11px}}
 </style>
-<script src="{{ asset('assets/js/customer-menu/i18n.js') }}?v=14"></script>
+<script src="{{ asset('assets/js/customer-menu/i18n.js') }}?v=1795860871"></script>
 
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/client-identity.css') }}?v=3">
 
@@ -424,3 +424,530 @@ body.tish-paper {
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-unified-header-v1.css') }}?v=1">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=2">
 <script src="{{ asset('assets/js/customer-menu/tish-visuals.js') }}?v=3" defer></script>
+
+@include('customer-menu.partials.order-alert-toggle')
+
+<style>
+/* TISH-PAPER-TOAST-V1 */
+
+body.tish-paper #toast.toast {
+    --toast-accent: #a3261d;
+    position: fixed !important;
+    z-index: 1900 !important;
+    left: 50% !important;
+    bottom: calc(105px + env(safe-area-inset-bottom, 0px)) !important;
+    width: max-content !important;
+    max-width: min(440px, calc(100vw - 32px)) !important;
+    box-sizing: border-box;
+    padding: 18px 46px 20px !important;
+
+    background: #fff1da
+        url('/assets/tish-paper/paper/category-ivory.webp')
+        center top / 100% 175% no-repeat !important;
+
+    color: #493526 !important;
+    border: 0 !important;
+    border-radius: 5px !important;
+    box-shadow: 0 8px 25px rgba(65, 38, 20, .20) !important;
+
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1.8 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    text-align: start !important;
+
+    opacity: 0 !important;
+    visibility: hidden;
+    transform: translate(-50%, 18px) !important;
+    transition: opacity .25s, transform .3s, visibility .25s !important;
+}
+
+body.tish-paper #toast.toast.show {
+    opacity: 1 !important;
+    visibility: visible;
+    transform: translate(-50%, 0) !important;
+    pointer-events: auto !important;
+}
+
+body.tish-paper.cm-has-sticky-cart #toast.toast {
+    bottom: calc(160px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+body.tish-paper #toast.toast::before {
+    content: 'i';
+    position: absolute;
+    inset-inline-start: 12px;
+    top: 18px;
+    width: 25px;
+    height: 25px;
+    display: grid;
+    place-items: center;
+    background: var(--toast-accent);
+    color: #fff4e2;
+    border-radius: 50%;
+    font: 800 16px/1 sans-serif;
+}
+
+body.tish-paper #toast.toast[data-kind="success"] {
+    --toast-accent: #396845;
+}
+
+body.tish-paper #toast.toast[data-kind="success"]::before {
+    content: '✓';
+}
+
+body.tish-paper #toast.toast[data-kind="warning"]::before {
+    content: '!';
+}
+
+body.tish-paper #toast.toast[data-kind="error"]::before {
+    content: '!';
+}
+
+body.tish-paper #toast.toast::after {
+    content: '';
+    position: absolute;
+    bottom: 6px;
+    inset-inline: 12px;
+    height: 3px;
+    background: var(--toast-accent);
+
+    clip-path: polygon(
+        0 30%,20% 0,44% 25%,67% 0,
+        88% 25%,100% 0,100% 75%,
+        75% 100%,48% 75%,20% 100%,0 80%
+    );
+}
+
+body.tish-paper .tish-toast-close {
+    position: absolute;
+    inset-inline-end: 9px;
+    top: 10px;
+    border: 0;
+    background: transparent;
+    color: #735d48;
+    width: 28px;
+    height: 28px;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    body.tish-paper #toast.toast {
+        font-size: 13px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.tish-paper #toast.toast {
+        transition: none !important;
+    }
+}
+</style>
+
+<style>
+/* TISH-PAPER-TOAST-V2 */
+
+body.tish-paper #toast.toast {
+    width: min(430px, calc(100vw - 32px)) !important;
+    padding: 52px 30px 28px !important;
+
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+
+    text-align: center !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: 1.9 !important;
+
+    isolation: isolate;
+}
+
+body.tish-paper #toast.toast::before {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+
+    content: '' !important;
+
+    background: #f6e7d0
+        url('/assets/tish-paper/paper/category-ivory.webp')
+        center / 100% 100% no-repeat !important;
+
+    border-radius: 0 !important;
+    z-index: -1;
+
+    clip-path: polygon(
+        0 4%, 8% 1%, 18% 3%, 29% 0,
+        42% 3%, 55% 1%, 68% 3%,
+        81% 1%, 94% 3%, 100% 1%,
+        99% 25%, 100% 48%, 99% 75%,
+        100% 97%, 85% 100%, 72% 97%,
+        58% 100%, 43% 97%, 28% 100%,
+        13% 97%, 0 100%
+    );
+}
+
+body.tish-paper #toast.toast .tish-toast-message {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    text-align: center !important;
+    color: #493526 !important;
+}
+
+body.tish-paper #toast.toast .tish-toast-message::before {
+    content: '!';
+    position: absolute;
+    top: 13px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 27px;
+    height: 27px;
+    display: grid;
+    place-items: center;
+    color: #fff3df;
+    background: var(--toast-accent);
+    border-radius: 50%;
+    font-weight: 800;
+}
+
+body.tish-paper #toast.toast[data-kind="success"]
+.tish-toast-message::before {
+    content: '✓';
+}
+
+body.tish-paper #toast.toast::after {
+    bottom: 12px !important;
+    left: 20% !important;
+    right: 20% !important;
+    height: 2px !important;
+}
+
+body.tish-paper #toast.toast .tish-toast-close {
+    top: 10px !important;
+    left: 12px !important;
+    right: auto !important;
+}
+
+@media(max-width:480px) {
+    body.tish-paper #toast.toast {
+        padding: 48px 22px 26px !important;
+        font-size: 13px !important;
+    }
+}
+
+/* TISH-PAPER-TOAST-V3 */
+
+body.tish-paper #toast.toast{
+    position:fixed!important;
+    top:50%!important;
+    bottom:auto!important;
+    left:50%!important;
+    right:auto!important;
+
+    width:min(370px,calc(100vw - 36px))!important;
+    min-height:116px!important;
+    height:auto!important;
+
+    box-sizing:border-box!important;
+    margin:0!important;
+    padding:25px 32px!important;
+
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+
+    isolation:isolate!important;
+    overflow:visible!important;
+
+    color:#503927!important;
+    text-align:center!important;
+
+    transform:translate(-50%,-45%) scale(.96)!important;
+
+    filter:drop-shadow(0 6px 5px #38261738);
+}
+
+body.tish-paper #toast.toast.show{
+    transform:translate(-50%,-50%) scale(1)!important;
+}
+
+body.tish-paper #toast.toast::before{
+    content:""!important;
+    position:absolute!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+
+    background:#f4e5cd
+        url('/assets/tish-paper/paper/background.webp')
+        center/cover no-repeat!important;
+
+    -webkit-mask:none!important;
+    mask:none!important;
+
+    clip-path:polygon(
+        1% 5%,6% 3%,12% 5%,18% 2%,
+        24% 4%,30% 1%,36% 4%,42% 2%,
+        48% 4%,54% 1%,60% 4%,66% 2%,
+        72% 4%,78% 1%,84% 4%,90% 2%,
+        98% 5%,99% 27%,98% 48%,
+        100% 72%,98% 96%,92% 98%,
+        85% 96%,78% 99%,71% 97%,
+        64% 99%,57% 96%,50% 99%,
+        43% 97%,36% 99%,29% 96%,
+        22% 99%,15% 97%,8% 99%,
+        1% 95%,2% 72%,0% 48%,2% 24%
+    )!important;
+
+    transform:none!important;
+    z-index:-1!important;
+    pointer-events:none!important;
+}
+
+body.tish-paper #toast.toast::after{
+    content:none!important;
+    display:none!important;
+}
+
+body.tish-paper #toast.toast .tish-toast-message{
+    position:relative!important;
+
+    background:none!important;
+    border:0!important;
+    box-shadow:none!important;
+
+    color:#503927!important;
+    font-size:16px!important;
+    font-weight:800!important;
+    line-height:1.8!important;
+
+    padding:0!important;
+    margin:0!important;
+}
+
+body.tish-paper #toast.toast .tish-toast-message::before{
+    display:grid!important;
+    place-items:center!important;
+
+    width:32px!important;
+    height:32px!important;
+
+    margin:0 auto 10px!important;
+
+    font-size:19px!important;
+    border-radius:50%!important;
+    box-shadow:none!important;
+}
+
+body.tish-paper #toast.toast .tish-toast-close{
+    position:absolute!important;
+
+    top:14px!important;
+    left:14px!important;
+    right:auto!important;
+
+    width:28px!important;
+    height:28px!important;
+
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+
+    background:transparent!important;
+    box-shadow:none!important;
+    color:#a3160d!important;
+    font-size:22px!important;
+
+    display:grid!important;
+    place-items:center!important;
+
+    z-index:5!important;
+}
+
+@media(max-width:360px){
+    body.tish-paper #toast.toast{
+        padding:23px 22px!important;
+    }
+
+    body.tish-paper #toast.toast .tish-toast-message{
+        font-size:14px!important;
+    }
+}
+
+/* TISH-PAPER-TOAST-V3 END */
+
+
+/* TISH-TOAST-LAYOUT-V31 */
+
+body.tish-paper #toast.toast{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+
+    width:min(350px,calc(100vw - 32px))!important;
+
+    height:auto!important;
+    min-height:0!important;
+    max-height:80dvh!important;
+
+    padding:24px 32px 28px!important;
+    gap:0!important;
+
+    box-sizing:border-box!important;
+}
+
+body.tish-paper #toast.toast .tish-toast-message{
+    position:static!important;
+
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+
+    width:100%!important;
+    min-height:0!important;
+
+    margin:0!important;
+    padding:0!important;
+    gap:10px!important;
+
+    transform:none!important;
+    font-size:15px!important;
+    line-height:1.9!important;
+    font-weight:700!important;
+
+    text-align:center!important;
+    white-space:normal!important;
+    overflow-wrap:break-word!important;
+}
+
+body.tish-paper #toast.toast .tish-toast-message::before{
+    position:static!important;
+
+    inset:auto!important;
+    top:auto!important;
+    bottom:auto!important;
+    left:auto!important;
+    right:auto!important;
+
+    transform:none!important;
+    translate:none!important;
+
+    display:grid!important;
+    place-items:center!important;
+
+    width:34px!important;
+    height:34px!important;
+    flex:0 0 34px!important;
+
+    margin:0!important;
+    padding:0!important;
+
+    font-size:21px!important;
+    line-height:1!important;
+
+    animation:none!important;
+    border-radius:50%!important;
+    color:#fff4df!important;
+}
+
+body.tish-paper #toast.toast[data-kind="success"]
+.tish-toast-message::before{
+    background:#386b4a!important;
+    content:"✓"!important;
+}
+
+body.tish-paper #toast.toast[data-kind="warning"]
+.tish-toast-message::before{
+    background:#a3160d!important;
+    content:"!"!important;
+}
+
+body.tish-paper #toast.toast[data-kind="error"]
+.tish-toast-message::before{
+    background:#8d1710!important;
+    content:"×"!important;
+}
+
+body.tish-paper #toast.toast .tish-toast-close{
+    position:absolute!important;
+    top:13px!important;
+    left:14px!important;
+    right:auto!important;
+    transform:none!important;
+    margin:0!important;
+    width:28px!important;
+    height:28px!important;
+    z-index:20!important;
+}
+
+body.tish-paper #toast.toast.show
+.tish-toast-message::before{
+    animation:tishToastIconPop .35s ease-out!important;
+}
+
+@keyframes tishToastIconPop{
+    0%{transform:scale(.7);}
+    65%{transform:scale(1.12);}
+    100%{transform:scale(1);}
+}
+
+@media(max-width:360px){
+    body.tish-paper #toast.toast{
+        padding:22px 25px 25px!important;
+    }
+
+    body.tish-paper #toast.toast .tish-toast-message{
+        font-size:14px!important;
+    }
+}
+
+@media(prefers-reduced-motion:reduce){
+    body.tish-paper #toast.toast.show
+    .tish-toast-message::before{
+        animation:none!important;
+    }
+}
+
+/* TISH-TOAST-LAYOUT-V31 END */
+
+</style>
+
+
+<style>
+/* TISH-PAYMENT-LOGO-V251 */
+
+#paymentMethods .payment-card .p-icon,
+#paymentMethods .payment-card:hover .p-icon,
+#paymentMethods .payment-card.active .p-icon {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+}
+
+#paymentMethods .payment-card .payment-method-logo {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    object-fit: contain !important;
+}
+
+#paymentMethods .payment-card .p-icon::before,
+#paymentMethods .payment-card .p-icon::after {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+</style>

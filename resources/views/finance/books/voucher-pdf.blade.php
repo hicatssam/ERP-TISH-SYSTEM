@@ -39,7 +39,7 @@
                 <tr><th>الحساب المقابل</th><td>{{ $voucher->counterAccount?->code }} · {{ $voucher->counterAccount?->name }}</td></tr>
                 <tr><th>البيان</th><td>{{ $voucher->description ?: '—' }}</td></tr>
                 <tr><th>أنشأه</th><td>{{ $voucher->creator?->display_name ?? '—' }}</td></tr>
-                <tr><th>رحّله</th><td>{{ $voucher->poster?->display_name ?? '—' }} @if($voucher->posted_at) · {{ $voucher->posted_at->format('Y-m-d H:i') }} @endif</td></tr>
+                <tr><th>رحّله</th><td>{{ $voucher->poster?->display_name ?? '—' }} @if($voucher->posted_at) · {{ $voucher->posted_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }} @endif</td></tr>
             </tbody>
         </table>
     </section>

@@ -201,7 +201,7 @@
 
         <div class="stat-card">
             <div class="stat-info">
-                <div class="stat-value">{{ number_format($summary['requested_quantity'], 3) }}</div>
+                <div class="stat-value">{{ \App\Support\SmartNumber::format($summary['requested_quantity'], 3) }}</div>
                 <div class="stat-label">إجمالي الكمية المطلوبة</div>
             </div>
         </div>
@@ -252,7 +252,7 @@
                             </td>
 
                             <td>
-                                {{ $showroomRequest->created_at?->format('Y-m-d H:i') ?? '—' }}
+                                {{ $showroomRequest->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}
                             </td>
 
                             <td>
@@ -269,7 +269,7 @@
                                 @foreach($showroomRequest->items->take(4) as $item)
                                     <span class="ssr-product-chip">
                                         {{ $item->displayProductName() }}
-                                        <b>{{ number_format((float) $item->quantity, 3) }}</b>
+                                        <b>{{ \App\Support\SmartNumber::format((float) $item->quantity, 3) }}</b>
                                         <small>{{ $item->displayRequestedUnit() }}</small>
                                     </span>
                                 @endforeach
@@ -283,12 +283,12 @@
 
                             <td>
                                 <strong>
-                                    {{ number_format((float) $showroomRequest->requested_quantity_total, 3) }}
+                                    {{ \App\Support\SmartNumber::format((float) $showroomRequest->requested_quantity_total, 3) }}
                                 </strong>
                             </td>
 
                             <td>
-                                {{ number_format((float) $showroomRequest->reserved_quantity_total, 3) }}
+                                {{ \App\Support\SmartNumber::format((float) $showroomRequest->reserved_quantity_total, 3) }}
                             </td>
 
                             <td>
@@ -379,14 +379,14 @@
                                 @foreach($total['branches'] as $branch)
                                     <span class="ssr-branch-chip">
                                         {{ $branch['branch_name'] }}
-                                        <b>{{ number_format($branch['quantity'], 3) }}</b>
+                                        <b>{{ \App\Support\SmartNumber::format($branch['quantity'], 3) }}</b>
                                     </span>
                                 @endforeach
                             </td>
                             <td>
-                                <strong>{{ number_format($total['quantity'], 3) }}</strong>
+                                <strong>{{ \App\Support\SmartNumber::format($total['quantity'], 3) }}</strong>
                             </td>
-                            <td>{{ number_format($total['reserved_quantity'], 3) }}</td>
+                            <td>{{ \App\Support\SmartNumber::format($total['reserved_quantity'], 3) }}</td>
                         </tr>
                     @empty
                         <tr>

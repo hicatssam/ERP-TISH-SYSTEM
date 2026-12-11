@@ -70,7 +70,7 @@
 
                 <div class="detail-row">
                     <span class="detail-label">تاريخ الإنشاء</span>
-                    <span class="detail-value">{{ $role->created_at->format('Y/m/d') }}</span>
+                    <span class="detail-value">{{ $role->created_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y/m/d') }}</span>
                 </div>
 
                 @if(in_array(strtolower($role->name), ['admin', 'super-admin'], true))

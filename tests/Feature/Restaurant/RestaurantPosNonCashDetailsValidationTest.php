@@ -15,7 +15,7 @@ class RestaurantPosNonCashDetailsValidationTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
-    public function non_cash_payment_requires_cashier_confirmation_but_not_reference_or_personal_details(): void
+    public function non_cash_payment_requires_reference_and_cashier_confirmation_without_personal_details(): void
     {
         $method = $this->paymentMethod('bank_transfer');
 
@@ -25,7 +25,7 @@ class RestaurantPosNonCashDetailsValidationTest extends TestCase
             'payment_method_id' => $method->id,
         ]);
 
-        $this->assertFalse($errors->has('reference_number'));
+        $this->assertTrue($errors->has('reference_number'));
         $this->assertTrue($errors->has('payment_received_confirmed'));
         $this->assertFalse($errors->has('sender_name'));
         $this->assertFalse($errors->has('sender_phone'));
@@ -102,7 +102,7 @@ class RestaurantPosNonCashDetailsValidationTest extends TestCase
     }
 
     #[Test]
-    public function cashier_transfer_requires_confirmation_but_not_reference_or_proof_even_when_verification_enabled(): void
+    public function cashier_transfer_requires_reference_but_never_uploaded_proof_even_when_finance_verification_is_enabled(): void
     {
         $manual = $this->paymentMethod('electronic_wallet');
         $errors = $this->afterValidationErrors([
@@ -114,14 +114,15 @@ class RestaurantPosNonCashDetailsValidationTest extends TestCase
         $this->assertFalse($errors->has('payment_received_confirmed'));
         $this->assertFalse($errors->has('sender_name'));
 
-        // Cashier confirmation is required independently of the online verification setting.
+        // Finance verifies this payment later; the POS cashier still records
+        // only its reference, without a mandatory transfer slip upload.
         $manual->update(['requires_verification' => true]);
         $errors = $this->afterValidationErrors([
             'service_type' => 'takeaway', 'payment_arrangement' => 'pay_now',
             'payment_method_id' => $manual->id, 'reference_number' => 'WALLET-123',
         ]);
         $this->assertFalse($errors->has('payment_proof'));
-        $this->assertTrue($errors->has('payment_received_confirmed'));
+        $this->assertFalse($errors->has('payment_received_confirmed'));
         $this->assertFalse($errors->has('sender_name'));
         $this->assertFalse($errors->has('reference_number'));
 
@@ -129,8 +130,7 @@ class RestaurantPosNonCashDetailsValidationTest extends TestCase
             'service_type' => 'takeaway', 'payment_arrangement' => 'pay_now',
             'payment_method_id' => $manual->id,
         ]);
-        $this->assertFalse($missingReference->has('reference_number'));
-        $this->assertTrue($missingReference->has('payment_received_confirmed'));
+        $this->assertTrue($missingReference->has('reference_number'));
         $this->assertFalse($missingReference->has('payment_proof'));
     }
 

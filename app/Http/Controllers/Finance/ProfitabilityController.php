@@ -31,8 +31,8 @@ class ProfitabilityController extends Controller
             'location_id' => ['nullable', 'integer', 'exists:locations,id'],
         ]);
 
-        $from = Carbon::parse($request->input('date_from', now()->startOfMonth()->toDateString()))->startOfDay();
-        $to = Carbon::parse($request->input('date_to', now()->toDateString()))->endOfDay();
+        $from = Carbon::parse($request->input('date_from', \App\Support\BusinessTime::now()->startOfMonth()->toDateString()), \App\Support\BusinessTime::timezone())->startOfDay();
+        $to = Carbon::parse($request->input('date_to', \App\Support\BusinessTime::today()), \App\Support\BusinessTime::timezone())->endOfDay();
 
         $locationIds = $this->locationIds($request);
 

@@ -260,7 +260,7 @@
             </div>
 
             <div class="products-filter-actions">
-                <a href="{{ route('products.index') }}" class="btn btn-outline">
+                <a href="{{ route('products.index', ['reset_filters' => 1]) }}" class="btn btn-outline">
                     مسح الفلاتر
                 </a>
                 <button class="btn btn-gold" type="submit">
@@ -343,7 +343,16 @@
                         <span style="color:var(--text-muted)">غير مربوط بموقع</span>
                     @endif
                 </td>
-                <td>{{ $currencySymbol }}{{ number_format((float)$product->base_selling_price, 2) }}</td>
+                <td>
+                    {{ $currencySymbol }}{{ number_format((float)$product->base_selling_price, 2) }}
+                    @foreach($product->locationProducts->where('is_available', true) as $priceLink)
+                        @if($priceLink->local_selling_price !== null && (float) $priceLink->local_selling_price !== (float) $product->base_selling_price)
+                            <small style="display:block;color:var(--text-muted)">
+                                {{ $priceLink->location?->name }}: {{ $currencySymbol }}{{ number_format((float) $priceLink->local_selling_price, 2) }} (خاص)
+                            </small>
+                        @endif
+                    @endforeach
+                </td>
                 <td><span class="badge {{ $product->is_active ? 'badge-active' : 'badge-inactive' }}">{{ $product->is_active ? 'نشط' : 'معطل' }}</span></td>
                 <td>
                     <div class="actions">
@@ -366,6 +375,7 @@
                             >
                                 @csrf
                                 @method('DELETE')
+                                <input type="hidden" name="return_query" value="{{ http_build_query(request()->only(['q', 'category_id', 'status', 'location_id', 'page'])) }}">
 
                                 <button
                                     type="submit"
@@ -415,6 +425,7 @@
 
         <form action="{{ route('products.store') }}" method="POST" enctype="multipart/form-data" class="product-create-form">
             @csrf
+            <input type="hidden" name="return_query" value="{{ http_build_query(request()->only(['q', 'category_id', 'status', 'location_id', 'page'])) }}">
 
             <div class="product-create-body">
                 @include('admin.products._form', [

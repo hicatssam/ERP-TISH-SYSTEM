@@ -38,7 +38,7 @@ class AttendancePunchIngestService
 
         foreach ($items as $item) {
             try {
-                $normalized = $this->normalize($item);
+                $normalized = $this->normalize($item, $device);
 
                 $fingerprint = hash(
                     'sha256',
@@ -126,7 +126,7 @@ class AttendancePunchIngestService
         ];
     }
 
-    private function normalize(array $item): array
+    private function normalize(array $item, AttendanceDevice $device): array
     {
         $deviceUserId = Arr::first([
             $item['device_user_id'] ?? null,
@@ -168,7 +168,10 @@ class AttendancePunchIngestService
             'external_id' => isset($item['external_id'])
                 ? (string) $item['external_id']
                 : (isset($item['id']) ? (string) $item['id'] : null),
-            'punch_at' => Carbon::parse($timestamp),
+            'punch_at' => Carbon::parse(
+                $timestamp,
+                $device->settings['timezone'] ?? \App\Support\BusinessTime::timezone()
+            )->utc(),
             'punch_type' => $type,
         ];
     }

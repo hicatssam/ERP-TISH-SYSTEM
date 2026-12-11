@@ -22,7 +22,7 @@
         const badge = !available
             ? '<span class="tish-circle-badge tish-circle-badge--soldout">غير متوفر</span>'
             : popular
-                ? '<span class="tish-circle-badge tish-circle-badge--popular"><i class="fa-solid fa-fire" aria-hidden="true"></i><span>الأكثر طلبًا</span></span>'
+                ? '<span class="tish-circle-badge tish-circle-badge--popular"><i class="fa-solid fa-fire" aria-hidden="true"></i><span>' + (document.documentElement.lang.toLowerCase().split('-')[0] === 'en' ? 'Most popular' : 'الأكثر طلبًا') + '</span></span>'
                 : '<span class="tish-circle-badge tish-circle-badge--available"><span class="tish-circle-availability-dot" aria-hidden="true"></span>متوفر</span>';
 
         return '<article class="tish-circle-card" data-id="' + id + '" dir="rtl">' +
@@ -50,7 +50,9 @@
      */
     function addFromButton(button, product, productUrl) {
         const cm = window.CustomerMenu;
-        if (!button || button.disabled || button.dataset.busy === '1' || !product || !product.available) return false;
+        if (!button || button.disabled || button.dataset.busy === '1' || !product) return false;
+        if (cm.mealUnavailable?.(product)) { cm.mealToast(product); return false; }
+        if (!product.available) return false;
         if (product.requiresChoices) {
             window.location.href = productUrl;
             return false;

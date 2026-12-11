@@ -7,12 +7,12 @@
 
     $brandName = \App\Models\SystemSetting::get(
         'system_name',
-        'حلويات دهب'
+        'TISH'
     );
 
     $brandNameEn = \App\Models\SystemSetting::get(
         'system_name_en',
-        'Dahab Sweets'
+        'TISH British Burger'
     );
 
     /*
@@ -59,9 +59,7 @@
 
     $loginBackgroundUrl = \App\Models\SystemSetting::assetUrl('brand_login_background')
         ?: (
-            is_file(public_path('images/hero-bg-cake.png'))
-                ? asset('images/hero-bg-cake.png')
-                : null
+            null
         );
 
     /*
@@ -1454,5 +1452,25 @@
         })();
     </script>
 
+<script id="tish-login-history-v2">
+(() => {
+    // A browser may restore an old login DOM without an HTTP request (BFCache).
+    // Revalidate once on history restoration; a normal reload does not loop.
+    let revalidating = false;
+    window.addEventListener('pageshow', (event) => {
+        const entry = performance.getEntriesByType?.('navigation')?.[0];
+        if (!event.persisted && entry?.type !== 'back_forward') return;
+        if (revalidating) return;
+        revalidating = true;
+        const form = document.getElementById('dahabLoginForm') || document.querySelector('form');
+        if (form) {
+            form.setAttribute('aria-busy','true');
+            form.inert = true;
+            form.style.visibility = 'hidden';
+        }
+        window.location.reload();
+    });
+})();
+</script>
 </body>
 </html>

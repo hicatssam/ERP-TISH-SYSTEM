@@ -34,11 +34,11 @@
                         <span class="self-review-state">{{ match($submission->status) {'approved' => 'معتمد', 'rejected' => 'مرفوض', default => ($submission->check_out_at ? 'جاهز للمراجعة' : 'على رأس العمل')} }}</span>
                     </div>
                     <div class="self-review-times">
-                        <span>الحضور <strong>{{ $submission->check_in_at->format('Y-m-d H:i') }}</strong></span>
-                        <span>الانصراف <strong>{{ $submission->check_out_at?->format('Y-m-d H:i') ?? 'لم يسجل بعد' }}</strong></span>
+                        <span>الحضور <strong>{{ $submission->check_in_at->copy()->timezone(\App\Support\BusinessTime::timezone())->format('Y-m-d H:i') }}</strong></span>
+                        <span>الانصراف <strong>{{ $submission->check_out_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('Y-m-d H:i') ?? 'لم يسجل بعد' }}</strong></span>
                     </div>
                     @if($submission->decision_note)<p class="self-review-note">ملاحظة المراجع: {{ $submission->decision_note }}</p>@endif
-                    @if($submission->reviewed_at)<small>راجع الطلب: {{ $submission->reviewer?->username ?? 'مستخدم سابق' }} · {{ $submission->reviewed_at->format('Y-m-d H:i') }}</small>@endif
+                    @if($submission->reviewed_at)<small>راجع الطلب: {{ $submission->reviewer?->username ?? 'مستخدم سابق' }} · {{ $submission->reviewed_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }}</small>@endif
 
                     @if($submission->status === 'pending')
                         <div class="self-review-actions">

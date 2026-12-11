@@ -22,6 +22,21 @@ class CashSessionController extends Controller
         $user = Auth::user();
         $query = CashSession::with(['employee', 'location', 'closedBy']);
 
+        if (\App\Support\CashSessionPermissions::granular($user)) {
+            $own = \App\Support\CashSessionPermissions::allows($user, 'view_own');
+            $others = \App\Support\CashSessionPermissions::allows($user, 'view_others');
+
+            abort_unless($own || $others, 403);
+
+            if ($own && ! $others) {
+                $query->where('employee_id', $user->employee?->id ?? 0);
+            }
+
+            if (! $own && $others) {
+                $query->where('employee_id', '!=', $user->employee?->id ?? 0);
+            }
+        }
+
         if (! $user->isAdmin()) {
             $locationId = $user->primaryLocation()?->id;
             $query->where('location_id', $locationId);
@@ -40,6 +55,8 @@ class CashSessionController extends Controller
 
     public function open(OpenCashSessionRequest $request)
     {
+        $this->authorize('open', CashSession::class);
+
         $user     = Auth::user();
         $employee = $user->employee;
 
@@ -181,11 +198,56 @@ class CashSessionController extends Controller
     }
     public function report(CashSession $cashSession): \Illuminate\View\View
     {
-        $this->authorize('view', $cashSession);
+        if (\App\Support\CashSessionPermissions::granular(Auth::user())) {
+            abort_unless(
+                \App\Support\CashSessionPermissions::canSession(
+                    Auth::user(), $cashSession, 'report'
+                ),
+                403
+            );
+        } else {
+            $this->authorize('view', $cashSession);
+        }
         abort_unless(! $cashSession->isOpen(), 404, 'تقرير الإغلاق متاح فقط للورديات المغلقة.');
+
+
+        // TISH-COMPLIMENTARY-SHIFT-V291274051
+
+        $cashierUserIds = DB::table('users')
+            ->where('employee_id',$cashSession->employee_id)
+            ->pluck('id');
+
+        $complimentarySummary = null;
+
+        if (
+            $cashierUserIds->count() === 1
+            && $cashSession->closed_at
+        ) {
+            $query = Order::query()
+                ->where('location_id',$cashSession->location_id)
+                ->where('created_by',$cashierUserIds->first())
+                ->where('order_source','restaurant_pos')
+                ->where('payment_arrangement','complimentary')
+                ->where('created_at','>=',$cashSession->opened_at)
+                ->where('created_at','<=',$cashSession->closed_at);
+
+            $approved = (clone $query)
+                ->whereIn('status',['confirmed','completed']);
+
+            $complimentarySummary = [
+                'count'=>(clone $approved)->count(),
+
+                'value'=>(clone $approved)
+                    ->sum('discount_amount'),
+
+                'cancelled'=>(clone $query)
+                    ->where('status','cancelled')->count(),
+            ];
+        }
 
         return view('finance.cash-sessions.report', [
             'session' => $cashSession->load(['employee', 'location', 'closedBy']),
+            'complimentarySummary' => $complimentarySummary,
         ]);
     }
 

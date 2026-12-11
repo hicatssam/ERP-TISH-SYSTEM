@@ -81,6 +81,152 @@ body.tish-paper.tish-checkout-page #checkoutForm #vehicleField input:invalid {
 }
 </style>
 
+
+<style>
+/* TISH-CHECKOUT-PAPER-V8 */
+
+body.tish-checkout-page .menu-area {
+    padding-bottom:calc(140px + env(safe-area-inset-bottom)) !important;
+}
+
+/* Remove the duplicate rounded product container */
+
+body.tish-checkout-page #summaryItems .cart-row {
+    display:grid !important;
+    grid-template-columns:56px minmax(0,1fr) auto !important;
+    align-items:center !important;
+    gap:12px !important;
+    padding:18px 16px !important;
+    min-height:88px !important;
+
+    border:0 !important;
+    border-radius:0 !important;
+    box-shadow:none !important;
+
+    background:transparent
+        url('/assets/tish-paper/paper/category-ivory.webp')
+        center/100% 100% no-repeat !important;
+}
+
+body.tish-checkout-page #summaryItems .cart-row::before,
+body.tish-checkout-page #summaryItems .cart-row::after {
+    content:none !important;
+    display:none !important;
+}
+
+body.tish-checkout-page #summaryItems .cart-thumb {
+    width:56px !important;
+    height:56px !important;
+    padding:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    box-shadow:none !important;
+    background:transparent !important;
+    overflow:hidden !important;
+}
+
+body.tish-checkout-page #summaryItems .cart-thumb img {
+    width:100% !important;
+    height:100% !important;
+    object-fit:contain !important;
+    border-radius:0 !important;
+}
+
+body.tish-checkout-page #summaryItems .row-copy {
+    min-width:0;
+    overflow-wrap:anywhere;
+}
+
+body.tish-checkout-page #summaryItems .row-copy strong {
+    font-size:1rem !important;
+    line-height:1.4 !important;
+}
+
+body.tish-checkout-page .cart-line-meta {
+    color:#a91c13 !important;
+    font-weight:800 !important;
+}
+
+body.tish-checkout-page .cart-line-total {
+    color:#a91c13 !important;
+    white-space:nowrap;
+    font-size:1rem !important;
+}
+
+/* Paper preparation estimate */
+
+body.tish-checkout-page #etaBanner:not([hidden]) {
+    display:flex !important;
+    align-items:center;
+    gap:10px;
+    border:0 !important;
+    border-radius:0 !important;
+    box-shadow:none !important;
+    padding:18px 16px !important;
+
+    background:transparent
+        url('/assets/tish-paper/paper/category-ivory.webp')
+        center/100% 100% no-repeat !important;
+
+    color:#a91c13 !important;
+    font-size:.9rem !important;
+    font-weight:800 !important;
+}
+
+body.tish-checkout-page #etaBanner[hidden] {
+    display:none !important;
+}
+
+/* Total paper ticket */
+
+body.tish-checkout-page .order-summary .cart-total {
+    display:flex !important;
+    justify-content:space-between !important;
+    align-items:center !important;
+    gap:10px;
+
+    margin-top:18px !important;
+    padding:22px 20px !important;
+    border:0 !important;
+    border-radius:0 !important;
+
+    background:transparent
+        url('/assets/tish-paper/paper/price-ticket.webp')
+        center/100% 100% no-repeat !important;
+}
+
+body.tish-checkout-page .order-summary .cart-total span {
+    color:#fff5e5 !important;
+    font-size:1.3rem !important;
+    font-weight:900 !important;
+}
+
+body.tish-checkout-page #summaryTotal {
+    white-space:nowrap;
+}
+
+body.tish-checkout-page .checkout-install {
+    display:none !important;
+}
+
+@media(max-width:380px) {
+    body.tish-checkout-page #summaryItems .cart-row {
+        grid-template-columns:42px minmax(0,1fr) auto !important;
+        gap:8px !important;
+        padding:14px 10px !important;
+    }
+
+    body.tish-checkout-page #summaryItems .cart-thumb {
+        width:42px !important;
+        height:42px !important;
+    }
+
+    body.tish-checkout-page .cart-line-total {
+        font-size:.88rem !important;
+    }
+}
+</style>
+
 </head>
 <body class="crisp-customer-menu tish-paper tish-checkout-page">
 <div class="app crisp-menu-app">
@@ -172,11 +318,317 @@ body.tish-paper.tish-checkout-page #checkoutForm #vehicleField input:invalid {
    <h2 id="checkoutPaymentTitle">طريقة الدفع</h2>
    <div class="payment-methods" id="paymentMethods">جاري تحميل طرق الدفع...</div>
    <div id="paymentAccountDetails"></div>
+
+    <style>
+    /* TISH-PAYMENT-UX-V261 */
+
+    #checkoutForm .tish-copy-row {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        flex-wrap:wrap;
+        gap:8px;
+        margin:10px 0;
+    }
+
+    #checkoutForm .tish-copy-value {
+        overflow-wrap:anywhere;
+        min-width:0;
+    }
+
+    #checkoutForm .tish-copy-btn {
+        appearance:none;
+        border:1px solid currentColor;
+        border-radius:8px;
+        background:transparent;
+        color:var(--primary,#a82420);
+        padding:7px 12px;
+        min-height:36px;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:6px;
+        font:inherit;
+        font-size:.82rem;
+        cursor:pointer;
+        box-shadow:none;
+    }
+
+    #checkoutForm .tish-copy-btn::before,
+    #checkoutForm .tish-copy-btn::after {
+        display:none !important;
+    }
+
+    #checkoutForm .tish-transfer-amount {
+        padding:14px 0;
+        border-top:1px dashed #baa88e;
+        border-bottom:1px dashed #baa88e;
+        margin:14px 0;
+    }
+
+    #checkoutForm .tish-transfer-amount strong {
+        font-size:1.4rem;
+        color:var(--primary,#a82420);
+    }
+
+    #checkoutForm .tish-payment-note {
+        font-size:.78rem;
+        opacity:.75;
+        line-height:1.6;
+        margin:7px 0;
+    }
+
+    #checkoutForm .tish-copy-btn:disabled {
+        opacity:.45;
+        cursor:not-allowed;
+    }
+    </style>
    <input type="hidden" name="payment_method_id" id="paymentMethodId">
    <input type="hidden" name="payment_account_id" id="paymentAccountId">
 
-   <div id="paymentReferenceField" hidden>
-    <label>رقم مرجع العملية (اختياري)
+   <div id="tishEvidenceOptions" hidden>
+        <div class="tish-evidence-title">طريقة إثبات التحويل</div>
+
+        <label class="tish-proof-pill-v282 tish-evidence-option">
+            <input type="radio"
+                name="payment_evidence_mode"
+                value="upload" checked disabled>
+            <span>إرفاق إشعار التحويل</span>
+        </label>
+
+        <label class="tish-proof-pill-v282 tish-evidence-option">
+            <input type="radio"
+                name="payment_evidence_mode"
+                value="reference" disabled>
+            <span>لدي رقم مرجع العملية</span>
+        </label>
+
+        <label class="tish-proof-pill-v282 tish-evidence-option">
+            <input type="radio"
+                name="payment_evidence_mode"
+                value="manual" disabled>
+            <span>لا أستطيع إرفاق إشعار التحويل</span>
+        </label>
+
+        <p class="tish-payment-note" id="tishEvidenceNote">
+            سيتم التحقق من وصول الحوالة قبل اعتماد الدفع.
+        </p>
+    </div>
+
+    <div id="tishSenderField" hidden>
+        <label>
+            <span id="tishSenderLabel">اسم صاحب الحساب المحوّل منه</span> *
+            <input type="text"
+                name="sender_name"
+                id="tishSenderName"
+                maxlength="150"
+                autocomplete="off"
+                disabled>
+        </label>
+
+        {{-- TISH-TRANSFER-METADATA-V278 --}}
+
+        <label class="tish-transfer-extra" hidden style="display:none!important">
+            <span id="tishSenderLast4Label">
+                آخر 4 أرقام من الحساب (اختياري)
+            </span>
+
+            <input type="text"
+                name="sender_account_last4"
+                id="tishSenderLast4"
+                inputmode="numeric"
+                pattern="[0-9]{4}"
+                maxlength="4"
+                autocomplete="off"
+                placeholder="1234"
+                disabled>
+        </label>
+
+        <label class="tish-transfer-extra" hidden style="display:none!important">
+            <span id="tishTransferTimeLabel">
+                وقت التحويل التقريبي (اختياري)
+            </span>
+
+            <input type="datetime-local"
+                name="claimed_transfer_at"
+                id="tishTransferTime"
+                disabled>
+        </label>
+
+        <small id="tishTransferTimeNote" hidden style="display:none!important">
+            أدخل الوقت حسب توقيت فلسطين.
+        </small>
+
+    </div>
+
+    <style>
+        #checkoutForm .tish-transfer-extra {
+            display:grid;
+            gap:6px;
+            margin-top:12px;
+            color:#38251d;
+            font-weight:800;
+        }
+
+        body.tish-paper #checkoutForm
+        :is(#tishSenderLast4,#tishTransferTime) {
+            width:100%!important;
+            min-width:0!important;
+            min-height:54px!important;
+            box-sizing:border-box!important;
+            border:0!important;
+            border-radius:0!important;
+            box-shadow:none!important;
+            padding:14px 19px!important;
+            background:transparent
+                url('/assets/tish-paper/paper/category-ivory.webp')
+                center/100% 100% no-repeat!important;
+            color:#38251d!important;
+            font-size:1rem!important;
+        }
+
+        #tishSenderLast4 {
+            direction:ltr;
+            text-align:start;
+        }
+
+        #tishTransferTimeNote {
+            display:block;
+            color:#625044;
+            font-size:.75rem;
+            margin-top:5px;
+        }
+    </style>
+
+    <style>
+    /* TISH-FLEX-EVIDENCE-V262 */
+
+    #checkoutForm #tishEvidenceOptions {
+        margin:16px 0;
+    }
+
+    #checkoutForm .tish-evidence-title {
+        font-weight:800;
+        margin-bottom:10px;
+    }
+
+    #checkoutForm .tish-evidence-option {
+        display:flex;
+        align-items:center;
+        gap:10px;
+        padding:12px;
+        margin:7px 0;
+        border:1px solid rgba(120,95,65,.25);
+        border-radius:10px;
+        cursor:pointer;
+    }
+
+    #checkoutForm .tish-evidence-option:has(input:checked) {
+        border-color:var(--primary,#a82420);
+    }
+
+    #checkoutForm .tish-evidence-option input {
+        appearance:auto;
+        accent-color:var(--primary,#a82420);
+        width:18px;
+        height:18px;
+        flex:0 0 18px;
+        margin:0;
+    }
+
+    #checkoutForm #tishSenderField {
+        margin:12px 0;
+    }
+
+    #checkoutForm [hidden] {
+        display:none !important;
+    }
+    
+    /* TISH-PAPER-EVIDENCE-V2621 */
+
+    body.tish-paper #checkoutForm #tishEvidenceOptions {
+        margin:12px 0!important;
+    }
+
+    body.tish-paper #checkoutForm .tish-evidence-option {
+        display:flex!important;
+        flex-direction:row!important;
+        align-items:center!important;
+        justify-content:flex-start!important;
+        gap:10px!important;
+        min-height:54px!important;
+        height:auto!important;
+        padding:15px 20px!important;
+        margin:4px 0!important;
+        border:0!important;
+        border-radius:0!important;
+        box-shadow:none!important;
+        background:transparent url('/assets/tish-paper/paper/category-ivory.webp')
+            center/100% 100% no-repeat!important;
+        color:#38251d!important;
+        box-sizing:border-box!important;
+    }
+
+    body.tish-paper #checkoutForm .tish-evidence-option span {
+        color:inherit!important;
+        font-size:.9rem!important;
+        font-weight:800!important;
+        line-height:1.4!important;
+        text-align:start!important;
+    }
+
+    body.tish-paper #checkoutForm .tish-evidence-option:has(input:checked) {
+        background-image:url('/assets/tish-paper/paper/nav-active.webp')!important;
+        color:#fff7e6!important;
+    }
+
+    body.tish-paper #checkoutForm .tish-evidence-option input[type="radio"] {
+        appearance:auto!important;
+        width:16px!important;
+        height:16px!important;
+        min-height:0!important;
+        flex:0 0 16px!important;
+        margin:0!important;
+        padding:0!important;
+        accent-color:#a4211e!important;
+        background:none!important;
+    }
+
+    body.tish-paper #checkoutForm .tish-evidence-option:has(input:checked) input {
+        accent-color:#fff7e6!important;
+    }
+
+    body.tish-paper #checkoutForm :is(#tishSenderName,#paymentReferenceInput) {
+        width:100%!important;
+        min-height:54px!important;
+        border:0!important;
+        border-radius:0!important;
+        box-shadow:none!important;
+        padding:14px 20px!important;
+        background:transparent url('/assets/tish-paper/paper/category-ivory.webp')
+            center/100% 100% no-repeat!important;
+        color:#38251d!important;
+        font-size:1rem!important;
+        box-sizing:border-box!important;
+    }
+
+    body.tish-paper #checkoutForm :is(#tishSenderName,#paymentReferenceInput):focus-visible,
+    body.tish-paper #checkoutForm .tish-evidence-option:focus-within {
+        outline:2px dashed #a4211e!important;
+        outline-offset:2px!important;
+    }
+
+    body.tish-paper #checkoutForm #tishEvidenceNote {
+        color:#625044!important;
+        font-size:.78rem!important;
+        line-height:1.6!important;
+        padding:4px 5px!important;
+    }
+
+</style>
+
+    <div id="paymentReferenceField" hidden>
+    <label>رقم مرجع العملية
      <input type="text" name="payment_reference" id="paymentReferenceInput" maxlength="150" placeholder="مثال: TX123456">
     </label>
    </div>
@@ -185,9 +637,161 @@ body.tish-paper.tish-checkout-page #checkoutForm #vehicleField input:invalid {
     <label class="upload-field" for="paymentProofInput">
      <i class="fa-solid fa-cloud-arrow-up"></i>
      <span>إرفاق إشعار إثبات الدفع (صورة أو PDF) <span class="required-star" id="proofRequiredStar" hidden>*</span></span>
-     <input type="file" id="paymentProofInput" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf">
+     <input type="file" id="paymentProofInput" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf" multiple>
     </label>
     <div class="upload-preview" id="uploadPreview" hidden></div>
+    <div id="tishProofCount" style="font-size:.78rem;color:#766052;padding:8px"></div>
+    <div id="tishProofError" role="alert" style="font-size:.8rem;color:#a52620"></div>
+    <style>
+        #uploadPreview:not([hidden]) {
+            display:grid!important;
+            grid-template-columns:repeat(2,minmax(0,1fr));
+            gap:10px;
+            width:100%;
+        }
+        #uploadPreview .tish-proof-card {
+            position:relative;
+            min-width:0;
+            padding:10px;
+            border:1px solid #d6c7b4;
+            border-radius:10px;
+            background:#fff8eb;
+        }
+        #uploadPreview .tish-proof-card img {
+            width:100%!important;
+            height:100px!important;
+            object-fit:contain;
+            border-radius:6px;
+        }
+        .tish-proof-name {
+            font-size:11px;
+            overflow-wrap:anywhere;
+            margin-top:8px;
+        }
+        .tish-proof-remove {
+            position:absolute;
+            top:4px;
+            left:4px;
+            border:0;
+            border-radius:50%;
+            width:28px;
+            height:28px;
+            background:#a52620;
+            color:#fff;
+            cursor:pointer;
+        }
+    
+
+/* TISH-EVIDENCE-PILLS-V28.2 */
+
+*:has(> label.tish-proof-pill-v282):not([hidden]):not(.hidden):not(.d-none){
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px!important;
+    align-items:stretch;
+}
+
+*:has(> label.tish-proof-pill-v282)
+> :not(label.tish-proof-pill-v282){
+    grid-column:1/-1;
+}
+
+label.tish-proof-pill-v282{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:7px!important;
+
+    width:100%!important;
+    min-width:0!important;
+    min-height:88px!important;
+
+    box-sizing:border-box!important;
+    margin:0!important;
+    padding:10px 5px!important;
+
+    border:1px solid #d7c7ad!important;
+    border-radius:40px!important;
+
+    background:#eee1cc!important;
+    background-image:none!important;
+
+    box-shadow:none!important;
+    transform:none!important;
+    text-align:center!important;
+
+    color:#39291f!important;
+    cursor:pointer;
+    transition:background .18s,color .18s;
+}
+
+label.tish-proof-pill-v282::before,
+label.tish-proof-pill-v282::after{
+    content:none!important;
+    display:none!important;
+}
+
+label.tish-proof-pill-v282 span{
+    position:static!important;
+    font-size:12px!important;
+    font-weight:700!important;
+    line-height:1.45!important;
+    color:inherit!important;
+    text-align:center!important;
+    white-space:normal!important;
+    background:none!important;
+    text-shadow:none!important;
+}
+
+label.tish-proof-pill-v282 input[type="radio"]{
+    appearance:auto!important;
+    position:static!important;
+    display:block!important;
+    visibility:visible!important;
+    opacity:1!important;
+
+    width:17px!important;
+    height:17px!important;
+
+    padding:0!important;
+    margin:0!important;
+    flex:none!important;
+
+    accent-color:#ad190f;
+}
+
+label.tish-proof-pill-v282:has(input:checked){
+    background:#ad190f!important;
+    border-color:#ad190f!important;
+    color:#ffffff!important;
+}
+
+label.tish-proof-pill-v282:has(input:checked) input{
+    accent-color:#ffffff;
+}
+
+label.tish-proof-pill-v282:focus-within{
+    outline:2px solid #ad190f;
+    outline-offset:2px;
+}
+
+@media(max-width:480px){
+
+    label.tish-proof-pill-v282{
+        min-height:82px!important;
+        padding:8px 4px!important;
+        border-radius:32px!important;
+        gap:5px!important;
+    }
+
+    label.tish-proof-pill-v282 span{
+        font-size:11px!important;
+    }
+
+}
+
+</style>
    </div>
 
    </section>
@@ -228,6 +832,31 @@ const CART_URL = @json(route('customer-menu.cart', $location->code));
 const TRACK_BASE = @json(route('customer-menu.show', $location->code));
 const REQUEST_TOKEN = @json($requestToken ?? '');
 const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+// Only attach a browser subscription to the newly created token-scoped order
+// after an explicit opt-in on the cart. Failure never changes checkout success.
+async function attachPreparedTishPush(data) {
+    try {
+        if (localStorage.getItem('tish-future-order-push-v1') !== 'yes' ||
+            !('Notification' in window) || Notification.permission !== 'granted' ||
+            !('serviceWorker' in navigator) || !('PushManager' in window) ||
+            !/^[A-Za-z0-9_-]{20,80}$/.test(String(data.public_token || ''))) return;
+        const registration = await navigator.serviceWorker.getRegistration('/');
+        const subscription = await registration?.pushManager?.getSubscription();
+        if (!subscription || localStorage.getItem('tish-future-order-push-v1') !== 'yes') return;
+        const json = subscription.toJSON();
+        const endpoint = @json(route('customer-menu.push.save', ['token'=>'TISH_ORDER_TOKEN_PLACEHOLDER'])).replace('TISH_ORDER_TOKEN_PLACEHOLDER', encodeURIComponent(data.public_token));
+        const response = await fetch(endpoint, {
+            method:'POST', credentials:'same-origin',
+            headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-TOKEN':CSRF},
+            body:JSON.stringify({endpoint:json.endpoint,keys:json.keys}),
+            signal:AbortSignal.timeout(4000)
+        });
+        if (!response.ok) throw new Error('Push registration failed: '+response.status);
+        if (data.status_url) localStorage.setItem('tish-push:'+data.status_url,'yes');
+    } catch (error) {
+        console.warn('TISH order push registration:',error);
+    }
+}
 let methods = [];
 let checkoutSubmitting = false;
 let checkoutSucceeded = false;
@@ -247,6 +876,7 @@ function renderSummary() {
         <div class="row-copy">
           <strong>${CM.esc(String(x.name || 'صنف').split(' - ')[0])}</strong>
           ${subtitle ? `<span style="display:block;font-size:.74rem;color:var(--muted)">${CM.esc(subtitle)}</span>` : ''}
+          ${CM.mealUnavailable(CM.product(x.product_id)) ? '<span style="display:block;color:#a91f17;font-weight:800">الوجبة خارج وقت الطلب</span>' : ''}
           <small class="cart-line-meta">${x.quantity} × ${CM.money(x.price)}</small>
         </div>
         <strong class="cart-line-total">${CM.money(x.price * x.quantity)}</strong>
@@ -316,15 +946,177 @@ function serviceFields() {
     });
 }
 
+// TISH-PAYMENT-UX-V261
+
+const tishPaymentDraftKey =
+    'tish_payment_draft_v261_' + CM.LOCATION_CODE;
+
+function tishPaymentText(ar, en) {
+    return window.CustomerMenuI18n?.isEnglish ? en : ar;
+}
+
+function tishPaymentSignature() {
+    return JSON.stringify({
+        rows: CM.cartRows().map(row => [
+            row.key, row.quantity, row.price
+        ]).sort(),
+        service: document.getElementById('serviceType').value,
+        table: qrTable?.id || null
+    });
+}
+
+function tishSavePaymentDraft() {
+    try {
+        sessionStorage.setItem(
+            tishPaymentDraftKey,
+            JSON.stringify({
+                signature: tishPaymentSignature(),
+                method: document.getElementById('paymentMethodId').value,
+                account: document.getElementById('paymentAccountId').value,
+                savedAt: Date.now()
+            })
+        );
+    } catch (_) {}
+}
+
+function tishClearPaymentDraft() {
+    try {
+        sessionStorage.removeItem(tishPaymentDraftKey);
+    } catch (_) {}
+}
+
+function tishRestorePaymentDraft() {
+    try {
+        const draft = JSON.parse(
+            sessionStorage.getItem(tishPaymentDraftKey) || 'null'
+        );
+
+        if (
+            !draft ||
+            !CM.cartRows().length ||
+            draft.signature !== tishPaymentSignature() ||
+            Date.now() - draft.savedAt > 86400000
+        ) {
+            tishClearPaymentDraft();
+            return;
+        }
+
+        const method = methods.find(
+            m => String(m.id) === String(draft.method)
+        );
+
+        if (!method) return;
+
+        choosePayment(method.id);
+
+        const account = (method.accounts || []).find(
+            a => String(a.id) === String(draft.account)
+        );
+
+        if (account) {
+            document.getElementById('paymentAccountId').value =
+                account.id;
+
+            const select =
+                document.getElementById('paymentAccountSelect');
+
+            if (select) select.value = account.id;
+
+            renderSelectedPaymentAccount();
+        }
+
+        tishSavePaymentDraft();
+
+    } catch (_) {}
+}
+
+function tishCopyButton(value, amount = false) {
+    return `<button type="button"
+        class="tish-copy-btn"
+        data-tish-payment-copy="${CM.esc(String(value))}"
+        ${amount ? 'data-tish-amount="1"' : ''}>
+        <i class="fa-regular fa-copy" aria-hidden="true"></i>
+        <span>${tishPaymentText('نسخ','Copy')}</span>
+    </button>`;
+}
+
+document.addEventListener('click', async event => {
+
+    const button = event.target.closest(
+        '[data-tish-payment-copy]'
+    );
+
+    if (!button) return;
+
+    if (
+        button.dataset.tishAmount &&
+        CM.expiredMealRows().length
+    ) {
+        CM.toast(tishPaymentText(
+            'راجع السلة أولاً، لا تحوّل المبلغ الآن',
+            'Review your cart before transferring.'
+        ));
+        return;
+    }
+
+    const value = button.dataset.tishPaymentCopy || '';
+
+    let copied = false;
+
+    try {
+        await navigator.clipboard.writeText(value);
+        copied = true;
+    } catch (_) {
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+
+        try {
+            copied = document.execCommand('copy');
+        } catch (_) {}
+
+        input.remove();
+    }
+
+    if (!copied) {
+        CM.toast(tishPaymentText(
+            'تعذر النسخ، انسخ الرقم يدوياً',
+            'Copy failed. Please copy manually.'
+        ));
+        return;
+    }
+
+    const label = button.querySelector('span');
+
+    if (label) {
+        label.textContent = tishPaymentText('تم النسخ','Copied');
+    }
+
+    CM.toast(tishPaymentText(
+        'تم النسخ بنجاح',
+        'Copied successfully'
+    ));
+
+    setTimeout(() => {
+        if (label) {
+            label.textContent = tishPaymentText('نسخ','Copy');
+        }
+    }, 1800);
+});
+
 async function loadPayments() {
     try {
         const response = await fetch(PAYMENT_URL, { headers: { Accept: 'application/json' } });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.message || 'تعذر تحميل طرق الدفع');
+        if (!response.ok) throw new Error(menuT('تعذر تحميل طرق الدفع'));
         methods = Array.isArray(data.payment_methods || data.methods)
             ? (data.payment_methods || data.methods)
             : [];
         renderPayments();
+        tishRestorePaymentDraft();
         document.getElementById('checkoutSubmit').disabled = methods.length === 0;
     } catch (e) {
         methods = [];
@@ -362,40 +1154,271 @@ function renderPayments() {
         : 'لا توجد طرق دفع مفعلة.';
 }
 
+function tishApplyEvidenceMode(method) {
+
+    const isCash = String(method?.type || '') === 'cash';
+
+    const verify = !isCash && !!method?.requires_verification;
+
+    const options = document.getElementById('tishEvidenceOptions');
+
+    const radios = [...options.querySelectorAll('input[type="radio"]')];
+
+    // TISH-PAYMENT-POLICY-V277
+
+    const knownModes = ['upload', 'reference', 'manual'];
+
+    const configured = Array.isArray(method?.customer_evidence_modes)
+        ? method.customer_evidence_modes
+        : ['upload'];
+
+    const allowed = knownModes.filter(
+        mode => configured.includes(mode)
+    );
+
+    if (!allowed.length) allowed.push('upload');
+
+    let mode = radios.find(r => r.checked)?.value;
+
+    if (!allowed.includes(mode)) {
+        mode = allowed[0];
+    }
+
+    options.hidden = !verify;
+
+    radios.forEach(r => {
+
+        const available = verify && allowed.includes(r.value);
+
+        const label = r.closest('.tish-evidence-option');
+
+        if (label) label.hidden = !available;
+
+        r.disabled = !available;
+        r.checked = available && r.value === mode;
+
+    });
+
+    const reference = document.getElementById('paymentReferenceInput');
+    const referenceField = document.getElementById('paymentReferenceField');
+
+    const proof = document.getElementById('paymentProofInput');
+    const proofField = document.getElementById('paymentProofField');
+
+    const sender = document.getElementById('tishSenderName');
+    const senderField = document.getElementById('tishSenderField');
+
+    const showReference = !isCash && (
+        verify ? mode === 'reference' : true
+    );
+
+    const showProof = !isCash && (
+        verify ? mode === 'upload' : true
+    );
+
+    const showSender = verify &&
+        ['reference','manual'].includes(mode);
+
+    referenceField.hidden = !showReference;
+    reference.disabled = !showReference;
+    reference.required = showReference &&
+        (verify || !!method?.requires_reference);
+
+    proofField.hidden = !showProof;
+    proof.disabled = !showProof;
+    proof.required = verify && mode === 'upload';
+
+    document.getElementById('proofRequiredStar').hidden =
+        !proof.required;
+
+    senderField.hidden = !showSender;
+    sender.disabled = !showSender;
+    sender.required = showSender;
+
+    const last4 = document.getElementById('tishSenderLast4');
+    const transferTime = document.getElementById('tishTransferTime');
+
+    // TISH-EVIDENCE-FIELDS-V2
+
+    const showManualMetadata =
+        showSender && mode === 'manual';
+
+    for (const input of [last4, transferTime]) {
+
+        input.disabled = !showManualMetadata;
+        input.required = false;
+
+        const label = input.closest('label');
+
+        if (label) {
+            label.hidden = !showManualMetadata;
+
+            label.style.setProperty(
+                'display',
+                showManualMetadata ? 'grid' : 'none',
+                'important'
+            );
+        }
+
+        if (!showManualMetadata) {
+            input.value = '';
+            input.setCustomValidity('');
+        }
+    }
+
+    const timeNote =
+        document.getElementById('tishTransferTimeNote');
+
+    if (timeNote) {
+        timeNote.hidden = !showManualMetadata;
+
+        timeNote.style.setProperty(
+            'display',
+            showManualMetadata ? 'block' : 'none',
+            'important'
+        );
+    }
+
+    if (showManualMetadata) {
+
+        const validateManual = () => {
+
+            if (last4.disabled || transferTime.disabled) {
+                last4.setCustomValidity('');
+                return;
+            }
+
+            last4.setCustomValidity(
+                last4.value.trim() || transferTime.value
+                    ? ''
+                    : document.documentElement.lang
+                        .startsWith('en')
+                        ? 'Enter the last four digits or transfer time.'
+                        : 'أدخل آخر أربعة أرقام أو وقت التحويل.'
+            );
+        };
+
+        last4.oninput = validateManual;
+        transferTime.oninput = validateManual;
+
+        validateManual();
+    } else {
+        last4.oninput = null;
+        transferTime.oninput = null;
+        last4.setCustomValidity('');
+    }
+
+    if (!showReference) reference.value = '';
+    if (!showSender) sender.value = '';
+
+    if (!showProof && proof.value) {
+        proof.value = '';
+        proof.dispatchEvent(new Event('change'));
+    }
+
+    const english = !!window.CustomerMenuI18n?.isEnglish;
+
+    options.querySelector('.tish-evidence-title').textContent =
+        english ? 'Transfer evidence' : 'طريقة إثبات التحويل';
+
+    const labels = {
+        upload: ['إرفاق إشعار التحويل','Upload transfer receipt'],
+        reference: ['لدي رقم مرجع العملية','Enter transaction reference'],
+        manual: ['لا أستطيع إرفاق إشعار التحويل',"I can't upload a receipt"]
+    };
+
+    radios.forEach(r => {
+        r.nextElementSibling.textContent =
+            labels[r.value][english ? 1 : 0];
+    });
+
+    document.getElementById('tishSenderLabel').textContent =
+        english ? "Sender's account name" : 'اسم صاحب الحساب المحوّل منه';
+
+    document.getElementById('tishSenderLast4Label').textContent =
+        english
+            ? 'Last 4 account digits (Optional)'
+            : 'آخر 4 أرقام من الحساب (اختياري)';
+
+    document.getElementById('tishTransferTimeLabel').textContent =
+        english
+            ? 'Approximate transfer time (Optional)'
+            : 'وقت التحويل التقريبي (اختياري)';
+
+    document.getElementById('tishTransferTimeNote').textContent =
+        english
+            ? 'Enter the time in Palestine local time.'
+            : 'أدخل الوقت حسب توقيت فلسطين.';
+
+    document.getElementById('tishEvidenceNote').textContent =
+        english
+            ? 'Our team will verify the transfer before confirming payment.'
+            : 'سيتم التحقق من وصول الحوالة قبل اعتماد الدفع.';
+}
+
+document.getElementById('tishEvidenceOptions')
+    .addEventListener('change', () => {
+
+        const method = methods.find(m =>
+            String(m.id) === String(
+                document.getElementById('paymentMethodId').value
+            )
+        );
+
+        if (method) tishApplyEvidenceMode(method);
+    });
+
 function choosePayment(id) {
     const method = methods.find(x => String(x.id) === String(id));
     if (!method) return;
     const methodInput = document.getElementById('paymentMethodId');
     if (methodInput.value === String(method.id)) return;
+
+    document.getElementById('tishSenderLast4').value = '';
+    document.getElementById('tishTransferTime').value = '';
     methodInput.value = method.id;
     document.getElementById('paymentAccountId').value = '';
-    document.getElementById('paymentReferenceInput').required = !!method.requires_reference;
+    // TISH-PROOF-ONLY-V1
+    document.getElementById('paymentReferenceInput').required =
+        !!method.requires_reference && !method.requires_verification;
     document.querySelectorAll('[data-pay]').forEach(button => {
         const selected = String(button.dataset.pay) === String(id);
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
     });
     const accounts = method.accounts || [];
-    document.getElementById('paymentAccountDetails').innerHTML = accounts.length
+    document.getElementById('paymentAccountDetails').innerHTML = accounts.length > 1
         ? `<label>الحساب<select id="paymentAccountSelect" aria-required="true"><option value="">اختر الحساب</option>${accounts.map(a => `<option value="${a.id}">${CM.esc(a.name || a.provider_name || a.account_number || 'حساب')}</option>`).join('')}</select></label>`
         : '';
 
     document.getElementById('paymentAccountDetails').insertAdjacentHTML('beforeend', '<div id="selectedPaymentAccount" dir="auto"></div>');
 
-    const isPureCash = String(method.type || '').toLowerCase().includes('cash') && !method.requires_reference && !method.requires_verification;
+
+    // TISH-SMART-PAYMENT-ACCOUNT-V29127273
+
+    if (accounts.length === 1) {
+        document.getElementById('paymentAccountId').value =
+            String(accounts[0].id);
+
+        renderSelectedPaymentAccount();
+    }
 
     const refField = document.getElementById('paymentReferenceField');
-    const refInput = document.getElementById('paymentReferenceInput');
-    refField.hidden = isPureCash;
-    if (isPureCash) refInput.value = '';
-
     const proofField = document.getElementById('paymentProofField');
+
+    document.getElementById('paymentReferenceInput').value = '';
+    document.getElementById('tishSenderName').value = '';
+
     const proofInput = document.getElementById('paymentProofInput');
-    const proofStar = document.getElementById('proofRequiredStar');
-    proofField.hidden = isPureCash;
-    proofInput.required = !!method.requires_verification;
-    proofStar.hidden = !method.requires_verification;
-    if (isPureCash) { proofInput.value = ''; document.getElementById('uploadPreview').hidden = true; }
+    proofInput.value = '';
+    proofInput.dispatchEvent(new Event('change'));
+
+    document.querySelector(
+        '[name="payment_evidence_mode"][value="upload"]'
+    ).checked = true;
+
+    tishApplyEvidenceMode(method);
+
     if (!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
         document.querySelector('.payment-card.active')?.animate?.(
             [{scale: '.975'}, {scale: '1.012', offset: .65}, {scale: '1'}],
@@ -412,6 +1435,20 @@ function choosePayment(id) {
 }
 
 function renderSelectedPaymentAccount() {
+
+    const smartMethod = methods.find(item =>
+        String(item.id) ===
+        String(document.getElementById('paymentMethodId').value)
+    );
+
+    const smartAccounts = smartMethod?.accounts || [];
+
+    if (smartAccounts.length === 1) {
+        document.getElementById('paymentAccountId').value =
+            String(smartAccounts[0].id);
+    }
+
+
     const method = methods.find(item => String(item.id) === String(document.getElementById('paymentMethodId').value));
     const account = (method?.accounts || []).find(item => String(item.id) === String(document.getElementById('paymentAccountId').value));
     const target = document.getElementById('selectedPaymentAccount');
@@ -421,34 +1458,195 @@ function renderSelectedPaymentAccount() {
         ['اسم صاحب الحساب', account.account_holder_name],
         ['رقم الحساب', account.account_number],
         ['IBAN', account.iban],
-        ['رقم المحفظة', account.phone_number],
+        // TISH-BANK-MOBILE-V29127274
+        [
+            method?.type === 'bank_transfer'
+                ? 'رقم الموبايل'
+                : 'رقم المحفظة',
+            account.phone_number
+        ],
         ['تعليمات التحويل', account.instructions],
     ] : [];
-    target.innerHTML = fields.filter(([, value]) => value).map(([label, value]) =>
-        `<p><strong>${CM.esc(label)}:</strong> <span style="white-space:pre-wrap">${CM.esc(value)}</span></p>`
-    ).join('');
+    const copyable = new Set([
+        'رقم الحساب', 'IBAN', 'رقم المحفظة', 'رقم الموبايل'
+    ]);
+
+    target.innerHTML = fields
+        .filter(([, value]) => value)
+        .map(([label, value]) => `
+            <div class="tish-copy-row">
+                <div class="tish-copy-value">
+                    <strong>${CM.esc(menuT(label))}:</strong>
+                    <span style="white-space:pre-wrap">${CM.esc(value)}</span>
+                </div>
+                ${copyable.has(label)
+                    ? tishCopyButton(value)
+                    : ''}
+            </div>
+        `).join('');
+
+    if (account && method?.requires_verification) {
+
+        const total = Number(CM.cartTotal());
+
+        if (Number.isFinite(total) && total > 0) {
+
+            target.insertAdjacentHTML('beforeend', `
+                <div class="tish-transfer-amount">
+                    <div class="tish-copy-row">
+                        <div>
+                            <div>${tishPaymentText(
+                                'إجمالي السلة',
+                                'Cart total'
+                            )}</div>
+                            <strong dir="ltr">${CM.esc(CM.money(total))}</strong>
+                        </div>
+                        ${tishCopyButton(total.toFixed(2), true)}
+                    </div>
+                    <p class="tish-payment-note">
+                        ${tishPaymentText(
+                            'تأكد من المبلغ النهائي وأي رسوم قبل التحويل.',
+                            'Check the final amount and any fees before transferring.'
+                        )}
+                    </p>
+                </div>
+            `);
+        }
+    }
 }
 
-document.getElementById('paymentProofInput').addEventListener('change', e => {
-    const file = e.target.files[0];
+
+// TISH-MULTIPLE-CHECKOUT-PROOFS-V29127272
+let tishSelectedProofs = [];
+let tishProofUrls = [];
+
+function tishRenderProofs() {
+    const input = document.getElementById('paymentProofInput');
     const preview = document.getElementById('uploadPreview');
-    if (paymentProofPreviewUrl) { URL.revokeObjectURL(paymentProofPreviewUrl); paymentProofPreviewUrl = null; }
-    if (!file) { preview.hidden = true; preview.replaceChildren(); return; }
-    const isImage = file.type.startsWith('image/');
-    preview.hidden = false;
-    if (isImage) paymentProofPreviewUrl = URL.createObjectURL(file);
-    preview.innerHTML = `${isImage ? `<img src="${paymentProofPreviewUrl}" alt="">` : `<i class="fa-solid fa-file-pdf" style="font-size:1.6rem;color:var(--primary)"></i>`}<span>${CM.esc(file.name)}</span>`;
-});
+    const count = document.getElementById('tishProofCount');
+
+    tishProofUrls.forEach(url => URL.revokeObjectURL(url));
+    tishProofUrls = [];
+    preview.replaceChildren();
+
+    const transfer = new DataTransfer();
+
+    tishSelectedProofs.forEach(file => transfer.items.add(file));
+    input.files = transfer.files;
+
+    preview.hidden = tishSelectedProofs.length === 0;
+
+    count.textContent = tishPaymentText(
+        `تم إرفاق ${tishSelectedProofs.length} من 5 ملفات`,
+        `${tishSelectedProofs.length} of 5 attachments`
+    );
+
+    tishSelectedProofs.forEach((file, index) => {
+        const card = document.createElement('div');
+        card.className = 'tish-proof-card';
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'tish-proof-remove';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label',
+            tishPaymentText('حذف الإشعار', 'Remove receipt'));
+
+        remove.addEventListener('click', () => {
+            tishSelectedProofs.splice(index, 1);
+            tishRenderProofs();
+        });
+
+        card.appendChild(remove);
+
+        if (file.type.startsWith('image/')) {
+            const img = document.createElement('img');
+            const url = URL.createObjectURL(file);
+            tishProofUrls.push(url);
+            img.src = url;
+            img.alt = tishPaymentText('إشعار التحويل', 'Transfer receipt');
+            card.appendChild(img);
+        } else {
+            const icon = document.createElement('div');
+            icon.textContent = 'PDF';
+            icon.style.cssText = 'padding:30px;text-align:center;color:#a52620;font-weight:bold';
+            card.appendChild(icon);
+        }
+
+        const name = document.createElement('div');
+        name.className = 'tish-proof-name';
+        name.textContent = file.name;
+
+        card.appendChild(name);
+        preview.appendChild(card);
+    });
+}
+
+document.getElementById('paymentProofInput')
+    .addEventListener('change', e => {
+        const error = document.getElementById('tishProofError');
+        error.textContent = '';
+
+        // Preserve the existing programmatic reset when switching payment methods.
+        if (!e.isTrusted && !e.target.files.length) {
+            tishSelectedProofs = [];
+            tishRenderProofs();
+            return;
+        }
+
+        for (const file of Array.from(e.target.files)) {
+            if (file.size > 5 * 1024 * 1024) {
+                error.textContent = tishPaymentText(
+                    'حجم الملف يجب ألا يتجاوز 5 ميجابايت.',
+                    'Each file must be 5 MB or smaller.'
+                );
+                continue;
+            }
+
+            if (!/\.(jpg|jpeg|png|webp|pdf)$/i.test(file.name)) {
+                error.textContent = tishPaymentText(
+                    'صيغة الملف غير مدعومة.',
+                    'Unsupported file type.'
+                );
+                continue;
+            }
+
+            const duplicate = tishSelectedProofs.some(f =>
+                f.name === file.name
+                && f.size === file.size
+                && f.lastModified === file.lastModified
+            );
+
+            if (duplicate) continue;
+
+            if (tishSelectedProofs.length >= 5) {
+                error.textContent = tishPaymentText(
+                    'الحد الأقصى 5 إشعارات.',
+                    'Maximum 5 receipts.'
+                );
+                break;
+            }
+
+            tishSelectedProofs.push(file);
+        }
+
+        tishRenderProofs();
+    });
+
 
 document.addEventListener('click', e => {
     const pay = e.target.closest('[data-pay]');
-    if (pay) choosePayment(pay.dataset.pay);
+    if (pay) {
+        choosePayment(pay.dataset.pay);
+        tishSavePaymentDraft();
+    }
 });
 
 document.addEventListener('change', e => {
     if (e.target.id === 'paymentAccountSelect') {
         document.getElementById('paymentAccountId').value = e.target.value;
         renderSelectedPaymentAccount();
+        tishSavePaymentDraft();
     }
 });
 
@@ -466,17 +1664,51 @@ if (servicePicker.querySelector('[data-service-choice]')) {
 }
 serviceSelect.addEventListener('change', serviceFields);
 
+// TISH-QR-CHECKOUT-RESPONSE-V2924
+function tishRevealCheckoutError() {
+    const field = document.getElementById('checkoutError');
+    if (!field || !field.textContent.trim()) return;
+    field.setAttribute('role','alert');
+    field.setAttribute('tabindex','-1');
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:'center',behavior:'smooth'});
+}
+document.getElementById('checkoutForm').addEventListener('invalid', event => {
+    const field = document.getElementById('checkoutError');
+    if (field) {
+        field.setAttribute('role','alert');
+        field.textContent = menuT('راجع الحقول المطلوبة قبل إرسال الطلب.');
+    }
+}, true);
 document.getElementById('checkoutForm').addEventListener('submit', async e => {
     e.preventDefault();
     if (checkoutSubmitting) return;
     const rows = CM.cartRows();
-    if (!rows.length) return;
+    if (!rows.length) {
+        const field = document.getElementById('checkoutError');
+        field.textContent = menuT('السلة فارغة. أضف الأصناف قبل إرسال الطلب.');
+        tishRevealCheckoutError();
+        return;
+    }
 
     const serviceType = document.getElementById('serviceType').value;
     const paymentMethodId = document.getElementById('paymentMethodId').value;
     const tableId = document.getElementById('tableIdInput').value;
     const address = e.currentTarget.elements.address?.value?.trim() || '';
     const error = document.getElementById('checkoutError');
+
+    // A previously submitted request may already have been accepted. The server
+    // handles idempotent recovery before enforcing a new meal window.
+    if (CM.expiredMealRows().length) {
+        let pending = null;
+        try { pending = JSON.parse(sessionStorage.getItem('dahab_checkout_request_' + CM.LOCATION_CODE) || 'null'); } catch (_) {}
+        const signature = JSON.stringify(rows.map(row => [row.key, row.quantity]).sort());
+        if (!pending?.token || pending.signature !== signature) {
+            error.textContent = 'انتهى وقت إحدى الوجبات. لا تحوّل المبلغ الآن. عد إلى السلة واحذف الصنف غير المتاح.';
+            error.focus();
+            return;
+        }
+    }
 
     if (serviceType === 'dine_in' && !tableId) {
         error.textContent = 'اختر طاولة متاحة لطلب داخل المطعم.';
@@ -495,6 +1727,13 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
     }
     const selectedMethod = methods.find(method => String(method.id) === String(paymentMethodId));
     const configuredAccounts = selectedMethod?.accounts || [];
+
+    if (configuredAccounts.length === 1) {
+        document.getElementById('paymentAccountId').value =
+            String(configuredAccounts[0].id);
+    }
+
+
     if (configuredAccounts.length > 0 && !document.getElementById('paymentAccountId').value) {
         error.textContent = 'اختر حساب الدفع أو التحويل قبل تأكيد الطلب.';
         document.getElementById('paymentAccountSelect')?.focus();
@@ -518,6 +1757,23 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
 
     try {
         const formData = new FormData(e.currentTarget);
+
+        formData.delete('payment_proof');
+        formData.delete('additional_payment_proofs[]');
+
+        const proofInput = document.getElementById('paymentProofInput');
+
+        if (!proofInput.disabled && !document.getElementById('paymentProofField').hidden) {
+            const selected = Array.from(proofInput.files);
+
+            if (selected.length) {
+                formData.append('payment_proof', selected[0]);
+
+                selected.slice(1).forEach(file => {
+                    formData.append('additional_payment_proofs[]', file);
+                });
+            }
+        }
         formData.append('request_token', CM.checkoutToken(REQUEST_TOKEN));
         rows.forEach((row, i) => {
             formData.append(`items[${i}][product_id]`, row.product_id);
@@ -531,23 +1787,53 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
             });
         });
 
-        const response = await fetch(ORDER_URL, {
-            method: 'POST',
-            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': CSRF },
-            body: formData,
-        });
-        const data = await response.json().catch(() => ({}));
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 45000);
+        let response, data;
+        try {
+            response = await fetch(ORDER_URL, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': CSRF },
+                body: formData,
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: controller.signal,
+            });
+            data = await response.json().catch(() => ({}));
+        } catch (networkError) {
+            throw new Error(menuT('تعذر التأكد من وصول الطلب. لا تعِد التحويل. أعد المحاولة بنفس السلة والصفحة للتحقق من الطلب.'));
+        } finally {
+            clearTimeout(timeout);
+        }
         if (!response.ok) {
             const fallback = response.status === 413
                 ? 'حجم إثبات الدفع أكبر من المسموح على السيرفر. جرّب ملفاً أصغر.'
                 : response.status === 419
                     ? 'انتهت صلاحية الصفحة. حدّث الصفحة وحاول مرة أخرى.'
                     : 'تعذر إرسال الطلب. حاول مرة أخرى.';
-            throw new Error(menuT(Object.values(data.errors || {}).flat()[0] || data.message || fallback));
-        }
-        if (!data.track_url) throw new Error(menuT('تعذر قراءة نتيجة الطلب. أعد المحاولة بنفس الصفحة.'));
-        checkoutSucceeded = true;
+            // TISH-PUBLIC-CHECKOUT-ERRORS-V27.2
+            const safeMessage =
+                response.status === 409 || response.status === 422
+                ? 'تعذر إتمام الطلب. يرجى مراجعة اختياراتك والمحاولة مرة أخرى.'
+                : response.status >= 500
+                    ? 'تعذر التأكد من وصول الطلب. لا تعِد التحويل. أعد المحاولة بنفس السلة والصفحة للتحقق من الطلب.'
+                    : fallback;
 
+            throw new Error(menuT(safeMessage));
+        }
+        if (data.ok !== true || !data.order_number || !data.order_id || !data.track_url) {
+            throw new Error(menuT('تعذر التأكد من نتيجة الطلب. لا تعِد التحويل. أعد المحاولة بنفس الصفحة.'));
+        }
+        const tracking = new URL(data.track_url, window.location.origin);
+        if (tracking.origin !== window.location.origin || !tracking.pathname.startsWith('/menu/track/')) {
+            throw new Error(menuT('تعذر فتح رابط تتبع الطلب. لا تعِد التحويل وتواصل مع المطعم.'));
+        }
+        checkoutSucceeded = true;
+        // Navigation must not depend on optional local storage or push registration.
+        button.textContent = menuT('تم استلام الطلب') + ' ' + data.order_number;
+        const goToTracking = () => { window.location.assign(tracking.href); };
+        setTimeout(goToTracking, 2200);
+        try {
         CM.pushOrder({
             order_id: data.order_id || null,
             order_number: data.order_number,
@@ -559,12 +1845,19 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
             created_at: data.created_at || new Date().toLocaleString(window.CustomerMenuI18n.isEnglish ? 'en' : 'ar'),
         });
 
-        CM.clearCart();
-        CM.toast('تم استلام طلبك بنجاح');
-        setTimeout(() => { window.location.href = data.track_url || TRACK_BASE; }, 700);
+        } catch (_) {}
+        try { tishClearPaymentDraft(); } catch (_) {}
+        try { CM.clearCart(); } catch (_) {}
+        try { CM.toast('تم استلام طلبك بنجاح: ' + data.order_number); } catch (_) {}
+        // Best effort: the hard navigation deadline above remains active.
+        try { await Promise.race([
+            Promise.resolve().then(() => attachPreparedTishPush(data)).catch(() => {}),
+            new Promise(resolve => setTimeout(resolve, 1000))
+        ]); } catch (_) {}
+        goToTracking();
     } catch (err) {
-        error.textContent = menuT(err.message);
-        error.focus();
+        error.textContent = menuT(err.message || 'تعذر إرسال الطلب. لا تعِد التحويل قبل التأكد من حالة الطلب.');
+        tishRevealCheckoutError();
     } finally {
         if (!checkoutSucceeded) {
             checkoutSubmitting = false;
@@ -581,6 +1874,19 @@ showLockedTable();
 serviceFields();
 loadPayments();
 renderSummary();
+let mealExpirySignature = '';
+function refreshMealExpiryNotice() {
+    const expired = CM.expiredMealRows().map(row => row.key).join('|');
+    if (expired === mealExpirySignature) return;
+    mealExpirySignature = expired;
+    if (expired) {
+        renderSummary();
+        const error = document.getElementById('checkoutError');
+        if (error) error.textContent = 'انتهى وقت إحدى الوجبات. لا تحوّل المبلغ الآن. راجع السلة قبل المتابعة.';
+    }
+}
+refreshMealExpiryNotice();
+setInterval(refreshMealExpiryNotice, 1000);
 
 (async function loadEta() {
     try {
@@ -600,6 +1906,8 @@ renderSummary();
     }
 })();
 </script>
+
+@include('customer-menu.partials.track-paper-support', ['tishSupportPlacement' => 'floating'])
 </body>
 </html>
 

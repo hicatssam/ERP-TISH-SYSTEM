@@ -144,6 +144,7 @@ class SaleBatchAllocationService
         string $idempotencyKey,
         ?string $note = null,
         MovementReason $reason = MovementReason::OrderSale,
+        bool $allowNegative = false,
     ): Inventory {
         if (! in_array($reason, [MovementReason::OrderSale, MovementReason::TransferDispatch], true)) {
             throw ValidationException::withMessages(['reason' => 'لا يدعم FEFO هذا النوع من الاستهلاك.']);
@@ -154,7 +155,8 @@ class SaleBatchAllocationService
 
         return DB::transaction(function () use (
             $locationId, $productId, $quantity, $userId,
-            $referenceType, $referenceId, $idempotencyKey, $note, $reason
+            $referenceType, $referenceId, $idempotencyKey, $note, $reason,
+            $allowNegative
         ): Inventory {
             $product = Product::query()->findOrFail($productId);
             if (! $product->tracks_batch && ! $product->tracks_expiry) {
@@ -168,6 +170,7 @@ class SaleBatchAllocationService
                     referenceId: $referenceId,
                     idempotencyKey: $idempotencyKey,
                     note: $note,
+                    allowNegative: $allowNegative,
                 );
             }
 

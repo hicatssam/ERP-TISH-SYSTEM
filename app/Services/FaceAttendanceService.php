@@ -447,9 +447,9 @@ class FaceAttendanceService
                     $location->id
                 )
                 ->where(fn ($query) => $query->whereNull('started_at')
-                    ->orWhereDate('started_at', '<=', now()->toDateString()))
+                    ->orWhereDate('started_at', '<=', \App\Support\BusinessTime::today()))
                 ->where(fn ($query) => $query->whereNull('ended_at')
-                    ->orWhereDate('ended_at', '>=', now()->toDateString()))
+                    ->orWhereDate('ended_at', '>=', \App\Support\BusinessTime::today()))
                 ->exists();
 
         if (! $belongsToLocation) {
@@ -470,12 +470,12 @@ class FaceAttendanceService
                 $context
             ): array {
                 $workDate =
-                    now()->toDateString();
+                    \App\Support\BusinessTime::today();
 
                 $this->leaves->assertPayrollEditable(
                     $employee,
-                    now()->startOfDay(),
-                    now()->startOfDay()
+                    \Carbon\Carbon::parse($workDate)->startOfDay(),
+                    \Carbon\Carbon::parse($workDate)->startOfDay()
                 );
 
                 $record =

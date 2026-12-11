@@ -35,13 +35,13 @@
         <div class="form-group"><label class="form-label">الفرع</label><select name="location_id" class="form-input">
             @foreach($locations as $location)<option value="{{ $location->id }}" @selected($locationId === $location->id)>{{ $location->name }}</option>@endforeach
         </select></div>
-        <div class="form-group"><label class="form-label">يوم العمل</label><input type="date" name="date" value="{{ $date }}" max="{{ now()->toDateString() }}" class="form-input" required></div>
+        <div class="form-group"><label class="form-label">يوم العمل</label><input type="date" name="date" value="{{ $date }}" max="{{ \App\Support\BusinessTime::today() }}" class="form-input" required></div>
         <button class="btn btn-outline">عرض المطابقة</button>
     </div>
 </form>
 
 @if($closed)
-    <div class="alert alert-banner alert-banner-success" style="margin-bottom:1rem">تم إقفال هذا اليوم بواسطة {{ $closed->closedBy?->display_name ?? 'مستخدم' }} في {{ $closed->closed_at?->format('Y-m-d H:i') }}. الأرقام المعروضة أدناه نسخة الإقفال المحفوظة.</div>
+    <div class="alert alert-banner alert-banner-success" style="margin-bottom:1rem">تم إقفال هذا اليوم بواسطة {{ $closed->closedBy?->display_name ?? 'مستخدم' }} في {{ $closed->closed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}. الأرقام المعروضة أدناه نسخة الإقفال المحفوظة.</div>
     @if($closed->note)<p style="margin-bottom:1rem">ملاحظة الإقفال: {{ $closed->note }}</p>@endif
 @elseif($hasLaterClose || $needsMissingDays)
     <div class="alert alert-banner alert-banner-warning" style="margin-bottom:1rem">لا يمكن إقفال هذا اليوم قبل ترتيب تسلسل الأيام. {{ $needsMissingDays ? 'أغلق الأيام التي بين '. $prior->business_date->toDateString() .' وهذا اليوم أولًا.' : 'يوجد يوم لاحق مقفل بالفعل.' }}</div>

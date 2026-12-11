@@ -30,7 +30,7 @@
 
 @section('print_content')
 @if($invoice->shipment?->status === \App\Models\BranchShipment::CLOSED_SHORT)
-<div class="print-soft-box" style="margin-bottom:9px;text-align:right"><strong>أُغلقت الطلبية بنقص — السبب:</strong> {{ $invoice->shipment->closure_reason }} · بواسطة {{ $invoice->shipment->closedBy?->display_name ?? '—' }} · {{ $invoice->shipment->closed_at?->format('Y-m-d H:i') }}</div>
+<div class="print-soft-box" style="margin-bottom:9px;text-align:right"><strong>أُغلقت الطلبية بنقص — السبب:</strong> {{ $invoice->shipment->closure_reason }} · بواسطة {{ $invoice->shipment->closedBy?->display_name ?? '—' }} · {{ $invoice->shipment->closed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}</div>
 @endif
 <table class="receiving-info" cellpadding="0" cellspacing="0">
     <tr>
@@ -76,7 +76,7 @@
     <tr>
         <td>
             <span class="receiving-info-label">{{ $invoice->shipment?->multi_trip_enabled ? 'آخر تحميل فعلي' : 'التحميل الفعلي' }}</span>
-            <span class="receiving-info-value">{{ $invoice->shipment?->loaded_at?->format('Y-m-d H:i') ?? '—' }}</span>
+            <span class="receiving-info-value">{{ $invoice->shipment?->loaded_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</span>
         </td>
         <td>
             <span class="receiving-info-label">الاستلام الفعلي</span>

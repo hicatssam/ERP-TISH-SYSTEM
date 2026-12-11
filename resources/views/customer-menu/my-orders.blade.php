@@ -132,4 +132,6 @@ document.addEventListener('visibilitychange',()=>{
     if(!document.hidden)refreshStatuses();
 });
 </script>
+
+@include('customer-menu.partials.track-paper-support', ['tishSupportPlacement' => 'floating'])
 </body></html>

@@ -437,7 +437,7 @@
         <p class="page-subheading">
             {{ \App\Support\ArabicDate::date(now()) }}
             —
-            نظام إدارة {{ \App\Models\SystemSetting::get('system_name', 'حلويات دهب') }}
+            نظام إدارة {{ \App\Models\SystemSetting::get('system_name', 'TISH') }}
         </p>
 
     </div>
@@ -710,25 +710,7 @@
         @endcan
 
 
-        @if($canSeeFactoryProductionStat)
-
-            <div class="stat-card stat-blue">
-
-                <div class="stat-info">
-
-                    <div class="stat-value">
-                        {{ $stats['factory_production'] ?? 0 }}
-                    </div>
-
-                    <div class="stat-label">
-                        كيك في الإنتاج
-                    </div>
-
-                </div>
-
-            </div>
-
-        @endif
+        
 
 
         @can('inventory.view')
@@ -1373,89 +1355,7 @@
          لا يظهر للـ Dispatcher
     ====================================================== --}}
 
-    @if($canSeeCakeProductionPipeline)
-
-        <div class="card">
-
-            <div class="card-header">
-
-                <span class="card-title">
-                    مراحل طلبات الكيك
-                </span>
-
-                @can('cake_orders.view')
-
-                    <a
-                        href="{{ route('cake-orders.index') }}"
-                        class="card-action"
-                    >
-                        عرض الكل
-                    </a>
-
-                @endcan
-
-            </div>
-
-
-            <div class="card-body">
-
-                <div class="pipeline-grid">
-
-                    <div class="pipeline-stage">
-                        <div
-                            class="pipeline-count {{ ($stats['cake_pipeline']['pending'] ?? 0) > 0 ? 'has-items' : '' }}"
-                        >
-                            {{ $stats['cake_pipeline']['pending'] ?? 0 }}
-                        </div>
-
-                        <div class="pipeline-label">
-                            قيد المراجعة
-                        </div>
-                    </div>
-
-                    <div class="pipeline-stage">
-                        <div
-                            class="pipeline-count {{ ($stats['cake_pipeline']['in_progress'] ?? 0) > 0 ? 'has-items' : '' }}"
-                        >
-                            {{ $stats['cake_pipeline']['in_progress'] ?? 0 }}
-                        </div>
-
-                        <div class="pipeline-label">
-                            قيد التنفيذ
-                        </div>
-                    </div>
-
-                    <div class="pipeline-stage">
-                        <div
-                            class="pipeline-count {{ ($stats['cake_pipeline']['ready'] ?? 0) > 0 ? 'has-items' : '' }}"
-                        >
-                            {{ $stats['cake_pipeline']['ready'] ?? 0 }}
-                        </div>
-
-                        <div class="pipeline-label">
-                            جاهز للاستلام
-                        </div>
-                    </div>
-
-                    <div class="pipeline-stage">
-                        <div
-                            class="pipeline-count {{ ($stats['cake_pipeline']['completed'] ?? 0) > 0 ? 'has-items' : '' }}"
-                        >
-                            {{ $stats['cake_pipeline']['completed'] ?? 0 }}
-                        </div>
-
-                        <div class="pipeline-label">
-                            مكتمل
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    @endif
+    
 
 </div>
 

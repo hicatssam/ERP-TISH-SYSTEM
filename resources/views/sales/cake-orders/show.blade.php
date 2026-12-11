@@ -1129,7 +1129,7 @@
                         <tr>
 
                             <td>
-                                {{ $h->created_at?->format('Y-m-d H:i') }}
+                                {{ $h->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}
                             </td>
 
 

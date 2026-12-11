@@ -142,7 +142,7 @@ class AttendancePunchProcessor
         $employee,
         Carbon $punchAt
     ): array {
-        $candidate = $punchAt->copy()->startOfDay();
+        $candidate = $punchAt->copy()->timezone(\App\Support\BusinessTime::timezone())->startOfDay();
         $previous = $candidate->copy()->subDay();
 
         $previousShift = $this->attendance->shiftFor(
@@ -157,7 +157,8 @@ class AttendancePunchProcessor
             $end = Carbon::parse(
                 $candidate->toDateString()
                 . ' '
-                . $previousShift->end_time
+                . $previousShift->end_time,
+                \App\Support\BusinessTime::timezone()
             );
 
             if ($punchAt->lte($end)) {
@@ -220,20 +221,22 @@ class AttendancePunchProcessor
         $start = Carbon::parse(
             $workDate->toDateString()
             . ' '
-            . $shift->start_time
+            . $shift->start_time,
+                \App\Support\BusinessTime::timezone()
         );
 
         $end = Carbon::parse(
             $workDate->toDateString()
             . ' '
-            . $shift->end_time
+            . $shift->end_time,
+                \App\Support\BusinessTime::timezone()
         );
 
         if ($end->lte($start)) {
             $end->addDay();
         }
 
-        return [$start, $end];
+        return [$start->utc(), $end->utc()];
     }
 
     private function metrics(

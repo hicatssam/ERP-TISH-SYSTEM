@@ -52,7 +52,7 @@
             </div>
             <div><span>الموظف</span><strong>{{ $order?->waiter?->employee?->full_name ?? $order?->waiter?->display_name ?? '—' }}</strong></div>
             <div><span>الضيوف</span><strong>{{ $order?->guest_count ?? '—' }}</strong></div>
-            <div><span>وقت الوصول</span><strong>{{ $ticket->queued_at?->format('H:i:s') ?? '—' }}</strong></div>
+            <div><span>وقت الوصول</span><strong>{{ \App\Support\TishDisplayTime::format($ticket->queued_at?->copy()->timezone('Asia/Gaza'), 'H:i:s') ?? '—' }}</strong></div>
             <div><span>هدف المحطة</span><strong>{{ $ticket->station?->target_minutes ?? '—' }} دقيقة</strong></div>
         </div>
 
@@ -151,22 +151,22 @@
     <div class="card-body kitchen-timeline">
         <div class="{{ $ticket->queued_at ? 'done' : '' }}">
             <strong>وصل للمطبخ</strong>
-            <span>{{ $ticket->queued_at?->format('d/m/Y H:i:s') ?? '—' }}</span>
+            <span>{{ \App\Support\TishDisplayTime::format($ticket->queued_at?->copy()->timezone('Asia/Gaza'), 'd/m/Y H:i:s') ?? '—' }}</span>
             <small>{{ $ticket->dispatchedBy?->employee?->full_name ?? $ticket->dispatchedBy?->display_name ?? '' }}</small>
         </div>
         <div class="{{ $ticket->started_at ? 'done' : '' }}">
             <strong>بدء التحضير</strong>
-            <span>{{ $ticket->started_at?->format('d/m/Y H:i:s') ?? '—' }}</span>
+            <span>{{ \App\Support\TishDisplayTime::format($ticket->started_at?->copy()->timezone('Asia/Gaza'), 'd/m/Y H:i:s') ?? '—' }}</span>
             <small>{{ $ticket->startedBy?->employee?->full_name ?? $ticket->startedBy?->display_name ?? '' }}</small>
         </div>
         <div class="{{ $ticket->ready_at ? 'done' : '' }}">
             <strong>جاهز</strong>
-            <span>{{ $ticket->ready_at?->format('d/m/Y H:i:s') ?? '—' }}</span>
+            <span>{{ \App\Support\TishDisplayTime::format($ticket->ready_at?->copy()->timezone('Asia/Gaza'), 'd/m/Y H:i:s') ?? '—' }}</span>
             <small>{{ $ticket->readyBy?->employee?->full_name ?? $ticket->readyBy?->display_name ?? '' }}</small>
         </div>
         <div class="{{ $ticket->served_at ? 'done' : '' }}">
             <strong>تم التسليم</strong>
-            <span>{{ $ticket->served_at?->format('d/m/Y H:i:s') ?? '—' }}</span>
+            <span>{{ \App\Support\TishDisplayTime::format($ticket->served_at?->copy()->timezone('Asia/Gaza'), 'd/m/Y H:i:s') ?? '—' }}</span>
             <small>{{ $ticket->servedBy?->employee?->full_name ?? $ticket->servedBy?->display_name ?? '' }}</small>
         </div>
     </div>

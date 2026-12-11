@@ -96,19 +96,6 @@ class StorePaymentRequest extends FormRequest
                 );
             }
 
-            if (blank($this->input('sender_name'))) {
-                $validator->errors()->add(
-                    'sender_name',
-                    'اسم المحوّل مطلوب للحوالات البنكية والإلكترونية.'
-                );
-            }
-
-            if (blank($this->input('sender_account_number'))) {
-                $validator->errors()->add(
-                    'sender_account_number',
-                    'رقم حساب أو محفظة المحوّل مطلوب.'
-                );
-            }
         });
     }
 

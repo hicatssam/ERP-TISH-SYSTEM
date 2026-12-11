@@ -119,6 +119,8 @@ class CustomerOrderingService
             &$openedSession,
             &$newlyOpened
         ): Order {
+            // Recheck the real schedule at acceptance, before any new order side effects.
+            app(\App\Services\Restaurant\MealScheduleService::class)->assertOrderable((int) $location->id, array_column($items, 'product_id'));
             $customer = $this->upsertCustomer(
                 $location,
                 (string) $data['name'],
@@ -233,14 +235,44 @@ class CustomerOrderingService
 
             // Persist the initial kitchen estimate once; reloading/polling must not
             // restart the customer's countdown or rewrite the original deadline.
-            $estimatedMinutes = app(CustomerOrderStatusService::class)
-                ->payload($order)['estimated_ready_minutes'] ?? null;
+            $statusService = app(CustomerOrderStatusService::class);
+            $estimatedMinutes = $statusService->payload($order)['estimated_ready_minutes'] ?? null;
+            $meta = $order->public_order_meta ?? [];
+            $meta['preparation_snapshot'] = $statusService->preparationSnapshot($order);
             if ($estimatedMinutes !== null && $estimatedMinutes > 0) {
-                $meta = $order->public_order_meta ?? [];
                 $meta['estimated_ready_at'] = now()
                     ->addMinutes((int) $estimatedMinutes)->toIso8601String();
-                $order->public_order_meta = $meta;
-                $order->save();
+            }
+            $order->public_order_meta = $meta;
+            $order->save();
+
+
+            // TISH-QR-STOCK-GUARD-V14
+
+            // Preview the actual validated draft order.
+            // No stock movements or reservations are
+            // created at this stage.
+
+            $stockPreview = app(
+                \App\Services\Restaurant\RestaurantOrderInventoryService::class
+            )->previewSaleAvailability(
+                $order->fresh([
+                    'items.product',
+                    'items.productVariant',
+                    'items.modifiers.modifier.ingredientAdjustments',
+                ])
+            );
+
+            if (!$stockPreview['available']) {
+
+                // Public error: do not disclose the
+                // actual quantities or internal costs.
+
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'items' => [
+                        'بعض الأصناف أو الإضافات المختارة غير متوفرة حالياً. يرجى تحديث السلة وإعادة المحاولة.',
+                    ],
+                ]);
             }
 
             $this->syncPublicPayment($order, $location, $data, $actor, $paymentContext);
@@ -324,6 +356,10 @@ class CustomerOrderingService
         }
 
         $isCash = (string) $method->type === 'cash';
+
+        // TISH-FLEX-PAYMENT-V262
+        $requiresVerification =
+            $method->requiresCustomerVerification();
         $account = null;
 
         if (! $isCash) {
@@ -343,15 +379,57 @@ class CustomerOrderingService
                 }
             }
 
-            if ((bool) $method->requires_reference && blank($data['payment_reference'] ?? null)) {
+            // TISH-FLEX-EVIDENCE-V262
+            if ($requiresVerification) {
+
+                $mode = $data['payment_evidence_mode'] ?? 'upload';
+
+                // TISH-MANUAL-EVIDENCE-V2
+
+                if (
+                    $mode === 'manual'
+                    && blank($data['sender_account_last4'] ?? null)
+                    && blank($data['claimed_transfer_at'] ?? null)
+                ) {
+                    throw ValidationException::withMessages([
+                        'sender_account_last4' =>
+                            'أدخل آخر أربعة أرقام من الحساب أو وقت التحويل التقريبي.',
+                    ]);
+                }
+
+
+                // TISH-PAYMENT-POLICY-V277
+                if (! in_array($mode, $method->customerEvidenceModes(), true)) {
+                    throw ValidationException::withMessages([
+                        'payment_evidence_mode' => 'طريقة الإثبات المحددة غير متاحة لطريقة الدفع الحالية. حدّث الصفحة واختر إحدى الطرق المتاحة.',
+                    ]);
+                }
+
+                if ($mode === 'upload'
+                    && ! (($data['payment_proof'] ?? null) instanceof UploadedFile)) {
+                    throw ValidationException::withMessages([
+                        'payment_proof' => 'أرفق إشعار التحويل أو اختر طريقة إثبات أخرى.',
+                    ]);
+                }
+
+                if ($mode === 'reference'
+                    && blank($data['payment_reference'] ?? null)) {
+                    throw ValidationException::withMessages([
+                        'payment_reference' => 'أدخل رقم مرجع العملية.',
+                    ]);
+                }
+
+                if (in_array($mode, ['reference', 'manual'], true)
+                    && blank($data['sender_name'] ?? null)) {
+                    throw ValidationException::withMessages([
+                        'sender_name' => 'أدخل اسم صاحب الحساب المحوّل منه.',
+                    ]);
+                }
+
+            } elseif ((bool) $method->requires_reference
+                && blank($data['payment_reference'] ?? null)) {
                 throw ValidationException::withMessages([
                     'payment_reference' => 'أدخل رقم مرجع عملية الدفع.',
-                ]);
-            }
-
-            if ((bool) $method->requires_verification && ! (($data['payment_proof'] ?? null) instanceof UploadedFile)) {
-                throw ValidationException::withMessages([
-                    'payment_proof' => 'ارفع صورة أو ملف إثبات التحويل قبل تأكيد الطلب.',
                 ]);
             }
         }
@@ -360,9 +438,10 @@ class CustomerOrderingService
             'method' => $method,
             'account' => $account,
             'is_cash' => $isCash,
+            'requires_verification' => $requiresVerification,
             'arrangement' => $isCash
                 ? PaymentArrangement::PayOnPickup
-                : ((bool) $method->requires_verification
+                : ($requiresVerification
                     ? PaymentArrangement::PendingVerification
                     : PaymentArrangement::PayNow),
         ];
@@ -375,6 +454,19 @@ class CustomerOrderingService
         User $actor,
         ?array $context = null
     ): void {
+        // TISH-PAYMENT-RETRY-V282
+        if (
+            filled($order->customer_payment_retry_used_at)
+            || $order->payments()
+                ->where('status', 'rejected')
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'payment' =>
+                    'تابع إعادة تقديم الحوالة من صفحة تتبع الطلب.',
+            ]);
+        }
+
         $context ??= $this->resolvePaymentContext($location, $data);
 
         if ($context['is_cash']) {
@@ -388,8 +480,49 @@ class CustomerOrderingService
 
         $method = $context['method'];
         $account = $context['account'];
-        $requiresVerification = (bool) $method->requires_verification;
+        $requiresVerification = (bool) $context['requires_verification'];
         $proofPath = null;
+
+        // TISH-TRANSFER-METADATA-V278
+
+        $evidenceMode = $requiresVerification
+            ? ($data['payment_evidence_mode'] ?? 'upload')
+            : null;
+
+        $usesSenderDetails = in_array(
+            $evidenceMode,
+            ['reference', 'manual'],
+            true
+        );
+
+        $claimedTransferAt = null;
+
+        if (
+            $evidenceMode === 'manual'
+            && filled($data['claimed_transfer_at'] ?? null)
+        ) {
+            $localValue = (string) $data['claimed_transfer_at'];
+
+            $claimedTransferAt =
+                \App\Support\BusinessTime::fromLocal($localValue);
+
+            if (
+                $claimedTransferAt
+                    ->setTimezone(\App\Support\BusinessTime::timezone())
+                    ->format('Y-m-d\TH:i') !== $localValue
+                || $claimedTransferAt->greaterThan(now()->addMinutes(5))
+            ) {
+                throw ValidationException::withMessages([
+                    'claimed_transfer_at' =>
+                        'تحقق من وقت التحويل؛ لا يمكن أن يكون في المستقبل.',
+                ]);
+            }
+        }
+
+        $senderLast4 = $evidenceMode === 'manual'
+            && filled($data['sender_account_last4'] ?? null)
+            ? (string) $data['sender_account_last4']
+            : null;
 
         if (($data['payment_proof'] ?? null) instanceof UploadedFile) {
             $file = $data['payment_proof'];
@@ -423,7 +556,10 @@ class CustomerOrderingService
             $account,
             $requiresVerification,
             $proofPath,
-            $context
+            $context,
+            $evidenceMode,
+            $senderLast4,
+            $claimedTransferAt
         ): void {
             $payment = Payment::query()
                 ->where('order_type', 'order')
@@ -446,6 +582,12 @@ class CustomerOrderingService
                     ? PaymentStatus::PendingVerification->value
                     : PaymentStatus::Confirmed->value,
                 'reference_number' => $referenceParts !== '' ? $referenceParts : null,
+                'sender_name' => filled($data['sender_name'] ?? null)
+                    ? trim((string) $data['sender_name'])
+                    : null,
+                'customer_evidence_mode' => $evidenceMode,
+                'sender_account_last4' => $senderLast4,
+                'claimed_transfer_at' => $claimedTransferAt,
                 'received_by' => (int) $actor->id,
                 'paid_at' => now(),
             ];
@@ -474,6 +616,60 @@ class CustomerOrderingService
                     'order_type' => 'order',
                     'order_id' => (int) $order->id,
                 ]));
+            }
+
+            // TISH-MULTIPLE-CHECKOUT-PROOFS-V29127272
+            $extraProofs = $data['additional_payment_proofs'] ?? [];
+
+            if (! empty($extraProofs)) {
+                if (
+                    ! $proofPath
+                    || count($extraProofs) > 4
+                    || ($data['payment_evidence_mode'] ?? 'upload') !== 'upload'
+                ) {
+                    throw ValidationException::withMessages([
+                        'payment_proof' => 'تحقق من إشعارات التحويل المرفقة.',
+                    ]);
+                }
+
+                foreach ($extraProofs as $index => $extraProof) {
+                    if (! $extraProof instanceof UploadedFile
+                        || ! $extraProof->isValid()
+                        || $extraProof->getSize() > 5 * 1024 * 1024
+                        || ! in_array($extraProof->getMimeType(), [
+                            'image/jpeg',
+                            'image/png',
+                            'image/webp',
+                            'application/pdf',
+                        ], true)
+                    ) {
+                        throw ValidationException::withMessages([
+                            'payment_proof' => 'أحد إشعارات التحويل غير صالح.',
+                        ]);
+                    }
+
+                    $extraPath = $extraProof->store(
+                        'payment-proofs/customer-menu/'
+                        . $order->id . '/attachments',
+                        'local'
+                    );
+
+                    if (! $extraPath) {
+                        throw ValidationException::withMessages([
+                            'payment_proof' => 'تعذر حفظ أحد الإشعارات.',
+                        ]);
+                    }
+
+                    try {
+                        $payment->proofs()->create([
+                            'path' => $extraPath,
+                            'position' => $index + 2,
+                        ]);
+                    } catch (\Throwable $exception) {
+                        Storage::disk('local')->delete($extraPath);
+                        throw $exception;
+                    }
+                }
             }
 
             if (! $requiresVerification) {
@@ -565,6 +761,8 @@ class CustomerOrderingService
         }
 
         $ids = $requested->pluck('product_id');
+
+        app(\App\Services\Restaurant\MealScheduleService::class)->assertOrderable((int) $location->id, $ids->all());
 
         $allowed = Product::query()
             ->active()

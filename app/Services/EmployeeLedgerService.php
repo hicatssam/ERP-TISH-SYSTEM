@@ -90,7 +90,7 @@ class EmployeeLedgerService
 
         return EmployeeLedgerEntry::create([
             'employee_id' => $payment->employee_id,
-            'entry_date' => $payment->paid_at->toDateString(),
+            'entry_date' => \App\Support\BusinessTime::localDate($payment->paid_at),
             'direction' => 'debit',
             'entry_type' => 'salary_payment',
             'amount' => $payment->amount,
@@ -152,7 +152,7 @@ class EmployeeLedgerService
 
         return EmployeeLedgerEntry::create([
             'employee_id' => $repayment->employee_id,
-            'entry_date' => $repayment->paid_at->toDateString(),
+            'entry_date' => \App\Support\BusinessTime::localDate($repayment->paid_at),
             'direction' => 'credit',
             'entry_type' => 'advance_repayment',
             'amount' => $repayment->amount,

@@ -64,7 +64,12 @@ class EmployeeAdvanceRepaymentService
             ]);
         }
 
-        $paidAt = Carbon::parse($data['paid_at'] ?? now());
+        // TISH-ADVANCE-TIME-V2411
+        $paidAt = filled($data['paid_at'] ?? null)
+            ? Carbon::instance(
+                \App\Support\BusinessTime::fromLocal((string) $data['paid_at'])
+            )->utc()
+            : now()->utc();
 
         return DB::transaction(function () use (
             $advance,

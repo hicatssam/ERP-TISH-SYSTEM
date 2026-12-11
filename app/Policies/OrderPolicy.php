@@ -10,27 +10,47 @@ class OrderPolicy
     public function viewAny(User $user): bool
     {
         return $user->isAdmin()
-            || $user->hasPermissionTo('orders.view');
+            || $user->checkPermissionTo('orders.view');
     }
 
     public function view(User $user, Order $order): bool
     {
+        // TISH-POS-SECURITY-V29127293
+        if (
+            $order->isRestaurantOrder()
+            && ! \App\Support\PosPermissions::allows(
+                $user, 'orders.details'
+            )
+        ) {
+            return false;
+        }
+
         if ($user->isAdmin()) {
             return true;
         }
 
-        return $user->hasPermissionTo('orders.view')
+        return $user->checkPermissionTo('orders.view')
             && $this->belongsToUserLocation($user, $order);
     }
 
     public function create(User $user): bool
     {
         return $user->isAdmin()
-            || $user->hasPermissionTo('orders.create');
+            || $user->checkPermissionTo('orders.create');
     }
 
     public function update(User $user, Order $order): bool
     {
+        // TISH-POS-SECURITY-V29127293
+        if (
+            $order->isRestaurantOrder()
+            && ! \App\Support\PosPermissions::allows(
+                $user, 'drafts.update'
+            )
+        ) {
+            return false;
+        }
+
         if (! in_array(
             $this->statusValue($order),
             ['draft', 'confirmed'],
@@ -43,12 +63,22 @@ class OrderPolicy
             return true;
         }
 
-        return $user->hasPermissionTo('orders.update')
+        return $user->checkPermissionTo('orders.update')
             && $this->belongsToUserLocation($user, $order);
     }
 
     public function confirm(User $user, Order $order): bool
     {
+        // TISH-POS-SECURITY-V29127293
+        if (
+            $order->isRestaurantOrder()
+            && ! \App\Support\PosPermissions::allows(
+                $user, 'orders.confirm'
+            )
+        ) {
+            return false;
+        }
+
         if ($this->statusValue($order) !== 'draft') {
             return false;
         }
@@ -57,12 +87,22 @@ class OrderPolicy
             return true;
         }
 
-        return $user->hasPermissionTo('orders.confirm')
+        return $user->checkPermissionTo('orders.confirm')
             && $this->belongsToUserLocation($user, $order);
     }
 
     public function cancel(User $user, Order $order): bool
     {
+        if (
+            $order->isRestaurantOrder()
+            && $this->statusValue($order) === 'draft'
+            && ! \App\Support\PosPermissions::allows(
+                $user, 'drafts.cancel'
+            )
+        ) {
+            return false;
+        }
+
         if (! in_array(
             $this->statusValue($order),
             ['draft', 'confirmed'],
@@ -82,6 +122,16 @@ class OrderPolicy
 
     public function complete(User $user, Order $order): bool
     {
+        // TISH-POS-SECURITY-V29127293
+        if (
+            $order->isRestaurantOrder()
+            && ! \App\Support\PosPermissions::allows(
+                $user, 'orders.complete'
+            )
+        ) {
+            return false;
+        }
+
         if ($this->statusValue($order) !== 'confirmed') {
             return false;
         }
@@ -90,7 +140,7 @@ class OrderPolicy
             return true;
         }
 
-        return $user->hasPermissionTo('orders.complete')
+        return $user->checkPermissionTo('orders.complete')
             && $this->belongsToUserLocation($user, $order);
     }
 

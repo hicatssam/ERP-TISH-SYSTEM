@@ -40,6 +40,42 @@ class OrderService
 
   public function createOrder(array $data, User $user, bool $autoConfirm = false): Order
 {
+
+    // TISH-COMPLIMENTARY-V29127403
+    if (($data['payment_arrangement'] ?? null) === 'complimentary') {
+
+        \App\Support\PosComplimentaryGuard::assertAllowed(
+            $data,$user
+        );
+
+        if (($data['order_source'] ?? null) !== 'restaurant_pos'
+            || !$autoConfirm) {
+
+            throw ValidationException::withMessages([
+                'payment_arrangement' =>
+                    'الضيافة متاحة فقط عند اعتماد طلب الكاشير.',
+            ]);
+        }
+
+        $reason=trim($data['complimentary_reason']);
+
+        $meta=is_array($data['public_order_meta'] ?? null)
+            ? $data['public_order_meta'] : [];
+
+        $meta['complimentary']=[
+            'reason'=>$reason,
+            'approved_by'=>$user->id,
+        ];
+
+        $data['public_order_meta']=$meta;
+
+        $data['notes']=mb_substr(
+            'ضيافة: '.$reason."\n".
+            ($data['notes'] ?? ''),
+            0,1000
+        );
+    }
+
     // A restaurant checkout already owns an outer atomic transaction.
     // Avoid creating a nested MySQL savepoint in the hot cashier path.
     $createOrder = function () use ($data, $user, $autoConfirm) {
@@ -210,12 +246,31 @@ $order = Order::create([
             'total_amount' => $subtotal,
         ]);
         
+$complimentary =
+    ($data['payment_arrangement'] ?? null) === 'complimentary';
+
 $this->salesChannelService->apply(
     $order,
     (int) $data['sales_channel_id'],
-    $data['discount_type'] ?? 'none',
-    $data['discount_value'] ?? 0,
+    $complimentary ? 'percentage' : ($data['discount_type'] ?? 'none'),
+    $complimentary ? 100 : ($data['discount_value'] ?? 0),
 );
+
+if ($complimentary) {
+    $order->refresh();
+
+    if (bccomp((string)$order->total_amount,'0.00',2)!==0) {
+        throw ValidationException::withMessages([
+            'payment_arrangement' =>
+                'تعذر تسوية الضيافة بالكامل؛ لم يتم اعتماد الطلب.',
+        ]);
+    }
+
+    // A zero-balance settled order, not a cash receipt.
+    $order->update([
+        'payment_status'=>'paid',
+    ]);
+}
 
         $this->assertCreditAllowed($order, $data);
 
@@ -304,7 +359,9 @@ private function createPaymentIfNeeded(Order $order, array $data, ?int $location
 {
     $arrangement = $data['payment_arrangement'];
 
-    if (in_array($arrangement, ['pay_on_pickup', 'on_account'], true)) {
+    if (in_array($arrangement, [
+        'pay_on_pickup','on_account','complimentary'
+    ], true)) {
         return;
     }
 
@@ -435,6 +492,38 @@ public function confirmOrder(Order $order, User $user): Order
             ]);
         }
 
+        // TISH-QR-CENTRAL-GUARD-V275
+
+        if ($locked->order_source === 'customer_menu') {
+
+            $arrangement = $locked->payment_arrangement?->value
+                ?? $locked->payment_arrangement;
+
+            $paymentStatus = $locked->payment_status?->value
+                ?? $locked->payment_status;
+
+            if ($locked->payments()
+                ->where('status', 'pending_verification')
+                ->exists()) {
+
+                throw ValidationException::withMessages([
+                    'order' => 'يجب اعتماد الحوالة المالية أولًا.',
+                ]);
+            }
+
+            if (
+                in_array($arrangement, [
+                    \App\Enums\PaymentArrangement::PayNow->value,
+                    \App\Enums\PaymentArrangement::PendingVerification->value,
+                ], true)
+                && $paymentStatus !== 'paid'
+            ) {
+                throw ValidationException::withMessages([
+                    'order' => 'لا يمكن اعتماد الطلب قبل اكتمال الدفع.',
+                ]);
+            }
+        }
+
         $locked->load([
             'items.product',
         ]);
@@ -501,8 +590,422 @@ public function confirmOrder(Order $order, User $user): Order
     return $order;
 }
 
+
+    // TISH-APPEND-V36
+    public function appendPosLine(
+        Order $order,
+        array $data,
+        User $user
+    ): Order {
+
+        return DB::transaction(function () use ($order,$data,$user) {
+
+            $order=Order::query()
+                ->lockForUpdate()
+                ->findOrFail($order->id);
+
+            abort_unless(
+                $user->can('update',$order)
+                && \App\Support\TishPosNegativeStock::order($order,$user),
+                403
+            );
+
+            $fail=static function ($message) {
+                throw ValidationException::withMessages([
+                    'items'=>$message
+                ]);
+            };
+
+            if ($order->statusValue()!=='confirmed') {
+                $fail('الإضافة متاحة للطلبات المؤكدة غير المكتملة فقط.');
+            }
+
+            $meta=$order->public_order_meta ?? [];
+
+            if (is_string($meta)) {
+                $meta=json_decode(
+                    $meta,true,512,JSON_THROW_ON_ERROR
+                );
+            }
+
+            if (!is_array($meta)) {
+                $fail('بيانات الطلب الداخلية غير صالحة.');
+            }
+
+            $token=$data['append_token'];
+
+            $hash=hash(
+                'sha256',
+                json_encode([$user->id,$data],JSON_THROW_ON_ERROR)
+            );
+
+            $previous=$meta['pos_appends'][$token] ?? null;
+
+            if ($previous) {
+
+                if (($previous['hash'] ?? null)!==$hash) {
+                    $fail('رمز الإضافة مستخدم لعملية مختلفة.');
+                }
+
+                return $order->fresh(['invoice']);
+            }
+
+            $invoice=$order->invoice()
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (!$invoice->isActive()) {
+                $fail('الفاتورة غير نشطة.');
+            }
+
+            if (
+                in_array(
+                    $order->getRawOriginal('payment_arrangement'),
+                    ['complimentary','on_account'],
+                    true
+                )
+                || $invoice->customerPaymentAllocations()->exists()
+                || $order->payments()->whereHas('refunds')->exists()
+            ) {
+                $fail('هذه الفاتورة تحتاج مراجعة مالية قبل إضافة أصناف.');
+            }
+
+            $oldTotal=round((float)$order->total_amount,2);
+
+            if (
+                abs($oldTotal-(float)$data['expected_total'])>0.004
+                || abs($oldTotal-(float)$invoice->total_amount)>0.004
+            ) {
+                $fail('تغير إجمالي الطلب. أعد فتح نافذة الإضافة.');
+            }
+
+            $oldPaid=round((float)$invoice->paid_amount,2);
+
+            $paid=round((float)$order->payments()
+                ->whereIn('status',['confirmed','corrected'])
+                ->sum('amount'),2);
+
+            if (abs($oldPaid-$paid)>0.004) {
+                $fail('رصيد الفاتورة يحتاج تسوية مالية.');
+            }
+
+            // Protect old orders from incomplete cancellation snapshots.
+
+            $oldIds=$order->items()
+                ->where('quantity','>',0)
+                ->pluck('id');
+
+            $frozenIds=\App\Models\OrderInventoryConsumption::query()
+                ->where('order_id',$order->id)
+                ->whereNull('restored_at')
+                ->pluck('order_item_id');
+
+            if ($oldIds->diff($frozenIds)->isNotEmpty()) {
+                $fail('توجد أصناف قديمة دون سجل استهلاك مخزني.');
+            }
+
+            $product=Product::query()->active()
+                ->where('is_raw_material',false)
+                ->whereHas('restaurantMenuItems',fn($q)=>
+                    $q->where('location_id',$order->location_id)
+                        ->where('is_active',true)
+                        ->where('show_in_pos',true)
+                )
+                ->whereHas('locationProducts',fn($q)=>
+                    $q->where('location_id',$order->location_id)
+                        ->where('is_available',true)
+                )
+                ->findOrFail($data['product_id']);
+
+            app(\App\Services\Restaurant\MealScheduleService::class)
+                ->assertOrderable(
+                    (int)$order->location_id,
+                    [(int)$product->id]
+                );
+
+            $resolved=$this->restaurantOrderCustomizationService
+                ->resolve(
+                    $product,
+                    $data,
+                    (int)$order->location_id
+                );
+
+            $quantity=(float)$data['quantity'];
+
+            $unitPrice=number_format(
+                (float)$resolved['unit_price'],3,'.',''
+            );
+
+            if ((float)$unitPrice<0) {
+                $fail('سعر الصنف غير صالح.');
+            }
+
+            $variantName=$resolved['variant_name'] ?? null;
+
+            $name=$product->name_ar ?: $product->name;
+
+            if ($variantName) {
+                $name.=' — '.$variantName;
+            }
+
+            $item=OrderItem::create([
+                'order_id'=>$order->id,
+                'product_id'=>$product->id,
+                'product_variant_id'=>$resolved['variant']?->id,
+                'product_name'=>$name,
+                'variant_name_snapshot'=>$variantName,
+                'quantity'=>$quantity,
+                'unit_price'=>$unitPrice,
+                'line_total'=>bcmul(
+                    (string)$quantity,$unitPrice,3
+                ),
+                'kitchen_notes'=>trim(
+                    (string)($data['kitchen_notes'] ?? '')
+                ) ?: null,
+            ]);
+
+            foreach ($resolved['modifiers'] as $modifier) {
+
+                $qty=max(1,(int)$modifier['quantity']);
+
+                $item->modifiers()->create([
+                    'modifier_group_id'=>$modifier['modifier_group_id'],
+                    'modifier_id'=>$modifier['modifier_id'],
+                    'group_name_snapshot'=>$modifier['group_name'],
+                    'modifier_name_snapshot'=>$modifier['modifier_name'],
+                    'price_delta_snapshot'=>$modifier['price_delta'],
+                    'quantity'=>$qty,
+                    'total_delta_snapshot'=>bcmul(
+                        bcmul(
+                            (string)$modifier['price_delta'],
+                            (string)$qty,3
+                        ),
+                        (string)$quantity,3
+                    ),
+                    'configuration_snapshot'=>$modifier['configuration'],
+                ]);
+            }
+
+            $before=$order->getRawOriginal();
+
+            $order->update([
+                'subtotal'=>$order->items()->sum('line_total')
+            ]);
+
+            if ($order->sales_channel_id) {
+
+                $this->salesChannelService->apply(
+                    $order,
+                    (int)$order->sales_channel_id,
+                    (string)($before['discount_type'] ?? 'none'),
+                    $before['discount_value'] ?? 0
+                );
+
+                $order->refresh();
+
+                foreach ([
+                    'channel_discount_type',
+                    'channel_discount_value',
+                    'channel_discount_funding_rate',
+                    'channel_commission_type',
+                    'channel_commission_value'
+                ] as $field) {
+
+                    $old=$before[$field] ?? null;
+                    $new=$order->getRawOriginal($field);
+
+                    $fallback=str_ends_with($field,'_type')
+                        ? 'none' : 0;
+
+                    if (($old ?? $fallback)!=($new ?? $fallback)) {
+                        $fail('تغيرت قواعد قناة البيع منذ إنشاء الفاتورة.');
+                    }
+                }
+
+                if (
+                    (float)$order->channel_commission_amount>0.004
+                    || (float)$order->channel_discount_funded_by_channel>0.004
+                ) {
+                    $fail('تحتاج فاتورة القناة الخارجية مراجعة مالية.');
+                }
+
+            } else {
+
+                foreach ([
+                    'discount_amount',
+                    'channel_discount_amount',
+                    'tax_amount',
+                    'delivery_fee',
+                    'discount_value'
+                ] as $field) {
+
+                    if (abs((float)($before[$field] ?? 0))>0.004) {
+                        $fail('لا يمكن إعادة تسعير فاتورة بلا قناة بيع تحتوي على خصومات أو رسوم.');
+                    }
+                }
+
+                $order->update([
+                    'total_amount'=>$order->subtotal
+                ]);
+            }
+
+            $order->refresh();
+
+            $newTotal=round((float)$order->total_amount,2);
+
+            if ($newTotal+0.004<$oldTotal) {
+                $fail('إجمالي الفاتورة الجديد غير صالح.');
+            }
+
+            $ids=[(int)$item->id];
+
+            // Existing items must not be consumed again.
+
+            $this->restaurantOrderInventoryService
+                ->consumeForConfirmation(
+                    $order,$user,$ids
+                );
+
+            $this->costingService->snapshotAtConfirmation(
+                $order->fresh(['items.product']),
+                $user,
+                $ids
+            );
+
+            $this->costingService->refreshAppendRevenue(
+                $order->fresh(['items'])
+            );
+
+            app(\App\Services\Finance\GeneralLedgerIntegrationService::class)
+                ->appendPosCost($order,$user,$ids,$token);
+
+            // Append kitchen line only. A blocked station rolls
+            // back the entire operation, including inventory.
+
+            $this->kitchenTicketService->dispatchAppendedItems(
+                $order,$user,$ids
+            );
+
+            // Preserve invoice identity and previous collections.
+
+            $invoice->update([
+                'subtotal'=>$order->subtotal,
+                'discount_amount'=>$order->discount_amount ?? 0,
+                'tax_amount'=>$order->tax_amount ?? 0,
+                'total_amount'=>$newTotal,
+                'remaining_amount'=>max(0,$newTotal-$oldPaid),
+            ]);
+
+            $item->load('modifiers');
+
+            $description=$item->product_name;
+
+            $modifierText=$item->modifiers
+                ->pluck('modifier_name_snapshot')
+                ->filter()
+                ->implode('، ');
+
+            if ($modifierText!=='') {
+                $description.=' ('.$modifierText.')';
+            }
+
+            $invoice->items()->create([
+                'order_item_id'=>$item->id,
+                'product_id'=>$item->product_id,
+                'description'=>$description,
+                'quantity'=>$item->quantity,
+                'unit_price'=>$item->unit_price,
+                'discount_amount'=>$item->discount_amount ?? 0,
+                'line_total'=>$item->line_total,
+            ]);
+
+            $this->financialPosting->saleAdjustment(
+                $invoice->fresh(),
+                $oldTotal,
+                $user
+            );
+
+            $invoice=$this->invoiceService
+                ->syncPaymentAmounts($invoice->fresh());
+
+            if (abs((float)$invoice->paid_amount-$oldPaid)>0.004) {
+                $fail('تغيرت الدفعات السابقة أثناء الإضافة.');
+            }
+
+            $pending=$order->payments()
+                ->where('status','pending_verification')
+                ->exists();
+
+            $paymentStatus=$oldPaid+0.004 >= $newTotal
+                ? 'paid'
+                : ($oldPaid>0
+                    ? 'partially_paid'
+                    : ($pending
+                        ? 'pending_payment_verification'
+                        : 'payment_pending'));
+
+            $item->refresh();
+
+            $meta['pos_appends'][$token]=[
+                'hash'=>$hash,
+                'order_item_id'=>$item->id,
+                'user_id'=>$user->id,
+                'old_total'=>$oldTotal,
+                'new_total'=>$newTotal,
+                'cost_pending'=>!$item->cost_snapshotted_at,
+                'created_at'=>now()->toDateTimeString(),
+            ];
+
+            $order->forceFill([
+                'payment_status'=>$paymentStatus,
+                'public_order_meta'=>$meta
+            ])->save();
+
+            ActivityLogger::log(
+                userId:$user->id,
+                action:'restaurant.pos.item_appended',
+                module:'restaurant',
+                recordType:'orders',
+                recordId:$order->id,
+                oldValues:['total'=>$oldTotal],
+                newValues:[
+                    'total'=>$newTotal,
+                    'order_item_id'=>$item->id,
+                    'quantity'=>$quantity
+                ],
+                metadata:[
+                    'location_id'=>$order->location_id,
+                    'invoice_id'=>$invoice->id,
+                    'append_token'=>$token,
+                    'cost_pending'=>!$item->cost_snapshotted_at
+                ]
+            );
+
+            return $order->fresh(['invoice']);
+
+        },3);
+    }
+
     public function updateOrder(Order $order, array $data, User $user): Order
     {
+        // TISH-COMPLIMENTARY-PROTECTION-V291274051
+
+        $requestedArrangement = $data['payment_arrangement'] ?? null;
+
+        if ($requestedArrangement instanceof \BackedEnum) {
+            $requestedArrangement = $requestedArrangement->value;
+        }
+
+        if (
+            $order->getRawOriginal('payment_arrangement') === 'complimentary'
+            || $requestedArrangement === 'complimentary'
+        ) {
+            throw ValidationException::withMessages([
+                'payment_arrangement' =>
+                    'لا يمكن تعديل طلب الضيافة بعد اعتماده. استخدم إجراءات الإلغاء المعتمدة.',
+            ]);
+        }
+
         $order->load(['items.product', 'items.modifiers']);
         $isConfirmed = in_array($order->status?->value ?? $order->status, ['confirmed']);
 
@@ -662,6 +1165,17 @@ public function confirmOrder(Order $order, User $user): Order
                         $order->discount_value ?? 0,
                     );
                 } else {
+                    // TISH-ORDER-DISCOUNT-SYNC-V2881
+                    // Do not silently discard legacy financial components.
+                    if (abs((float) $order->discount_amount) > 0.004
+                        || abs((float) ($order->channel_discount_amount ?? 0)) > 0.004
+                        || abs((float) $order->tax_amount) > 0.004
+                        || abs((float) ($order->delivery_fee ?? 0)) > 0.004
+                        || abs((float) ($order->discount_value ?? 0)) > 0.004) {
+                        throw ValidationException::withMessages([
+                            'items' => 'لا يمكن إعادة تسعير طلب بلا قناة بيع يحتوي على خصم أو ضريبة أو رسوم توصيل. راجع المسؤول المالي.',
+                        ]);
+                    }
                     $order->update(['total_amount' => $subtotal]);
                 }
                 if ($paid > (float) $order->total_amount + 0.004) {
@@ -672,7 +1186,7 @@ public function confirmOrder(Order $order, User $user): Order
                     $pending = $order->payments()->where('status', 'pending_verification')->exists();
                     $order->update(['payment_status' => $paid <= 0
                         ? ($pending ? 'pending_payment_verification' : 'payment_pending')
-                        : ($paid + 0.004 >= (float) $subtotal ? 'paid' : 'partially_paid')]);
+                        : ($paid + 0.004 >= (float) $order->total_amount ? 'paid' : 'partially_paid')]);
                 }
 
 
@@ -708,6 +1222,8 @@ public function confirmOrder(Order $order, User $user): Order
                     $invoice->update([
                         'customer_id'     => $freshOrder->customer_id,
                         'subtotal'        => $newSubtotal,
+                        'discount_amount' => $freshOrder->discount_amount ?? 0,
+                        'tax_amount'      => $freshOrder->tax_amount ?? 0,
                         'total_amount'    => $newTotal,
                         'remaining_amount'=> $newRemaining,
                     ]);
@@ -775,9 +1291,9 @@ public function confirmOrder(Order $order, User $user): Order
         return $product;
     }
 
-    public function cancelOrder(Order $order, string $reason, User $user): Order
+    public function cancelOrder(Order $order, string $reason, User $user, ?string $stockDisposition = null, array $lineDispositions = []): Order
     {
-        $order = DB::transaction(function () use ($order, $reason, $user) {
+        $order = DB::transaction(function () use ($order, $reason, $user, $stockDisposition, $lineDispositions) {
             $order = Order::query()
                 ->with(['items.product', 'invoice.customerPaymentAllocations'])
                 ->lockForUpdate()
@@ -808,13 +1324,105 @@ public function confirmOrder(Order $order, User $user): Order
                 ]);
             }
 
-            // Restore exactly the frozen physical stock consumption.
+            $kitchenStarted = false;
+            $restoreStock = false;
+            $restoreCost = null;
+            $wasteCost = 0.0;
+            $dispositions = [];
             if ($oldStatus === 'confirmed') {
-                $this->restaurantOrderInventoryService
-                    ->restoreForCancellation(
-                        $order,
-                        $user
+                $items = $order->items()->where('quantity', '>', 0)->orderBy('id')->lockForUpdate()->get();
+                $tickets = $order->isRestaurantOrder()
+                    ? $order->kitchenTickets()->orderBy('id')->lockForUpdate()->get()
+                    : collect();
+                $kitchenLines = \App\Models\KitchenTicketItem::query()
+                    ->whereIn('kitchen_ticket_id', $tickets->pluck('id'))
+                    ->orderBy('id')->lockForUpdate()->get()->groupBy('order_item_id');
+                $kitchenStarted = $tickets->contains(fn ($ticket) =>
+                    $ticket->started_at || $ticket->ready_at || $ticket->served_at
+                    || in_array($ticket->statusValue(), ['preparing', 'ready', 'served'], true));
+
+                if (! $order->isRestaurantOrder() && ! in_array($stockDisposition, [null, 'restore'], true)) {
+                    throw ValidationException::withMessages(['stock_disposition' => 'هذه المعالجة متاحة لطلبات المطعم فقط.']);
+                }
+
+                if (! in_array($stockDisposition, [null, 'restore', 'retain', 'waste', 'split'], true)) {
+                    throw ValidationException::withMessages(['stock_disposition' => 'طريقة معالجة المخزون غير صالحة.']);
+                }
+
+                $mode = $stockDisposition ?? 'restore';
+                if ($mode === 'split' && count($lineDispositions) !== $items->count()) {
+                    throw ValidationException::withMessages(['stock_disposition' => 'حدد معالجة كل صنف في الطلب.']);
+                }
+
+                foreach ($items as $item) {
+                    $id = (int) $item->id;
+                    $choice = $mode === 'split' ? ($lineDispositions[$id] ?? null) : $mode;
+                    if (! in_array($choice, ['restore', 'retain', 'waste'], true)) {
+                        throw ValidationException::withMessages(['stock_disposition' => 'حدد معالجة الصنف: '.$item->product_name]);
+                    }
+                    $lines = $kitchenLines->get($id, collect());
+                    $started = $lines->contains(fn ($line) =>
+                        $line->started_at || $line->ready_at || $line->served_at
+                        || in_array($line->status?->value ?? $line->status, ['preparing', 'ready', 'served'], true));
+                    $served = $lines->contains(fn ($line) =>
+                        $line->served_at || ($line->status?->value ?? $line->status) === 'served');
+                    // Missing routing is not evidence that a prepared order
+                    // still has reusable stock; require a conservative choice.
+                    if ($lines->isEmpty() && $kitchenStarted) {
+                        $started = true;
+                        $served = $tickets->contains(fn ($ticket) => $ticket->served_at || $ticket->statusValue() === 'served');
+                    }
+                    // A parent ticket may have advanced independently of a legacy line.
+                    foreach ($lines as $line) {
+                        $parent = $tickets->firstWhere('id', $line->kitchen_ticket_id);
+                        if ($parent) {
+                            $started = $started || (bool) ($parent->started_at || $parent->ready_at || $parent->served_at
+                                || in_array($parent->statusValue(), ['preparing', 'ready', 'served'], true));
+                            $served = $served || (bool) ($parent->served_at || $parent->statusValue() === 'served');
+                        }
+                    }
+                    if ($choice === 'restore' && $started) {
+                        throw ValidationException::withMessages(['stock_disposition' => 'بدأ تحضير الصنف: '.$item->product_name.'؛ لا يمكن إرجاع مواده تلقائيًا.']);
+                    }
+                    if ($choice === 'waste' && $served) {
+                        throw ValidationException::withMessages(['stock_disposition' => 'تم تسليم الصنف: '.$item->product_name.'؛ استخدم عدم الإرجاع بدل تسجيل هدر غير مؤكد.']);
+                    }
+                    $dispositions[$id] = $choice;
+                }
+
+                $restoreIds = array_keys(array_filter($dispositions, fn ($choice) => $choice === 'restore'));
+                $wasteIds = array_keys(array_filter($dispositions, fn ($choice) => $choice === 'waste'));
+
+                // Selective stock reversals and waste must have frozen records;
+                // never estimate stock from a changed recipe or today's cost.
+                if ($mode === 'split' || $wasteIds !== []) {
+                    $frozen = \App\Models\OrderInventoryConsumption::query()
+                        ->where('order_id', $order->id)->whereNull('restored_at')->whereNull('wasted_at')
+                        ->where('consumed_quantity', '>', 0)->orderBy('id')->lockForUpdate()->get()
+                        ->groupBy('order_item_id');
+                    foreach (array_merge($restoreIds, $wasteIds) as $id) {
+                        if ($frozen->get($id, collect())->isEmpty()) {
+                            throw ValidationException::withMessages(['stock_disposition' => 'لا توجد حركة استهلاك أصلية للصنف #'.$id.'؛ يلزم مراجعة المخزون يدويًا.']);
+                        }
+                    }
+                }
+
+                if ($restoreIds !== []) {
+                    $restoreStock = true;
+                    $allRestored = count($restoreIds) === $items->count();
+                    $restoreCost = $allRestored ? null : round((float) $items->whereIn('id', $restoreIds)->sum('cost_total_snapshot'), 2);
+                    $this->restaurantOrderInventoryService->restoreForCancellation(
+                        $order, $user, $allRestored ? null : $restoreIds
                     );
+                }
+
+                if ($wasteIds !== []) {
+                    $wasteCost = round((float) $items->whereIn('id', $wasteIds)->sum('cost_total_snapshot'), 2);
+                    \App\Models\OrderInventoryConsumption::query()
+                        ->where('order_id', $order->id)->whereIn('order_item_id', $wasteIds)
+                        ->whereNull('restored_at')->whereNull('wasted_at')->where('consumed_quantity', '>', 0)
+                        ->update(['wasted_at' => now()]);
+                }
             }
 
             $order->payments()
@@ -834,12 +1442,31 @@ public function confirmOrder(Order $order, User $user): Order
                     'cancelled_at' => now(),
                     'cancellation_reason' => 'إلغاء الطلب: '.trim($reason),
                 ]);
-                $this->financialPosting->saleCancellation($order->invoice, $user);
+                if (
+                    $order->getRawOriginal('payment_arrangement')
+                        !== 'complimentary'
+                ) {
+                    $this->financialPosting->saleCancellation(
+                        $order->invoice,$user
+                    );
+                } elseif (
+                    bccomp((string)$order->invoice->total_amount,'0.00',2)!==0
+                    || $order->payments()->exists()
+                ) {
+                    throw ValidationException::withMessages([
+                        'invoice' =>
+                            'توجد حركة مالية غير متوقعة في طلب الضيافة.',
+                    ]);
+                }
             }
 
-            if ($oldStatus === 'confirmed') {
+            if ($restoreStock) {
                 app(\App\Services\Finance\GeneralLedgerIntegrationService::class)
-                    ->cancelOrderCost($order, $user);
+                    ->cancelOrderCost($order, $user, $restoreCost);
+            }
+            if ($wasteCost > 0) {
+                app(\App\Services\Finance\GeneralLedgerIntegrationService::class)
+                    ->classifyOrderWaste($order, $wasteCost, $user);
             }
 
             $order->update([
@@ -864,7 +1491,14 @@ public function confirmOrder(Order $order, User $user): Order
                 recordId:   $order->id,
                 oldValues:  ['status' => $oldStatus],
                 newValues:  ['status' => 'cancelled'],
-                metadata:   ['location_id' => $order->location_id, 'reason' => $reason],
+                metadata:   [
+                    'location_id' => $order->location_id,
+                    'reason' => $reason,
+                    'stock_disposition' => $oldStatus === 'draft' ? 'not_consumed' : ($stockDisposition ?? 'restore'),
+                    'line_dispositions' => $dispositions,
+                    'waste_cost' => $wasteCost,
+                    'kitchen_started' => $kitchenStarted,
+                ],
             );
 
             $fresh = $order->fresh();

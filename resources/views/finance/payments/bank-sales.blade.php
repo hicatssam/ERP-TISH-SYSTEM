@@ -185,8 +185,8 @@
 
                 <tr>
                     <td>
-                        <strong>{{ $payment->paid_at?->format('Y-m-d') ?? '—' }}</strong>
-                        <small class="bank-muted">{{ $payment->paid_at?->format('H:i') }}</small>
+                        <strong>{{ $payment->paid_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d') ?? '—' }}</strong>
+                        <small class="bank-muted">{{ $payment->paid_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('H:i') }}</small>
                     </td>
 
                     <td>
@@ -208,7 +208,7 @@
                             {{ $linkedOrder?->order_number ?? ('#' . $payment->order_id) }}
                         </a>
                         <small class="bank-muted">
-                            {{ $orderType === 'special_cake_order' ? 'كيك خاص' : 'طلب عادي' }}
+                            {{ $orderType === 'special_cake_order' ? 'طلب قديم' : 'طلب عادي' }}
                         </small>
                         @if($linkedInvoice)
                             <a href="{{ route('invoices.show', $linkedInvoice) }}" class="bank-inline-link">
@@ -251,7 +251,7 @@
                     <td>
                         @if($payment->payment_proof)
                             <a
-                                href="{{ route('payments.proof', $payment) }}"
+                                href="{{ route('payments.proof', ['payment' => $payment->id, 'gallery' => 1]) }}"
                                 target="_blank"
                                 rel="noopener"
                                 class="btn btn-outline btn-xs"
@@ -271,7 +271,7 @@
                                 <small>
                                     {{ $payment->verifiedBy->display_name }}
                                     @if($payment->verified_at)
-                                        · {{ $payment->verified_at->format('Y-m-d H:i') }}
+                                        · {{ $payment->verified_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }}
                                     @endif
                                 </small>
                             @endif

@@ -46,7 +46,7 @@
         @forelse($movements as $mv)
             @php $isIn = $mv->movement_type === \App\Enums\MovementType::In; @endphp
             <tr>
-                <td>{{ $mv->created_at->format('Y-m-d H:i') }}</td>
+                <td>{{ $mv->created_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }}</td>
                 <td>{{ $mv->product?->name_ar ?? $mv->product?->name }}</td>
                 <td>{{ $mv->location?->name }}</td>
                 <td><span class="badge {{ $isIn ? 'badge-active' : 'badge-inactive' }}">{{ $isIn ? 'وارد' : 'صادر' }}</span></td>

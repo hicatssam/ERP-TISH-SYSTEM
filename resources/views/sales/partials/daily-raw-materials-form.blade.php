@@ -3,7 +3,7 @@
     <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
         <div>
             <span class="card-title" id="daily-materials-title">طلب المواد الخام مع الطلب اليومي</span>
-            <p class="form-help">اختياري — تتم مراجعة المواد الخام وصرفها بشكل منفصل عن تجهيز الحلويات.</p>
+            <p class="form-help">اختياري — تتم مراجعة المواد الخام وصرفها بشكل منفصل عن تحضير الأصناف.</p>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="addRawMaterial" @disabled($rawMaterials->isEmpty())>+ إضافة مادة خام</button>
     </div>

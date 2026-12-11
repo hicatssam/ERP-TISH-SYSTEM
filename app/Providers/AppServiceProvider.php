@@ -75,15 +75,16 @@ class AppServiceProvider extends ServiceProvider
          * The timezone comes from System Settings and Carbon's human strings
          * use Arabic everywhere (controllers, notifications and Blade).
          */
-        $systemTimezone = ArabicDate::timezone();
+        // TISH-GAZA-TIME-POLICY-V15
+        // Storage and runtime remain UTC.
+        // ArabicDate handles local presentation.
 
         config([
-            'app.timezone' => $systemTimezone,
+            'app.timezone' => 'UTC',
+            'app.display_timezone' => ArabicDate::timezone(),
         ]);
 
-        date_default_timezone_set(
-            $systemTimezone
-        );
+        date_default_timezone_set('UTC');
 
         Carbon::setLocale('ar');
         CarbonImmutable::setLocale('ar');

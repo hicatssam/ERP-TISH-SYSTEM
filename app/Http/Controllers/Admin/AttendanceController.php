@@ -43,7 +43,7 @@ class AttendanceController extends Controller
         );
 
         $date = $request->date('date')?->toDateString()
-            ?? now()->toDateString();
+            ?? \App\Support\BusinessTime::today();
 
         /*
         |--------------------------------------------------------------------------
@@ -64,9 +64,9 @@ class AttendanceController extends Controller
                     $query
                         ->where('is_primary', true)
                         ->where(fn ($dates) => $dates->whereNull('started_at')
-                            ->orWhereDate('started_at', '<=', now()->toDateString()))
+                            ->orWhereDate('started_at', '<=', \App\Support\BusinessTime::today()))
                         ->where(fn ($dates) => $dates->whereNull('ended_at')
-                            ->orWhereDate('ended_at', '>=', now()->toDateString()))
+                            ->orWhereDate('ended_at', '>=', \App\Support\BusinessTime::today()))
                         ->with('location:id,name');
                 },
             ])
@@ -228,6 +228,15 @@ class AttendanceController extends Controller
             }
         }
 
+        // TISH-ATTENDANCE-TIME-V247
+        foreach (['check_in_at', 'check_out_at'] as $field) {
+            if (! empty($data[$field])) {
+                $data[$field] = \App\Support\BusinessTime::fromLocal(
+                    (string) $data[$field]
+                )->toDateTimeString();
+            }
+        }
+
         $this->attendance->saveRecord(
             $employee,
             $data,
@@ -382,7 +391,7 @@ class AttendanceController extends Controller
 
         $locationId = $user->primaryLocation()?->id;
         abort_unless($locationId, 403, 'لا يوجد فرع مرتبط بالمستخدم.');
-        $date = now()->toDateString();
+        $date = \App\Support\BusinessTime::today();
 
         return Employee::query()->whereHas('employeeLocations', fn (Builder $query) => $query
             ->where('location_id', $locationId)->where('is_primary', true)

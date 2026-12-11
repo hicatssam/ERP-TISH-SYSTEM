@@ -11,6 +11,18 @@ enum PaymentArrangement: string
     case PendingVerification = 'pending_verification';
     case OnAccount = 'on_account';
 
+    case Complimentary = 'complimentary';
+
+
+    public static function standardCases(): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            fn (self $arrangement): bool =>
+                $arrangement !== self::Complimentary
+        ));
+    }
+
     public function label(): string
     {
         return match ($this) {
@@ -20,6 +32,7 @@ enum PaymentArrangement: string
             self::PayOnPickup => 'الدفع عند الاستلام',
             self::PendingVerification => 'بانتظار التحقق',
             self::OnAccount => 'على الحساب',
+            self::Complimentary => 'ضيافة',
         };
     }
 }

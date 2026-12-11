@@ -137,6 +137,26 @@
 @media(max-width:480px){.kds-stats{grid-template-columns:1fr 1fr}.kds-filter-form{width:100%}.kds-filter-form .form-select{min-width:0;flex:1}}
 </style>
 
+<style>
+.tish-kds-arrival {
+    display:block;
+    margin-top:5px;
+    font-size:11px;
+    font-weight:500;
+    color:#80756d;
+    line-height:1.5;
+    white-space:nowrap;
+}
+
+.tish-kds-arrival bdi,
+[data-ticket-age] {
+    font-variant-numeric:tabular-nums;
+    direction:ltr;
+    unicode-bidi:isolate;
+}
+</style>
+
+
 @if($stations->isNotEmpty())
 <script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -257,9 +277,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="kds-ticket-number">${escapeHtml(ticket.order.number || ticket.ticket_number)}</span>
                         <span class="kds-ticket-order">${escapeHtml(ticket.ticket_number)} — ${escapeHtml(ticket.station.name || '')}</span>
                     </div>
-                    <div class="kds-ticket-time">
-                        <strong data-ticket-age>${formatAge(ticket.age_seconds)}</strong>
-                        <span>منذ الوصول</span>
+                    <div class="kds-ticket-time" data-date-format="off">
+                        <strong data-ticket-age dir="ltr" data-date-format="off" style="font-variant-numeric:tabular-nums;">${tishFormatDuration(ticket.age_seconds)}</strong>
+                        <span>مدة الانتظار</span>
+                        <small class="tish-kds-arrival">
+                            وصل الساعة
+                            <bdi dir="rtl" data-date-format="off">${tishGazaArrival(ticket.queued_at)}</bdi>
+                            <span style="display:block;font-size:11px;margin-top:4px;" data-date-format="off">
+                                ${tishGazaArrivalDate(ticket.queued_at)}
+                            </span>
+                        </small>
                     </div>
                 </div>
 
@@ -286,6 +313,60 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             </article>
         `;
+    };
+
+
+    // TISH-KDS-GAZA-TIME-V11
+
+    const tishFormatDuration = value => {
+        const seconds = Math.max(
+            0, Math.floor(Number(value) || 0)
+        );
+
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const remaining = seconds % 60;
+
+        // TISH-KDS-CLOCK-FINAL-V11-2
+        return [hours, minutes, remaining]
+            .map(n => String(n).padStart(2, '0'))
+            .join(':');
+    };
+
+    const tishGazaArrival = value => {
+        if (!value) return '—';
+
+        const date = new Date(value);
+
+        if (!Number.isFinite(date.getTime())) {
+            return '—';
+        }
+
+        // TISH-KDS-FULL-ARRIVAL-V11-3
+        return new Intl.DateTimeFormat('ar-PS-u-nu-latn', {
+            timeZone: 'Asia/Gaza',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+        }).format(date)
+          .replace(/\s*ص$/, ' صباحًا')
+          .replace(/\s*م$/, ' مساءً');
+    };
+
+    const tishGazaArrivalDate = value => {
+        if (!value) return '';
+
+        const date = new Date(value);
+
+        if (!Number.isFinite(date.getTime())) return '';
+
+        return new Intl.DateTimeFormat('ar-PS-u-nu-latn', {
+            timeZone: 'Asia/Gaza',
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        }).format(date);
     };
 
     const render = data => {
@@ -483,12 +564,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.setInterval(() => {
-        board.querySelectorAll('[data-ticket-age]').forEach(ticketEl => {
+        board.querySelectorAll('[data-age]').forEach(ticketEl => {
             const ageEl = ticketEl.querySelector('[data-ticket-age]');
             if (!ageEl) return;
             const next = Number(ticketEl.dataset.age || 0) + 1;
             ticketEl.dataset.age = String(next);
-            ageEl.textContent = formatAge(next);
+            ageEl.textContent = tishFormatDuration(next);
         });
     }, 1000);
 

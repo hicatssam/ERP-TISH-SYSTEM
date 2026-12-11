@@ -79,6 +79,21 @@ class InvoiceController extends Controller
     public function print(Invoice $invoice)
     {
         $this->ensureInvoiceAccess($invoice);
+
+        // TISH-POS-ALTERNATE-ROUTES-V29127299
+        $actor = request()->user();
+
+        if (\App\Support\PosPermissions::granular($actor)) {
+            abort_unless(
+                $actor->can('invoices.print'),
+                403
+            );
+
+            \App\Support\PosPermissions::require(
+                $actor, 'invoice.print'
+            );
+        }
+
         return $this->printForAuthorizedPos($invoice);
     }
 
@@ -97,6 +112,21 @@ class InvoiceController extends Controller
     public function downloadPdf(Invoice $invoice)
     {
         $this->ensureInvoiceAccess($invoice);
+
+        // TISH-POS-ALTERNATE-ROUTES-V29127299
+        $actor = request()->user();
+
+        if (\App\Support\PosPermissions::granular($actor)) {
+            abort_unless(
+                $actor->can('invoices.print'),
+                403
+            );
+
+            \App\Support\PosPermissions::require(
+                $actor, 'invoice.print'
+            );
+        }
+
         $this->syncInvoicePaymentAmounts($invoice);
         $invoice->load(['location', 'customer', 'issuedBy', 'items.product']);
         $sourceOrder = $invoice->orderTypeValue() === 'order'

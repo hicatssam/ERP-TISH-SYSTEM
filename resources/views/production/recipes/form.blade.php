@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(request()->boolean('recipe_popup') && !$recipe ? 'layouts.tish-recipe-popup' : 'layouts.app')
 
 @section('title', $recipe ? 'تعديل الوصفة' : 'إضافة وصفة')
 @section('page-title', $recipe ? 'تعديل الوصفة' : 'إضافة وصفة')

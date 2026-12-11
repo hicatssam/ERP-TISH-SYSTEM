@@ -676,3 +676,143 @@ body.tish-paper.tish-product-page
     width: 100% !important;
     padding-bottom: 8px !important;
 }
+
+
+/* TISH-DETAIL-PAPER-V121 */
+
+body.tish-paper.tish-product-page #detailMedia {
+    position:relative!important;
+    aspect-ratio:1/1!important;
+    width:min(100%,420px)!important;
+    height:auto!important;
+    min-height:0!important;
+    margin-inline:auto!important;
+    padding:0!important;
+    background:transparent!important;
+    overflow:visible!important;
+    isolation:isolate;
+}
+
+body.tish-paper.tish-product-page
+#detailMedia::before,
+body.tish-paper.tish-product-page
+#detailMedia::after {
+    content:none!important;
+    display:none!important;
+}
+
+body.tish-paper.tish-product-page
+#detailMedia > img {
+
+    position:absolute!important;
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    max-width:none!important;
+    max-height:none!important;
+
+    padding:0!important;
+    margin:0!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    transform:none!important;
+    filter:none!important;
+    mix-blend-mode:normal!important;
+
+    -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp')
+        center/100% 100% no-repeat!important;
+
+    mask:url('/assets/tish-paper/paper/product-disc.webp')
+        center/100% 100% no-repeat!important;
+
+    border-radius:0!important;
+    z-index:1!important;
+}
+
+body.tish-paper.tish-product-page
+#detailMedia .fav {
+    position:absolute!important;
+    z-index:5!important;
+}
+
+/* Add-on product images */
+
+body.tish-paper.tish-product-page
+.tish-addons-grid .tish-addon-photo {
+
+    aspect-ratio:1/1!important;
+    width:100%!important;
+
+    height:auto!important;
+    min-height:0!important;
+
+    flex:0 0 auto!important;
+    overflow:hidden!important;
+
+    background:#ae100b!important;
+
+    -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp')
+        center/100% 100% no-repeat!important;
+
+    mask:url('/assets/tish-paper/paper/product-disc.webp')
+        center/100% 100% no-repeat!important;
+}
+
+body.tish-paper.tish-product-page
+.tish-addons-grid .tish-addon-photo img {
+
+    width:100%!important;
+    height:100%!important;
+    max-height:none!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    padding:0!important;
+    transform:none!important;
+    filter:none!important;
+    mix-blend-mode:normal!important;
+
+    animation:none!important;
+}
+
+body.tish-paper.tish-product-page
+.tish-addons-grid .tish-addon-card {
+    height:auto!important;
+    min-height:0!important;
+}
+
+body.tish-paper.tish-product-page
+.tish-addons-grid .tish-addon-card[hidden] {
+    display:none!important;
+}
+
+body.tish-paper.tish-product-page
+.tish-addons-grid .tish-addon-info {
+    padding-top:8px!important;
+}
+
+@media(max-width:600px) {
+
+    body.tish-paper.tish-product-page
+    #detailMedia {
+        width:min(94%,345px)!important;
+    }
+
+    body.tish-paper.tish-product-page
+    .tish-addons-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    }
+
+    body.tish-paper.tish-product-page
+    .menu-area {
+        padding-bottom:calc(110px + env(safe-area-inset-bottom))!important;
+    }
+}
+
+/* TISH-DETAIL-PAPER-V121 END */
+

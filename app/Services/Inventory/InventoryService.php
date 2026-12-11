@@ -124,6 +124,7 @@ class InventoryService
         ?int $currencyId = null,
         ?string $exchangeRate = null,
         ?int $inventoryBatchId = null,
+        bool $allowNegative = false,
     ): Inventory {
         $this->assertPositiveQuantity($quantity);
 
@@ -142,6 +143,7 @@ class InventoryService
             $currencyId,
             $exchangeRate,
             $inventoryBatchId,
+            $allowNegative,
         ) {
             $existing = $this->idempotentInventory($idempotencyKey, $locationId, $productId);
 
@@ -177,7 +179,39 @@ class InventoryService
             $before = $this->quantity($inventory->quantity);
             $available = max(0, $before - $this->quantity($inventory->reserved_quantity));
 
-            if ($quantity > $available) {
+            // TISH-POS-NEGATIVE-STOCK-V32
+            $negativeAllowed = false;
+
+            if (
+                $quantity > $available
+                && $allowNegative
+                && $reasonValue === MovementReason::OrderSale->value
+                && $referenceType === 'orders'
+                && $referenceId !== null
+                && $inventoryBatchId === null
+                && ($movementType === null ||
+                    $movementType === MovementType::Out)
+            ) {
+                $saleOrder = \App\Models\Order::query()
+                    ->whereKey($referenceId)
+                    ->where('location_id', $locationId)
+                    ->first();
+
+                $actor = \App\Models\User::query()
+                    ->find($userId);
+
+                $stockProduct = Product::query()
+                    ->find($productId);
+
+                $negativeAllowed = $saleOrder !== null
+                    && \App\Support\TishPosNegativeStock::saleOrder($saleOrder,$actor)
+                    && \App\Support\TishPosNegativeStock::product(
+                        $stockProduct,
+                        (float) $inventory->reserved_quantity
+                    );
+            }
+
+            if ($quantity > $available && !$negativeAllowed) {
                 throw ValidationException::withMessages([
                     'quantity' => [
                         "المخزون المتاح غير كافٍ. المتاح: {$available}، المطلوب: {$quantity}.",
@@ -186,6 +220,28 @@ class InventoryService
             }
 
             $after = $this->quantity($before - $quantity);
+
+            if ($negativeAllowed) {
+
+                $note = trim(
+                    (string) $note .
+                    ' | TISH_POS_NEGATIVE_STOCK_V32'
+                );
+
+                \Illuminate\Support\Facades\Log::warning(
+                    'TISH_POS_NEGATIVE_STOCK_V32',
+                    [
+                        'order_id' => $referenceId,
+                        'location_id' => $locationId,
+                        'product_id' => $productId,
+                        'user_id' => $userId,
+                        'quantity' => $quantity,
+                        'balance_before' => $before,
+                        'balance_after' => $after,
+                        'unit_cost' => $inventory->unit_cost,
+                    ]
+                );
+            }
             $baseUnitCost = $this->baseUnitCost($inventory, $unitCost, $exchangeRate);
 
             $inventory->update([
@@ -763,6 +819,22 @@ class InventoryService
 
     private function weightedAverageCost(Inventory $inventory, float $increaseQuantity, string $baseUnitCost, float $afterQuantity): string
     {
+        // TISH-POS-NEGATIVE-STOCK-V32: replenishment
+        if ((float) $inventory->quantity < 0) {
+
+            if ($afterQuantity < 0) {
+                return (float) $inventory->unit_cost > 0
+                    ? $this->decimal($inventory->unit_cost, 4)
+                    : $this->decimal($baseUnitCost, 4);
+            }
+
+            if ($afterQuantity == 0.0) {
+                return '0.0000';
+            }
+
+            return $this->decimal($baseUnitCost, 4);
+        }
+
         if ($afterQuantity <= 0) {
             return '0.0000';
         }

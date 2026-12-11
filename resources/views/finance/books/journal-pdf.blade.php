@@ -52,7 +52,7 @@
         <table class="print-table" cellpadding="0" cellspacing="0">
             <tbody>
                 <tr><th style="width:28%">سجله</th><td>{{ $journal->creator?->display_name ?? '—' }}</td></tr>
-                <tr><th>وقت الترحيل</th><td>{{ $journal->posted_at?->format('Y-m-d H:i') ?? '—' }}</td></tr>
+                <tr><th>وقت الترحيل</th><td>{{ $journal->posted_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</td></tr>
                 @if($journal->original)<tr><th>يعكس القيد</th><td>{{ $journal->original->number }}</td></tr>@endif
                 @if($journal->reversal)<tr><th>تم عكسه عبر</th><td>{{ $journal->reversal->number }}</td></tr>@endif
             </tbody>

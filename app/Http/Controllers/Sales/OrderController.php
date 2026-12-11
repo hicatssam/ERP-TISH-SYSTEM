@@ -207,6 +207,14 @@ class OrderController extends Controller
     $user = $request->user();
     $data = $request->validated();
 
+    // TISH-POS-ALTERNATE-ROUTES-V29127299
+    if (\App\Support\PosPermissions::granular($user)) {
+        \App\Support\PosPermissions::assertCheckout(
+            $data, $user
+        );
+    }
+
+
     if ($user->isAdmin()) {
         $location = Location::query()
             ->whereKey((int) ($data['location_id'] ?? 0))
@@ -390,11 +398,14 @@ class OrderController extends Controller
             'customer',
             'creator',
             'items.product',
+            'items.modifiers',
             'invoice',
             'payments.paymentMethod',
             'payments.locationPaymentAccount',
             'payments.receivedBy',
             'payments.verifiedBy',
+            'payments.refunds.paymentMethod',
+            'payments.refunds.sourcePaymentAccount',
             'restaurantTable.area',
             'restaurantTableSession',
             'waiter.employee',
@@ -402,6 +413,22 @@ class OrderController extends Controller
             'kitchenTickets.station',
             'kitchenTickets.items',
         ]);
+
+        $refundPaymentMethods = PaymentMethod::query()
+            ->active()
+            ->where(function ($query) use ($order): void {
+                $query->whereDoesntHave('locationPaymentMethods')
+                    ->orWhereHas('locationPaymentMethods', fn ($assignment) =>
+                        $assignment->where('location_id', $order->location_id)
+                            ->where('is_active', true));
+            })
+            ->orderBy('sort_order')->orderBy('name')->get();
+
+        $refundPaymentAccounts = LocationPaymentAccount::query()
+            ->where('location_id', $order->location_id)
+            ->where('is_active', true)->where('can_disburse', true)
+            ->whereIn('payment_method_id', $refundPaymentMethods->pluck('id'))
+            ->orderBy('sort_order')->orderBy('name')->get();
 
         $bankPaymentMethods = PaymentMethod::query()
             ->active()
@@ -441,10 +468,18 @@ class OrderController extends Controller
             ->orderBy('name')
             ->get();
 
+        // TISH-POS-ORDER-PREVIEW-V289
+        if ($request->query('pos_preview') === '1') {
+            return response()->view('sales.orders.partials.pos-preview', ['order' => $order])
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         return view('sales.orders.show', compact(
             'order',
             'bankPaymentMethods',
-            'bankPaymentAccounts'
+            'bankPaymentAccounts',
+            'refundPaymentMethods',
+            'refundPaymentAccounts'
         ));
     }
 
@@ -514,7 +549,7 @@ class OrderController extends Controller
                 'required',
                 Rule::in(array_map(
                     fn (PaymentArrangement $arrangement): string => $arrangement->value,
-                    PaymentArrangement::cases()
+                    PaymentArrangement::standardCases()
                 )),
             ],
 
@@ -629,7 +664,9 @@ class OrderController extends Controller
         $updatedOrder = $this->orderService->cancelOrder(
             $order,
             $request->validated('cancellation_reason'),
-            $request->user()
+            $request->user(),
+            $request->validated('stock_disposition'),
+            $request->validated('line_dispositions', [])
         );
 
         $this->releaseCustomerMenuTableIfIdle(

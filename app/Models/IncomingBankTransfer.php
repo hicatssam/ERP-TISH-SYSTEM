@@ -16,6 +16,10 @@ class IncomingBankTransfer extends Model
         'sender_phone',
         'sender_account_number',
         'reference_number',
+
+        // TISH-INCOMING-MATCHING-V2791
+        'bank_reference',
+        'sender_account_last4',
         'amount',
         'currency_code',
         'status',

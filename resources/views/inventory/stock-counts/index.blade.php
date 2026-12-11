@@ -162,11 +162,11 @@
                         </td>
 
                         <td>
-                            {{ $sc->approved_at?->format('Y/m/d H:i') ?? '—' }}
+                            {{ $sc->approved_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y/m/d H:i') ?? '—' }}
                         </td>
 
                         <td>
-                            {{ $sc->created_at?->format('Y/m/d H:i') ?? '—' }}
+                            {{ $sc->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y/m/d H:i') ?? '—' }}
                         </td>
 
                         <td>

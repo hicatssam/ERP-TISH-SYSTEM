@@ -38,8 +38,12 @@ class AttendanceCorrectionService
                 'employee_id' => $employee->id,
                 'requested_by' => $actor->id,
                 'work_date' => $date,
-                'requested_check_in_at' => $data['check_in_at'] ?? null,
-                'requested_check_out_at' => $data['check_out_at'] ?? null,
+                'requested_check_in_at' => ! empty($data['check_in_at'])
+                    ? \App\Support\BusinessTime::fromLocal((string) $data['check_in_at'])
+                    : null,
+                'requested_check_out_at' => ! empty($data['check_out_at'])
+                    ? \App\Support\BusinessTime::fromLocal((string) $data['check_out_at'])
+                    : null,
                 'reason' => $data['reason'],
                 'status' => 'pending',
             ]);

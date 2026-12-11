@@ -15,6 +15,24 @@
 <script>
 window.CustomerMenu = (function () {
     const RAW_PRODUCTS = @json($menuItems ?? []);
+    const mealEnglish = @json(\App\Support\CustomerMenuLanguage::isEnglish());
+    let mealStatus = {{ \Illuminate\Support\Js::from(app(\App\Services\Restaurant\MealScheduleService::class)->publicStatus((int) $location->id)) }};
+    let mealStatusClock = performance.now();
+    const mealStatusUrl = {{ \Illuminate\Support\Js::from(route('customer-menu.meal-schedules', $location->code, false)) }};
+    let mealRefreshRunning = false;
+    const mealNow = () => Number(mealStatus.server_ms) + performance.now() - mealStatusClock;
+    async function refreshMealWindows() {
+        if (mealRefreshRunning) return;
+        mealRefreshRunning = true;
+        try {
+            const response = await fetch(mealStatusUrl, {cache:'no-store',headers:{Accept:'application/json'}});
+            if (!response.ok) return;
+            const next = await response.json();
+            if (!next.windows || !Number.isFinite(Number(next.server_ms))) return;
+            mealStatus = next;
+            mealStatusClock = performance.now();
+        } catch (_) {} finally { mealRefreshRunning = false; }
+    }
     const PRODUCTS = (Array.isArray(RAW_PRODUCTS) ? RAW_PRODUCTS : Object.values(RAW_PRODUCTS || {})).map(x => ({
         id: x.product_id ?? x.id ?? null,
         menu_item_id: x.menu_item_id ?? null,
@@ -27,6 +45,10 @@ window.CustomerMenu = (function () {
         price: Number(x.price ?? 0),
         prepTimeMinutes: x.prep_time_minutes ?? null,
         available: x.available !== false && x.available !== 0 && x.available !== '0',
+        mealPeriod: x.meal_period || null,
+        mealClosed: !!x.meal_closed,
+        mealEndsMs: Number(x.meal_ends_ms || 0),
+        mealServerMs: Number(x.meal_server_ms || 0),
         isVariantProduct: !!x.is_variant_product,
         variants: Array.isArray(x.variants) ? x.variants : [],
         modifierGroups: Array.isArray(x.modifier_groups) ? x.modifier_groups : [],
@@ -68,6 +90,44 @@ window.CustomerMenu = (function () {
      * branch catalog so missing names/prices can never crash checkout or show
      * a misleading 0.00 total. Unknown/deactivated products are discarded.
      */
+    function mealState(p) {
+        if (!p?.mealPeriod) return 'open';
+        const w = mealStatus.windows[p.mealPeriod];
+        if (!w?.enabled) return 'disabled';
+        const t = mealNow();
+        return t < w.starts_ms ? 'upcoming' : t < w.ends_ms ? 'open' : 'ended';
+    }
+    function mealUnavailable(p) { return mealState(p) !== 'open'; }
+    function mealLabel(p) {
+        const state = mealState(p);
+        return state === 'upcoming' ? (mealEnglish ? 'Coming soon' : 'قريبًا')
+            : state === 'ended' ? (mealEnglish ? 'Closed for today' : 'انتهى موعد اليوم')
+            : state === 'disabled' ? (mealEnglish ? 'Unavailable' : 'غير متاح حاليًا')
+            : (mealEnglish ? 'Available now' : 'متاح الآن');
+    }
+    function mealMessage(p) {
+        const state = mealState(p), w = mealStatus.windows[p?.mealPeriod];
+        const meal = p?.mealPeriod === 'breakfast' ? (mealEnglish ? 'Breakfast' : 'الفطور') : (mealEnglish ? 'Lunch' : 'الغداء');
+        if (state === 'disabled' || !w) return mealEnglish ? meal + ' is currently unavailable.' : 'نعتذر، '+meal+' غير متاح حاليًا. تفضل باستكشاف باقي أصنافنا.';
+        const target = state === 'upcoming' ? w.starts_ms : w.next_start_ms;
+        // An open snapshot has today's start as next_start_ms; refresh at closing
+        // rather than guessing the next local calendar day across a DST change.
+        if (state === 'ended' && target <= mealNow()) {
+            refreshMealWindows();
+            return mealEnglish ? meal + ' has ended for today. Next service starts at ' + w.start + '.' : 'نعتذر، انتهى وقت تقديم ' + meal + ' اليوم. يسعدنا استقبال طلبك مجددًا الساعة ' + w.start + '.';
+        }
+        const seconds = Math.max(0, Math.ceil((target-mealNow())/1000));
+        const hours = Math.floor(seconds/3600), minutes = Math.floor(seconds%3600/60), remainder = seconds%60;
+        const duration = mealEnglish ? [hours && hours+'h',minutes && minutes+'m',remainder+'s'].filter(Boolean).join(' ') : [hours && hours+' ساعة',minutes && minutes+' دقيقة',remainder+' ثانية'].filter(Boolean).join(' و');
+        return state === 'upcoming'
+            ? (mealEnglish ? meal+' starts in '+duration+' ('+w.start+').' : 'يسعدنا استقبال طلبات '+meal+' الساعة '+w.start+' (بعد '+duration+').')
+            : (mealEnglish ? 'Sorry, '+meal+' service has ended for today. Join us again at '+w.start+' (in '+duration+'). Explore our other available dishes.' : 'نعتذر، انتهى وقت تقديم '+meal+' اليوم. نلتقي مجددًا الساعة '+w.start+' (بعد '+duration+'). يمكنك استكشاف باقي أصنافنا المتوفرة.');
+    }
+    function mealToast(p) { toast(mealMessage(p), 6500, 'warning'); }
+    if (PRODUCTS.some(p => p.mealPeriod)) {
+        setInterval(refreshMealWindows, 30000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMealWindows(); });
+    }
     function normalizeCart(savedCart) {
         const normalized = {};
 
@@ -78,7 +138,7 @@ window.CustomerMenu = (function () {
 
             const productId = raw.product_id ?? raw.id ?? String(savedKey).split(':')[0];
             const p = PRODUCTS.find(item => String(item.id) === String(productId));
-            if (!p || !p.available) return;
+            if (!p || (!p.available && !mealUnavailable(p))) return;
 
             const quantity = Math.max(1, Math.min(50, Number(raw.quantity ?? raw.qty ?? 1) || 1));
             const variantId = raw.variant_id ?? raw.product_variant_id ?? null;
@@ -179,13 +239,40 @@ window.CustomerMenu = (function () {
     }
 
     let toastTimer;
-    function toast(message) {
+    var tishMealBatchActive = false;
+    function toast(message, duration = 4500, kind = 'info') {
+        if (tishMealBatchActive) return;
         const el = document.getElementById('toast');
         if (!el) return;
-        el.textContent = message;
-        el.classList.add('show');
+
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
+
+        el.replaceChildren();
+        el.dataset.kind = kind;
+
+        const content = document.createElement('span');
+        content.className = 'tish-toast-message';
+        content.textContent = message;
+
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'tish-toast-close';
+        close.textContent = '×';
+        close.setAttribute('aria-label', 'Close / إغلاق');
+
+        const hide = () => {
+            clearTimeout(toastTimer);
+            el.classList.remove('show');
+            close.tabIndex = -1;
+        };
+
+        close.onclick = hide;
+
+        el.append(content, close);
+
+        el.classList.add('show');
+
+        toastTimer = setTimeout(hide, duration);
     }
 
     function cartRows() {
@@ -195,6 +282,7 @@ window.CustomerMenu = (function () {
     function cartTotal() { return cartRows().reduce((sum, x) => sum + Number(x.price) * Number(x.quantity), 0); }
 
     function saveCart() {
+        if (tishMealBatchActive) return;
         try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
         syncBadges();
         document.dispatchEvent(new CustomEvent('customer-menu:cart-changed'));
@@ -219,9 +307,56 @@ window.CustomerMenu = (function () {
      * so the price/name always comes from trusted catalog data, never from
      * whatever a caller passes in.
      */
-    function addToCart(id, qty = 1, options = {}) {
+
+    // TISH-CART-REASONS-V38.6
+
+    function tishCartRejectV386(code,ar,en){
+
+        const english=
+            document.documentElement.lang.startsWith('en');
+
+        window.TishCartFailureV386={
+            code,
+            message:english?en:ar
+        };
+
+        console.warn(
+            'TISH CART REJECTED',
+            window.TishCartFailureV386
+        );
+
+        return false;
+    }
+
+    function stageMealLine(cart, id, qty = 1, options = {}) {
+        if (!Number.isInteger(qty) || qty<1 || qty>50)
+            return tishCartRejectV386(
+                'INVALID_QUANTITY',
+                'كمية الصنف يجب أن تكون بين 1 و50.',
+                'Item quantity must be between 1 and 50.'
+            );
+
         const p = product(id);
-        if (!p || !p.available) return false;
+        if (!p)
+            return tishCartRejectV386(
+                'PRODUCT_NOT_FOUND',
+                'تعذر العثور على الصنف في المنيو.',
+                'Product not found in menu.'
+            );
+
+        if (mealUnavailable(p))
+            return tishCartRejectV386(
+                'MEAL_SCHEDULE',
+                p.name+' غير متاح خلال فترة البيع الحالية.',
+                p.name+' is outside its current selling period.'
+            );
+
+        if (!p.available)
+            return tishCartRejectV386(
+                'PRODUCT_UNAVAILABLE',
+                'الصنف غير متاح حاليًا: '+p.name,
+                'Currently unavailable: '+p.name
+            );
 
         const variantId = options.variantId ?? null;
         let variantName = null;
@@ -229,7 +364,460 @@ window.CustomerMenu = (function () {
 
         if (p.isVariantProduct) {
             const variant = p.variants.find(v => String(v.id) === String(variantId));
-            if (!variant) { toast('اختر الحجم/المتغير أولاً'); return false; }
+            if (!variant)
+                return tishCartRejectV386(
+                    'VARIANT_REQUIRED',
+                    'يرجى اختيار الحجم أو النوع: '+p.name,
+                    'Choose a size or option: '+p.name
+                );
+            variantName = variant.name;
+            unitPrice = Number(variant.price);
+        }
+
+        const variant = p.variants.find(v => String(v.id) === String(variantId));
+        const allModifiers = (variant?.modifier_groups ?? p.modifierGroups).flatMap(g => g.modifiers.map(m => ({ ...m, group_id: g.id, group_name: g.name })));
+        const resolvedModifiers = (options.modifiers || [])
+            .map(row => {
+                const def = allModifiers.find(m => String(m.id) === String(row.modifier_id));
+                if (!def) return null;
+                return {
+                    modifier_id: def.id,
+                    name: def.name,
+                    price_delta: Number(def.price_delta || 0),
+                    quantity: Math.max(1, Number(row.quantity || 1)),
+                };
+            })
+            .filter(Boolean);
+
+        const requested=options.modifiers||[];
+
+        if (resolvedModifiers.length!==requested.length)
+            return tishCartRejectV386(
+                'INVALID_MODIFIER',
+                'إحدى الإضافات غير مرتبطة بالصنف: '+p.name,
+                'An add-on does not belong to: '+p.name
+            );
+
+        if (new Set(
+            requested.map(m=>String(m.modifier_id))
+        ).size!==requested.length)
+            return tishCartRejectV386(
+                'DUPLICATE_MODIFIER',
+                'يوجد اختيار مكرر ضمن الإضافات.',
+                'Duplicate add-on selection.'
+            );
+
+        for(const row of resolvedModifiers){
+
+            const def=allModifiers.find(
+                m=>String(m.id)===String(row.modifier_id)
+            );
+
+            const limit=def?.allow_quantity
+                ?Number(def.max_quantity||1):1;
+
+            if(
+                !Number.isInteger(row.quantity)
+                ||row.quantity<1
+                ||row.quantity>limit
+            ) return tishCartRejectV386(
+                'MODIFIER_QUANTITY_LIMIT',
+                'الحد المسموح لإضافة '+row.name+
+                ' هو '+limit+' لكل قطعة.',
+                row.name+' allows up to '+limit+
+                ' per item.'
+            );
+        }
+
+        for(const group of (
+            variant?.modifier_groups??p.modifierGroups
+        )){
+
+            const count=resolvedModifiers.filter(row=>
+                group.modifiers.some(m=>
+                    String(m.id)===String(row.modifier_id)
+                )
+            ).length;
+
+            const min=group.required
+                ?Math.max(1,Number(group.min||0))
+                :Number(group.min||0);
+
+            if(count<min)
+                return tishCartRejectV386(
+                    'GROUP_MINIMUM',
+                    'اختر '+min+' على الأقل من مجموعة '+
+                    (group.name||'الإضافات'),
+                    'Choose at least '+min+' from '+
+                    (group.name||'add-ons')
+                );
+
+            if(Number(group.max)>0&&count>Number(group.max))
+                return tishCartRejectV386(
+                    'GROUP_MAXIMUM',
+                    'مجموعة '+(group.name||'الإضافات')+
+                    ' تسمح بـ '+group.max+
+                    ' اختيارات فقط. اخترت '+count+'.',
+                    (group.name||'Add-ons')+
+                    ' allows '+group.max+
+                    ' choices. Selected: '+count+'.'
+                );
+        }
+
+        unitPrice += resolvedModifiers.reduce((sum, m) => sum + m.price_delta * m.quantity, 0);
+
+        const key = lineKey(p.id, variantId, resolvedModifiers);
+        const displayName = [p.name, variantName].filter(Boolean).join(' - ');
+
+        if (!cart[key]) {
+            cart[key] = {
+                product_id: p.id,
+                variant_id: variantId,
+                variant_name: variantName,
+                modifiers: resolvedModifiers,
+                name: displayName,
+                price: unitPrice,
+                quantity: 0,
+                image: p.cutoutImage || p.image || '',
+                original_image: p.image || '',
+                prep_time_minutes: p.prepTimeMinutes ?? null,
+            };
+        }
+        const next=Number(cart[key].quantity||0)+qty;
+
+        if(next>50)
+            return tishCartRejectV386(
+                'CART_LINE_LIMIT',
+                p.name+': يوجد '+cart[key].quantity+
+                ' في السلة. الحد الأقصى 50.',
+                p.name+': '+cart[key].quantity+
+                ' already in cart. Maximum is 50.'
+            );
+
+        cart[key].quantity=next;
+
+        return true;
+    }
+
+
+
+    // TISH-LIVE-MEAL-V491
+    function addMealToCart(lines){
+
+        if(!Array.isArray(lines)||!lines.length)return false;
+
+        const staged=JSON.parse(JSON.stringify(cart));
+
+        for(const line of lines){
+
+            if(!stageMealLine(
+                staged,
+                line.id,
+                line.quantity,
+                line.options||{}
+            ))return false;
+        }
+
+        // Persist once, only after every line passed.
+        try{
+
+            localStorage.setItem(
+                CART_KEY,JSON.stringify(staged)
+            );
+
+        }catch(_){
+
+            return false;
+        }
+
+        Object.keys(cart).forEach(key=>delete cart[key]);
+        Object.assign(cart,staged);
+
+        try{
+
+            syncBadges();
+
+            document.dispatchEvent(
+                new CustomEvent('customer-menu:cart-changed')
+            );
+
+        }catch(error){
+
+            console.warn('Meal UI refresh:',error);
+        }
+
+        return true;
+    }
+
+    
+    // TISH SMART MEAL V5050 — atomic in-memory cart bundle, one save/event.
+
+    // TISH-ATOMIC-CART-V38.4
+
+    function addMealBundle(
+        id,
+        qty,
+        options = {},
+        sides = []
+    ) {
+
+        window.TishCartFailureV386=null;
+
+        if(tishMealBatchActive){
+            return tishCartRejectV386(
+                'BUSY',
+                'توجد عملية إضافة جارية.',
+                'An addition is already in progress.'
+            );
+        }
+
+        const english=
+            document.documentElement.lang.startsWith('en');
+
+        const tr=(ar,en)=>english?en:ar;
+
+        const fail=(message)=>{
+
+            if(!window.TishCartFailureV386){
+                window.TishCartFailureV386={
+                    code:'CART_REJECTED',
+                    message
+                };
+            }
+
+            message=window.TishCartFailureV386.message;
+
+            try{
+                toast(message,4000,'warning');
+            }catch(error){
+                console.warn(error);
+            }
+
+            return false;
+        };
+
+        if(!Array.isArray(sides)){
+            return fail(
+                tr('بيانات الوجبة غير صالحة.',
+                   'Invalid meal data.')
+            );
+        }
+
+        const rows=[
+            {
+                id,
+                quantity:Number(qty),
+                options
+            }
+        ];
+
+        const ids=new Set([String(id)]);
+
+        for(const row of sides){
+
+            const p=product(row.id);
+            const n=Number(row.quantity);
+
+            if(!p||!p.available){
+
+                return fail(
+                    tr('الصنف الجانبي غير متاح.',
+                       'Side item unavailable.')
+                );
+            }
+
+            if(
+                p.requiresChoices
+                ||p.isVariantProduct
+                ||(p.modifierGroups||[]).some(
+                    g=>g.required
+                    ||Number(g.min)>0
+                    ||(g.modifiers||[]).some(
+                        m=>m.is_default
+                    )
+                )
+            ){
+
+                return fail(
+                    tr('الصنف الجانبي يحتاج لاختيار خياراته.',
+                       'Side item requires options.')
+                );
+            }
+
+            if(
+                ids.has(String(row.id))
+                ||!Number.isInteger(n)
+                ||n<1
+                ||n>50
+            ){
+
+                return fail(
+                    tr('كمية الصنف الجانبي غير صالحة.',
+                       'Invalid side item quantity.')
+                );
+            }
+
+            ids.add(String(row.id));
+
+            rows.push({
+                id:row.id,
+                quantity:n,
+                options:{}
+            });
+        }
+
+        tishMealBatchActive=true;
+
+        let committed=false;
+
+        try{
+
+            // Stage every line without touching
+            // the real cart or its stored data.
+
+            const staged=JSON.parse(
+                JSON.stringify(cart)
+            );
+
+            for(const row of rows){
+
+                const p=product(row.id);
+                const n=Number(row.quantity);
+
+                if(!p||!p.available){
+
+                    return fail(
+                        tr('الصنف غير متاح في المنيو.',
+                           'Product unavailable in menu.')
+                    );
+                }
+
+                if(mealUnavailable(p)){
+
+                    tishCartRejectV386(
+                        'MEAL_SCHEDULE',
+                        p.name+' غير متاح خلال فترة البيع الحالية.',
+                        p.name+' is outside its selling period.'
+                    );
+
+                    return fail(
+                        window.TishCartFailureV386.message
+                    );
+                }
+
+                if(
+                    !Number.isInteger(n)
+                    ||n<1
+                    ||n>50
+                ){
+
+                    return fail(
+                        tr('كمية الطلب غير صالحة.',
+                           'Invalid order quantity.')
+                    );
+                }
+
+                // Use the existing validated staging
+                // engine instead of addToCart + cartCount.
+
+                if(!stageMealLine(
+                    staged,
+                    row.id,
+                    n,
+                    row.options||{}
+                )){
+
+                    return fail(
+                        tr(
+                            'راجع خيارات وكمية الصنف: ',
+                            'Check options and quantity: '
+                        )+p.name
+                    );
+                }
+            }
+
+            // Save once, after all lines succeed.
+
+            localStorage.setItem(
+                CART_KEY,
+                JSON.stringify(staged)
+            );
+
+            Object.keys(cart).forEach(
+                key=>delete cart[key]
+            );
+
+            Object.assign(cart,staged);
+
+            committed=true;
+
+        }catch(error){
+
+            console.error(
+                'TISH CART V38.4:',
+                error
+            );
+
+            return fail(
+                tr('تعذر حفظ السلة. حاول مرة أخرى.',
+                   'Unable to save cart. Try again.')
+            );
+
+        }finally{
+
+            tishMealBatchActive=false;
+        }
+
+        if(!committed)return false;
+
+        // A UI refresh error must never roll back
+        // an already saved cart or duplicate its lines.
+
+        try{
+
+            syncBadges();
+
+            document.dispatchEvent(
+                new CustomEvent(
+                    'customer-menu:cart-changed'
+                )
+            );
+
+            toast(
+                tr('تمت إضافة الوجبة للسلة',
+                   'Meal added to cart'),
+                3500,
+                'success'
+            );
+
+        }catch(error){
+
+            console.warn(
+                'TISH CART UI refresh:',
+                error
+            );
+        }
+
+        return true;
+    }
+
+    function addToCart(id, qty = 1, options = {}) {
+        const p = product(id);
+        if (!p || !p.available || mealUnavailable(p)) {
+            if (mealUnavailable(p)) mealToast(p);
+            return false;
+        }
+
+        const variantId = options.variantId ?? null;
+        let variantName = null;
+        let unitPrice = Number(p.price);
+
+        if (p.isVariantProduct) {
+            const variant = p.variants.find(v => String(v.id) === String(variantId));
+            if (!variant) { toast(mealEnglish
+        ? 'Please choose an option first.'
+        : 'يرجى اختيار الحجم أو النوع أولًا.',
+        4500, 'warning'); return false; }
             variantName = variant.name;
             unitPrice = Number(variant.price);
         }
@@ -270,12 +858,19 @@ window.CustomerMenu = (function () {
         }
         cart[key].quantity = Math.min(50, Number(cart[key].quantity || 0) + Number(qty || 1));
         saveCart();
-        toast('تمت الإضافة للسلة');
+        toast(mealEnglish
+        ? 'Added to your basket. Enjoy!'
+        : 'تمت الإضافة للسلة، صحتين وعافية!',
+        3500, 'success');
         return true;
     }
 
     function changeCart(key, delta) {
         if (!cart[key]) return;
+        if (delta > 0 && mealUnavailable(product(cart[key].product_id))) {
+            mealToast(product(cart[key].product_id));
+            return;
+        }
         cart[key].quantity = Math.min(50, cart[key].quantity + delta);
         if (cart[key].quantity <= 0) delete cart[key];
         saveCart();
@@ -402,9 +997,11 @@ window.CustomerMenu = (function () {
     document.addEventListener('DOMContentLoaded', syncBadges);
 
     return {
-        PRODUCTS, LOCATION_CODE,
+        addMealBundle: addMealBundle,
+        PRODUCTS, LOCATION_CODE, mealUnavailable, mealLabel, mealToast,
+        expiredMealRows: () => cartRows().filter(row => mealUnavailable(product(row.product_id))),
         esc, money, product, image, toast,
-        cartRows, cartCount, cartTotal, addToCart, changeCart, removeFromCart, clearCart,
+        cartRows, cartCount, cartTotal, addToCart, addMealToCart, changeCart, removeFromCart, clearCart,
         isFavorite, toggleFavorite, favorites: () => favorites.slice(),
         ordersHistory, pushOrder, checkoutToken, selectedTable,
         syncBadges,
@@ -413,3 +1010,8 @@ window.CustomerMenu = (function () {
 </script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+
+{{-- TISH-LIVE-AVAILABILITY-V1 --}}
+<script src="{{ asset('assets/js/customer-menu/live-product-availability-v1.js') }}?v=1" defer></script>
+
+@include('customer-menu.partials.visitor-push')

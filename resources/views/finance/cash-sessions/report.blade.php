@@ -20,8 +20,8 @@ button{padding:10px 22px;background:#861337;color:white;border:0;border-radius:6
 <table>
 <tr><th>الموظف</th><td>{{ $session->employee?->full_name }}</td></tr>
 <tr><th>الفرع</th><td>{{ $session->location?->name }}</td></tr>
-<tr><th>وقت الفتح</th><td>{{ $session->opened_at?->format('Y-m-d H:i:s') }}</td></tr>
-<tr><th>وقت الإغلاق</th><td>{{ $session->closed_at?->format('Y-m-d H:i:s') }}</td></tr>
+<tr><th>وقت الفتح</th><td>{{ $session->opened_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i:s') }}</td></tr>
+<tr><th>وقت الإغلاق</th><td>{{ $session->closed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i:s') }}</td></tr>
 <tr><th>الرصيد الافتتاحي</th><td>{{ number_format((float)$session->opening_balance,2) }} ₪</td></tr>
 <tr><th>المقبوض نقدًا</th><td>{{ number_format((float)$session->cash_received,2) }} ₪</td></tr>
 <tr><th>المرتجعات النقدية</th><td>{{ number_format((float)$session->cash_refunds,2) }} ₪</td></tr>
@@ -32,5 +32,79 @@ button{padding:10px 22px;background:#861337;color:white;border:0;border-radius:6
 <tr><th>ملاحظات الإغلاق</th><td>{{ $session->closing_note ?: '—' }}</td></tr>
 </table>
 <p style="font-size:12px;color:#666">هذا التقرير يخص الصندوق المرتبط بالكاشير فقط. حركات خزينة الفرع اليومية لها تقرير تسوية مستقل ولا تُضاف تلقائيًا إلى هذا الرصيد.</p>
+
+
+{{-- TISH-COMPLIMENTARY-SHIFT-V291274051 --}}
+
+<section dir="rtl"
+    style="margin:16px 0;padding:15px;
+    border:1px solid #a3124055;
+    border-radius:10px;
+    break-inside:avoid;">
+
+    <h3 style="color:#a31240;margin:0 0 12px">
+        ملخص الضيافة / Hospitality
+    </h3>
+
+    @if(isset($complimentarySummary))
+
+        <table style="width:100%;border-collapse:collapse">
+
+            <tr>
+                <td style="padding:8px">
+                    عدد طلبات الضيافة
+                </td>
+
+                <td style="padding:8px;font-weight:bold">
+                    {{ $complimentarySummary['count'] }}
+                </td>
+            </tr>
+
+            <tr>
+                <td style="padding:8px">
+                    إجمالي قيمة الضيافة
+                </td>
+
+                <td style="padding:8px;color:#a31240;font-weight:bold">
+                    {{ number_format((float)$complimentarySummary['value'],2) }} ₪
+                </td>
+            </tr>
+
+            <tr>
+                <td style="padding:8px">
+                    طلبات الضيافة الملغاة
+                </td>
+
+                <td style="padding:8px">
+                    {{ $complimentarySummary['cancelled'] }}
+                </td>
+            </tr>
+
+            <tr>
+                <td style="padding:8px">
+                    المبلغ المحصل من الضيافة
+                </td>
+
+                <td style="padding:8px;font-weight:bold">
+                    0.00 ₪
+                </td>
+            </tr>
+
+        </table>
+
+        <p style="font-size:12px">
+            لا تدخل قيمة الضيافة ضمن النقد المطلوب تسليمه.
+        </p>
+
+    @else
+
+        <p>
+            تعذر تحديد بيانات الضيافة لهذه الوردية بدقة.
+        </p>
+
+    @endif
+
+</section>
+
 </body>
 </html>

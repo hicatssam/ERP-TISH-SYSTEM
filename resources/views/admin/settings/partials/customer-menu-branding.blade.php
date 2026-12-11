@@ -115,7 +115,7 @@
             <div>
                 <label class="form-label">شخصية التصميم</label>
                 <select class="form-input" name="customer_menu_experience_preset">
-                    @foreach(['restaurant'=>'مطعم فاخر','cafe'=>'كافيه','bakery'=>'مخبز وحلويات','minimal'=>'Minimal'] as $v=>$l)
+                    @foreach(['restaurant'=>'مطعم فاخر','cafe'=>'كافيه','minimal'=>'Minimal'] as $v=>$l)
                         <option value="{{ $v }}" @selected((string)$cmSetting('customer_menu_experience_preset','cafe')===$v)>{{ $l }}</option>
                     @endforeach
                 </select>

@@ -57,7 +57,7 @@
 <div class="card"><div class="card-header"><span class="card-title">سجل التحصيلات</span></div><div class="card-body">
     <div class="table-wrap"><table class="data-table"><thead><tr><th>التاريخ</th><th>المبلغ</th><th>طريقة الدفع</th><th>المرجع</th><th>الحالة</th><th>الإثبات</th><th>الإجراء</th></tr></thead><tbody>
         @forelse($purchase->receipts as $receipt)
-            <tr><td>{{ $receipt->received_at?->format('Y-m-d H:i') }}</td><td>{{ number_format((float) $receipt->amount, 2) }}</td><td>{{ $receipt->paymentMethod?->name_ar ?: $receipt->paymentMethod?->name }}</td><td>{{ $receipt->reference ?? '—' }}</td>
+            <tr><td>{{ \App\Support\TishDisplayTime::format($receipt->received_at, 'Y-m-d H:i') }}</td><td>{{ number_format((float) $receipt->amount, 2) }}</td><td>{{ $receipt->paymentMethod?->name_ar ?: $receipt->paymentMethod?->name }}</td><td>{{ $receipt->reference ?? '—' }}</td>
                 <td>{{ match ($receipt->status) { 'posted' => 'معتمدة', 'rejected' => 'مرفوضة', default => 'بانتظار التحقق' } }} @if($receipt->rejection_reason)<small>{{ $receipt->rejection_reason }}</small>@endif</td>
                 <td>@if($receipt->payment_proof)<a href="{{ route('accounting.employee-purchases.receipts.proof', $receipt) }}">تحميل</a>@else — @endif</td>
                 <td>@can('accounting.employee_accounts.verify')

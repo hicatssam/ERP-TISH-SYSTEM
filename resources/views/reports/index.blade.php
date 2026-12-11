@@ -49,6 +49,11 @@
     <h2 style="font-size:1rem;border-bottom:1px solid var(--border);padding-bottom:.75rem">{{ $group }}</h2>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.75rem">
         @foreach($reports as $report)
+
+        @continue(!\App\Support\ActivityModules::reportAllowed(
+            (string) ($report['type'] ?? '')
+        ))
+
             @if(($report['type'] ?? null) === 'cake-production')
                 <div class="report-cake-v2" aria-label="تقرير إنتاج الكيك الموحد">
                     <div class="report-cake-v2__heading">تقرير إنتاج الكيك الموحد</div>

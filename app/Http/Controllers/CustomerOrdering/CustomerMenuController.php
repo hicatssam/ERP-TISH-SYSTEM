@@ -34,25 +34,19 @@ class CustomerMenuController extends Controller
     ) {
     }
 
-    public function index(Request $request): View|RedirectResponse
+    // TISH-DIRECT-BRANCH-V131
+    public function index(Request $request): RedirectResponse
     {
-        $branches = Location::query()->branches()->active()
-            ->orderBy('id')->get(['id', 'code', 'name', 'address']);
+        $branch = Location::query()
+            ->branches()
+            ->active()
+            ->where('code', 'B01')
+            ->firstOrFail();
 
-        if (! $request->boolean('choose') && $branches->isNotEmpty()) {
-            $branch = $branches->firstWhere('code', 'B01') ?? $branches->first();
-
-            return redirect()->route('customer-menu.show', [
-                'location' => $branch->code,
-                'branch_selected' => 1,
-                ...$request->only(['lang', 'table']),
-            ]);
-        }
-
-        return view('customer-menu.branches', [
-            'branches' => $branches,
-            'branding' => $this->branding(),
-            'theme' => $this->theme(),
+        return redirect()->route('customer-menu.show', [
+            'location' => $branch->code,
+            'branch_selected' => 1,
+            ...$request->only(['lang', 'table', 'qr', 'source']),
         ]);
     }
 
@@ -188,13 +182,65 @@ class CustomerMenuController extends Controller
         $addOnGroups = collect($addOnPatterns)->map(function (string $pattern, string $type) use ($menuItems, $item): array {
             $items = $menuItems
                 ->filter(fn (array $row): bool => (int) $row['product_id'] !== (int) $item['product_id']
-                    && ($row['available'] ?? false)
+                    && ($row['available'] ?? false) && !($row['meal_closed'] ?? false)
                     && preg_match($pattern, (string) ($row['category'] ?? '').' '.(string) ($row['name'] ?? '')) === 1)
                 ->values();
 
             return ['type' => $type, 'items' => $items];
         })->filter(fn (array $group): bool => $group['items']->isNotEmpty())->values();
 
+
+        
+        // TISH-EXACT-EXTRAS-V5035
+
+        $tishExtraCategories = [
+            'fries' => [5],
+            'drinks' => [7],
+        ];
+
+        $addOnGroups = collect($tishExtraCategories)
+            ->map(function ($categoryIds, $type)
+                use ($menuItems, $item): array {
+
+                $items = $menuItems
+                    ->filter(function ($row)
+                        use ($categoryIds, $item, $type) {
+
+                        $id = (int) $row['product_id'];
+
+                        if (
+                            $id === (int) $item['product_id']
+                            || !($row['available'] ?? false)
+                            || ($row['meal_closed'] ?? false)
+                        ) {
+                            return false;
+                        }
+
+                        // Hide the duplicate standalone fries
+                        // card from the meal builder only.
+
+                        if ($type === 'fries' && $id === 200) {
+                            return false;
+                        }
+
+                        return in_array(
+                            (int) ($row['category_id'] ?? 0),
+                            $categoryIds,
+                            true
+                        );
+                    })
+                    ->unique('product_id')
+                    ->values();
+
+                return [
+                    'type' => $type,
+                    'items' => $items,
+                ];
+            })
+            ->filter(fn ($group) =>
+                $group['items']->isNotEmpty()
+            )
+            ->values();
 
         return view('customer-menu.product', [
             'location' => $location,
@@ -273,7 +319,14 @@ class CustomerMenuController extends Controller
                     'code' => (string) $method->code,
                     'type' => (string) $method->type,
                     'logo' => $this->assetFromPath($method->logo_path) ?? $this->assetFromPath($method->logo),
-                    'requires_verification' => (bool) $method->requires_verification,
+                    'requires_verification' =>
+                        $method->requiresCustomerVerification(),
+
+                    // TISH-PAYMENT-POLICY-V277
+                    'customer_evidence_modes' =>
+                        $method->requiresCustomerVerification()
+                            ? $method->customerEvidenceModes()
+                            : [],
                     'requires_reference' => (bool) $method->requires_reference,
                     'accounts' => $accounts->all(),
                 ];
@@ -331,10 +384,32 @@ class CustomerMenuController extends Controller
     ): JsonResponse {
         $this->assertMenuAvailable($location);
 
-        $order = $this->ordering->create(
-            $location,
-            $request->validated()
-        );
+
+        try {
+
+            $order = $this->ordering->create(
+                $location,
+                $request->validated()
+            );
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+
+            // Preserve internal diagnostics in the server log.
+            \Illuminate\Support\Facades\Log::warning(
+                'TISH_PUBLIC_ORDER_VALIDATION',
+                [
+                    'location_id' => (int)$location->id,
+                    'error_fields' => array_keys($e->errors()),
+                    'stock_errors' => array_intersect_key(
+                        $e->errors(),
+                        array_flip(['stock','items','inventory_batch_id'])
+                    ),
+                ]
+            );
+
+            throw $e;
+        }
+
 
         $status = $this->orderStatus->payload($order);
 
@@ -364,10 +439,158 @@ class CustomerMenuController extends Controller
         ], 201);
     }
 
+    // TISH-LATE-PROOF-V276
+    public function uploadPaymentProof(
+        \Illuminate\Http\Request $request,
+        string $token
+    ): JsonResponse {
+        $order = $this->publicOrder($token);
+
+        abort_unless(
+            $order->order_source === 'customer_menu'
+            && hash_equals(
+                (string) $order->public_token,
+                $token
+            ),
+            404
+        );
+
+        $request->validate([
+            'payment_proof' => [
+                'required',
+                'file',
+                'mimes:jpg,jpeg,png,webp,pdf',
+                'max:5120',
+            ],
+        ]);
+
+        if (! $this->orderStatus->proofUploadCandidate($order)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'payment_proof' =>
+                    'إرفاق إثبات جديد غير متاح لهذه الدفعة.',
+            ]);
+        }
+
+        $file = $request->file('payment_proof');
+
+        $path = $file->store(
+            'payment-proofs/customer-menu/' . $order->id,
+            'local'
+        );
+
+        if (! $path) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'payment_proof' => 'تعذر حفظ الملف. حاول مجددًا.',
+            ]);
+        }
+
+        try {
+            \Illuminate\Support\Facades\DB::transaction(
+                function () use ($order, $token, $path): void {
+
+                    $locked = \App\Models\Order::query()
+                        ->whereKey($order->id)
+                        ->where('order_source', 'customer_menu')
+                        ->where('public_token', $token)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    $payment = $this->orderStatus
+                        ->proofUploadCandidate($locked, true);
+
+                    if (! $payment) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'payment_proof' =>
+                                'تمت معالجة الدفعة أو إرفاق إثبات لها مسبقًا.',
+                        ]);
+                    }
+
+                    // Update proof only. Never change money or status.
+
+                    $payment->forceFill([
+                        'payment_proof' => $path,
+                    ])->save();
+                }
+            );
+
+        } catch (
+            \Illuminate\Validation\ValidationException |
+            \Illuminate\Database\Eloquent\ModelNotFoundException $e
+        ) {
+            \Illuminate\Support\Facades\Storage::disk('local')
+                ->delete($path);
+
+            throw $e;
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'تم إرفاق إثبات الدفع بنجاح.',
+            'can_upload_payment_proof' => false,
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    // TISH-PAYMENT-RETRY-V282
+
+    public function retryPayment(
+        \Illuminate\Http\Request $request,
+        string $token
+    ): JsonResponse {
+
+        $order = $this->publicOrder($token);
+
+        abort_unless(
+            $order->order_source === 'customer_menu'
+            && hash_equals((string) $order->public_token, $token),
+            404
+        );
+
+        $data = $request->validate([
+            'payment_evidence_mode' => [
+                'required',
+                'in:upload,reference,manual',
+            ],
+            'sender_name' => [
+                'nullable',
+                'string',
+                'max:150',
+            ],
+            'payment_reference' => [
+                'nullable',
+                'string',
+                'max:120',
+            ],
+            'sender_account_last4' => [
+                'nullable',
+                'string',
+                'regex:/\A[0-9]{4}\z/',
+            ],
+            'payment_proof' => [
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,webp,pdf',
+                'max:5120',
+            ],
+        ]);
+
+        app(
+            \App\Services\Payments\CustomerPaymentRetryService::class
+        )->submit($order, $token, $data);
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'تمت إعادة تقديم الحوالة للتحقق.',
+            'remaining' => 0,
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function track(string $token): View
     {
         $order = $this->publicOrder($token);
-        $order->loadMissing('invoice.items');
+        $order->loadMissing([
+            'invoice.items',
+            'items.modifiers',
+        ]);
 
         return view('customer-menu.track', [
             'order' => $order,
@@ -377,7 +600,7 @@ class CustomerMenuController extends Controller
         ]);
     }
 
-    public function invoice(string $token): View
+    public function invoice(string $token): View|JsonResponse
     {
         $order = $this->publicOrder($token);
 
@@ -399,6 +622,73 @@ class CustomerMenuController extends Controller
             && $invoice->orderTypeValue() === 'order',
             404
         );
+
+        // TISH-LIVE-INVOICE-V5
+        if (request()->boolean('json')) {
+            $english = \App\Support\CustomerMenuLanguage::isEnglish();
+
+            $lines = $invoice->items->map(fn ($item) => [
+                'name' => $english
+                    ? \App\Support\CustomerMenuLanguage::englishName(
+                        $item->product?->name,
+                        $item->description,
+                        $item->product?->name_ar
+                    )
+                    : ($item->description ?: ($item->product?->name_ar ?: $item->product?->name ?: 'صنف')),
+                'quantity' => (string) $item->quantity,
+                'unit_price' => number_format((float) $item->unit_price, 2),
+                'total' => number_format((float) $item->line_total, 2),
+            ])->values();
+
+            if ($lines->isEmpty()) {
+                $lines = $order->items->map(fn ($item) => [
+                    'name' => $item->product_name,
+                    'quantity' => (string) $item->quantity,
+                    'unit_price' => number_format((float) $item->unit_price, 2),
+                    'total' => number_format((float) $item->line_total, 2),
+                ])->values();
+            }
+
+            $branding = $this->branding($order->location);
+            $printSettings = app(\App\Services\PrintThemeService::class)->settings();
+
+            $paymentStatus = $order->payment_status instanceof \BackedEnum
+                ? $order->payment_status->value
+                : (string) $order->payment_status;
+
+            $refund = $invoice->refundSummary();
+
+            $methods = $order->payments()
+                ->with('paymentMethod')
+                ->get()
+                ->reject(fn ($payment) =>
+                    $payment->statusValue() === 'rejected')
+                ->map(fn ($payment) => $payment->paymentMethod?->name)
+                ->filter()->unique()->values();
+
+            return response()->json([
+                'brand' => $branding['name'] ?? 'TISH',
+                'branch' => $order->location->name,
+                'number' => (string) ($invoice->invoice_number ?? $order->order_number),
+                'order_number' => (string) $order->order_number,
+                'customer_name' => (string) ($order->guest_name ?: ($order->customer?->name ?: '—')),
+                'customer_phone' => (string) ($order->guest_phone ?: ($order->customer?->phone ?: '—')),
+                'date' => ($invoice->issued_at ?? $order->created_at)?->copy()->timezone('Asia/Gaza')->format('Y-m-d H:i'),
+                'items' => $lines,
+                'subtotal' => number_format((float) $invoice->subtotal, 2),
+                'discount' => number_format((float) $invoice->discount_amount, 2),
+                'tax' => number_format((float) $invoice->tax_amount, 2),
+                'total' => number_format((float) $invoice->total_amount, 2),
+                'currency' => $invoice->currency?->symbol ?? $printSettings['currency_symbol'] ?? '₪',
+                'refund_collected' => number_format((float) ($refund['collected'] ?? 0), 2),
+                'refund_amount' => number_format((float) ($refund['refunded'] ?? 0), 2),
+                'refund_net' => number_format((float) ($refund['net'] ?? 0), 2),
+                'payment_status' => $refund['state'] ?: $paymentStatus,
+                'payment_method' => $methods->implode(' / '),
+                'active' => $invoice->isActive(),
+                'english' => $english,
+            ])->header('Cache-Control', 'private, no-store');
+        }
 
         $branding = $this->branding($order->location);
         $logoCandidates = [
@@ -439,7 +729,12 @@ class CustomerMenuController extends Controller
         $order = $this->publicOrder($token);
 
         return response()
-            ->json($this->orderStatus->payload($order))
+            ->json(array_merge(
+                $this->orderStatus->payload($order),
+                ['invoice_available' => $order->invoice()
+                    ->where('location_id', $order->location_id)
+                    ->exists()]
+            ))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
             ->header('Pragma', 'no-cache')
             ->header('Expires', '0');

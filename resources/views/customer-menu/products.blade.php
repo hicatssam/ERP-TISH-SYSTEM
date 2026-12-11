@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-card-fix-v4.css') }}?v=4">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-circle-v5.css') }}?v=5">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-circle-card-v8.css') }}?v=9">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css') }}?v=12">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css?v=152') }}?v=12">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-motion-v10.css') }}?v=12">
 @include('customer-menu.partials.pwa-head')
 <style>
@@ -169,6 +169,243 @@ body.tish-paper .tools .search:focus-within::before {
 }
 </style>
 
+<link rel="stylesheet" href="/assets/css/customer-menu/tish-round-categories-v2.css?v=2">
+
+<style>
+/* TISH SELECTED CATEGORY IMAGE ONLY */
+html body.tish-paper #categories.tish-round-reference button.cat::before,
+html body.tish-paper #categories.tish-round-reference button.cat::after,
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual::before,
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual::after {
+    display:none!important;
+    content:none!important;
+}
+
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual {
+    display:grid!important;
+    place-items:center!important;
+    background:none!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    clip-path:none!important;
+    mask:none!important;
+    -webkit-mask:none!important;
+    padding:0!important;
+    overflow:visible!important;
+    filter:none!important;
+    transform:none!important;
+}
+
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual img {
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    background:none!important;
+    border:0!important;
+    border-radius:0!important;
+    padding:0!important;
+    filter:none!important;
+    box-shadow:none!important;
+    clip-path:none!important;
+    transform:none!important;
+}
+
+html body.tish-paper #categories.tish-round-reference button.cat
+.cat-visual:not(:has(img:not([hidden]))) {
+    display:none!important;
+}
+
+.category-selected-image[hidden] {
+    display:none!important;
+}
+</style>
+
+@include('customer-menu.partials.category-selection-style')
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-red-paper-v1.css') }}?v=102">
+
+<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=152"></script>
+
+
+<style>
+/* TISH-UNIFIED-MENU-HEADER-FULLWIDTH-V29127281 */
+
+html body.tish-paper.tish-paper-products .tish-products-custom-header {
+    display:block!important;
+    position:relative!important;
+    width:calc(100% + 32px)!important;
+    max-width:none!important;
+    margin:6px -16px 12px!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    overflow:hidden!important;
+}
+
+html body.tish-paper.tish-paper-products .tish-products-custom-header-image {
+    display:block!important;
+    width:100%!important;
+    min-width:100%!important;
+    max-width:none!important;
+    height:auto!important;
+    max-height:none!important;
+    object-fit:cover!important;
+    object-position:center!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    filter:none!important;
+}
+
+html body.tish-paper.tish-paper-products .tish-products-custom-header::before,
+html body.tish-paper.tish-paper-products .tish-products-custom-header::after {
+    display:none!important;
+    content:none!important;
+}
+
+html body.tish-paper.tish-paper-products .tish-products-custom-header + .tish-paper-products-title {
+    margin-top:10px!important;
+    margin-bottom:10px!important;
+}
+
+@media (max-width: 768px) {
+    html body.tish-paper.tish-paper-products .tish-products-custom-header {
+        width:calc(100% + 24px)!important;
+        margin:4px -12px 10px!important;
+    }
+
+    html body.tish-paper.tish-paper-products .tish-products-custom-header + .tish-paper-products-title {
+        margin-top:8px!important;
+        margin-bottom:8px!important;
+    }
+}
+</style>
+
+
+
+
+
+
+
+
+
+<style id="tish-mobile-card-v472">
+
+@media screen and (max-width: 600px) {
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product:has(.product-body):has(.product-price-row) {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        min-height: clamp(172px, 50vw, 250px) !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-media {
+        width: 72% !important;
+        height: clamp(70px, 22vw, 125px) !important;
+        aspect-ratio: auto !important;
+        margin-inline: auto !important;
+        flex-shrink: 0 !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-media img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-body {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+        position: relative !important;
+        inset: auto !important;
+        width: 88% !important;
+        max-width: 88% !important;
+        height: auto !important;
+        flex-shrink: 0 !important;
+        gap: 3px !important;
+        margin-inline: auto !important;
+        padding: 3px 0 !important;
+        text-align: center !important;
+        transform: none !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-body h3 {
+        position: relative !important;
+        inset: auto !important;
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical !important;
+        -webkit-line-clamp:unset!important;
+        font-size: clamp(12px, 3.65vw, 18px) !important;
+        line-height: 1.25 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        overflow: hidden !important;
+        transform: none !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-desc {
+        position: relative !important;
+        inset: auto !important;
+        display: block !important;
+        font-size: clamp(10px, 2.8vw, 13px) !important;
+        line-height: 1.4 !important;
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        white-space: nowrap !important;
+        text-overflow: ellipsis !important;
+        transform: none !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-price-row {
+        box-sizing: border-box !important;
+        width: 78% !important;
+        min-height: 26px !important;
+        height: auto !important;
+        flex-shrink: 0 !important;
+        margin-inline: auto !important;
+        margin-top: 4px !important;
+        gap: 4px !important;
+    }
+}
+
+</style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 </head>
 <body class="crisp-customer-menu tish-paper tish-paper-products">
 @include('customer-menu.partials.brand-watermark')
@@ -178,19 +415,41 @@ body.tish-paper .tools .search:focus-within::before {
 <main class="menu-area" id="menu">
  <div class="shell">
   <div class="tish-paper-products-header">
-   <div class="tish-paper-products-hero-row">
+   
+   {{-- TISH-UNIFIED-MENU-HEADER-V2912728 --}}
+   {{-- TISH-UNIFIED-MENU-HEADER-FULLWIDTH-V29127281 --}}
+
+   @if(!empty($theme['header_image']))
+    <div class="tish-products-custom-header">
+     <img
+        class="tish-products-custom-header-image"
+        src="{{ $theme['header_image'] }}"
+        alt="{{ $branding['name'] ?? 'TISH' }}"
+        fetchpriority="high"
+        decoding="async"
+     >
+    </div>
+   @else
+<div class="tish-paper-products-hero-row">
     <div class="tish-paper-products-brand">
      <img src="{{ asset('assets/tish-paper/brand/telephone.webp') }}" alt="" class="tish-paper-products-booth">
      <div class="tish-paper-products-brandline">
       <img src="{{ asset('assets/tish-paper/brand/slogan.svg') }}" alt="Hear it, Feel it!" class="tish-paper-products-slogan">
-      <button type="button" class="tish-paper-products-pin" id="tishPaperPin" aria-label="ثبّت المنيو"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> ثبّت المنيو</button>
+
      </div>
     </div>
     <img src="{{ asset('assets/tish-paper/brand/logo-disc.webp') }}" alt="{{ $branding['name'] ?? 'Tish' }}" class="tish-paper-products-logo">
    </div>
+   
+   @endif
+
    <div class="tish-paper-products-title">
     <img src="{{ asset('assets/tish-paper/decor/lightning.svg') }}" alt="" aria-hidden="true">
-    <h1>كل الأصناف</h1>
+    <h1>{{ match(request()->query('meal')) {
+        'breakfast' => \App\Support\CustomerMenuLanguage::isEnglish() ? 'Breakfast' : 'وجبات الفطور',
+        'lunch' => \App\Support\CustomerMenuLanguage::isEnglish() ? 'Lunch' : 'وجبات الغداء',
+        default => \App\Support\CustomerMenuLanguage::isEnglish() ? 'All products' : 'كل الأصناف',
+    } }}</h1>
    </div>
   </div>
   <div class="tools">
@@ -198,11 +457,69 @@ body.tish-paper .tools .search:focus-within::before {
    <button class="filter-square" type="button" id="openFilters" aria-label="تصفية الأصناف"><i class="fa-solid fa-sliders"></i></button>
   </div>
 
-  <div class="categories" id="categories">
-   <button class="cat {{ $initialCategory === 'all' || $initialCategory === '' ? 'active' : '' }}" type="button" data-cat="all"><b>الكل</b></button>
+  @include('customer-menu.partials.meal-schedules')
+{{-- TISH-UNIFIED-MEAL-CARDS-V29127285 --}}
+
+
+
+
+
+<script>
+/* Hide only the redundant section heading on products page. */
+(function () {
+    function hideMealSectionHeading() {
+        const section = document.getElementById('tishMealSchedule');
+        if (!section) return;
+
+        section.querySelectorAll('h1,h2,h3,h4,strong,span').forEach(el => {
+            if (el.closest('.tish-meal-card')) return;
+
+            const label = el.textContent.trim().replace(/\s+/g,' ');
+
+            if ([
+                'وجبات اليوم',
+                "Today's meals",
+                "Today’s meals",
+                'Meals today',
+                'Daily meals'
+            ].includes(label)) {
+                el.style.setProperty('display','none','important');
+
+                const parent = el.parentElement;
+
+                if (
+                    parent &&
+                    parent !== section &&
+                    !parent.querySelector('a,button,input,.tish-meal-card') &&
+                    parent.textContent.trim().replace(/\s+/g,' ') === label
+                ) {
+                    parent.style.setProperty('display','none','important');
+                }
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', hideMealSectionHeading);
+    } else {
+        hideMealSectionHeading();
+    }
+})();
+</script>
+
+  <div class="categories tish-round-reference" id="categories">
+   <button class="cat {{ $initialCategory === 'all' || $initialCategory === '' ? 'active' : '' }}" type="button" data-cat="all"><span class="cat-visual">
+@include('customer-menu.partials.category-icon', [
+    'category' => ['icon_key' => 'tish-all']
+])
+</span><b>الكل</b></button>
    @foreach(($categories ?? []) as $category)
     <button class="cat {{ (string) $initialCategory === (string) $category['id'] ? 'active' : '' }}" type="button" data-cat="{{ $category['id'] }}">
-     @if(!empty($category['image']))<img src="{{ $category['image'] }}" alt="" onerror="this.remove()">@endif
+     <span class="cat-visual">
+@include('customer-menu.partials.category-icon', [
+    'category' => $category
+])
+</span>
      <b>{{ $category['name'] }}</b>
     </button>
    @endforeach
@@ -248,19 +565,141 @@ body.tish-paper .tools .search:focus-within::before {
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'menu'])
 @include('customer-menu.partials.pwa-install')
 @include('customer-menu.partials.cart-engine')
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=8"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129b"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
+
+
+<script>
+window.TishMenuNavigation = (() => {
+
+    const path = location.pathname.replace(/\/+$/, '');
+    const key = 'tish-menu-navigation-v1:' + path;
+    const url = new URL(location.href);
+
+    let saved = null;
+
+    try {
+        if (url.searchParams.get('menu_return') === '1') {
+            saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+        } else {
+            saved = history.state?.tishMenu || null;
+        }
+    } catch (_) {}
+
+    if (saved && Date.now() - saved.savedAt > 7200000) {
+        saved = null;
+    }
+
+    if (url.searchParams.has('menu_return')) {
+        url.searchParams.delete('menu_return');
+        history.replaceState(history.state,'',url);
+    }
+
+    function save(state) {
+        const snapshot = {
+            ...state,
+            scrollY: window.scrollY,
+            savedAt: Date.now()
+        };
+
+        try {
+            sessionStorage.setItem(key, JSON.stringify(snapshot));
+
+            history.replaceState({
+                ...(history.state || {}),
+                tishMenu: snapshot
+            }, '', location.href);
+        } catch (_) {}
+    }
+
+    function productLink(value, state) {
+        const target = new URL(value, location.origin);
+
+        target.searchParams.set(
+            'menu_from',
+            path.endsWith('/products') ? 'products' : 'home'
+        );
+
+        return target.toString();
+    }
+
+    function restoreScroll() {
+        if (!saved) return;
+
+        const restore = () => {
+            window.scrollTo({
+                top: Number(saved.scrollY) || 0,
+                behavior: 'instant'
+            });
+        };
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(restore);
+        });
+    }
+
+    return { saved, save, productLink, restoreScroll };
+
+})();
+</script>
 
 <script>
 const CM = window.CustomerMenu;
 const menuF = (key, values) => window.CustomerMenuI18n.format(key, values);
 const PRODUCT_URL_BASE = @json(route('customer-menu.product.show', [$location->code, '__ID__']));
 const popularSet = new Set(Array.from(@json($popularProductIds ?? [])).map(String));
-function productUrl(id) { return PRODUCT_URL_BASE.replace('__ID__', encodeURIComponent(id)); }
+function productUrl(id) { 
+    return window.TishMenuNavigation.productLink(
+        PRODUCT_URL_BASE.replace('__ID__', encodeURIComponent(id))
+    );
+ }
 
+const activeMeal = @json(request()->query('meal') === 'breakfast' ? 'breakfast' : (request()->query('meal') === 'lunch' ? 'lunch' : ''));
 let activeCat = @json($initialCategory ?: 'all');
 let priceRange = 'all';
 let sortMode = 'default';
+
+const nav = window.TishMenuNavigation;
+const savedNav = nav.saved || {};
+
+activeCat = String(savedNav.category || activeCat || 'all');
+
+if (!Array.from(document.querySelectorAll('[data-cat]'))
+    .some(b => b.dataset.cat === activeCat)) {
+    activeCat = 'all';
+}
+
+priceRange = savedNav.priceRange || priceRange;
+sortMode = savedNav.sortMode || sortMode;
+
+document.querySelectorAll('[data-cat]').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === activeCat);
+});
+
+document.querySelectorAll('[data-price]').forEach(b => {
+    b.classList.toggle('active', b.dataset.price === priceRange);
+});
+
+document.querySelectorAll('[data-sort]').forEach(b => {
+    b.classList.toggle('active', b.dataset.sort === sortMode);
+});
+
+const savedSearch = document.getElementById('searchInput');
+
+if (savedSearch && savedNav.search !== undefined) {
+    savedSearch.value = savedNav.search;
+}
+
+window.addEventListener('pagehide', () => nav.save({
+    category: activeCat,
+    search: savedSearch?.value || '',
+    priceRange,
+    sortMode
+}));
+
+nav.restoreScroll();
+
+
 
 function renderCard(p) {
     return window.TishProductCircleCard.render(p, {
@@ -279,9 +718,28 @@ function revealMenuCards() {
     window.TishPaperMotion?.observe(document.getElementById('productGrid'));
 }
 
+
+    document.addEventListener(
+        'tish:availability-changed',
+        () => renderProducts()
+    );
+
+    // TISH-MEAL-CATALOG-V2874
+function tishMealHasCategory(cat) {
+    if (!activeMeal || String(cat) === 'all') return true;
+    return CM.PRODUCTS.some(p => p.mealPeriod === activeMeal &&
+        String(p.category) === String(cat));
+}
 function renderProducts() {
+    // A stale category from a different meal must not hide every meal item.
+    if (activeMeal && !tishMealHasCategory(activeCat)) {
+        activeCat = 'all';
+        document.querySelectorAll('#categories [data-cat]').forEach(btn =>
+            btn.classList.toggle('active', btn.dataset.cat === 'all'));
+    }
     const q = document.getElementById('searchInput').value.trim().toLowerCase();
     let rows = CM.PRODUCTS.filter(p =>
+        (!activeMeal || p.mealPeriod === activeMeal) &&
         (activeCat === 'all' || p.category === String(activeCat)) &&
         priceMatches(Number(p.price)) &&
         (!q || (p.name + ' ' + p.description + ' ' + p.category_name).toLowerCase().includes(q))
@@ -293,7 +751,7 @@ function renderProducts() {
     document.getElementById('resultCount').textContent = menuF('عدد {count} أصناف', {count: rows.length});
     document.getElementById('productGrid').innerHTML = rows.length
         ? rows.map(renderCard).join('')
-        : `<div class="empty">لا توجد أصناف مطابقة.</div>`;
+        : `<div class="empty">${activeMeal && !CM.PRODUCTS.some(p => p.mealPeriod === activeMeal) ? 'لا توجد أصناف منشورة لهذه الوجبة.' : 'لا توجد أصناف مطابقة للتصفية الحالية.'}</div>`;
 
     document.getElementById('openFilters').classList.toggle('has-filters', priceRange !== 'all' || sortMode !== 'default');
     revealMenuCards();
@@ -312,7 +770,9 @@ document.addEventListener('click', e => {
     if (add) {
         e.preventDefault(); e.stopPropagation();
         const p = CM.product(add.dataset.add);
-        if (!p || !p.available || add.disabled) return;
+        if (!p || add.disabled) return;
+        if (CM.mealUnavailable(p)) { CM.mealToast(p); return; }
+        if (!p.available) return;
         window.TishProductCircleCard.addFromButton(add, p, productUrl(p.id));
         return;
     }
@@ -321,10 +781,21 @@ document.addEventListener('click', e => {
 document.getElementById('categories').addEventListener('click', e => {
     const btn = e.target.closest('[data-cat]');
     if (!btn) return;
+    // A category outside the meal scope is a request for the normal catalogue.
+    // Reload the server's unrestricted list instead of guessing missing products.
+    if (activeMeal && !tishMealHasCategory(btn.dataset.cat)) {
+        const url = new URL(location.href);
+        url.searchParams.delete('meal');
+        url.searchParams.delete('search');
+        url.searchParams.delete('q');
+        url.searchParams.set('category', btn.dataset.cat);
+        url.hash = 'categories';
+        location.assign(url.href);
+        return;
+    }
     activeCat = btn.dataset.cat;
     document.querySelectorAll('.cat').forEach(x => x.classList.toggle('active', x === btn));
     renderProducts();
-    window.TishPaperMotion?.categories(document.getElementById('categories'), btn);
 });
 
 document.getElementById('searchInput').addEventListener('input', renderProducts);
@@ -354,8 +825,183 @@ document.getElementById('resetFilters').addEventListener('click', () => {
 });
 
 renderProducts();
-window.TishPaperMotion?.categories(document.getElementById('categories'));
-document.getElementById('tishPaperPin')?.addEventListener('click', () => document.getElementById('pwaInstallBtn')?.click());
 </script>
+<script src="{{ asset('assets/js/customer-menu/tish-smart-shadow-v7.js') }}?v=7" defer></script>
+<script src="{{ asset('assets/js/customer-menu/tish-paper-studio-v8.js') }}?v=8" defer></script>
+@include('customer-menu.partials.smart-product-builder')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- TISH-MOBILE-CARD-V5044 -->
+
+<style id="tish-mobile-card-v5044">
+
+@media(max-width:600px){
+
+    /* One paper disc. Full-size image canvas. */
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-image{
+
+        position:absolute!important;
+
+        inset:0!important;
+
+        width:100%!important;
+        height:100%!important;
+
+        max-width:none!important;
+        max-height:none!important;
+
+        margin:0!important;
+        padding:0!important;
+
+        background:transparent!important;
+        background-image:none!important;
+
+        overflow:hidden!important;
+
+        transform:none!important;
+        scale:none!important;
+
+        -webkit-mask:
+            url('/assets/tish-paper/paper/product-disc.webp')
+            center/100% 100% no-repeat!important;
+
+        mask:
+            url('/assets/tish-paper/paper/product-disc.webp')
+            center/100% 100% no-repeat!important;
+
+        z-index:2!important;
+    }
+
+    /* Restore original desktop image proportions. */
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-image img{
+
+        position:absolute!important;
+
+        inset:auto!important;
+
+        top:-6%!important;
+        left:0!important;
+
+        width:100%!important;
+        height:100%!important;
+
+        min-width:0!important;
+        min-height:0!important;
+
+        max-width:none!important;
+        max-height:none!important;
+
+        object-fit:cover!important;
+        object-position:center!important;
+
+        transform:none!important;
+        translate:none!important;
+        scale:none!important;
+
+        margin:0!important;
+        padding:0!important;
+
+        background:transparent!important;
+
+        mix-blend-mode:normal!important;
+
+        filter:none!important;
+
+        -webkit-mask-image:linear-gradient(
+            to bottom,
+            #000 0%,
+            #000 82%,
+            transparent 100%
+        )!important;
+
+        mask-image:linear-gradient(
+            to bottom,
+            #000 0%,
+            #000 82%,
+            transparent 100%
+        )!important;
+
+        opacity:1!important;
+    }
+
+    /* No duplicate decorative layers. */
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-image::before,
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-image::after{
+
+        display:none!important;
+        content:none!important;
+    }
+
+    /* Keep information above the image. */
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-info{
+
+        top:65%!important;
+        height:15%!important;
+
+        z-index:4!important;
+    }
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-name{
+
+        color:#fff0d8!important;
+        font-weight:900!important;
+    }
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-category{
+
+        color:#f1d8bb!important;
+    }
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-favorite{
+
+        z-index:10!important;
+    }
+
+    html body.tish-paper
+    :is(#productGrid,#featuredSection)
+    .tish-circle-card .tish-circle-badge{
+
+        z-index:9!important;
+    }
+}
+
+</style>
+<!-- TISH-MOBILE-CARD-V5044-END -->
+
+
+@include('customer-menu.partials.track-paper-support', ['tishSupportPlacement' => 'floating'])
 </body>
 </html>

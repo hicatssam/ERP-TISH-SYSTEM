@@ -550,7 +550,7 @@
                             </div>
 
                             <small>
-                                {{ $interaction->created_at?->format('Y-m-d H:i') }}
+                                {{ $interaction->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}
                                 ·
                                 {{ $interaction->user?->employee?->full_name
                                     ?? $interaction->user?->display_name
@@ -640,7 +640,7 @@
                                     <small>
                                         {{ $transaction->note ?: 'بدون ملاحظة' }}
                                         ·
-                                        {{ $transaction->created_at?->format('Y-m-d H:i') }}
+                                        {{ $transaction->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}
                                     </small>
                                 </div>
                             @empty

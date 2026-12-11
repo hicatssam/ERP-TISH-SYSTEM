@@ -4,6 +4,8 @@
 (function () {
     'use strict';
 
+    // TISH-INVOICE-IMAGE-V4
+    // TISH-INVOICE-PAPER-V7
     const WIDTH = 1060;
     const INK = '#241f1b';
     const RED = '#a91c13';
@@ -99,7 +101,7 @@
 
     function normalizeQuantity(value) {
         const n = Number(value || 0);
-        return Number.isFinite(n) ? n.toFixed(3) : String(value || '0');
+        return Number.isFinite(n) ? String(n) : String(value || '0');
     }
 
     function safeMoney(value) {
@@ -118,12 +120,25 @@
         }
 
         const rows = receipt.items.map(function (item) {
-            const lines = words(ctx, item.name, 495, 30, 900);
-            return { item: item, lines: lines, height: Math.max(84, lines.length * 44 + 34) };
+            const lines = words(ctx, item.name, 385, 34, 900);
+            return { item: item, lines: lines, height: Math.max(132, lines.length * 44 + 88) };
         });
         const rowsHeight = rows.reduce(function (sum, row) { return sum + row.height; }, 0);
-        const summaryTop = 435 + rowsHeight + 29;
-        const height = Math.max(1005, summaryTop + 335);
+        const customerLines = words(
+            ctx, receipt.customer_name || '—',
+            540, 28, 800
+        );
+        const tableTop = 570 + customerLines.length * 38;
+        const rowsTop = tableTop + 95;
+        const summaryTop = rowsTop + rowsHeight + 29;
+        const paymentMethodLines = words(
+            ctx, receipt.payment_method || '—',
+            490, 26, 700
+        );
+        const height = Math.max(
+            1005,
+            summaryTop + 490 + paymentMethodLines.length * 38
+        );
         const scale = 2;
 
         canvas.width = WIDTH * scale;
@@ -202,7 +217,7 @@
         if (art[1]) ctx.drawImage(art[1], 210, 245, 710, 88);
         drawText(ctx, 'فاتورة رقم ' + String(receipt.number || ''), WIDTH / 2 + 10, 309, 38, 900, INK, 'center', 'rtl');
         if (art[4]) ctx.drawImage(art[4], 151, 242, 72, 75);
-        drawText(ctx, String(receipt.number || '') + '  |  ' + String(receipt.date || ''), WIDTH / 2, 369, 25, 600, '#5d5147', 'center', 'ltr');
+        drawText(ctx, String(receipt.date || ''), WIDTH / 2, 369, 25, 600, '#5d5147', 'center', 'ltr');
 
         ctx.strokeStyle = '#b7a38e';
         ctx.lineWidth = 2;
@@ -211,23 +226,119 @@
         ctx.lineTo(WIDTH - 91, 397);
         ctx.stroke();
 
-        let y = 443;
+        let customerY = 445;
+
+        drawText(ctx, 'اسم العميل:', WIDTH - 110, customerY,
+            28, 900, INK, 'right', 'rtl');
+
+        customerLines.forEach((line, index) => {
+            drawText(ctx, line, 110,
+                customerY + index * 38, 28, 800,
+                INK, 'left', 'rtl');
+        });
+
+        customerY += customerLines.length * 38 + 12;
+
+        drawText(ctx, 'رقم الموبايل:', WIDTH - 110,
+            customerY, 28, 900, INK, 'right', 'rtl');
+
+        drawText(ctx, receipt.customer_phone || '—',
+            110, customerY, 28, 800, INK, 'left', 'ltr');
+
+        customerY += 48;
+
+        drawText(ctx, 'رقم الطلب:', WIDTH - 110,
+            customerY, 28, 900, INK, 'right', 'rtl');
+
+        drawText(ctx, receipt.order_number || '—',
+            110, customerY, 26, 800, INK, 'left', 'ltr');
+
+        ctx.fillStyle = '#e0c9a8';
+        ctx.fillRect(91, tableTop, WIDTH - 182, 60);
+
+        drawText(ctx, 'الصنف', WIDTH - 110,
+            tableTop + 40, 29, 900, RED, 'right', 'rtl');
+
+        drawText(ctx, 'الإجمالي', 405,
+            tableTop + 40, 27, 900, RED, 'center', 'rtl');
+
+        drawText(ctx, 'الكمية', 170,
+            tableTop + 40, 27, 900, RED, 'center', 'rtl');
+
+        let y = rowsTop;
+
         for (const row of rows) {
-            for (let i = 0; i < row.lines.length; i++) {
-                drawText(ctx, row.lines[i], WIDTH - 110, y + i * 44, 30, 900, INK, 'right', 'rtl');
+            const cardTop = y - 45;
+            const cardHeight = row.height - 12;
+
+            ctx.save();
+
+            ctx.shadowColor = '#684a3033';
+            ctx.shadowBlur = 12;
+            ctx.shadowOffsetY = 5;
+
+            if (art[1]) {
+                ctx.drawImage(
+                    art[1],
+                    82, cardTop,
+                    WIDTH - 164, cardHeight
+                );
+            } else {
+                paperPath(
+                    ctx, 82, cardTop,
+                    WIDTH - 82,
+                    cardTop + cardHeight
+                );
+                ctx.fillStyle = '#e7d4b7';
+                ctx.fill();
             }
-            const value = String(receipt.currency || '₪') + ' ' +
-                safeMoney(row.item.unit_price == null ? row.item.total : row.item.unit_price) +
-                ' × ' + normalizeQuantity(row.item.quantity);
-            drawText(ctx, value, 109, y, 27, 700, INK, 'left', 'ltr');
+
+            ctx.restore();
+
+            for (let index = 0;
+                 index < row.lines.length;
+                 index++) {
+
+                drawText(
+                    ctx, row.lines[index],
+                    WIDTH - 112,
+                    y + index * 44,
+                    34, 900, INK,
+                    'right', 'rtl'
+                );
+            }
+
+            const unitLabel =
+                'سعر الوحدة: ' +
+                safeMoney(row.item.unit_price) +
+                ' ' + (receipt.currency || '₪');
+
+            drawText(
+                ctx, unitLabel,
+                WIDTH - 112,
+                y + row.lines.length * 44,
+                23, 700, RED,
+                'right', 'rtl'
+            );
+
+            drawText(
+                ctx,
+                String(receipt.currency || '₪') +
+                    ' ' + safeMoney(row.item.total),
+                405, y + 12,
+                32, 900, RED,
+                'center', 'ltr'
+            );
+
+            drawText(
+                ctx,
+                normalizeQuantity(row.item.quantity),
+                170, y + 12,
+                30, 800, INK,
+                'center', 'ltr'
+            );
 
             y += row.height;
-            ctx.strokeStyle = '#b7a38e';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(91, y - 27);
-            ctx.lineTo(WIDTH - 91, y - 27);
-            ctx.stroke();
         }
 
         const money = function (v) {
@@ -246,13 +357,56 @@
         }
 
         // Grand total printed on a torn red paper ticket.
+        const paymentLabels = {
+            payment_pending: 'في انتظار الدفع',
+            partially_paid: 'مدفوع جزئياً',
+            paid: 'مدفوع',
+            pending_payment_verification: 'بانتظار التحقق',
+            partially_refunded: 'مستردة جزئياً',
+            refunded: 'مستردة بالكامل'
+        };
+
+        drawText(ctx, 'طريقة الدفع:', WIDTH - 116,
+            y, 28, 900, INK, 'right', 'rtl');
+
+        paymentMethodLines.forEach((line, index) => {
+            drawText(ctx, line, 580, y + index * 38,
+                26, 700, INK, 'right', 'rtl');
+        });
+
+        y += paymentMethodLines.length * 38 + 20;
+
+        const paymentLabel = receipt.active === false
+            ? 'الفاتورة ملغاة'
+            : (paymentLabels[receipt.payment_status]
+                || 'غير متاحة');
+
+        drawText(ctx, 'حالة الدفع:', WIDTH - 116,
+            y, 28, 900, INK, 'right', 'rtl');
+
+        drawText(ctx, paymentLabel, 580,
+            y, 27, 800,
+            receipt.active !== false &&
+            receipt.payment_status === 'paid'
+                ? '#286044' : RED,
+            'right', 'rtl');
+
+        y += 64;
+
         const grandY = y + 13;
-        ticket(ctx, art[3], 426, grandY - 47, 560, 105);
-        drawText(ctx, 'الإجمالي:', 937, grandY + 22, 39, 900, '#fff5e5', 'right', 'rtl');
-        drawText(ctx, money(receipt.total), 481, grandY + 20, 36, 900, '#fff5e5', 'left', 'ltr');
+        ticket(ctx, art[3], 85, grandY - 47, WIDTH - 170, 112);
+        drawText(ctx, 'الإجمالي:', WIDTH - 125, grandY + 25, 42, 900, '#fff5e5', 'right', 'rtl');
+        drawText(ctx, money(receipt.total), 135, grandY + 25, 45, 900, '#fff5e5', 'left', 'ltr');
 
         const footY = Math.min(height - 66, grandY + 128);
-        drawText(ctx, 'شكراً لاختياركم ' + String(receipt.brand || 'Tish'), WIDTH - 113, footY, 22, 600, SOFT, 'right', 'rtl');
+        drawText(ctx, 'بالعافية عليك!',
+            WIDTH / 2, footY - 15,
+            26, 900, RED, 'center', 'rtl');
+
+        drawText(ctx,
+            'THANK YOU FOR CHOOSING TISH',
+            WIDTH / 2, footY + 18,
+            19, 700, SOFT, 'center', 'ltr');
 
         return new Promise(function (resolve, reject) {
             canvas.toBlob(function (blob) {

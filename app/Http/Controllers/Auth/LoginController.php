@@ -89,6 +89,11 @@ class LoginController extends Controller
                 ->with('warning', 'يجب عليك تغيير كلمة المرور قبل المتابعة.');
         }
 
+        if (\App\Support\TishCashierMode::applies($user)) {
+            $request->session()->forget('url.intended');
+            return redirect()->route('restaurant.pos.index');
+        }
+
         return redirect()->intended(route('dashboard'));
     }
 

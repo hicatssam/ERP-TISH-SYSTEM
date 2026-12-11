@@ -77,14 +77,14 @@
     @if($report->submittedBy)
         <div class="print-soft-box" style="margin-top:9px;text-align:right">
             أرسله من الفرع: {{ $report->submittedBy->display_name }}
-            · {{ $report->submitted_at?->format('Y-m-d H:i') }}
+            · {{ $report->submitted_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}
         </div>
     @endif
 
     @if($report->reviewedBy)
         <div class="print-soft-box" style="margin-top:9px;text-align:right">
             راجعه: {{ $report->reviewedBy->display_name }}
-            · {{ $report->reviewed_at?->format('Y-m-d H:i') }}
+            · {{ $report->reviewed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}
             @if($report->review_notes)
                 <br>ملاحظة: {{ $report->review_notes }}
             @endif

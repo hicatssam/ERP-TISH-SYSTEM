@@ -310,14 +310,14 @@ class AttendanceService
             return [null, null];
         }
 
-        $start = Carbon::parse($workDate->toDateString() . ' ' . $shift->start_time);
-        $end = Carbon::parse($workDate->toDateString() . ' ' . $shift->end_time);
+        $start = Carbon::parse($workDate->toDateString() . ' ' . $shift->start_time, \App\Support\BusinessTime::timezone());
+        $end = Carbon::parse($workDate->toDateString() . ' ' . $shift->end_time, \App\Support\BusinessTime::timezone());
 
         if ($end->lte($start)) {
             $end->addDay();
         }
 
-        return [$start, $end];
+        return [$start->utc(), $end->utc()];
     }
 
     private function metrics(

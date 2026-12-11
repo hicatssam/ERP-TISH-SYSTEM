@@ -29,6 +29,28 @@ class NativeReportController extends Controller
         abort_unless(\App\Support\ActivityModules::reportAllowed($report), 404);
         abort_unless($meta && in_array($format, ['xlsx', 'pdf', 'print'], true), 404);
         abort_unless(app(ReportCatalog::class)->allowed($request->user(), $meta), 403);
+        if ($report === 'expiry' && $format !== 'xlsx') {
+            $data = app(InventoryExpiryController::class)->print($request)->getData();
+            $total = $data['rows']->count();
+            $cap = max(1, (int) config('reports.pdf_row_cap', 500));
+            $truncated = $format === 'pdf' && $total > $cap;
+            $data['reportCounts'] = [
+                'total' => $total,
+                'expired' => $data['rows']->filter(fn ($r) => $r->days_left < 0)->count(),
+                'today' => $data['rows']->filter(fn ($r) => $r->days_left === 0)->count(),
+                'soon' => $data['rows']->filter(fn ($r) => $r->days_left > 0 && $r->days_left <= 7)->count(),
+            ];
+            if ($truncated) {
+                $data['rows'] = $data['rows']->take($cap)->values();
+            }
+            $data += compact('total', 'cap', 'truncated');
+            if ($format === 'pdf') {
+                return app(AccountingPdfService::class)->download(
+                    'inventory.expiry.print', $data, 'expiry-'.now()->format('Ymd-His').'.pdf', $meta['title'], 'landscape'
+                );
+            }
+            return view('inventory.expiry.print', $data + ['pdfMode' => false]);
+        }
         $sections = $this->sections($request, $report);
         $title = $meta['title'];
         $total = array_sum(array_map(fn ($section) => $section['rows']->count(), $sections));
@@ -152,8 +174,8 @@ class NativeReportController extends Controller
 
             case 'expiry':
                 $d = app(InventoryExpiryController::class)->print($request)->getData();
-                return [$this->section('دفعات المخزون', ['الدفعة', 'المنتج', 'الموقع', 'الصلاحية', 'الكمية المتاحة', 'الأيام المتبقية'], $d['rows']->map(fn ($r) => [
-                    $r->batch_number, $r->product_name, $r->location_name, $r->expiry_date, (float) $r->available_quantity, $r->days_left,
+                return [$this->section('دفعات المخزون', ['الدفعة', 'المنتج', 'الموقع', 'الصلاحية', 'الكمية المتاحة (الوحدة الأساسية)', 'الوحدة الأساسية', 'الأيام المتبقية'], $d['rows']->map(fn ($r) => [
+                    $r->batch_number, $r->product_name_ar ?: $r->product_name, $r->location_name, $r->expiry_date, (float) $r->available_quantity, \App\Support\InventoryQuantityDisplay::forBatch($r)['base_unit'], $r->days_left,
                 ]))];
 
             case 'showroom-sweets':
@@ -196,7 +218,7 @@ class NativeReportController extends Controller
                 ];
 
             case 'attendance':
-                $request->merge(['from' => $request->input('from') ?: now()->startOfMonth()->toDateString(), 'to' => $request->input('to') ?: today()->toDateString()]);
+                $request->merge(['from' => $request->input('from') ?: now('Asia/Gaza')->startOfMonth()->toDateString(), 'to' => $request->input('to') ?: today('Asia/Gaza')->toDateString()]);
                 $dates = $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
                 $ids = Employee::query()->accessibleBy($request->user())->select('employees.id');
                 $rows = AttendanceRecord::query()->whereIn('employee_id', $ids)->with('employee:id,full_name')

@@ -24,8 +24,21 @@ class CashDayGuard
 
     public function assertOpen(int $locationId, CarbonInterface|string|null $at = null): void
     {
-        $date = $at instanceof CarbonInterface ? $at->toDateString()
-            : ($at ? substr((string) $at, 0, 10) : now()->toDateString());
+        // TISH-CASH-DAY-TIME-V2491
+        $date = match (true) {
+            $at instanceof CarbonInterface =>
+                \App\Support\BusinessTime::localDate($at),
+
+            $at === null || $at === '' =>
+                \App\Support\BusinessTime::today(),
+
+            is_string($at) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $at) =>
+                $at,
+
+            default => \App\Support\BusinessTime::localDate(
+                \Carbon\CarbonImmutable::parse($at, 'UTC')
+            ),
+        };
 
         // DailyCashReconciliationController::close locks this same row before
         // computing and saving the day's snapshot.

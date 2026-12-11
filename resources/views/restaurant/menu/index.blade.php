@@ -35,6 +35,7 @@
             @endif
 
             @can('restaurant_menu.manage')
+                <a class="rm-btn rm-btn-light" href="{{ route('restaurant.menu.meal-schedules.index', ['location_id' => $location->id]) }}">مواعيد الفطور والغداء</a>
                 <button type="button" class="rm-btn rm-btn-primary" id="rmOpenAdd">
                     + إضافة صنف للمنيو
                 </button>
@@ -70,6 +71,12 @@
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
+        </div>
+    @endif
+
+    @if(($missingProductCount ?? 0) > 0)
+        <div class="rm-alert" role="status" style="background:#fffbef;border:1px solid #e8d29a;color:#5f461a">
+            تم استبعاد {{ $missingProductCount }} صنف من العرض لأن المنتج المرتبط به محذوف أو غير موجود. لم يتم حذف سجلات المنيو أو الطلبات السابقة.
         </div>
     @endif
 
@@ -162,6 +169,7 @@
 
     <div class="rm-grid">
         @forelse($menuItems as $menuItem)
+            @continue(!$menuItem->product)
             @php
                 $product = $menuItem->product;
                 $locationProduct = $product->locationProducts->first();
@@ -323,16 +331,17 @@
                                     </div>
 
                                     <div>
-                                        <label>سعر البيع في هذا الفرع</label>
+                                        <label>سعر خاص لهذا الفرع (اختياري)</label>
                                         <input
                                             class="rm-control"
                                             type="number"
                                             name="selling_price"
                                             step="0.01"
                                             min="0"
-                                            required
-                                            value="{{ $price }}"
+                                            value="{{ $locationProduct?->local_selling_price }}"
+                                            placeholder="{{ $product->base_selling_price }}"
                                         >
+                                        <small>اتركه فارغًا لاستخدام السعر الأساسي ({{ $product->base_selling_price }}).</small>
                                     </div>
 
                                     <div>
@@ -360,6 +369,26 @@
                                             </option>
                                         </select>
                                     </div>
+    {-- TISH-MENU-PREPARATION-V29127321 --}
+    <div>
+        <label>التحضير والطباعة للمطبخ</label>
+
+        <select class="rm-control"
+                name="requires_kitchen" required>
+            <option value="1" @selected($menuItem->requires_kitchen !== false)>
+                يحتاج تحضير — إرسال للمطبخ
+            </option>
+            <option value="0" @selected($menuItem->requires_kitchen === false)>
+                جاهز للبيع — بدون تذكرة مطبخ
+            </option>
+        </select>
+
+        <small>
+            لا يؤثر هذا الإعداد على خصم المخزون
+            أو ظهور الصنف في فاتورة العميل.
+        </small>
+    </div>
+    
 
                                     <div class="rm-wide">
                                         <label>صورة المنيو — يفضل PNG/WebP بخلفية شفافة</label>
@@ -472,7 +501,8 @@
                             @foreach($availableProducts as $product)
                                 <option
                                     value="{{ $product->id }}"
-                                    data-price="{{ $product->locationProducts->first()?->local_selling_price ?? $product->base_selling_price }}"
+                                    data-price="{{ $product->locationProducts->first()?->local_selling_price }}"
+                                    data-base-price="{{ $product->base_selling_price }}"
                                     data-name-ar="{{ $product->name_ar }}"
                                     data-name="{{ $product->name }}"
                                 >
@@ -494,7 +524,7 @@
                     </div>
 
                     <div>
-                        <label>سعر البيع في الفرع *</label>
+                        <label>سعر خاص للفرع (اختياري)</label>
                         <input
                             class="rm-control"
                             name="selling_price"
@@ -502,8 +532,10 @@
                             type="number"
                             step="0.01"
                             min="0"
-                            required
+                            value="{{ old('selling_price') }}"
+                            placeholder="السعر الأساسي"
                         >
+                        <small>اتركه فارغًا لاستخدام السعر الأساسي.</small>
                     </div>
 
                     <div>
@@ -519,6 +551,26 @@
                             <option value="product">المنتج — خصم الصنف النهائي</option>
                         </select>
                     </div>
+    {-- TISH-MENU-PREPARATION-V29127321 --}
+    <div>
+        <label>التحضير والطباعة للمطبخ</label>
+
+        <select class="rm-control"
+                name="requires_kitchen" required>
+            <option value="1" selected>
+                يحتاج تحضير — إرسال للمطبخ
+            </option>
+            <option value="0" >
+                جاهز للبيع — بدون تذكرة مطبخ
+            </option>
+        </select>
+
+        <small>
+            لا يؤثر هذا الإعداد على خصم المخزون
+            أو ظهور الصنف في فاتورة العميل.
+        </small>
+    </div>
+    
 
                     <div class="rm-wide">
                         <label>صورة المنيو — PNG/WebP شفافة هي الأفضل</label>
@@ -1476,7 +1528,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const option = productSelect.options[productSelect.selectedIndex];
 
         if (!option?.value) {
-            if (sellingPrice) sellingPrice.value = '';
+            if (sellingPrice) { sellingPrice.value = ''; sellingPrice.placeholder = 'السعر الأساسي'; }
             return;
         }
 
@@ -1490,6 +1542,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (sellingPrice) {
             sellingPrice.value = option.dataset.price || '';
+            sellingPrice.placeholder = option.dataset.basePrice || 'السعر الأساسي';
         }
     });
 

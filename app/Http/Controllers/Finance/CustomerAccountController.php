@@ -96,6 +96,41 @@ class CustomerAccountController extends Controller
         ));
     }
 
+
+    public function printStatement(Request $request, Customer $customer)
+    {
+        $this->ensureCustomerAccess($customer, $request);
+
+        $filters = $request->validate([
+            'location_id' => ['nullable', 'integer', 'exists:locations,id'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $statement = $this->accountService->statement(
+            $customer,
+            $request->user(),
+            $filters
+        );
+
+        $summary = $this->accountService->summary(
+            $customer,
+            $request->user(),
+            $statement['location_id']
+        );
+
+        $selectedLocation = $statement['location_id']
+            ? Location::find($statement['location_id'])
+            : null;
+
+        return view('sales.customers.statement-print', compact(
+            'customer',
+            'statement',
+            'summary',
+            'selectedLocation'
+        ));
+    }
+
     public function pdf(Request $request, Customer $customer)
     {
         $this->ensureCustomerAccess($customer, $request);
@@ -179,6 +214,24 @@ class CustomerAccountController extends Controller
 
         $method = PaymentMethod::findOrFail($data['payment_method_id']);
 
+        // TISH-POS-FINANCIAL-PERMISSIONS-V291272910
+        $actor = $request->user();
+
+        if (\App\Support\PosPermissions::granular($actor)) {
+
+            \App\Support\PosPermissions::require(
+                $actor, 'transfers.collect'
+            );
+
+            \App\Support\PosPermissions::require(
+                $actor,
+                $method->type === 'cash'
+                    ? 'payments.cash'
+                    : 'payments.electronic'
+            );
+        }
+
+
         if (($method->requires_reference || $method->requires_verification)
             && blank($data['reference_number'] ?? null)) {
             return back()
@@ -240,6 +293,14 @@ class CustomerAccountController extends Controller
             'action' => ['required', Rule::in(['verify', 'reject'])],
             'rejection_reason' => ['nullable', 'required_if:action,reject', 'string', 'min:3', 'max:1000'],
         ]);
+
+
+        \App\Support\PosPermissions::require(
+            $request->user(),
+            $data['action'] === 'verify'
+                ? 'payments.approve'
+                : 'payments.reject'
+        );
 
         $this->accountService->verifyPayment(
             $customerPayment,

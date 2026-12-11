@@ -413,8 +413,9 @@
                         </label>
 
                         <input
-                            type="text"
+                            type="tel"
                             name="phone_number"
+                            inputmode="tel"
                             class="form-input"
                             placeholder="059XXXXXXX"
                             value="{{ old('phone_number') }}"
@@ -493,7 +494,7 @@
                     <div class="form-group">
                         <label class="pa-checkbox-label">
                             <input type="checkbox" name="can_disburse" value="1" @checked(old('can_disburse', false))>
-                            السماح بالصرف من هذا الحساب إلى الموردين
+                            السماح بالصرف والاسترداد من هذا الحساب
                         </label>
                         <small class="form-hint">الافتراضي معطّل حفاظًا على الحسابات المستخدمة لاستقبال دفعات العملاء.</small>
                     
@@ -617,7 +618,7 @@
 
                     <div class="form-group" data-field-group="phone_number">
                         <label class="form-label">رقم الجوال</label>
-                        <input type="text" name="phone_number" id="edit_phone_number" class="form-input">
+                        <input type="tel" inputmode="tel" name="phone_number" id="edit_phone_number" class="form-input">
                     </div>
 
                     <p class="form-hint" data-cash-note style="display:none">
@@ -655,7 +656,7 @@
                     <div class="form-group">
                         <label class="pa-checkbox-label">
                             <input type="checkbox" name="can_disburse" id="edit_can_disburse" value="1">
-                            السماح بالصرف إلى الموردين
+                            السماح بالصرف والاسترداد
                         </label>
                     
                     </div>
@@ -1071,8 +1072,9 @@
             var field = g.getAttribute('data-field-group');
 
             if (type === 'bank_transfer') {
-                // بنكي: صاحب الحساب + رقم الحساب + IBAN، وإخفاء الجوال
-                g.style.display = (field === 'phone_number') ? 'none' : '';
+                // بنكي: صاحب الحساب + رقم الحساب + IBAN + رقم الموبايل
+                // TISH-BANK-MOBILE-V29127274
+                g.style.display = '';
             } else if (type === 'electronic_wallet') {
                 // محفظة إلكترونية: صاحب الحساب + الجوال، وإخفاء رقم الحساب و IBAN
                 g.style.display = (field === 'account_number' || field === 'iban') ? 'none' : '';
@@ -1147,7 +1149,7 @@
         document.getElementById('edit_account_holder_name_en').value = data.account_holder_name_en ?? '';
         document.getElementById('edit_account_number').value = data.account_number === 'null' ? '' : data.account_number;
         document.getElementById('edit_iban').value = data.iban === 'null' ? '' : data.iban;
-        document.getElementById('edit_phone_number').value = data.phone_number === 'null' ? '' : data.phone_number;
+        document.getElementById('edit_phone_number').value = data.phone_number === 'null' ? '' : (data.phone_number ?? '');
         document.getElementById('edit_instructions').value = data.instructions === 'null' ? '' : data.instructions;
         document.getElementById('edit_instructions_en').value = data.instructions_en ?? '';
         document.getElementById('edit_sort_order').value = data.sort_order || 0;

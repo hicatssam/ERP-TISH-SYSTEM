@@ -491,12 +491,13 @@ class ReportController extends Controller
                 ->whereColumn('location_products.product_id', 'inventories.product_id')->limit(1), 'minimum_stock_level');
     }
 
+    // TISH-REPORT-GAZA-DATE-V13
     private function defaultDateFrom(
         string $type
     ): string {
         return $type === 'cake-production'
-            ? today()->toDateString()
-            : now()
+            ? today('Asia/Gaza')->toDateString()
+            : now('Asia/Gaza')
                 ->startOfMonth()
                 ->toDateString();
     }
@@ -505,10 +506,10 @@ class ReportController extends Controller
         string $type
     ): string {
         return $type === 'cake-production'
-            ? today()
+            ? today('Asia/Gaza')
                 ->addDays(7)
                 ->toDateString()
-            : now()->toDateString();
+            : now('Asia/Gaza')->toDateString();
     }
 
     private function resolveLocationIds(
@@ -575,6 +576,74 @@ class ReportController extends Controller
      * Return the correct year-month SQL expression for the active database.
      * Production uses MySQL while automated tests may use SQLite.
      */
+
+    // TISH-REPORT-GAZA-RANGE-V14
+
+    private function gazaReportRange(
+        string $dateFrom,
+        string $dateTo
+    ): array {
+        $start = \Carbon\CarbonImmutable::parse(
+            $dateFrom, 'Asia/Gaza'
+        )->startOfDay()->utc();
+
+        $end = \Carbon\CarbonImmutable::parse(
+            $dateTo, 'Asia/Gaza'
+        )->addDay()->startOfDay()->utc();
+
+        return [
+            $start->format('Y-m-d H:i:s'),
+            $end->format('Y-m-d H:i:s'),
+        ];
+    }
+
+    private function gazaReportLocalExpression(
+        string $column,
+        string $start,
+        string $end
+    ): string {
+        $timezone = new \DateTimeZone('Asia/Gaza');
+
+        $from = \Carbon\CarbonImmutable::parse(
+            $start, 'UTC'
+        )->timestamp;
+
+        $to = \Carbon\CarbonImmutable::parse(
+            $end, 'UTC'
+        )->timestamp;
+
+        $transitions = $timezone->getTransitions(
+            $from, $to
+        );
+
+        $offset = $timezone->getOffset(
+            new \DateTimeImmutable('@'.$from)
+        );
+
+        $cases = [];
+
+        foreach (array_reverse($transitions ?: []) as $transition) {
+            $timestamp = gmdate(
+                'Y-m-d H:i:s',
+                $transition['ts']
+            );
+
+            $seconds = (int) $transition['offset'];
+
+            $cases[] = "WHEN {$column} >= '{$timestamp}' THEN {$seconds}";
+        }
+
+        $expression = $cases
+            ? 'CASE '.implode(' ', $cases)." ELSE {$offset} END"
+            : (string) $offset;
+
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            return "datetime({$column}, printf('%+d seconds', ({$expression})))";
+        }
+
+        return "TIMESTAMPADD(SECOND, ({$expression}), {$column})";
+    }
+
     private function yearMonthExpression(string $column): string
     {
         return match (DB::connection()->getDriverName()) {
@@ -706,13 +775,8 @@ class ReportController extends Controller
             $locationIds
         )
 
-        ->whereBetween(
-            'payments.paid_at',
-            [
-                $dateFrom,
-                $end,
-            ]
-        );
+        ->where('payments.paid_at', '>=', $dateFrom)
+        ->where('payments.paid_at', '<', $end);
 
     /*
     |--------------------------------------------------------------------------
@@ -774,7 +838,7 @@ class ReportController extends Controller
         string $cakeMode = 'all',
     ): array {
         $columns = [];
-        $end     = $dateTo . ' 23:59:59';
+        [$utcStart, $end] = $this->gazaReportRange($dateFrom, $dateTo);
 
         switch ($type) {
             case 'payment-method-sales':
@@ -783,7 +847,7 @@ class ReportController extends Controller
                     ->leftJoin('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
                     ->whereIn('payments.location_id', $locationIds)
                     ->where('payments.status', 'confirmed')
-                    ->whereBetween('payments.paid_at', [$dateFrom, $end])
+                    ->where('payments.paid_at', '>=', $utcStart)->where('payments.paid_at', '<', $end)
                     ->selectRaw("COALESCE(NULLIF(payment_methods.name_ar, ''), payment_methods.name, 'غير محدد') as payment_method_name")
                     ->selectRaw('COUNT(payments.id) as payment_count, SUM(payments.amount) as total_collected')
                     ->groupBy('payments.payment_method_id', 'payment_methods.name_ar', 'payment_methods.name')
@@ -791,14 +855,16 @@ class ReportController extends Controller
                 break;
 
             case 'sales-channel-sales':
-                $columns = ['قناة البيع', 'عدد الطلبات', 'إجمالي المبيعات', 'خصم القناة', 'العمولة', 'صافي إيراد القناة'];
+                $columns = ['قناة البيع', 'عدد الطلبات', 'المجموع الفرعي', 'خصم الطلب', 'المبلغ النهائي', 'خصم القناة', 'العمولة', 'صافي إيراد القناة'];
                 $query = Order::query()
                     ->leftJoin('sales_channels', 'sales_channels.id', '=', 'orders.sales_channel_id')
                     ->whereIn('orders.location_id', $locationIds)
                     ->whereIn('orders.status', ['confirmed', 'completed'])
-                    ->whereBetween('orders.created_at', [$dateFrom, $end])
+                    ->where('orders.created_at', '>=', $utcStart)->where('orders.created_at', '<', $end)
                     ->selectRaw("COALESCE(sales_channels.name, 'بدون قناة') as channel_name")
                     ->selectRaw('COUNT(orders.id) as order_count, SUM(orders.total_amount) as total_sales')
+                    ->selectRaw('SUM(COALESCE(orders.subtotal, 0)) as gross_subtotal')
+                    ->selectRaw('SUM(COALESCE(orders.discount_amount, 0)) as order_discounts')
                     ->selectRaw('SUM(COALESCE(orders.channel_discount_amount, 0)) as channel_discounts')
                     ->selectRaw('SUM(COALESCE(orders.channel_commission_amount, 0)) as commissions')
                     ->selectRaw('SUM(COALESCE(orders.channel_net_revenue, orders.total_amount)) as net_revenue')
@@ -810,16 +876,28 @@ class ReportController extends Controller
                 $columns = ['#', 'العميل', 'الفرع', 'المبلغ', 'الحالة', 'التاريخ'];
                 $query   = Order::with(['customer', 'location'])
                     ->whereIn('location_id', $locationIds)
-                    ->whereBetween('created_at', [$dateFrom, $end])
+                    ->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)
                     ->latest()
                     ->orderByDesc('id'); // stable tiebreaker
                 break;
 
             case 'invoices':
-                $columns = ['#', 'العميل', 'الفرع', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', 'التاريخ'];
-                $query   = Invoice::with(['customer', 'location'])
+                $columns = ['#', 'العميل', 'الفرع', 'الإجمالي', 'المدفوع', 'المتبقي', 'طريقة الدفع', 'الحساب المستلم', 'تفاصيل التحصيل', 'الحالة', 'التاريخ'];
+                $query   = Invoice::with([
+                        'customer',
+                        'location',
+                        'reportOrderPayments' => fn ($q) =>
+                            $q->whereIn('location_id', $locationIds)
+                                ->orderBy('paid_at')->orderBy('id'),
+                        'reportOrderPayments.paymentMethod' =>
+                            fn ($q) => $q->withTrashed(),
+                        'reportOrderPayments.locationPaymentAccount',
+                        'reportOrderPayments.refunds',
+                        'customerPaymentAllocations.customerPayment.paymentMethod' =>
+                            fn ($q) => $q->withTrashed(),
+                    ])
                     ->whereIn('location_id', $locationIds)
-                    ->whereBetween('issued_at', [$dateFrom, $end])
+                    ->where('issued_at', '>=', $utcStart)->where('issued_at', '<', $end)
                     ->latest('issued_at')
                     ->orderByDesc('id');
                 break;
@@ -828,7 +906,7 @@ class ReportController extends Controller
                 $columns = ['#', 'الفاتورة', 'الفرع', 'المبلغ', 'الطريقة', 'الحالة', 'التاريخ'];
                 $query = $this->paymentReportQuery(
                     $locationIds,
-                    $dateFrom,
+                    $utcStart,
                     $end
                 )
                     ->latest('payments.paid_at')
@@ -837,13 +915,19 @@ class ReportController extends Controller
 
             case 'daily-sales':
                 // Grouped by unique date — no tiebreaker needed; group key is deterministic.
-                $columns = ['التاريخ', 'عدد الفواتير', ('إجمالي المبيعات ' . $this->currencySymbol()), ('إجمالي التحصيلات ' . $this->currencySymbol())];
+                $columns = ['التاريخ', 'عدد الفواتير', ('المجموع الفرعي ' . $this->currencySymbol()), ('خصم الفواتير ' . $this->currencySymbol()), ('إجمالي الفواتير بعد الخصم ' . $this->currencySymbol()), ('إجمالي التحصيلات ' . $this->currencySymbol())];
                 $query   = Invoice::whereIn('location_id', $locationIds)
                     ->where('status', 'active')
-                    ->whereBetween('issued_at', [$dateFrom, $end])
+                    ->where('issued_at', '>=', $utcStart)->where('issued_at', '<', $end)
                     ->select(
-                        DB::raw('DATE(issued_at) as sale_date'),
+                        DB::raw(
+                            'DATE('.$this->gazaReportLocalExpression(
+                                'issued_at', $utcStart, $end
+                            ).') as sale_date'
+                        ),
                         DB::raw('COUNT(*) as invoice_count'),
+                        DB::raw('SUM(COALESCE(subtotal, 0)) as gross_subtotal'),
+                        DB::raw('SUM(COALESCE(discount_amount, 0)) as invoice_discounts'),
                         DB::raw('SUM(total_amount) as total_sales'),
                         DB::raw('SUM(paid_amount) as total_paid')
                     )
@@ -853,13 +937,19 @@ class ReportController extends Controller
 
             case 'monthly-sales':
                 // Grouped by unique year-month — no tiebreaker needed.
-                $columns = ['الشهر', 'عدد الفواتير', ('إجمالي المبيعات ' . $this->currencySymbol()), ('إجمالي التحصيلات ' . $this->currencySymbol())];
+                $columns = ['الشهر', 'عدد الفواتير', ('المجموع الفرعي ' . $this->currencySymbol()), ('خصم الفواتير ' . $this->currencySymbol()), ('إجمالي الفواتير بعد الخصم ' . $this->currencySymbol()), ('إجمالي التحصيلات ' . $this->currencySymbol())];
                 $query   = Invoice::whereIn('location_id', $locationIds)
                     ->where('status', 'active')
-                    ->whereBetween('issued_at', [$dateFrom, $end])
+                    ->where('issued_at', '>=', $utcStart)->where('issued_at', '<', $end)
                     ->select(
-                        DB::raw($this->yearMonthExpression('issued_at') . ' as sale_month'),
+                        DB::raw($this->yearMonthExpression(
+                            $this->gazaReportLocalExpression(
+                                'issued_at', $utcStart, $end
+                            )
+                        ) . ' as sale_month'),
                         DB::raw('COUNT(*) as invoice_count'),
+                        DB::raw('SUM(COALESCE(subtotal, 0)) as gross_subtotal'),
+                        DB::raw('SUM(COALESCE(discount_amount, 0)) as invoice_discounts'),
                         DB::raw('SUM(total_amount) as total_sales'),
                         DB::raw('SUM(paid_amount) as total_paid')
                     )
@@ -869,14 +959,16 @@ class ReportController extends Controller
 
             case 'branch-sales':
                 // Grouped by location_id (unique per group); tiebreaker on branch name.
-                $columns = ['الفرع', 'عدد الفواتير', ('إجمالي المبيعات ' . $this->currencySymbol()), ('إجمالي التحصيلات ' . $this->currencySymbol())];
+                $columns = ['الفرع', 'عدد الفواتير', ('المجموع الفرعي ' . $this->currencySymbol()), ('خصم الفواتير ' . $this->currencySymbol()), ('إجمالي الفواتير بعد الخصم ' . $this->currencySymbol()), ('إجمالي التحصيلات ' . $this->currencySymbol())];
                 $query   = Invoice::whereIn('location_id', $locationIds)
                     ->where('status', 'active')
-                    ->whereBetween('issued_at', [$dateFrom, $end])
+                    ->where('issued_at', '>=', $utcStart)->where('issued_at', '<', $end)
                     ->join('locations', 'locations.id', '=', 'invoices.location_id')
                     ->select(
                         'locations.name as branch_name',
                         DB::raw('COUNT(*) as invoice_count'),
+                        DB::raw('SUM(COALESCE(invoices.subtotal, 0)) as gross_subtotal'),
+                        DB::raw('SUM(COALESCE(invoices.discount_amount, 0)) as invoice_discounts'),
                         DB::raw('SUM(invoices.total_amount) as total_sales'),
                         DB::raw('SUM(invoices.paid_amount) as total_paid')
                     )
@@ -891,7 +983,7 @@ class ReportController extends Controller
                 $query   = DB::table('order_items')
                     ->join('orders', 'orders.id', '=', 'order_items.order_id')
                     ->whereIn('orders.location_id', $locationIds->toArray())
-                    ->whereBetween('orders.created_at', [$dateFrom, $end])
+                    ->where('orders.created_at', '>=', $utcStart)->where('orders.created_at', '<', $end)
                     ->whereNull('orders.deleted_at')
                     ->whereIn('orders.status', ['confirmed', 'completed'])
                     ->groupBy('order_items.product_id', 'order_items.product_name')
@@ -916,7 +1008,7 @@ class ReportController extends Controller
                 $columns = ['المنتج', 'الموقع', 'النوع', 'الكمية', 'التاريخ'];
                 $query   = StockMovement::with(['product', 'location'])
                     ->whereIn('location_id', $locationIds)
-                    ->whereBetween('created_at', [$dateFrom, $end])
+                    ->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)
                     ->latest()
                     ->orderByDesc('id');
                 break;
@@ -926,7 +1018,7 @@ class ReportController extends Controller
                 $query   = StockTransfer::with(['fromLocation', 'toLocation', 'dispatchedBy'])
                     ->where(fn ($scope) => $scope->whereIn('from_location_id', $locationIds)
                         ->orWhereIn('to_location_id', $locationIds))
-                    ->whereBetween('created_at', [$dateFrom, $end])
+                    ->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)
                     ->latest()
                     ->orderByDesc('id');
                 break;
@@ -935,7 +1027,7 @@ class ReportController extends Controller
                 $columns = ['الفرع', 'الموظف', 'الرصيد الافتتاحي', 'المستلم', 'الفعلي', 'الفرق', 'الحالة', 'التاريخ'];
                 $query   = CashSession::with(['location', 'employee'])
                     ->whereIn('location_id', $locationIds)
-                    ->whereBetween('created_at', [$dateFrom, $end])
+                    ->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)
                     ->latest()
                     ->orderByDesc('id');
                 break;
@@ -944,7 +1036,7 @@ class ReportController extends Controller
                 $columns = ['العميل', 'الفاتورة', 'المبلغ', 'الطريقة', 'التاريخ'];
                 $query = $this->paymentReportQuery(
                     $locationIds,
-                    $dateFrom,
+                    $utcStart,
                     $end,
                     true
                 )
@@ -969,7 +1061,7 @@ class ReportController extends Controller
                     ->when(Auth::user() && ! Auth::user()->isAdmin(), fn ($scope) => $scope
                         ->where(fn ($branch) => $branch->whereIn('metadata->location_id', $locationIds)
                             ->orWhere(fn ($own) => $own->where('user_id', Auth::id())->whereNull('metadata->location_id'))))
-                    ->whereBetween('created_at', [$dateFrom, $end])
+                    ->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)
                     ->latest()
                     ->orderByDesc('id');
                 break;
@@ -978,7 +1070,7 @@ class ReportController extends Controller
                 $columns = ['رقم الطلب', 'العميل', 'الفرع', 'الحالة', 'تاريخ التسليم', 'التاريخ'];
                 $query   = SpecialCakeOrder::with(['customer', 'originBranch'])
                     ->whereIn('origin_branch_id', $locationIds)
-                    ->whereBetween('created_at', [$dateFrom, $end])
+                    ->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)
                     ->latest()
                     ->orderByDesc('id');
                 break;
@@ -1303,7 +1395,7 @@ class ReportController extends Controller
         string $dateTo,
         string $cakeMode = 'all',
     ): array {
-        $end = $dateTo . ' 23:59:59';
+        [$utcStart, $end] = $this->gazaReportRange($dateFrom, $dateTo);
 
         if (in_array($type, ['monthly-sales', 'branch-sales', 'product-sales', 'payment-method-sales', 'sales-channel-sales'], true)) {
             [, $query] = $this->buildExportQuery($type, $locationIds, $dateFrom, $dateTo);
@@ -1313,49 +1405,64 @@ class ReportController extends Controller
                 'payment-method-sales' => 'total_collected',
                 default => 'total_sales',
             };
+            // TISH-SALES-REPORT-DISCOUNT-V2883
+            $discountSummary = [];
+            if (in_array($type, ['monthly-sales', 'branch-sales', 'sales-channel-sales'], true)) {
+                $discountSummary['المجموع الفرعي ' . $this->currencySymbol()] =
+                    \App\Support\SmartNumber::format((float) (clone $source)->sum('gross_subtotal'), 2);
+                $discountSummary[($type === 'sales-channel-sales' ? 'خصم الطلب ' : 'خصم الفواتير ') . $this->currencySymbol()] =
+                    \App\Support\SmartNumber::format((float) (clone $source)->sum($type === 'sales-channel-sales' ? 'order_discounts' : 'invoice_discounts'), 2);
+                if ($type === 'sales-channel-sales') {
+                    $discountSummary['خصم القناة ' . $this->currencySymbol()] =
+                        \App\Support\SmartNumber::format((float) (clone $source)->sum('channel_discounts'), 2);
+                }
+            }
             return [
                 'عدد مجموعات التقرير' => (clone $source)->count(),
+                ...$discountSummary,
                 ($type === 'payment-method-sales' ? 'إجمالي التحصيلات ' : 'إجمالي المبيعات ') . $this->currencySymbol()
-                    => number_format((float) (clone $source)->sum($amountColumn), 2),
+                    => \App\Support\SmartNumber::format((float) (clone $source)->sum($amountColumn), 2),
             ];
         }
 
         return match ($type) {
             'orders' => [
-                'الإجمالي' => Order::whereIn('location_id', $locationIds)->whereBetween('created_at', [$dateFrom, $end])->count(),
-                'المكتملة' => Order::whereIn('location_id', $locationIds)->whereBetween('created_at', [$dateFrom, $end])->where('status', 'completed')->count(),
-                'الملغاة'  => Order::whereIn('location_id', $locationIds)->whereBetween('created_at', [$dateFrom, $end])->where('status', 'cancelled')->count(),
+                'الإجمالي' => Order::whereIn('location_id', $locationIds)->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)->count(),
+                'المكتملة' => Order::whereIn('location_id', $locationIds)->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)->where('status', 'completed')->count(),
+                'الملغاة'  => Order::whereIn('location_id', $locationIds)->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)->where('status', 'cancelled')->count(),
             ],
             'invoices' => [
-                'إجمالي الفواتير'    => Invoice::whereIn('location_id', $locationIds)->whereBetween('issued_at', [$dateFrom, $end])->count(),
-                ('إجمالي المبيعات ' . $this->currencySymbol()) => number_format(Invoice::whereIn('location_id', $locationIds)->whereBetween('issued_at', [$dateFrom, $end])->where('status', 'active')->sum('total_amount'), 2),
-                ('إجمالي المتبقي ' . $this->currencySymbol())  => number_format(Invoice::whereIn('location_id', $locationIds)->where('status', 'active')->whereBetween('issued_at', [$dateFrom, $end])->sum('remaining_amount'), 2),
+                'إجمالي الفواتير'    => Invoice::whereIn('location_id', $locationIds)->where('issued_at', '>=', $utcStart)->where('issued_at', '<', $end)->count(),
+                ('إجمالي المبيعات ' . $this->currencySymbol()) => \App\Support\SmartNumber::format(Invoice::whereIn('location_id', $locationIds)->where('issued_at', '>=', $utcStart)->where('issued_at', '<', $end)->where('status', 'active')->sum('total_amount'), 2),
+                ('إجمالي المتبقي ' . $this->currencySymbol())  => \App\Support\SmartNumber::format(Invoice::whereIn('location_id', $locationIds)->where('status', 'active')->where('issued_at', '>=', $utcStart)->where('issued_at', '<', $end)->sum('remaining_amount'), 2),
             ],
             'payments' => [
-                'عدد الدفعات'       => Payment::whereIn('location_id', $locationIds)->whereBetween('paid_at', [$dateFrom, $end])->count(),
-                ('إجمالي المحصّل ' . $this->currencySymbol()) => number_format(Payment::whereIn('location_id', $locationIds)->where('status', 'confirmed')->whereBetween('paid_at', [$dateFrom, $end])->sum('amount'), 2),
+                'عدد الدفعات'       => Payment::whereIn('location_id', $locationIds)->where('paid_at', '>=', $utcStart)->where('paid_at', '<', $end)->count(),
+                ('إجمالي المحصّل ' . $this->currencySymbol()) => \App\Support\SmartNumber::format(Payment::whereIn('location_id', $locationIds)->where('status', 'confirmed')->where('paid_at', '>=', $utcStart)->where('paid_at', '<', $end)->sum('amount'), 2),
             ],
-            'daily-sales' => (function () use ($locationIds, $dateFrom, $end): array {
+            'daily-sales' => (function () use ($locationIds, $utcStart, $end): array {
                 $sales = Invoice::query()
                     ->whereIn('location_id', $locationIds)
                     ->where('status', 'active')
-                    ->whereBetween('issued_at', [$dateFrom, $end]);
+                    ->where('issued_at', '>=', $utcStart)->where('issued_at', '<', $end);
 
                 return [
                     'عدد الفواتير' => (clone $sales)->count(),
-                    ('إجمالي المبيعات ' . $this->currencySymbol()) => number_format((clone $sales)->sum('total_amount'), 2),
-                    ('إجمالي التحصيلات ' . $this->currencySymbol()) => number_format((clone $sales)->sum('paid_amount'), 2),
-                    ('إجمالي المتبقي ' . $this->currencySymbol()) => number_format((clone $sales)->sum('remaining_amount'), 2),
+                    ('المجموع الفرعي ' . $this->currencySymbol()) => \App\Support\SmartNumber::format((float) (clone $sales)->sum('subtotal'), 2),
+                    ('خصم الفواتير ' . $this->currencySymbol()) => \App\Support\SmartNumber::format((float) (clone $sales)->sum('discount_amount'), 2),
+                    ('إجمالي المبيعات ' . $this->currencySymbol()) => \App\Support\SmartNumber::format((clone $sales)->sum('total_amount'), 2),
+                    ('إجمالي التحصيلات ' . $this->currencySymbol()) => \App\Support\SmartNumber::format((clone $sales)->sum('paid_amount'), 2),
+                    ('إجمالي المتبقي ' . $this->currencySymbol()) => \App\Support\SmartNumber::format((clone $sales)->sum('remaining_amount'), 2),
                 ];
             })(),
             'low-stock' => [
                 'منتجات منخفضة' => Inventory::whereIn('location_id', $locationIds)->whereRaw('(CASE WHEN quantity - reserved_quantity < 0 THEN 0 ELSE quantity - reserved_quantity END) <= (SELECT minimum_stock_level FROM location_products WHERE location_products.location_id = inventories.location_id AND location_products.product_id = inventories.product_id LIMIT 1)')->count(),
             ],
             'collections' => [
-                ('إجمالي التحصيلات ' . $this->currencySymbol()) => number_format(Payment::whereIn('location_id', $locationIds)->where('status', 'confirmed')->whereBetween('paid_at', [$dateFrom, $end])->sum('amount'), 2),
+                ('إجمالي التحصيلات ' . $this->currencySymbol()) => \App\Support\SmartNumber::format(Payment::whereIn('location_id', $locationIds)->where('status', 'confirmed')->where('paid_at', '>=', $utcStart)->where('paid_at', '<', $end)->sum('amount'), 2),
             ],
             'outstanding' => [
-                ('إجمالي المستحقات ' . $this->currencySymbol()) => number_format(Invoice::whereIn('location_id', $locationIds)->where('status', 'active')->where('remaining_amount', '>', 0)->sum('remaining_amount'), 2),
+                ('إجمالي المستحقات ' . $this->currencySymbol()) => \App\Support\SmartNumber::format(Invoice::whereIn('location_id', $locationIds)->where('status', 'active')->where('remaining_amount', '>', 0)->sum('remaining_amount'), 2),
                 'عدد الفواتير'         => Invoice::whereIn('location_id', $locationIds)->where('status', 'active')->where('remaining_amount', '>', 0)->count(),
             ],
             'cake-production' => $this->cakeProductionSummary(
@@ -1423,7 +1530,7 @@ class ReportController extends Controller
                 '#' . $row->id,
                 $row->customer?->name ?? '—',
                 $row->location?->name ?? '—',
-                number_format($row->total_amount ?? 0, 2),
+                \App\Support\SmartNumber::format($row->total_amount ?? 0, 2),
                 $row->status?->label() ?? $row->status?->value ?? '—',
                 ArabicDate::date($row->created_at, false),
             ],
@@ -1431,9 +1538,11 @@ class ReportController extends Controller
                 '#' . $row->id,
                 $row->customer?->name ?? '—',
                 $row->location?->name ?? '—',
-                number_format($row->total_amount ?? 0, 2),
-                number_format($row->paid_amount ?? 0, 2),
-                number_format($row->remaining_amount ?? 0, 2),
+                \App\Support\SmartNumber::format($row->total_amount ?? 0, 2),
+                \App\Support\SmartNumber::format($row->paid_amount ?? 0, 2),
+                \App\Support\SmartNumber::format($row->remaining_amount ?? 0, 2),
+                // TISH-INVOICE-REPORT-V2912723
+                ...\App\Support\InvoiceReportPayments::columns($row),
                 $row->status?->label() ?? $row->status?->value ?? '—',
                 ArabicDate::date($row->issued_at, false),
             ],
@@ -1441,7 +1550,7 @@ class ReportController extends Controller
                 '#' . $row->id,
                 $row->report_invoice_number ?? '—',
                 $row->location?->name ?? '—',
-                number_format((float) ($row->amount ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->amount ?? 0), 2),
                 $row->paymentMethod?->name_ar
                     ?? $row->paymentMethod?->name
                     ?? '—',
@@ -1453,7 +1562,7 @@ class ReportController extends Controller
             'collections' => [
                 $row->report_customer_name ?? 'بيع سريع',
                 $row->report_invoice_number ?? '—',
-                number_format((float) ($row->amount ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->amount ?? 0), 2),
                 $row->paymentMethod?->name_ar
                     ?? $row->paymentMethod?->name
                     ?? '—',
@@ -1469,37 +1578,43 @@ class ReportController extends Controller
                     )
                     : '—',
                 (int) ($row->invoice_count ?? 0),
-                number_format($row->total_sales ?? 0, 2),
-                number_format($row->total_paid ?? 0, 2),
+                \App\Support\SmartNumber::format((float) ($row->gross_subtotal ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->invoice_discounts ?? 0), 2),
+                \App\Support\SmartNumber::format($row->total_sales ?? 0, 2),
+                \App\Support\SmartNumber::format($row->total_paid ?? 0, 2),
             ],
             'monthly-sales' => [
                 $row->sale_month ?? '—',
                 (int) ($row->invoice_count ?? 0),
-                number_format($row->total_sales ?? 0, 2),
-                number_format($row->total_paid ?? 0, 2),
+                \App\Support\SmartNumber::format((float) ($row->gross_subtotal ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->invoice_discounts ?? 0), 2),
+                \App\Support\SmartNumber::format($row->total_sales ?? 0, 2),
+                \App\Support\SmartNumber::format($row->total_paid ?? 0, 2),
             ],
             'branch-sales' => [
                 $row->branch_name ?? '—',
                 (int) ($row->invoice_count ?? 0),
-                number_format($row->total_sales ?? 0, 2),
-                number_format($row->total_paid ?? 0, 2),
+                \App\Support\SmartNumber::format((float) ($row->gross_subtotal ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->invoice_discounts ?? 0), 2),
+                \App\Support\SmartNumber::format($row->total_sales ?? 0, 2),
+                \App\Support\SmartNumber::format($row->total_paid ?? 0, 2),
             ],
             'product-sales' => [
                 $row->product_name ?? '—',
-                number_format($row->total_qty ?? 0, 2),
-                number_format($row->total_revenue ?? 0, 2),
+                \App\Support\SmartNumber::format($row->total_qty ?? 0, 3),
+                \App\Support\SmartNumber::format($row->total_revenue ?? 0, 2),
             ],
             'low-stock' => [
                 $row->product?->name ?? '—',
                 $row->location?->name ?? '—',
-                number_format((float) ($row->available_quantity ?? 0), 3, '.', ''),
+                \App\Support\SmartNumber::format((float) ($row->available_quantity ?? 0), 3, '.', ''),
                 $row->minimum_stock_level ?? '—',
             ],
             'stock-movements' => [
                 $row->product?->name ?? '—',
                 $row->location?->name ?? '—',
                 $row->movement_type?->label() ?? $row->movement_type?->value ?? '—',
-                number_format($row->quantity ?? 0, 3, '.', ''),
+                \App\Support\SmartNumber::format($row->quantity ?? 0, 3, '.', ''),
                 ArabicDate::date($row->created_at, false),
             ],
             'stock-transfers' => [
@@ -1512,19 +1627,19 @@ class ReportController extends Controller
             'cash-sessions' => [
                 $row->location?->name ?? '—',
                 $row->employee?->full_name ?? '—',
-                number_format($row->opening_balance ?? 0, 2),
-                number_format($row->cash_received ?? 0, 2),
-                number_format($row->actual_cash ?? 0, 2),
-                number_format($row->variance ?? 0, 2),
+                \App\Support\SmartNumber::format($row->opening_balance ?? 0, 2),
+                \App\Support\SmartNumber::format($row->cash_received ?? 0, 2),
+                \App\Support\SmartNumber::format($row->actual_cash ?? 0, 2),
+                \App\Support\SmartNumber::format($row->variance ?? 0, 2),
                 ($row->status?->value ?? $row->status) === 'open' ? 'مفتوح' : 'مغلق',
                 ArabicDate::date($row->created_at, false),
             ],
             'outstanding' => [
                 $row->customer?->name ?? '—',
                 '#' . $row->id,
-                number_format($row->total_amount ?? 0, 2),
-                number_format($row->paid_amount ?? 0, 2),
-                number_format($row->remaining_amount ?? 0, 2),
+                \App\Support\SmartNumber::format($row->total_amount ?? 0, 2),
+                \App\Support\SmartNumber::format($row->paid_amount ?? 0, 2),
+                \App\Support\SmartNumber::format($row->remaining_amount ?? 0, 2),
                 ArabicDate::date($row->issued_at, false),
             ],
             'activity-logs' => [
@@ -1556,21 +1671,23 @@ class ReportController extends Controller
             'inventory' => [
                 $row->product?->name ?? '—',
                 $row->location?->name ?? '—',
-                number_format((float) ($row->quantity ?? 0), 3, '.', ''),
+                \App\Support\SmartNumber::format((float) ($row->quantity ?? 0), 3, '.', ''),
                 $row->minimum_stock_level ?? '—',
             ],
             'payment-method-sales' => [
                 $row->payment_method_name ?? 'غير محدد',
                 (int) ($row->payment_count ?? 0),
-                number_format((float) ($row->total_collected ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->total_collected ?? 0), 2),
             ],
             'sales-channel-sales' => [
                 $row->channel_name ?? 'بدون قناة',
                 (int) ($row->order_count ?? 0),
-                number_format((float) ($row->total_sales ?? 0), 2),
-                number_format((float) ($row->channel_discounts ?? 0), 2),
-                number_format((float) ($row->commissions ?? 0), 2),
-                number_format((float) ($row->net_revenue ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->gross_subtotal ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->order_discounts ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->total_sales ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->channel_discounts ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->commissions ?? 0), 2),
+                \App\Support\SmartNumber::format((float) ($row->net_revenue ?? 0), 2),
             ],
             default => is_array($row) ? array_values($row) : [(string) $row],
         };

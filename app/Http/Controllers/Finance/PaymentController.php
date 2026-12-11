@@ -78,6 +78,7 @@ class PaymentController extends Controller
             'receivedBy',
             'verifiedBy',
             'refunds.paymentMethod',
+            'refunds.sourcePaymentAccount',
             'refunds.processedBy',
         ])->whereIn('location_id', $locationIds);
 
@@ -151,6 +152,11 @@ class PaymentController extends Controller
             ? Location::active()->get()
             : collect();
 
+        $refundPaymentAccounts = LocationPaymentAccount::query()
+            ->whereIn('location_id', $locationIds)
+            ->where('is_active', true)->where('can_disburse', true)
+            ->orderBy('sort_order')->orderBy('name')->get();
+
         $statusOptions =
             \App\Enums\PaymentStatus::cases();
 
@@ -160,7 +166,8 @@ class PaymentController extends Controller
                 'payments',
                 'paymentMethods',
                 'locations',
-                'statusOptions'
+                'statusOptions',
+                'refundPaymentAccounts'
             )
         );
     }
@@ -390,7 +397,8 @@ class PaymentController extends Controller
 
         $payment = $this->paymentService->recordPayment(
             $validated,
-            Auth::user()
+            Auth::user(),
+            internalCollection: true
         );
 
         $isOrderBankTransfer =
@@ -430,8 +438,127 @@ class PaymentController extends Controller
     ): StreamedResponse {
         $this->authorize('view', $payment);
 
+        // TISH-POS-SECURITY-V29127293
+        if (\App\Support\PosPermissions::granular(request()->user())) {
+            \App\Support\PosPermissions::require(
+                request()->user(), 'payments.proofs.view'
+            );
+        }
+
+
+        // TISH-PAYMENT-PROOF-GALLERY-V29127271
+
+        if (request()->boolean('gallery')) {
+            $links = [];
+
+            if (filled($payment->payment_proof)) {
+                $links[] = [
+                    'url' => route('payments.proof', $payment),
+                    'extension' => strtolower(pathinfo(
+                        $payment->payment_proof,
+                        PATHINFO_EXTENSION
+                    )),
+                ];
+            }
+
+            foreach ($payment->proofs()->get() as $attachment) {
+                if ($attachment->path === $payment->payment_proof) {
+                    continue;
+                }
+
+                $links[] = [
+                    'url' => route('payments.proof', [
+                        'payment' => $payment->id,
+                        'attachment' => $attachment->id,
+                    ]),
+                    'extension' => strtolower(pathinfo(
+                        $attachment->path,
+                        PATHINFO_EXTENSION
+                    )),
+                ];
+            }
+
+            return response()->stream(function () use ($links) {
+                echo '<!doctype html><html lang="ar" dir="rtl">';
+                echo '<head><meta charset="utf-8">';
+                echo '<meta name="viewport" content="width=device-width,initial-scale=1">';
+                echo '<title>إشعارات التحويل - TISH</title>';
+                echo '<style>
+                    *{box-sizing:border-box}
+                    body{margin:0;background:#f8f4ed;color:#352421;font-family:Arial,sans-serif}
+                    main{max-width:1050px;margin:auto;padding:20px}
+                    header{background:#a52620;color:white;padding:22px;border-radius:16px;margin-bottom:20px}
+                    h1{font-size:22px;margin:0 0 10px}
+                    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+                    article{background:white;border:1px solid #e8ddd3;border-radius:14px;padding:14px}
+                    img{width:100%;height:240px;object-fit:contain;background:#f7f5f2;border-radius:8px}
+                    a{display:block;background:#a52620;color:#fff;text-align:center;padding:12px;border-radius:8px;text-decoration:none;margin-top:12px}
+                    .file{padding:60px 12px;background:#f7f5f2;text-align:center;border-radius:8px}
+                </style></head><body><main>';
+
+                echo '<header><h1>إشعارات التحويل</h1>';
+                echo '<div>عدد الإشعارات: '.count($links).'</div></header>';
+                echo '<div class="grid">';
+
+                foreach ($links as $index => $link) {
+                    $url = e($link['url']);
+
+                    echo '<article><h3>إشعار '.($index + 1).'</h3>';
+
+                    if (in_array($link['extension'], [
+                        'jpg', 'jpeg', 'png', 'webp'
+                    ], true)) {
+                        echo '<img loading="lazy" src="'.$url.'" alt="إشعار التحويل">';
+                    } else {
+                        echo '<div class="file">ملف إثبات الدفع</div>';
+                    }
+
+                    echo '<a href="'.$url.'" target="_blank" rel="noopener">فتح الإشعار بالحجم الكامل</a>';
+                    echo '</article>';
+                }
+
+                if (!$links) {
+                    echo '<p>لا توجد إشعارات مرفقة بهذه الدفعة.</p>';
+                }
+
+                echo '</div></main></body></html>';
+
+            }, 200, [
+                'Content-Type' => 'text/html; charset=UTF-8',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+                'Referrer-Policy' => 'no-referrer',
+                'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'",
+            ]);
+        }
+
+
+
+        $attachmentId = request()->query('attachment');
+        $proofPath = $payment->payment_proof;
+        $isAttachment = $attachmentId !== null;
+
+        if ($isAttachment) {
+            abort_unless(
+                is_string($attachmentId) || is_int($attachmentId),
+                404
+            );
+
+            abort_unless(
+                ctype_digit((string) $attachmentId),
+                404
+            );
+
+            $attachment = $payment->proofs()
+                ->whereKey((int) $attachmentId)
+                ->firstOrFail();
+
+            $proofPath = $attachment->path;
+        }
+
+
         $path = ltrim(
-            str_replace('\\', '/', (string) $payment->payment_proof),
+            str_replace('\\', '/', (string) $proofPath),
             '/'
         );
 
@@ -443,6 +570,10 @@ class PaymentController extends Controller
         );
 
         $disk = Storage::disk('local');
+
+        if ($isAttachment) {
+            abort_unless($disk->exists($path), 404);
+        }
 
         if (! $disk->exists($path)) {
             $legacyDisk =
@@ -523,6 +654,23 @@ class PaymentController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($payment->id);
 
+            // A retry of the same submitted form must not create another outflow.
+            $token = $validated['request_token'] ?? null;
+            if ($token) {
+                $existing = $payment->refunds()->where('request_token', $token)->first();
+                if ($existing) {
+                    if ((int) round((float) $existing->amount * 100) !== (int) round((float) $validated['amount'] * 100)
+                        || (int) $existing->payment_method_id !== (int) $validated['payment_method_id']
+                        || (int) $existing->source_payment_account_id !== (int) ($validated['source_payment_account_id'] ?? 0)
+                        || $existing->reason !== $validated['reason']) {
+                        throw ValidationException::withMessages([
+                            'amount' => 'هذا الطلب سبق تسجيله ببيانات مختلفة. راجع سجل الاستردادات قبل المحاولة.',
+                        ]);
+                    }
+                    return;
+                }
+            }
+
             $paymentStatus =
                 $payment->status?->value
                 ?? (string) $payment->status;
@@ -600,7 +748,39 @@ class PaymentController extends Controller
             | الاسترداد يسجل كسجل مستقل في refunds.
             |
             */
-            $refundMethod = PaymentMethod::query()->active()->findOrFail($validated['payment_method_id']);
+            $refundMethod = PaymentMethod::query()->active()
+                ->where(function ($query) use ($payment): void {
+                    $query->whereDoesntHave('locationPaymentMethods')
+                        ->orWhereHas('locationPaymentMethods', fn ($assignment) =>
+                            $assignment->where('location_id', $payment->location_id)
+                                ->where('is_active', true));
+                })
+                ->find($validated['payment_method_id']);
+
+            if (! $refundMethod) {
+                throw ValidationException::withMessages([
+                    'payment_method_id' => 'طريقة الاسترداد غير مفعلة لهذا الفرع.',
+                ]);
+            }
+            $sourceAccount = null;
+            if (in_array($refundMethod->type, ['bank_transfer', 'electronic_wallet'], true)) {
+                $sourceAccount = LocationPaymentAccount::query()
+                    ->where('location_id', $payment->location_id)
+                    ->where('payment_method_id', $refundMethod->id)
+                    ->where('is_active', true)->where('can_disburse', true)
+                    ->whereKey($validated['source_payment_account_id'] ?? 0)
+                    ->lockForUpdate()->first();
+                if (! $sourceAccount) {
+                    throw ValidationException::withMessages([
+                        'source_payment_account_id' => 'اختر حساب صرف نشطًا ومسموحًا له بالصرف من نفس الفرع وطريقة الدفع.',
+                    ]);
+                }
+            } elseif (! empty($validated['source_payment_account_id'])) {
+                throw ValidationException::withMessages([
+                    'source_payment_account_id' => 'حساب الصرف البنكي متاح فقط للاسترداد البنكي أو الإلكتروني.',
+                ]);
+            }
+
             app(CashDayGuard::class)->forMethod((int) $payment->location_id, $refundMethod);
 
             $refund = Refund::create([
@@ -608,6 +788,8 @@ class PaymentController extends Controller
                 'order_type' => $payment->order_type,
                 'order_id' => $payment->order_id,
                 'payment_method_id' => $validated['payment_method_id'],
+                'source_payment_account_id' => $sourceAccount?->id,
+                'request_token' => $token,
                 'amount' => $requestedRefund,
                 'reason' => $validated['reason'],
                 'processed_by' => Auth::id(),
@@ -702,6 +884,7 @@ class PaymentController extends Controller
                 newValues: [
                     'refund_amount' =>
                         $requestedRefund,
+                    'source_payment_account_id' => $sourceAccount?->id,
 
                     'total_refunded' =>
                         $totalRefunded,
@@ -734,6 +917,16 @@ class PaymentController extends Controller
                         $validated['reason'],
                 ],
             );
+        
+            // TISH-REFUND-SYNC-V1
+
+            if ($this->orderTypeValue($payment) === 'order') {
+
+                app(
+                    \App\Services\Payments\UninvoicedOrderPaymentSync::class
+                )->sync((int) $payment->order_id);
+            }
+
         });
 
         return back()->with(
@@ -752,6 +945,18 @@ class PaymentController extends Controller
         $orderType =
             $payment->order_type?->value
             ?? (string) $payment->order_type;
+
+        
+        // TISH-REFUND-SYNC-V1
+
+        if (! $invoice && $orderType === 'order') {
+
+            app(
+                \App\Services\Payments\UninvoicedOrderPaymentSync::class
+            )->sync((int) $payment->order_id);
+
+            return;
+        }
 
         if (! $invoice || ! in_array($orderType, ['order', 'special_cake_order'], true)) {
             return;

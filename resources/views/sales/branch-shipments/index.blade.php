@@ -19,10 +19,10 @@
                         <td>{{ $shipment->source?->request_number ?? $shipment->source?->order_number ?? '—' }}</td>
                         <td>{{ $shipment->fromLocation?->name ?? '—' }}</td>
                         <td>{{ $shipment->toLocation?->name ?? '—' }}</td>
-                        <td>{{ $shipment->planned_loading_at?->format('Y-m-d H:i') ?? '—' }}</td>
-                        <td>{{ $shipment->planned_receiving_at?->format('Y-m-d H:i') ?? '—' }}</td>
-                        <td>{{ $shipment->loaded_at?->format('Y-m-d H:i') ?? '—' }}</td>
-                        <td>{{ $shipment->received_at?->format('Y-m-d H:i') ?? '—' }}</td>
+                        <td>{{ \App\Support\TishDisplayTime::format($shipment->planned_loading_at, 'Y-m-d H:i') ?? '—' }}</td>
+                        <td>{{ \App\Support\TishDisplayTime::format($shipment->planned_receiving_at, 'Y-m-d H:i') ?? '—' }}</td>
+                        <td>{{ $shipment->loaded_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</td>
+                        <td>{{ \App\Support\TishDisplayTime::format($shipment->received_at, 'Y-m-d H:i') ?? '—' }}</td>
                         <td>{{ $shipment->trips->count() }}</td>
                         <td>{{ $shipment->statusLabel() }}</td>
                         <td>{{ $shipment->receivingInvoice?->isConfirmed() ? $shipment->receivingInvoice->invoice_number : 'بانتظار اكتمال العدد' }}</td>

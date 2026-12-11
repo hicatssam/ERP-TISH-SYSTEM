@@ -14,7 +14,7 @@
                 <td>{{ $tr->fromLocation?->name }}</td>
                 <td>{{ $tr->toLocation?->name }}</td>
                 <td><span class="badge badge-pending">@statusArabic($tr->status)</span></td>
-                <td>{{ $tr->created_at->format('Y-m-d') }}</td>
+                <td>{{ $tr->created_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d') }}</td>
                 <td><div class="actions"><a href="{{ route('stock-transfers.show', $tr) }}" class="btn btn-ghost btn-sm">عرض</a></div></td>
             </tr>
         @empty

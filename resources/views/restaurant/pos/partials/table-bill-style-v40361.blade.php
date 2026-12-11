@@ -1,0 +1,1252 @@
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eee;color:#111;font:12px Cairo,Arial,sans-serif}.toolbar{padding:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;background:white}.toolbar button,.toolbar a{font:inherit;padding:8px;border:1px solid #888;background:white;color:#111;border-radius:4px;text-decoration:none;cursor:pointer}.receipt{width:{{ $paperWidth === 58 ? 46 : 64 }}mm;max-width:100%;margin:12px auto;padding:1.5mm;background:white;line-height:1.55;overflow-wrap:anywhere}h1,h2,p{margin:0}h1{text-align:center;font-size:17px}h2{font-size:14px;margin-top:9px}.center{text-align:center}.logo{display:block;max-width:30mm;max-height:18mm;margin:0 auto 5px;filter:grayscale(1)}.meta{border-block:1px dashed;padding:5px 0;margin:7px 0}.number{text-align:center;font-size:22px;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:5px 1px;border-bottom:1px dotted #888;text-align:right;vertical-align:top}.amount{text-align:left;direction:ltr;white-space:nowrap}.line{display:flex;justify-content:space-between;gap:5px}.total{border-top:2px solid;font-size:15px;font-weight:bold;padding-top:5px}.status{border:1px solid;text-align:center;font-weight:bold;margin:8px 0;padding:4px}.kitchen-item{border-bottom:1px dashed;padding:6px 0;break-inside:avoid}.kitchen-item .line{font-size:15px;font-weight:bold}.note{font-weight:bold}.cancelled{text-decoration:line-through}
+
+/* Kitchen copy uses the same paper width, logo, font and dotted rules as the customer invoice. */
+.kitchen-copy .kitchen-title{font-size:14px;font-weight:700}
+.kitchen-copy .kitchen-meta .line{align-items:baseline;gap:4px}
+.kitchen-copy .kitchen-meta .line>span:last-child{text-align:left}
+.kitchen-copy .kitchen-order{font-size:14px;font-weight:900}
+.kitchen-copy .kitchen-order bdi{overflow-wrap:anywhere}
+.kitchen-copy .kitchen-service{border:1.5px solid #111;padding:4px 3px;margin:6px 0 8px;break-inside:avoid}
+.kitchen-copy .kitchen-service strong{display:block;font-size:17px;line-height:1.3}
+.kitchen-copy .kitchen-service span{display:block;font-size:13px;font-weight:800}
+.kitchen-copy .kitchen-station{break-after:avoid;page-break-after:avoid}
+.kitchen-copy .kitchen-station h2{font-size:13px;margin:8px 0 0}
+.kitchen-copy .kitchen-station-meta{font-size:10px;gap:4px;align-items:baseline}
+.kitchen-copy .kitchen-table{table-layout:fixed;margin-top:4px;font-size:13px}
+.kitchen-copy .kitchen-qty-col{width:22%}
+.kitchen-copy .kitchen-table th{border-block:1px solid #111;font-size:11px;padding:4px 2px}
+.kitchen-copy .kitchen-table td{padding:6px 2px;border-bottom:1px dotted #555;vertical-align:top}
+.kitchen-copy .kitchen-qty{text-align:center;font-weight:900;font-variant-numeric:tabular-nums}
+.kitchen-copy td.kitchen-qty{font-size:16px}
+.kitchen-copy .kitchen-name{font-size:14px;line-height:1.45}
+.kitchen-copy .kitchen-notes{margin-top:3px;padding:3px 5px;border-inline-start:2px solid #111;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.kitchen-copy .kitchen-cancel{font-size:11px;font-weight:900;border:1px solid #111;padding:2px;margin-top:3px}
+.kitchen-copy .kitchen-footer{border-top:2px solid #111;margin-top:8px;padding-top:5px;font-size:11px;font-weight:700}
+.kitchen-copy .kitchen-item{break-inside:avoid;page-break-inside:avoid}
+@if($paperWidth === 58)
+.kitchen-copy .kitchen-order,.kitchen-copy .kitchen-name{font-size:12px}
+.kitchen-copy .kitchen-service strong{font-size:15px}
+.kitchen-copy .kitchen-station-meta{flex-wrap:wrap}
+@endif
+
+/* Compact bilingual labels, without shrinking the operational quantities. */
+.receipt .en{display:block;font-size:.83em;font-weight:500;line-height:1.3;direction:ltr;unicode-bidi:isolate}
+.receipt .bi-label{min-width:0}
+.receipt .meta .line{align-items:baseline;padding:2px 0}
+.receipt .meta .line>span:last-child{text-align:left}
+.receipt .meta bdi{direction:ltr;text-align:left}
+.receipt .day-value{font-weight:700;text-align:left}
+.receipt .doc-title{font-size:14px;font-weight:700}
+.receipt .item-alt{display:block;font-size:10px;line-height:1.35;font-weight:500;margin-top:2px;overflow-wrap:anywhere}
+.receipt th .en{font-size:9px}
+.receipt .status .en{font-size:11px}
+.receipt .time-zone{font-size:9px;margin-top:2px}
+.receipt .kitchen-service strong .en{font-size:12px}
+.receipt .customer-copy{font-variant-numeric:tabular-nums}
+@if($paperWidth === 58)
+.receipt .meta,.receipt .line{font-size:10px}
+.receipt .total{font-size:13px}
+.receipt th .en{font-size:8px}
+.receipt .item-alt{font-size:9px}
+.receipt .amount{font-size:10px}
+@endif
+/* Fit within the printable area of narrow thermal drivers.
+   Keep the page length automatic and wrap content rather than clipping it. */
+.receipt .line>*{min-width:0;overflow-wrap:anywhere}
+.receipt .line>bdi{flex-shrink:0;max-width:62%;white-space:normal;text-align:left}
+.receipt .meta .line>bdi{flex-shrink:1}
+.receipt .customer-copy,.customer-copy{font-variant-numeric:tabular-nums}
+.customer-copy table{table-layout:fixed;width:100%}
+.customer-copy th:nth-child(1){width:42%}
+.customer-copy th:nth-child(2){width:12%}
+.customer-copy th:nth-child(3),.customer-copy th:nth-child(4){width:23%}
+.customer-copy td,.customer-copy th{overflow-wrap:anywhere;white-space:normal}
+.customer-copy td.amount{font-size:10px;font-variant-numeric:tabular-nums}
+.receipt img{max-width:100%;object-fit:contain}
+.receipt .logo{max-width:26mm}
+.receipt .kitchen-station-meta{flex-wrap:wrap}
+@if($paperWidth === 58)
+.customer-copy table{font-size:10px}
+.customer-copy td.amount{font-size:9px}
+@endif
+/* Compact bilingual thermal design. The 64/46 mm safe widths stay intact. */
+.receipt{line-height:1.3}
+.receipt .logo{max-width:23mm;max-height:15mm;margin-bottom:2px}
+.receipt h1{font-size:15px;line-height:1.25}
+.receipt .doc-title,.receipt .kitchen-title{font-size:11px;margin-top:2px}
+.receipt .doc-title .en,.receipt .kitchen-title .en,
+.receipt .line .bi-label .en,.receipt .line .service-value .en,
+.receipt .status .en{display:inline;font-size:.85em;font-weight:inherit}
+.receipt .meta{border-block:1px solid #111;padding:3px 0;margin:5px 0}
+.receipt .meta .line{padding:1px 0;font-size:10px;align-items:baseline;gap:3px}
+.receipt .meta .line>span:first-child{flex:0 1 43%}
+.receipt .meta .line>span:last-child,.receipt .meta .line>bdi{flex:1;text-align:left;font-weight:700;max-width:none}
+.receipt .date-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.9fr);border-top:1px solid #111;margin-top:3px;padding-top:3px;text-align:center;break-inside:avoid}
+.receipt .date-cell{padding:1px 2px;min-width:0;overflow-wrap:anywhere}
+.receipt .date-cell+.date-cell{border-inline-start:1px solid #777}
+.receipt .date-label{display:block;font-size:9px;line-height:1.25}
+.receipt .date-value{display:block;font-size:10px;font-weight:800;margin-top:2px;line-height:1.25}
+.receipt .date-cell .en{font-size:9px}
+.receipt .date-grid .time-zone{font-size:8px;line-height:1.2}
+.customer-copy table,.kitchen-copy .kitchen-table{font-size:10px;margin:4px 0 0}
+.receipt table thead th{background:#111;color:#fff;font-weight:800;padding:3px 1px;border-bottom:1px solid #111;line-height:1.2;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.receipt table thead .en{font-size:8px;color:inherit;margin-top:1px}
+.customer-copy th:nth-child(1){width:44%}
+.customer-copy th:nth-child(2){width:14%;text-align:center}
+.customer-copy th:nth-child(3),.customer-copy th:nth-child(4){width:21%;text-align:center}
+.customer-copy td:nth-child(2){text-align:center}
+.customer-copy td.amount{font-size:10px;text-align:center}
+.customer-copy td:first-child{font-weight:700}
+.customer-copy td,.kitchen-copy .kitchen-table td{padding:3px 1px;vertical-align:middle}
+.receipt tbody tr{break-inside:avoid;page-break-inside:avoid}
+.receipt .item-alt{font-size:9px;margin-top:1px;line-height:1.25;font-weight:500}
+.receipt .summary{margin-top:3px;font-size:10px}
+.receipt .summary .line{padding:1px 0;align-items:baseline;gap:3px}
+.receipt .summary .line .bi-label{flex:1}
+.receipt .summary .total{margin:3px 0;padding:4px 0;border-block:1.5px solid #111;font-size:14px}
+.receipt .summary .total .en{font-size:10px}
+.receipt .status{border:1px solid #111;border-radius:2px;padding:3px 2px;margin:5px 0;font-size:10px;line-height:1.3;break-inside:avoid}
+.receipt .status .en{font-size:9px}
+.receipt .receipt-footer{border-top:1px solid #111;padding-top:3px;font-weight:700;font-size:10px}
+.kitchen-copy .kitchen-service{margin:4px 0;padding:3px 2px}
+.kitchen-copy .kitchen-service strong{font-size:14px}
+.kitchen-copy .kitchen-service strong .en{display:inline;font-size:11px}
+.kitchen-copy .kitchen-station h2{font-size:12px;margin-top:5px}
+.kitchen-copy .kitchen-name{font-size:12px}
+.kitchen-copy .kitchen-table td.kitchen-qty{font-size:15px}
+.kitchen-copy .kitchen-notes{font-size:10px;margin-top:2px;padding:2px 3px}
+.kitchen-copy .kitchen-footer{margin-top:5px;padding-top:3px}
+@if($paperWidth === 58)
+.receipt .meta .line{font-size:9px}
+.receipt .date-label,.receipt .date-value,.receipt .date-cell .en{font-size:8px}
+.receipt .date-cell{padding-inline:1px}
+.customer-copy table,.customer-copy td.amount{font-size:9px}
+.customer-copy th:nth-child(1){width:40%}
+.customer-copy th:nth-child(2){width:16%}
+.customer-copy th:nth-child(3),.customer-copy th:nth-child(4){width:22%}
+.receipt .summary .total{font-size:12px}
+@endif
+/* Adaptive density: compress product rows only, not financial totals or instructions.
+   A finite lower limit protects thermal legibility; long orders may grow in length. */
+.receipt{--item-font:10px;--item-alt-font:9px;--item-pad:2px;--kitchen-name-font:12px;--kitchen-qty-font:15px;--kitchen-note-font:10px}
+.receipt[data-density="compact"]{--item-font:9.5px;--item-alt-font:8.5px;--item-pad:1.5px;--kitchen-name-font:11.5px;--kitchen-qty-font:14px}
+.receipt[data-density="dense"]{--item-font:9px;--item-alt-font:8px;--item-pad:1px;--kitchen-name-font:11px;--kitchen-qty-font:13px}
+.customer-copy table,.customer-copy td.amount{font-size:var(--item-font)}
+.customer-copy tbody td,.kitchen-copy .kitchen-table tbody td{padding:var(--item-pad) 1px;line-height:1.25}
+.receipt .item-alt{font-size:var(--item-alt-font);line-height:1.2;margin-top:0}
+.kitchen-copy .kitchen-name{font-size:var(--kitchen-name-font);line-height:1.25}
+.kitchen-copy .kitchen-table td.kitchen-qty{font-size:var(--kitchen-qty-font);vertical-align:top}
+.kitchen-copy .kitchen-notes{font-size:var(--kitchen-note-font);line-height:1.3;margin-top:1px;padding:1px 3px}
+.kitchen-copy .kitchen-cancel{font-size:11px;line-height:1.3;margin-top:1px}
+.receipt .discount-line{font-weight:800}
+.receipt .discount-line>bdi{font-weight:900}
+.receipt .social-footer{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:3px;font-size:9px;line-height:1.25;color:#111}
+.receipt .social-footer svg{width:11px;height:11px;flex:none}
+.receipt .social-footer a{color:inherit;text-decoration:none;font-weight:800}
+.receipt .social-footer bdi{white-space:nowrap}
+@if($paperWidth === 58)
+.receipt[data-density="normal"]{--item-font:9px;--item-alt-font:8px;--kitchen-name-font:11px}
+.receipt[data-density="compact"],.receipt[data-density="dense"]{--item-font:9px;--item-alt-font:8px;--kitchen-name-font:10.5px}
+@endif
+/* Inline bilingual item names and column headings: no forced second line. */
+.receipt{line-height:1.18}
+.receipt .logo{max-width:19mm;max-height:12mm;margin-bottom:1px}
+.receipt h1{font-size:13px;line-height:1.1;margin:1px 0}
+.receipt .doc-title,.receipt .kitchen-title{font-size:10px;margin-top:1px}
+.receipt .meta{border-block:1px solid #111;padding:2px 0;margin:3px 0}
+.receipt .meta .line{padding:.5px 0;font-size:9px;align-items:baseline;gap:2px}
+.receipt .meta .line>span:first-child{flex:0 1 41%}
+.receipt .meta .line>span:last-child,.receipt .meta .line>bdi{flex:1;text-align:left;font-weight:700;max-width:none}
+.receipt .date-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,.9fr);border-top:1px solid #111;margin-top:2px;padding-top:2px;text-align:center;break-inside:avoid}
+.receipt .date-cell{padding:0 2px;min-width:0;overflow-wrap:anywhere}
+.receipt .date-cell+.date-cell{border-inline-start:1px solid #777}
+.receipt .date-label,.receipt .date-grid .time-zone{display:none}
+.receipt .date-value{display:block;font-size:10px;font-weight:800;margin-top:0;line-height:1.1}
+.receipt table thead th{font-size:8.5px;line-height:1.05;vertical-align:middle;overflow-wrap:normal;word-break:normal;padding:2px 1px}
+.receipt table thead th .en{display:inline;font-size:7px;margin:0;white-space:nowrap}
+.customer-copy th:nth-child(1){width:40%}
+.customer-copy th:nth-child(2){width:16%}
+.customer-copy th:nth-child(3),.customer-copy th:nth-child(4){width:22%}
+.customer-copy td,.kitchen-copy .kitchen-table td{padding:1px 1px;vertical-align:middle}
+.receipt .item-alt{display:inline;margin:0;line-height:inherit;overflow-wrap:anywhere}
+.receipt .item-alt bdi{white-space:normal;overflow-wrap:anywhere}
+.receipt .item-separator{font-weight:400}
+.receipt .summary{margin-top:1px;font-size:8.7px}
+.receipt .summary .line{padding:0;align-items:baseline;gap:2px;line-height:1.12}
+.receipt .summary .total{margin:1px 0;padding:1px 0;border-block:1px solid #111;font-size:10.4px}
+.receipt .summary .total .en{font-size:8px}
+.receipt .status{border:1px solid #111;border-radius:2px;padding:1px 1px;margin:3px 0;font-size:8.8px;line-height:1.12;break-inside:avoid}
+.receipt .receipt-footer{border-top:1px solid #111;padding-top:2px;font-weight:700;font-size:9px}
+.receipt .social-footer{gap:3px;margin-top:2px;font-size:8.5px;line-height:1.15}
+.receipt .social-footer svg{width:10px;height:10px}
+.kitchen-copy .kitchen-name{display:inline}
+.kitchen-copy .kitchen-item td:first-child{vertical-align:top}
+@if($paperWidth === 58)
+.receipt table thead th{font-size:8px}
+.receipt table thead th .en{font-size:6.8px}
+.customer-copy th:nth-child(1){width:38%}
+.customer-copy th:nth-child(2){width:18%}
+.receipt .meta .line{font-size:8.5px}
+.receipt .date-value{font-size:9px}
+.receipt .summary .total{font-size:10px}
+@endif
+@page{size:auto;margin:0}
+@media print{body{background:white}.toolbar{display:none!important}.receipt{margin:0 auto;max-width:100%}.receipt+.receipt{break-before:page;page-break-before:always}body[data-mode="customer"] .kitchen-copy,body[data-mode="kitchen"] .customer-copy{display:none}body[data-mode="kitchen"] .kitchen-copy{break-before:auto;page-break-before:auto}}
+
+/* TISH FINAL COMPACT START */
+
+/* Compact product rows */
+.customer-copy{
+    --item-font:9px;
+    --item-alt-font:8px;
+    --item-pad:1px;
+    font-variant-numeric:tabular-nums;
+}
+
+.customer-copy[data-density="compact"],
+.customer-copy[data-density="dense"]{
+    --item-font:9px;
+    --item-alt-font:8px;
+    --item-pad:0.5px;
+}
+
+.customer-copy table{
+    table-layout:fixed;
+    margin-top:2px;
+    font-size:var(--item-font);
+}
+
+.customer-copy th:nth-child(1){width:50%}
+.customer-copy th:nth-child(2){width:12%}
+.customer-copy th:nth-child(3),
+.customer-copy th:nth-child(4){width:19%}
+
+.customer-copy table thead th{
+    font-size:8px;
+    padding:2px 0.5px;
+    line-height:1.1;
+}
+
+.customer-copy table thead th .en{
+    font-size:7px;
+}
+
+.customer-copy tbody td{
+    padding:var(--item-pad) 0.5px;
+    line-height:1.12;
+    vertical-align:middle;
+}
+
+.customer-copy td.amount{
+    font-size:var(--item-font);
+    white-space:nowrap;
+}
+
+.customer-copy .item-alt{
+    display:inline;
+    font-size:var(--item-alt-font);
+    line-height:inherit;
+    margin:0;
+}
+
+/* Uniform financial summary */
+.receipt.customer-copy .summary{
+    font-size:9px;
+    font-weight:400;
+    line-height:1.15;
+    margin-top:1px;
+}
+
+.receipt.customer-copy .summary .line{
+    padding:0.5px 0;
+    margin:0;
+    gap:3px;
+    align-items:baseline;
+    font-size:9px;
+    font-weight:400;
+    line-height:1.15;
+}
+
+.receipt.customer-copy .summary .line .bi-label,
+.receipt.customer-copy .summary .line .en,
+.receipt.customer-copy .summary .line>bdi{
+    font-size:inherit;
+    font-weight:400;
+    line-height:inherit;
+}
+
+.receipt.customer-copy .summary .line>bdi{
+    min-width:25%;
+    direction:ltr;
+    text-align:left;
+    font-variant-numeric:tabular-nums;
+}
+
+.receipt.customer-copy .summary .total{
+    font-size:10.5px;
+    font-weight:700;
+    margin:1px 0;
+    padding:1px 0;
+    border-block:1px solid #111;
+}
+
+.receipt.customer-copy .summary .total .bi-label,
+.receipt.customer-copy .summary .total>bdi{
+    font-weight:700;
+}
+
+.receipt.customer-copy .summary .total .en{
+    font-size:8px;
+    font-weight:700;
+}
+
+.receipt.customer-copy .status{
+    margin:2px 0;
+    padding:1px;
+    font-size:8.5px;
+    font-weight:600;
+    line-height:1.15;
+}
+
+.receipt.customer-copy .status .en{
+    font-size:inherit;
+    font-weight:inherit;
+}
+
+.receipt.customer-copy .receipt-footer{
+    padding-top:1px;
+    font-size:8.5px;
+}
+
+@if($paperWidth === 58)
+.customer-copy th:nth-child(1){width:44%}
+.customer-copy th:nth-child(2){width:14%}
+.customer-copy th:nth-child(3),
+.customer-copy th:nth-child(4){width:21%}
+@endif
+
+/* TISH FINAL COMPACT END */
+
+
+/* TISH DATE TABLE START */
+
+.receipt.customer-copy .date-grid{
+    grid-template-columns:40% 33% 27%;
+    direction:rtl;
+    border-top:1px solid #111;
+    margin-top:2px;
+    padding:2px 0 0;
+    align-items:center;
+}
+
+.receipt.customer-copy .date-cell{
+    border:0;
+    padding:0 1px;
+    text-align:center;
+    line-height:1.15;
+    font-size:9px;
+}
+
+.receipt.customer-copy .date-label,
+.receipt.customer-copy .time-zone{
+    display:none;
+}
+
+.receipt.customer-copy .date-value{
+    display:inline;
+    margin:0;
+    font-size:9px;
+    font-weight:600;
+    line-height:1.15;
+}
+
+.receipt.customer-copy .date-cell .en:not(.time-zone){
+    display:inline;
+    margin-inline-start:2px;
+    font-size:8px;
+    font-weight:500;
+}
+
+.receipt.customer-copy table{
+    margin-top:2px;
+    table-layout:fixed;
+}
+
+.receipt.customer-copy th:nth-child(1){width:46%}
+.receipt.customer-copy th:nth-child(2){width:14%}
+.receipt.customer-copy th:nth-child(3),
+.receipt.customer-copy th:nth-child(4){width:20%}
+
+.receipt.customer-copy table thead th{
+    padding:2px 1px;
+    font-size:8px;
+    font-weight:700;
+    text-align:center;
+    line-height:1.1;
+    white-space:normal;
+}
+
+.receipt.customer-copy table thead th .en{
+    display:inline;
+    font-size:7px;
+    font-weight:500;
+    margin-inline-start:1px;
+    white-space:nowrap;
+}
+
+.receipt.customer-copy tbody td{
+    padding:0.8px 1px;
+    line-height:1.12;
+    vertical-align:middle;
+}
+
+.receipt.customer-copy td:first-child{
+    font-size:9px;
+    font-weight:600;
+}
+
+.receipt.customer-copy .item-alt{
+    display:inline;
+    font-size:8px;
+    font-weight:500;
+    line-height:inherit;
+}
+
+@if($paperWidth === 58)
+.receipt.customer-copy th:nth-child(1){width:42%}
+.receipt.customer-copy th:nth-child(2){width:16%}
+.receipt.customer-copy th:nth-child(3),
+.receipt.customer-copy th:nth-child(4){width:21%}
+
+.receipt.customer-copy .date-value{
+    font-size:8px;
+}
+@endif
+
+/* TISH DATE TABLE END */
+
+
+/* TISH POLISH START */
+
+.receipt.customer-copy .meta{
+    border-width:1px;
+    margin:2px 0;
+    padding:2px 0;
+}
+
+.receipt.customer-copy .meta .line{
+    font-size:9px;
+    padding:0.4px 0;
+    line-height:1.15;
+}
+
+.receipt.customer-copy .meta .line>bdi,
+.receipt.customer-copy .meta .line>span:last-child{
+    font-weight:600;
+}
+
+/* Day, date and time */
+
+.receipt.customer-copy .date-grid{
+    grid-template-columns:45% 31% 24%;
+    direction:rtl;
+    align-items:center;
+    margin-top:2px;
+    padding:2px 0;
+    border-top:1px solid #111;
+}
+
+.receipt.customer-copy .date-cell{
+    border:0;
+    padding:0 1px;
+    font-size:9px;
+    text-align:center;
+    line-height:1.1;
+}
+
+.receipt.customer-copy .date-value{
+    display:inline;
+    font-size:9px;
+    font-weight:600;
+    line-height:1.1;
+}
+
+.receipt.customer-copy .weekday-separator{
+    display:inline;
+    font-size:8px;
+    font-weight:400;
+}
+
+.receipt.customer-copy .date-cell .weekday-en{
+    display:inline;
+    font-size:8px;
+    font-weight:500;
+    margin:0;
+    white-space:nowrap;
+}
+
+/* Product table */
+
+.receipt.customer-copy th:nth-child(1){width:45%}
+.receipt.customer-copy th:nth-child(2){width:15%}
+.receipt.customer-copy th:nth-child(3),
+.receipt.customer-copy th:nth-child(4){width:20%}
+
+.receipt.customer-copy table thead th{
+    text-align:center;
+    padding:2px 0.5px;
+    font-size:8px;
+    font-weight:600;
+    line-height:1.1;
+}
+
+.receipt.customer-copy .heading-ar{
+    font-size:inherit;
+    font-weight:600;
+}
+
+.receipt.customer-copy .heading-separator{
+    font-size:6px;
+    font-weight:400;
+}
+
+.receipt.customer-copy table thead th .en{
+    display:inline;
+    font-size:7px;
+    font-weight:500;
+    margin:0;
+}
+
+.receipt.customer-copy tbody td{
+    padding:0.8px 0.5px;
+    line-height:1.12;
+    border-bottom:1px dotted #999;
+    vertical-align:middle;
+}
+
+.receipt.customer-copy td:first-child{
+    font-size:9px;
+    font-weight:600;
+    word-break:normal;
+    overflow-wrap:anywhere;
+}
+
+.receipt.customer-copy .item-alt,
+.receipt.customer-copy .item-alt bdi{
+    font-size:8px;
+    font-weight:400;
+    word-break:normal;
+    overflow-wrap:normal;
+}
+
+/* Payment summary */
+
+.receipt.customer-copy .summary .total{
+    font-size:10px;
+    border-width:1px;
+    padding:1px 0;
+    margin:1px 0;
+}
+
+.receipt.customer-copy .summary .line:not(.total){
+    font-size:9px;
+    font-weight:400;
+    padding:0.4px 0;
+    line-height:1.1;
+}
+
+.receipt.customer-copy .status{
+    font-size:8.5px;
+    border-width:1px;
+    padding:1px;
+    margin:2px 0;
+}
+
+.receipt.customer-copy .social-footer{
+    margin-top:1px;
+    font-size:8.5px;
+}
+
+@if($paperWidth === 58)
+.receipt.customer-copy .date-value{
+    font-size:8px;
+}
+.receipt.customer-copy .date-cell .weekday-en{
+    font-size:7.5px;
+}
+@endif
+
+/* TISH POLISH END */
+
+
+/* TISH KITCHEN FINAL START */
+
+.receipt.kitchen-copy{
+    line-height:1.18;
+    font-variant-numeric:tabular-nums;
+}
+
+.receipt.kitchen-copy .logo{
+    max-width:19mm;
+    max-height:12mm;
+    margin-bottom:1px;
+}
+
+.receipt.kitchen-copy h1{
+    font-size:13px;
+    margin:1px 0;
+}
+
+.receipt.kitchen-copy .kitchen-title{
+    font-size:10px;
+    margin:1px 0;
+}
+
+.receipt.kitchen-copy .meta{
+    padding:2px 0;
+    margin:2px 0;
+    border-width:1px;
+}
+
+.receipt.kitchen-copy .kitchen-order{
+    font-size:10px;
+    font-weight:700;
+}
+
+/* Compact day, date and time */
+
+.receipt.kitchen-copy .date-grid{
+    grid-template-columns:45% 31% 24%;
+    direction:rtl;
+    align-items:center;
+    padding:2px 0;
+    margin-top:2px;
+    border-top:1px solid #111;
+}
+
+.receipt.kitchen-copy .date-cell{
+    padding:0 1px;
+    border:0;
+    text-align:center;
+    line-height:1.1;
+}
+
+.receipt.kitchen-copy .date-label,
+.receipt.kitchen-copy .time-zone{
+    display:none;
+}
+
+.receipt.kitchen-copy .date-value{
+    display:inline;
+    margin:0;
+    font-size:9px;
+    font-weight:600;
+    line-height:1.1;
+}
+
+.receipt.kitchen-copy .weekday-separator,
+.receipt.kitchen-copy .weekday-en{
+    display:inline;
+    font-size:8px;
+    font-weight:500;
+    white-space:nowrap;
+}
+
+/* Service and kitchen station */
+
+.receipt.kitchen-copy .kitchen-service{
+    border-width:1px;
+    margin:2px 0;
+    padding:2px;
+}
+
+.receipt.kitchen-copy .kitchen-service strong{
+    font-size:12px;
+    line-height:1.15;
+}
+
+.receipt.kitchen-copy .kitchen-service strong .en{
+    display:inline;
+    font-size:10px;
+}
+
+.receipt.kitchen-copy .kitchen-station h2{
+    font-size:10px;
+    margin:2px 0 1px;
+    text-align:right;
+    line-height:1.2;
+}
+
+.receipt.kitchen-copy .kitchen-station h2 .en{
+    display:inline;
+    font-size:8px;
+    font-weight:500;
+}
+
+.receipt.kitchen-copy .kitchen-station-meta{
+    font-size:9px;
+    margin:0;
+    padding:1px 0;
+    gap:2px;
+    line-height:1.15;
+}
+
+/* Compact items and clear quantities */
+
+.receipt.kitchen-copy .kitchen-table{
+    margin-top:2px;
+    table-layout:fixed;
+}
+
+.receipt.kitchen-copy .kitchen-qty-col{
+    width:22%;
+}
+
+.receipt.kitchen-copy .kitchen-table thead th{
+    font-size:9px;
+    padding:2px 1px;
+    text-align:center;
+    line-height:1.1;
+}
+
+.receipt.kitchen-copy .heading-separator{
+    font-size:7px;
+}
+
+.receipt.kitchen-copy .kitchen-table th .en{
+    display:inline;
+    font-size:8px;
+    font-weight:500;
+}
+
+.receipt.kitchen-copy .kitchen-table tbody td{
+    padding:1px 1px;
+    border-bottom:1px dotted #888;
+    vertical-align:middle;
+    line-height:1.15;
+}
+
+.receipt.kitchen-copy .kitchen-name{
+    display:inline;
+    font-size:var(--kitchen-name-font);
+    font-weight:650;
+    line-height:1.15;
+}
+
+.receipt.kitchen-copy .item-alt{
+    display:inline;
+    font-size:9px;
+    font-weight:400;
+    margin:0;
+    line-height:inherit;
+}
+
+.receipt.kitchen-copy td.kitchen-qty{
+    font-size:var(--kitchen-qty-font);
+    font-weight:800;
+}
+
+.receipt.kitchen-copy .kitchen-notes{
+    font-size:10px;
+    margin-top:1px;
+    padding:1px 3px;
+    line-height:1.25;
+}
+
+.receipt.kitchen-copy .kitchen-footer{
+    border-top:1px solid #111;
+    margin-top:3px;
+    padding-top:2px;
+    font-size:9px;
+    line-height:1.15;
+}
+
+@if($paperWidth === 58)
+.receipt.kitchen-copy .date-value{
+    font-size:8px;
+}
+.receipt.kitchen-copy .weekday-en{
+    font-size:7.5px;
+}
+.receipt.kitchen-copy .item-alt{
+    font-size:8px;
+}
+@endif
+
+/* TISH KITCHEN FINAL END */
+
+
+/* TISH KITCHEN FONT START */
+
+.receipt.kitchen-copy{
+    --table-name-size:10.5px;
+}
+
+.receipt.kitchen-copy[data-density="compact"]{
+    --table-name-size:10px;
+}
+
+.receipt.kitchen-copy[data-density="dense"]{
+    --table-name-size:9.5px;
+}
+
+.receipt.kitchen-copy .kitchen-name,
+.receipt.kitchen-copy .item-alt,
+.receipt.kitchen-copy .item-alt bdi{
+    font-size:var(--table-name-size);
+    font-weight:500;
+    line-height:1.2;
+    letter-spacing:0;
+}
+
+.receipt.kitchen-copy .kitchen-table thead th,
+.receipt.kitchen-copy .kitchen-table thead th .en{
+    font-size:9px;
+    font-weight:600;
+    line-height:1.15;
+}
+
+.receipt.kitchen-copy .heading-separator,
+.receipt.kitchen-copy .item-separator{
+    font-size:inherit;
+    font-weight:400;
+    padding-inline:1px;
+}
+
+.receipt.kitchen-copy .kitchen-table tbody td{
+    padding:1px 2px;
+    vertical-align:middle;
+    line-height:1.2;
+}
+
+.receipt.kitchen-copy td.kitchen-qty{
+    font-size:13px;
+    font-weight:700;
+    text-align:center;
+    vertical-align:middle;
+}
+
+@if($paperWidth === 58)
+.receipt.kitchen-copy[data-density]{
+    --table-name-size:9px;
+}
+
+.receipt.kitchen-copy .kitchen-table thead th,
+.receipt.kitchen-copy .kitchen-table thead th .en{
+    font-size:8px;
+}
+@endif
+
+/* TISH KITCHEN FONT END */
+
+
+/* TISH UNIFIED FINAL START */
+
+.receipt:is(.customer-copy,.kitchen-copy){
+    --unified-font:9.5px;
+    --unified-padding:1px;
+    line-height:1.2;
+    padding:1.5mm;
+    font-variant-numeric:tabular-nums;
+}
+
+.receipt[data-density="compact"]{
+    --unified-font:9.5px;
+    --unified-padding:0.7px;
+}
+
+.receipt[data-density="dense"]{
+    --unified-font:9px;
+    --unified-padding:0.5px;
+}
+
+/* Shared branding */
+
+.receipt:is(.customer-copy,.kitchen-copy) .logo{
+    max-width:19mm;
+    max-height:12mm;
+    margin:0 auto 1px;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) h1{
+    font-size:13px;
+    font-weight:700;
+    line-height:1.15;
+    margin:1px 0;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy)
+:is(.doc-title,.kitchen-title){
+    font-size:10px;
+    font-weight:600;
+    line-height:1.15;
+    margin:1px 0 2px;
+}
+
+/* Shared document information */
+
+.receipt:is(.customer-copy,.kitchen-copy) .meta{
+    border-block:1px solid #333;
+    padding:1px 0;
+    margin:2px 0;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .meta .line{
+    font-size:9px;
+    font-weight:400;
+    line-height:1.2;
+    padding:0.5px 0;
+    gap:3px;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .meta .line>bdi,
+.receipt:is(.customer-copy,.kitchen-copy) .meta .line>span:last-child{
+    font-weight:600;
+}
+
+/* Shared date row */
+
+.receipt:is(.customer-copy,.kitchen-copy) .date-grid{
+    grid-template-columns:45% 31% 24%;
+    direction:rtl;
+    align-items:center;
+    border-top:1px solid #333;
+    padding:2px 0;
+    margin:2px 0 0;
+    gap:0;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .date-cell{
+    border:0;
+    padding:0 1px;
+    text-align:center;
+    line-height:1.15;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .date-cell:first-child{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:2px;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .date-value{
+    display:inline;
+    font-size:9px;
+    font-weight:600;
+    margin:0;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .weekday-en,
+.receipt:is(.customer-copy,.kitchen-copy) .weekday-separator{
+    display:inline;
+    font-size:8px;
+    font-weight:500;
+    margin:0;
+}
+
+/* Shared product tables */
+
+.receipt:is(.customer-copy,.kitchen-copy) table{
+    table-layout:fixed;
+    width:100%;
+    margin:2px 0 0;
+    border-collapse:collapse;
+    font-size:var(--unified-font);
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) table thead th{
+    background:#111;
+    color:#fff;
+    padding:2px 1px;
+    font-size:8px;
+    font-weight:600;
+    line-height:1.15;
+    text-align:center;
+    border:0;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) table thead th .en{
+    display:inline;
+    font-size:inherit;
+    font-weight:inherit;
+    margin:0;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .heading-separator{
+    font-size:7px;
+    font-weight:400;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) table thead th:first-child{
+    text-align:right;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) table tbody tr{
+    border:0;
+    padding:0;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) table tbody td{
+    padding:var(--unified-padding) 1px;
+    border:0;
+    border-bottom:1px dotted #888;
+    line-height:1.2;
+    vertical-align:middle;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) table tbody td:first-child,
+.receipt.kitchen-copy .kitchen-name,
+.receipt:is(.customer-copy,.kitchen-copy) .item-alt,
+.receipt:is(.customer-copy,.kitchen-copy) .item-alt bdi{
+    font-size:var(--unified-font);
+    font-weight:500;
+    line-height:1.2;
+    word-break:normal;
+    overflow-wrap:anywhere;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .item-alt{
+    display:inline;
+    margin:0;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .item-separator{
+    font-weight:400;
+    padding-inline:1px;
+}
+
+/* Customer invoice columns */
+
+.receipt.customer-copy th:nth-child(1){width:46%}
+.receipt.customer-copy th:nth-child(2){width:14%}
+.receipt.customer-copy th:nth-child(3),
+.receipt.customer-copy th:nth-child(4){width:20%}
+
+.receipt.customer-copy td.amount{
+    font-size:var(--unified-font);
+    font-weight:400;
+    white-space:normal;
+}
+
+/* Kitchen ticket */
+
+.receipt.kitchen-copy .kitchen-qty-col{
+    width:21%;
+}
+
+.receipt.kitchen-copy td.kitchen-qty{
+    font-size:13px;
+    font-weight:700;
+    text-align:center;
+    vertical-align:middle;
+}
+
+.receipt.kitchen-copy .kitchen-service{
+    border:1px solid #333;
+    margin:2px 0;
+    padding:1px;
+}
+
+.receipt.kitchen-copy .kitchen-service strong{
+    font-size:10.5px;
+    line-height:1.2;
+}
+
+.receipt.kitchen-copy .kitchen-station h2{
+    font-size:9.5px;
+    font-weight:600;
+    margin:1px 0;
+    line-height:1.2;
+}
+
+.receipt.kitchen-copy .kitchen-station-meta{
+    font-size:8.5px;
+    align-items:center;
+    padding:1px 0;
+    line-height:1.2;
+    gap:3px;
+}
+
+/* Shared visual hierarchy */
+
+.receipt.customer-copy .summary .total{
+    font-size:10.5px;
+    border-width:1px;
+    padding:1px 0;
+    margin:1px 0;
+}
+
+.receipt.customer-copy .summary .line:not(.total){
+    font-size:9px;
+    font-weight:400;
+    line-height:1.15;
+    padding:0.5px 0;
+}
+
+.receipt.customer-copy .status{
+    font-size:8.5px;
+    border-width:1px;
+    padding:1px;
+    margin:2px 0;
+}
+
+.receipt.kitchen-copy .kitchen-footer,
+.receipt.customer-copy .receipt-footer{
+    border-top:1px solid #333;
+    font-size:8.5px;
+    font-weight:600;
+    line-height:1.15;
+    margin-top:2px;
+    padding-top:2px;
+}
+
+.receipt.customer-copy .social-footer{
+    margin-top:1px;
+    font-size:8.5px;
+}
+
+@if($paperWidth === 58)
+
+.receipt:is(.customer-copy,.kitchen-copy)[data-density]{
+    --unified-font:9px;
+}
+
+.receipt.customer-copy th:nth-child(1){width:42%}
+.receipt.customer-copy th:nth-child(2){width:16%}
+.receipt.customer-copy th:nth-child(3),
+.receipt.customer-copy th:nth-child(4){width:21%}
+
+.receipt.kitchen-copy .kitchen-qty-col{width:23%}
+
+.receipt:is(.customer-copy,.kitchen-copy) .date-value{
+    font-size:8px;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .weekday-en{
+    font-size:7.5px;
+}
+
+@endif
+
+/* TISH UNIFIED FINAL END */
+
+
+/* TISH TIME QTY START */
+
+.receipt:is(.customer-copy,.kitchen-copy) .date-grid{
+    grid-template-columns:40% 27% 33%;
+    align-items:center;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .date-value{
+    font-size:9px;
+    font-weight:600;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy) .time-period{
+    font-size:7.5px;
+    font-weight:500;
+    white-space:nowrap;
+}
+
+.receipt:is(.customer-copy,.kitchen-copy)
+.date-cell:last-child{
+    text-align:center;
+    line-height:1.15;
+}
+
+.receipt.kitchen-copy td.kitchen-qty{
+    font-size:11px;
+    font-weight:600;
+    line-height:1.15;
+    text-align:center;
+    vertical-align:middle;
+}
+
+.receipt.kitchen-copy th.kitchen-qty,
+.receipt.kitchen-copy th.kitchen-qty .en{
+    font-size:8px;
+    font-weight:600;
+}
+
+.receipt.customer-copy tbody td:nth-child(2){
+    font-size:var(--unified-font, 9.5px);
+    font-weight:500;
+    text-align:center;
+    vertical-align:middle;
+}
+
+@if($paperWidth === 58)
+
+.receipt:is(.customer-copy,.kitchen-copy) .time-period{
+    font-size:7px;
+}
+
+.receipt.kitchen-copy td.kitchen-qty{
+    font-size:10px;
+}
+
+@endif
+
+/* TISH TIME QTY END */
+
+
+/* TISH-THERMAL-BOLD-V1 */
+
+.receipt.customer-copy,
+.receipt.customer-copy * {
+    color: #000 !important;
+}
+
+.receipt.customer-copy {
+    font-weight: 700 !important;
+}
+
+.receipt.customer-copy .line,
+.receipt.customer-copy .line span,
+.receipt.customer-copy .line bdi,
+.receipt.customer-copy .date-cell,
+.receipt.customer-copy .date-value,
+.receipt.customer-copy tbody td,
+.receipt.customer-copy tbody td *,
+.receipt.customer-copy strong,
+.receipt.customer-copy b {
+    font-weight: 700 !important;
+}
+
+.receipt.customer-copy .bi-label,
+.receipt.customer-copy .en {
+    font-weight: 600 !important;
+}
+
+.receipt.customer-copy h1,
+.receipt.customer-copy .doc-title {
+    font-weight: 800 !important;
+}
+
+.receipt.customer-copy .grand-total,
+.receipt.customer-copy .grand-total * {
+    font-weight: 800 !important;
+}
+
+.receipt.customer-copy thead,
+.receipt.customer-copy thead *,
+.receipt.customer-copy th,
+.receipt.customer-copy th * {
+    color: #fff !important;
+    font-weight: 700 !important;
+}
+
+@media print {
+    .receipt.customer-copy {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* TISH-THERMAL-BOLD-V1 END */
+
+</style>

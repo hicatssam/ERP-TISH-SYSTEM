@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'الفئات')
 @section('content')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <div class="page-actions">
     <div class="page-actions-title">فئات المنتجات</div>
     <div class="action-btns">
@@ -16,7 +17,7 @@
 <div class="table-wrap">
     <table class="data-table">
         <thead>
-            <tr><th style="width:64px">الصورة</th><th>الاسم</th><th>الاسم بالعربي</th><th>الرابط</th><th>المنتجات</th><th>الترتيب</th><th>الحالة</th><th>الإجراءات</th></tr>
+            <tr><th style="width:64px">الصورة / الأيقونة</th><th>الاسم</th><th>الاسم بالعربي</th><th>الرابط</th><th>المنتجات</th><th>الترتيب</th><th>الحالة</th><th>الإجراءات</th></tr>
         </thead>
         <tbody>
         @forelse($categories as $cat)
@@ -26,7 +27,7 @@
                         <img src="{{ $categoryImageUrl }}" alt="{{ $cat->name }}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">
                     @else
                         <div style="width:44px;height:44px;border-radius:8px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" style="width:20px;height:20px"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                            <i class="fa-solid {{ \App\Support\MenuIconLibrary::fontAwesome($cat->icon_key) }}" style="color:#a91f17;font-size:22px" aria-hidden="true"></i>
                         </div>
                     @endif
                 </td>
@@ -109,6 +110,7 @@
                     <label class="form-label">الوصف</label>
                     <textarea name="description" class="form-textarea" rows="4">{{ old('description') }}</textarea>
                 </div>
+                @include('admin.categories.partials.icon-picker')
             </div>
 
             <div class="category-modal-footer">
@@ -247,6 +249,84 @@
         width:100%;
     }
 }
+
+/* TISH-CATEGORY-SCROLL-V1 */
+
+#categoryCreateModal{
+    box-sizing:border-box!important;
+    padding:16px!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+}
+
+#categoryCreateModal.is-open{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+}
+
+#categoryCreateModal .category-modal-dialog{
+    display:flex!important;
+    flex-direction:column!important;
+    max-height:calc(100vh - 32px)!important;
+    max-height:calc(100dvh - 32px)!important;
+    min-height:0!important;
+    overflow:hidden!important;
+}
+
+#categoryCreateModal .category-modal-dialog > form{
+    display:flex!important;
+    flex-direction:column!important;
+    flex:1 1 auto!important;
+    min-height:0!important;
+    overflow:hidden!important;
+    margin:0!important;
+}
+
+#categoryCreateModal .category-modal-header{
+    flex:0 0 auto!important;
+}
+
+#categoryCreateModal .category-modal-body{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#b52b50 transparent;
+    -webkit-overflow-scrolling:touch;
+}
+
+#categoryCreateModal .category-modal-footer{
+    flex:0 0 auto!important;
+    background:#fff!important;
+    border-top:1px solid #eee!important;
+    z-index:5!important;
+}
+
+#categoryCreateModal .category-modal-body::-webkit-scrollbar{
+    width:6px;
+}
+
+#categoryCreateModal .category-modal-body::-webkit-scrollbar-thumb{
+    background:#b52b50;
+    border-radius:8px;
+}
+
+@media(max-width:600px){
+    #categoryCreateModal{
+        padding:8px!important;
+    }
+
+    #categoryCreateModal .category-modal-dialog{
+        max-height:calc(100dvh - 16px)!important;
+        width:100%!important;
+    }
+}
+
+/* TISH-CATEGORY-SCROLL-V1 END */
+
 </style>
 @endpush
 

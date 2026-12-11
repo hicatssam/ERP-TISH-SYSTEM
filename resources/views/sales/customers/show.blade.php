@@ -110,34 +110,13 @@
         <div class="card-header"><span class="card-title">آخر دفعات الحساب</span></div>
         <div class="card-body compact-list">
             @forelse($customer->customerPayments as $payment)
-                <div><span>{{ $payment->paid_at?->format('Y-m-d H:i') }} · {{ $payment->paymentMethod?->name_ar ?: $payment->paymentMethod?->name }}</span><strong>₪{{ number_format((float)$payment->amount,2) }}</strong></div>
+                <div><span>{{ $payment->paid_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }} · {{ $payment->paymentMethod?->name_ar ?: $payment->paymentMethod?->name }}</span><strong>₪{{ number_format((float)$payment->amount,2) }}</strong></div>
             @empty<div class="empty-state-sm">لا توجد دفعات على الحساب.</div>@endforelse
         </div>
     </div>
 </div>
 
-@if($customer->specialCakeOrders->isNotEmpty())
-<div class="card" style="margin-top:1.25rem">
-    <div class="card-header"><span class="card-title">طلبات الكيك الخاصة</span></div>
-    <div class="table-wrap no-margin">
-        <table class="data-table">
-            <thead><tr><th>رقم الطلب</th><th>فرع المنشأ</th><th>تاريخ التسليم</th><th>القيمة</th><th>الحالة</th><th></th></tr></thead>
-            <tbody>
-            @foreach($customer->specialCakeOrders as $cakeOrder)
-                <tr>
-                    <td>{{ $cakeOrder->order_number }}</td>
-                    <td>{{ $cakeOrder->originBranch?->name ?? '—' }}</td>
-                    <td>{{ $cakeOrder->required_date?->format('Y-m-d') ?? '—' }}</td>
-                    <td>₪{{ number_format((float)($cakeOrder->net_price ?? $cakeOrder->total_price),2) }}</td>
-                    <td>@statusArabic($cakeOrder->status)</td>
-                    <td><a href="{{ route('cake-orders.show',$cakeOrder) }}" class="btn btn-ghost btn-sm">عرض</a></td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-    </div>
-</div>
-@endif
+
 
 <style>
 .customer-subtitle{color:var(--text-muted);font-size:.8rem;margin-top:.2rem}.customer-location-filter{max-width:360px}.customer-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.8rem;margin-bottom:1.25rem}.stat-card{padding:1rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;gap:.35rem}.stat-card span{color:var(--text-muted);font-size:.72rem}.stat-card strong{font-size:1.05rem}.danger{color:var(--error,#c0392b)}.success{color:#16845b}.customer-layout{display:grid;grid-template-columns:2fr 1fr;gap:1.25rem}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.detail-grid.one-col{grid-template-columns:1fr}.detail-grid>div{display:flex;flex-direction:column;gap:.2rem}.detail-grid span{color:var(--text-muted);font-size:.73rem}.detail-grid .wide{grid-column:1/-1}.no-margin{margin:0}.compact-list{display:grid;gap:.1rem}.compact-list>a,.compact-list>div{display:flex;justify-content:space-between;gap:1rem;padding:.7rem 0;border-bottom:1px solid var(--border);color:var(--text);text-decoration:none}.compact-list>a:last-child,.compact-list>div:last-child{border-bottom:0}

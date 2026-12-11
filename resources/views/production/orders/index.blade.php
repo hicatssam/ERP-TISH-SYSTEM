@@ -70,7 +70,7 @@
                         $badge=match($s){'completed'=>'badge-active','cancelled'=>'badge-inactive','in_progress'=>'badge-pending','released'=>'badge-pending',default=>'badge-pending'};
                     @endphp
                     <tr>
-                        <td><strong>{{ $order->production_number }}</strong><div style="font-size:.7rem;color:var(--text-muted)">{{ $order->planned_at?->format('Y/m/d H:i') }}</div></td>
+                        <td><strong>{{ $order->production_number }}</strong><div style="font-size:.7rem;color:var(--text-muted)">{{ \App\Support\TishDisplayTime::format($order->planned_at, 'Y/m/d H:i') }}</div></td>
                         <td>{{ $order->product?->name_ar ?: $order->product?->name }}</td>
                         <td>{{ $order->recipe?->name }} v{{ $order->recipe_version }}</td>
                         <td>{{ $order->location?->name }}</td>

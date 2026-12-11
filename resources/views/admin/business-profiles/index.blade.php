@@ -18,7 +18,7 @@
 
 <div class="alert-banner" style="margin-bottom:1rem;background:rgba(212,160,23,.08);border:1px solid rgba(212,160,23,.25)">
     الملف الحالي:
-    <strong>{{ $currentProfile?->name ?? 'مخبز وحلويات' }}</strong>
+    <strong>{{ $currentProfile?->name ?? 'مطعم' }}</strong>
     — الوحدات التي لم تُنفذ بعد تبقى «مسجلة للمستقبل» ولا يتم تشغيلها شكليًا.
 </div>
 

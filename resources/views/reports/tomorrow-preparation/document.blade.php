@@ -41,10 +41,10 @@
                         <td>{{ $loop->iteration }}</td>
                         <td style="text-align:right">{{ $row['label'] }}</td>
                         <td>{{ $row['unit'] }}</td>
-                        <td class="prep-print-number">{{ number_format($row['to_prepare'], 3) }}</td>
-                        <td>{{ number_format($row['ready'], 3) }}</td>
-                        <td class="prep-print-number">{{ number_format($row['quantity'], 3) }}</td>
-                        <td>{{ number_format($row['reserved'], 3) }}</td>
+                        <td class="prep-print-number">{{ \App\Support\SmartNumber::format($row['to_prepare'], 3) }}</td>
+                        <td>{{ \App\Support\SmartNumber::format($row['ready'], 3) }}</td>
+                        <td class="prep-print-number">{{ \App\Support\SmartNumber::format($row['quantity'], 3) }}</td>
+                        <td>{{ \App\Support\SmartNumber::format($row['reserved'], 3) }}</td>
                         <td class="prep-print-branches">
                             @foreach($row['branches'] as $branch)
                                 {{ $branch['name'] }}: {{ number_format($branch['quantity'], 3) }}@unless($loop->last) ؛ @endunless
@@ -69,7 +69,7 @@
                     <td>{{ $line['request_number'] }}</td><td>{{ $line['section'] }}</td>
                     <td>{{ $line['branch'] }}</td><td style="text-align:right">{{ $line['label'] }}</td>
                     <td>{{ number_format($line['quantity'], 3) }} {{ $line['unit'] }}</td>
-                    <td>{{ number_format($line['reserved'], 3) }}</td><td>{{ $line['status'] }}</td>
+                    <td>{{ \App\Support\SmartNumber::format($line['reserved'], 3) }}</td><td>{{ $line['status'] }}</td>
                     <td>{{ $line['notes'] ?: ($line['request_notes'] ?: '—') }}</td>
                 </tr>
             @empty

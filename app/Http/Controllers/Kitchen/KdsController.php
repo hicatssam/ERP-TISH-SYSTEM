@@ -267,4 +267,283 @@ class KdsController extends Controller
             'tickets' => $payload,
         ]);
     }
+
+    // TISH-POS-KITCHEN-HISTORY-V234
+    public function posFeed(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'location_id' => ['required', 'integer'],
+            'scope' => ['nullable', 'in:active,history'],
+            'status' => [
+                'nullable',
+                'in:queued,preparing,ready,served,cancelled'
+            ],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'station_id' => ['nullable', 'integer'],
+            'q' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'counts_only' => ['nullable', 'boolean'],
+        ]);
+
+        $location = $this->context->resolveLocation(
+            $request->user(),
+            (int) $data['location_id']
+        );
+
+        $base = KitchenTicket::query()
+            ->forLocation($location->id);
+
+        $activeCounts = (clone $base)
+            ->open()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $counts = [
+            'queued' => (int) ($activeCounts['queued'] ?? 0),
+            'preparing' => (int) ($activeCounts['preparing'] ?? 0),
+            'ready' => (int) ($activeCounts['ready'] ?? 0),
+        ];
+
+        if ($request->boolean('counts_only')) {
+            return response()->json([
+                'location_id' => $location->id,
+                'counts' => $counts,
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
+        $scope = $data['scope'] ?? 'active';
+
+        $date = $data['date']
+            ?? now('Asia/Gaza')->toDateString();
+
+        $start = \Carbon\CarbonImmutable::parse(
+            $date,
+            'Asia/Gaza'
+        )->startOfDay();
+
+        $end = $start->addDay();
+
+        $startUtc = $start->utc();
+        $endUtc = $end->utc();
+
+        $history = (clone $base)->where(
+            function ($query) use ($startUtc, $endUtc) {
+                $query->where(function ($q) use (
+                    $startUtc, $endUtc
+                ) {
+                    $q->where('status', 'served')
+                        ->where('served_at', '>=', $startUtc)
+                        ->where('served_at', '<', $endUtc);
+                })->orWhere(function ($q) use (
+                    $startUtc, $endUtc
+                ) {
+                    $q->where('status', 'cancelled')
+                        ->where('cancelled_at', '>=', $startUtc)
+                        ->where('cancelled_at', '<', $endUtc);
+                });
+            }
+        );
+
+        $historyCounts = (clone $history)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $counts['served'] =
+            (int) ($historyCounts['served'] ?? 0);
+
+        $counts['cancelled'] =
+            (int) ($historyCounts['cancelled'] ?? 0);
+
+        $query = $scope === 'history'
+            ? $history
+            : (clone $base)->open();
+
+        if (!empty($data['status'])) {
+            $query->where('status', $data['status']);
+        }
+
+        if (!empty($data['station_id'])) {
+            $stationId = (int) $data['station_id'];
+
+            abort_unless(
+                KitchenStation::query()
+                    ->forLocation($location->id)
+                    ->whereKey($stationId)
+                    ->exists(),
+                403
+            );
+
+            $query->where(
+                'kitchen_station_id',
+                $stationId
+            );
+        }
+
+        if (!empty($data['q'])) {
+            $term = trim($data['q']);
+
+            $query->where(function ($q) use ($term) {
+                $q->where(
+                    'ticket_number',
+                    'like',
+                    "%{$term}%"
+                )->orWhereHas('order', function ($o) use ($term) {
+                    $o->where(
+                        'order_number',
+                        'like',
+                        "%{$term}%"
+                    )->orWhereHas('customer', function ($customer) use ($term) {
+                        $customer->where(
+                            'name',
+                            'like',
+                            "%{$term}%"
+                        );
+                    })->orWhereHas('restaurantTable', function ($table) use ($term) {
+                        $table->where(
+                            'name',
+                            'like',
+                            "%{$term}%"
+                        )->orWhere(
+                            'code',
+                            'like',
+                            "%{$term}%"
+                        );
+                    });
+                });
+            });
+        }
+
+        $query->with([
+            'station:id,name,code,target_minutes',
+            'order:id,order_number,restaurant_service_type,restaurant_table_id,customer_id,guest_count,notes,created_at',
+            'order.customer:id,name',
+            'order.restaurantTable:id,area_id,code,name',
+            'order.restaurantTable.area:id,name',
+            'items:id,kitchen_ticket_id,product_name,quantity,status,kitchen_notes',
+        ]);
+
+        if ($scope === 'active') {
+            $query->orderByDesc('priority')
+                ->orderBy('queued_at')
+                ->orderBy('id');
+        } else {
+            $query->orderByDesc('updated_at')
+                ->orderByDesc('id');
+        }
+
+        $page = $query->paginate(40);
+
+        $payload = $page->getCollection()->map(
+            function (KitchenTicket $ticket): array {
+
+                $order = $ticket->order;
+                $table = $order?->restaurantTable;
+
+                $terminal = $ticket->status?->isTerminal()
+                    ?? false;
+
+                $endedAt = $ticket->served_at
+                    ?? $ticket->cancelled_at;
+
+                $age = $terminal && $endedAt && $ticket->queued_at
+                    ? max(
+                        0,
+                        (int) $ticket->queued_at
+                            ->diffInSeconds($endedAt)
+                    )
+                    : $ticket->ageSeconds();
+
+                return [
+                    'id' => $ticket->id,
+                    'ticket_number' => $ticket->ticket_number,
+                    'status' => $ticket->statusValue(),
+                    'status_label' => $ticket->status?->label(),
+                    'urgent' => $ticket->isUrgent(),
+                    'terminal' => $terminal,
+
+                    'station' => [
+                        'id' => $ticket->station?->id,
+                        'name' => $ticket->station?->name,
+                        'target_minutes' =>
+                            $ticket->station?->target_minutes,
+                    ],
+
+                    'order' => [
+                        'id' => $order?->id,
+                        'number' => $order?->order_number,
+                        'customer' => $order?->customer?->name,
+                        'service_type' =>
+                            $order?->restaurant_service_type?->value,
+                        'service_type_label' =>
+                            $order?->restaurant_service_type?->label(),
+                        'guest_count' => $order?->guest_count,
+                        'notes' => $order?->notes,
+                    ],
+
+                    'table' => $table ? [
+                        'id' => $table->id,
+                        'name' => $table->displayName(),
+                        'area' => $table->area?->name,
+                    ] : null,
+
+                    'items' => $ticket->items->map(
+                        fn ($item) => [
+                            'id' => $item->id,
+                            'name' => $item->product_name,
+                            'quantity' => (float) $item->quantity,
+                            'status' => $item->status instanceof \BackedEnum
+                                ? $item->status->value
+                                : (string) $item->status,
+                            'kitchen_notes' => $item->kitchen_notes,
+                        ]
+                    )->values(),
+
+                    'queued_at' =>
+                        $ticket->queued_at?->toIso8601String(),
+
+                    'started_at' =>
+                        $ticket->started_at?->toIso8601String(),
+
+                    'ready_at' =>
+                        $ticket->ready_at?->toIso8601String(),
+
+                    'served_at' =>
+                        $ticket->served_at?->toIso8601String(),
+
+                    'cancelled_at' =>
+                        $ticket->cancelled_at?->toIso8601String(),
+
+                    'updated_at' =>
+                        $ticket->updated_at?->toIso8601String(),
+
+                    'age_seconds' => $age,
+                ];
+            }
+        )->values();
+
+        $stations = KitchenStation::query()
+            ->forLocation($location->id)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return response()->json([
+            'location_id' => $location->id,
+            'server_time' => now()->toIso8601String(),
+            'date' => $date,
+            'scope' => $scope,
+            'counts' => $counts,
+            'stations' => $stations,
+            'tickets' => $payload,
+            'pagination' => [
+                'page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+                'has_more' => $page->hasMorePages(),
+            ],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
 }

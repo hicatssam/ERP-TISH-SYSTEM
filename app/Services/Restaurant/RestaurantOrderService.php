@@ -26,6 +26,10 @@ class RestaurantOrderService
 
     public function createPosOrder(array $data, User $user): Order
     {
+        \App\Support\PosPermissions::assertCheckout($data, $user);
+
+        \App\Support\PosComplimentaryGuard::assertAllowed($data,$user);
+
         PosManagerDiscountGuard::assertAllowed($data, $user);
 
         $serviceType = RestaurantServiceType::from(

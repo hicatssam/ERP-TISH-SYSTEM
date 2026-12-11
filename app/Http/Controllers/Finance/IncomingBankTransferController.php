@@ -63,10 +63,10 @@ class IncomingBankTransferController extends Controller
             $bankSalesQuery->where('location_payment_account_id', $request->integer('location_payment_account_id'));
         }
         if ($request->filled('date_from')) {
-            $bankSalesQuery->whereDate('paid_at', '>=', $request->date('date_from'));
+            $bankSalesQuery->where('paid_at', '>=', \App\Support\BusinessTime::dayBounds($request->date('date_from')->toDateString())[0]);
         }
         if ($request->filled('date_to')) {
-            $bankSalesQuery->whereDate('paid_at', '<=', $request->date('date_to'));
+            $bankSalesQuery->where('paid_at', '<', \App\Support\BusinessTime::dayBounds($request->date('date_to')->toDateString())[1]);
         }
         $bankSalesCount = (clone $bankSalesQuery)->count();
         $unassignedBankSalesCount = (clone $bankSalesQuery)
@@ -302,7 +302,7 @@ class IncomingBankTransferController extends Controller
                     : '—';
 
                 return [
-                    $transfer->received_at?->format('Y-m-d H:i') ?? '—',
+                    $transfer->received_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('Y-m-d H:i') ?? '—',
                     $transfer->location?->name ?? '—',
                     $transfer->paymentMethod?->name_ar
                         ?: ($transfer->paymentMethod?->name ?? '—'),
@@ -506,7 +506,7 @@ class IncomingBankTransferController extends Controller
                     : '—';
 
                 return [
-                    $transfer->received_at?->format('Y-m-d H:i') ?? '—',
+                    $transfer->received_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('Y-m-d H:i') ?? '—',
                     $transfer->location?->name ?? '—',
                     $transfer->paymentMethod?->name_ar
                         ?: ($transfer->paymentMethod?->name ?? '—'),
@@ -632,6 +632,18 @@ class IncomingBankTransferController extends Controller
                     )
                     : null,
             'sender_account_number' => null,
+
+            // TISH-INCOMING-MATCHING-V2791
+
+            'bank_reference' =>
+                filled($validated['bank_reference'] ?? null)
+                    ? trim((string) $validated['bank_reference'])
+                    : null,
+
+            'sender_account_last4' =>
+                filled($validated['sender_account_last4'] ?? null)
+                    ? (string) $validated['sender_account_last4']
+                    : null,
             'reference_number' =>
                 'IBT-' . Str::upper(
                     Str::random(12)
@@ -659,7 +671,9 @@ class IncomingBankTransferController extends Controller
                     )
                     : null,
             'received_at' =>
-                $validated['received_at'] ?? now(),
+                filled($validated['received_at'] ?? null)
+                    ? \App\Support\BusinessTime::fromLocal((string) $validated['received_at'])
+                    : now(),
             'created_by' => $request->user()->id,
             'verified_by' => $isConfirmed
                 ? $request->user()->id
@@ -1059,18 +1073,18 @@ class IncomingBankTransferController extends Controller
         }
 
         if ($request->filled('date_from')) {
-            $query->whereDate(
+            $query->where(
                 'received_at',
                 '>=',
-                $request->date('date_from')
+                \App\Support\BusinessTime::dayBounds($request->date('date_from')->toDateString())[0]
             );
         }
 
         if ($request->filled('date_to')) {
-            $query->whereDate(
+            $query->where(
                 'received_at',
-                '<=',
-                $request->date('date_to')
+                '<',
+                \App\Support\BusinessTime::dayBounds($request->date('date_to')->toDateString())[1]
             );
         }
 

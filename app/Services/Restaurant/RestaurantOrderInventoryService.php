@@ -32,10 +32,54 @@ class RestaurantOrderInventoryService
      * Restaurant orders can use menu inventory_mode:
      * - product: deduct sold Product itself
      * - recipe: deduct active recipe ingredients
-     * - auto: recipe when available, otherwise Product itself
+     * - auto: approved active recipe when defined; never silently fall back
+     *   to finished stock for a product with a recipe definition.
      */
-    public function consumeForConfirmation(Order $order, User $user): void
+    public function consumeForConfirmation(
+        Order $order,
+        User $user,
+        ?array $onlyItemIds = null
+    ): void
     {
+        // TISH-APPEND-V36
+
+        if ($onlyItemIds !== null) {
+
+            if (
+                !\App\Support\TishPosNegativeStock::order($order,$user)
+                || $order->statusValue() !== 'confirmed'
+                || \Illuminate\Support\Facades\DB::transactionLevel() < 1
+                || !$onlyItemIds
+            ) {
+                throw ValidationException::withMessages([
+                    'order'=>'لا يمكن تنفيذ استهلاك الأصناف المضافة.'
+                ]);
+            }
+
+            $onlyItemIds=array_values(array_unique(
+                array_map('intval',$onlyItemIds)
+            ));
+
+            $order=clone $order;
+
+            $order->setRelation(
+                'items',
+                $order->items()
+                    ->whereIn('id',$onlyItemIds)
+                    ->with([
+                        'product',
+                        'productVariant',
+                        'modifiers.modifier.ingredientAdjustments'
+                    ])->get()
+            );
+
+            if ($order->items->count() !== count($onlyItemIds)) {
+                throw ValidationException::withMessages([
+                    'items'=>'الأصناف المضافة لا تتبع الطلب الحالي.'
+                ]);
+            }
+        }
+
         $order->loadMissing([
             'items.product',
             'items.productVariant',
@@ -45,25 +89,66 @@ class RestaurantOrderInventoryService
         if (
             OrderInventoryConsumption::query()
                 ->where('order_id', $order->id)
+                ->when(
+                    $onlyItemIds !== null,
+                    fn ($q) => $q->whereIn(
+                        'order_item_id',$onlyItemIds
+                    )
+                )
                 ->exists()
         ) {
+            if ($onlyItemIds !== null) {
+                throw ValidationException::withMessages([
+                    'items'=>'تم تسجيل استهلاك الصنف المضاف سابقًا.'
+                ]);
+            }
             return;
         }
 
-        $plan = $this->buildPlan($order);
+        // TISH-POS-NEGATIVE-STOCK-V32
+        $allowNegative = \App\Support\TishPosNegativeStock::saleOrder($order, $user);
 
-        $this->assertAvailable(
-            (int) $order->location_id,
-            collect($plan)
-        );
+        $plan = $this->buildPlan($order, $allowNegative);
+
+        // TISH-POS-DEFERRED-V35
+
+        $deferred = [];
+
+        if ($allowNegative) {
+
+            $deferred = $this->deferredProducts(
+                (int)$order->location_id,
+                collect($plan)
+            );
+
+        } else {
+
+            $this->assertAvailable(
+                (int)$order->location_id,
+                collect($plan)
+            );
+        }
 
         foreach ($plan as $row) {
+
+            $pendingStock = isset(
+                $deferred[(int)$row['stock_product_id']]
+            );
+
+            if ($pendingStock) {
+                $row['inventory_mode'] = 'pos_deferred';
+            }
             $inventory = Inventory::query()
                 ->where('location_id', $order->location_id)
                 ->where('product_id', $row['stock_product_id'])
                 ->first();
 
-            $unitCost = (float) ($inventory?->unit_cost ?? 0);
+            // Deferred rows have no confirmed stock valuation.
+            // Their real cost is resolved during reconciliation.
+
+            $unitCost = $pendingStock
+                ? 0.0
+                : (float) ($inventory?->unit_cost ?? 0);
 
             $consumption = OrderInventoryConsumption::query()->create([
                 'order_id' => $order->id,
@@ -88,6 +173,13 @@ class RestaurantOrderInventoryService
                 'revision' => 0,
             ]);
 
+            // The consumption snapshot is the pending-stock ledger.
+            // Do not invent a physical batch movement.
+
+            if ($pendingStock) {
+                continue;
+            }
+
             $this->batchAllocations->consume(
                 locationId: (int) $order->location_id,
                 productId: (int) $row['stock_product_id'],
@@ -97,6 +189,7 @@ class RestaurantOrderInventoryService
                 referenceId: (int) $order->id,
                 idempotencyKey: "order:{$order->id}:consumption:{$consumption->id}:confirm",
                 note: $this->movementNote($consumption, 'sale'),
+                allowNegative: $allowNegative,
             );
         }
     }
@@ -126,6 +219,19 @@ class RestaurantOrderInventoryService
         // orders confirmed before installing this feature were deducted directly
         // from sold Product stock. Keep that exact historical behavior.
         if ($consumptions->isEmpty()) {
+
+            // TISH-HISTORICAL-SYNC-V9
+            if (OrderInventoryConsumption::query()
+                ->where('order_id', $order->id)
+                ->exists()) {
+
+                throw ValidationException::withMessages([
+                    'items' =>
+                        'لا يمكن تعديل طلب تم استرجاع مخزونه بالكامل.',
+                ]);
+            }
+
+
             $this->syncLegacyDirectQuantities(
                 $order,
                 $newQuantityByOrderItemId,
@@ -181,7 +287,10 @@ class RestaurantOrderInventoryService
         }
 
         $positive = collect($rows)
-            ->filter(fn (array $row) => $row['delta'] > 0)
+            ->filter(fn (array $row) =>
+                $row['delta'] > 0
+                && $row['model']->inventory_mode !== 'pos_deferred'
+            )
             ->map(fn (array $row) => [
                 'stock_product_id' =>
                     (int) $row['model']->stock_product_id,
@@ -189,9 +298,12 @@ class RestaurantOrderInventoryService
                     (float) $row['delta'],
             ]);
 
+        $allowNegative = \App\Support\TishPosNegativeStock::saleOrder($order, $user);
+
         $this->assertAvailable(
             (int) $order->location_id,
-            $positive
+            $positive,
+            $allowNegative
         );
 
         foreach ($rows as $row) {
@@ -215,7 +327,12 @@ class RestaurantOrderInventoryService
             $nextRevision = ((int) $consumption->revision) + 1;
             $direction = $delta > 0 ? 'out' : 'in';
 
-            if ($delta > 0) {
+            if ($consumption->inventory_mode === 'pos_deferred') {
+
+                // The existing snapshot update below changes
+                // the pending quantity without a stock movement.
+
+            } elseif ($delta > 0) {
                 $this->batchAllocations->consume(
                     locationId: (int) $order->location_id,
                     productId: (int) $consumption->stock_product_id,
@@ -225,6 +342,7 @@ class RestaurantOrderInventoryService
                     referenceId: (int) $order->id,
                     idempotencyKey: "order:{$order->id}:consumption:{$consumption->id}:revision:{$nextRevision}:{$direction}",
                     note: $this->movementNote($consumption, 'edit+'),
+                    allowNegative: $allowNegative,
                 );
             } else {
                 $this->restoreOrderConsumption(
@@ -254,15 +372,32 @@ class RestaurantOrderInventoryService
      * If an old order has no snapshots, restore the direct sold Products because
      * that is how historical OrderService deducted them.
      */
-    public function restoreForCancellation(Order $order, User $user): void
+    public function restoreForCancellation(Order $order, User $user, ?array $itemIds = null): void
     {
         $consumptions = OrderInventoryConsumption::query()
             ->where('order_id', $order->id)
             ->whereNull('restored_at')
+            ->whereNull('wasted_at')
+            ->when($itemIds !== null, fn ($query) => $query->whereIn('order_item_id', $itemIds))
             ->orderBy('id')
+            ->lockForUpdate()
             ->get();
 
         if ($consumptions->isEmpty()) {
+
+            // TISH-HISTORICAL-RESTORE-V9
+            if (OrderInventoryConsumption::query()
+                ->where('order_id', $order->id)
+                ->exists()) {
+                return;
+            }
+
+
+            // Never fall back to a direct product increase for an already
+            // restored/wasted order or a selective cancellation.
+            if ($itemIds !== null || OrderInventoryConsumption::query()->where('order_id', $order->id)->exists()) {
+                return;
+            }
             $order->loadMissing('items');
 
             foreach ($order->items as $item) {
@@ -320,6 +455,13 @@ class RestaurantOrderInventoryService
         string $key,
         string $action,
     ): void {
+        // Deferred consumption never removed physical stock.
+        // Its cancellation must never create physical stock.
+
+        if ($consumption->inventory_mode === 'pos_deferred') {
+            return;
+        }
+
         $product = Product::query()->findOrFail($consumption->stock_product_id);
         if ($product->tracks_batch || $product->tracks_expiry) {
             $this->batchAllocations->restore(
@@ -363,10 +505,173 @@ class RestaurantOrderInventoryService
             && ! $lines->where('status', '!=', 'cancelled')->exists();
     }
 
+
+    /**
+     * Preview exact requirements without writing stock.
+     * Confirmation must still validate and lock inventory.
+     */
+    public function previewAvailability(
+        Order $order,
+        bool $allowTemporary = false
+    ): array {
+
+        // TISH-POS-PREVIEW-V32.2
+        // Temporary preview is limited to unsaved POS orders.
+
+        $allowTemporary = $allowTemporary
+            && !$order->exists
+            && $order->order_source === 'restaurant_pos';
+
+        $plan = collect(
+            $this->buildPlan($order, $allowTemporary)
+        );
+
+        $required = $plan
+            ->groupBy('stock_product_id')
+            ->map(
+                fn ($rows) =>
+                    round(
+                        $rows->sum(
+                            'consumed_quantity'
+                        ),
+                        3
+                    )
+            );
+
+        $service = app(
+            \App\Services\Inventory\TishUsableStockService::class
+        );
+
+        $results = [];
+        $available = true;
+
+        foreach (
+            $required->sortKeys()
+            as $id=>$quantity
+        ) {
+
+            $stock = $service->inspect(
+                (int) $order->location_id,
+                (int) $id
+            );
+
+            $usable = (float)$stock['available'];
+
+            $shortage = max(
+                0,
+                round($quantity-$usable,3)
+            );
+
+            if ($shortage>0) {
+                $available = false;
+            }
+
+            $results[] = [
+                'product_id'=>(int)$id,
+                'required'=>$quantity,
+                'available'=>$usable,
+                'shortage'=>$shortage,
+                'expired'=>$stock['expired'],
+                'batch_mismatch'=>
+                    $stock['batch_mismatch'],
+            ];
+        }
+
+        return [
+            'available'=>$available,
+            'requirements'=>$results,
+        ];
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function buildPlan(Order $order): array
+
+    // TISH-GLOBAL-SALES-V38.2
+
+    public function previewSaleAvailability(
+        Order $order
+    ): array {
+
+        if (!$order->isRestaurantOrder()) {
+            throw ValidationException::withMessages([
+                'items'=>'نوع الطلب غير صالح.'
+            ]);
+        }
+
+        if ($order->exists &&
+            $order->order_source !== 'customer_menu') {
+
+            throw ValidationException::withMessages([
+                'items'=>'مصدر الطلب غير صالح.'
+            ]);
+        }
+
+        $order=clone $order;
+
+        $order->order_source='customer_menu';
+
+        $rows=collect(
+            $this->buildPlan($order,true)
+        );
+
+        $required=$rows
+            ->groupBy('stock_product_id')
+            ->map(fn($group)=>round(
+                $group->sum('consumed_quantity'),3
+            ));
+
+        $service=app(
+            \App\Services\Inventory\TishUsableStockService::class
+        );
+
+        $requirements=[];
+
+        foreach ($required as $id=>$quantity) {
+
+            if (
+                !\App\Support\TishPosNegativeStock::canDefer(
+                    (int)$order->location_id,
+                    (int)$id
+                )
+            ) {
+
+                throw ValidationException::withMessages([
+                    'items'=>'يوجد مكوّن غير صالح في الطلب.'
+                ]);
+            }
+
+            $stock=$service->inspect(
+                (int)$order->location_id,
+                (int)$id
+            );
+
+            $usable=(float)$stock['available'];
+
+            $requirements[]=[
+                'product_id'=>(int)$id,
+                'required'=>$quantity,
+                'available'=>$usable,
+                'shortage'=>max(
+                    0,round($quantity-$usable,3)
+                ),
+                'expired'=>$stock['expired'],
+                'batch_mismatch'=>$stock['batch_mismatch'],
+            ];
+        }
+
+        return [
+            'available'=>true,
+            'requirements'=>$requirements,
+            'stock_advisory_only'=>true
+        ];
+    }
+
+
+    private function buildPlan(
+        Order $order,
+        bool $allowTemporary = false
+    ): array
     {
         $plan = [];
         $isRestaurant = $order->isRestaurantOrder();
@@ -407,35 +712,46 @@ class RestaurantOrderInventoryService
                 $inventoryMode = $menuItem?->inventory_mode ?: 'auto';
             }
 
-            $recipe = null;
+            // TISH-POS-TEMPORARY-V32.1
 
-            if ($isRestaurant && $inventoryMode !== 'product') {
-                $recipe = $this->resolveActiveRecipe(
-                    $product->id,
+            $temporary = $isRestaurant
+                && $allowTemporary
+                && in_array(
+                    $order->order_source,
+                    ['restaurant_pos','customer_menu'],
+                    true
+                )
+                && $menuItem
+                && $menuItem->is_active
+                && (
+                    $order->order_source === 'restaurant_pos'
+                        ? $menuItem->show_in_pos
+                        : $menuItem->show_in_qr
+                )
+                && \App\Support\TishPosNegativeStock::temporaryProductMode(
+                    $product,
+                    (int)$order->location_id,
                     $orderItem->product_variant_id
+                        ? (int)$orderItem->product_variant_id
+                        : null,
+                    $inventoryMode,
+                    $orderQty
                 );
+
+            if ($temporary) {
+                $inventoryMode = 'product';
             }
 
-            $useRecipe = $isRestaurant
-                && $inventoryMode !== 'product'
-                && $recipe
-                && $recipe->items->isNotEmpty();
+            $recipe = $isRestaurant
+                ? $this->recipeForInventoryMode(
+                    (int) $product->id,
+                    $orderItem->product_variant_id,
+                    $inventoryMode,
+                    $menuItem?->displayName() ?: $product->name_ar ?: $product->name
+                )
+                : null;
 
-            if (
-                $isRestaurant
-                && $inventoryMode === 'recipe'
-                && ! $useRecipe
-            ) {
-                throw ValidationException::withMessages([
-                    'stock' => [
-                        'صنف المنيو "'
-                        . ($menuItem?->displayName()
-                            ?: $product->name_ar
-                            ?: $product->name)
-                        . '" مضبوط على خصم الوصفة، لكن لا توجد وصفة فعالة تحتوي مكونات للحجم المحدد.',
-                    ],
-                ]);
-            }
+            $useRecipe = $recipe !== null;
 
             /** @var array<int, array<string, mixed>> $itemPlan */
             $itemPlan = [];
@@ -448,7 +764,9 @@ class RestaurantOrderInventoryService
                     'recipe_id' => null,
                     'recipe_item_id' => null,
                     'source' => 'product',
-                    'inventory_mode' => $inventoryMode,
+                    'inventory_mode' => $temporary
+                        ? 'pos_temporary'
+                        : $inventoryMode,
                     'order_quantity' => $orderQty,
                     'recipe_yield_quantity' => null,
                     'quantity_per_yield' => null,
@@ -480,6 +798,16 @@ class RestaurantOrderInventoryService
                     }
 
                     $stockProductId = (int) $recipeItem->ingredient_product_id;
+
+                    // TISH-RECIPE-DUPLICATE-GUARD-V1.1
+                    if (isset($itemPlan[$stockProductId])) {
+                        throw ValidationException::withMessages([
+                            'stock' => 'توجد مادة مكررة في وصفة '
+                                .($product->name_ar ?: $product->name)
+                                .'، يجب تصحيح الوصفة قبل البيع.',
+                        ]);
+                    }
+
 
                     $itemPlan[$stockProductId] = [
                         'order_item_id' => (int) $orderItem->id,
@@ -527,6 +855,14 @@ class RestaurantOrderInventoryService
 
                         if (! isset($itemPlan[$stockProductId])) {
                             if ($delta < 0) {
+
+                                if ($temporary) {
+
+                                    // There is no verified base ingredient
+                                    // to subtract from this temporary plan.
+                                    continue;
+                                }
+
                                 throw ValidationException::withMessages([
                                     'items' =>
                                         'إعداد الإضافة "'
@@ -575,6 +911,58 @@ class RestaurantOrderInventoryService
                 }
             }
 
+
+            // TISH-PACKAGING-V8
+            if ($isRestaurant) {
+
+                $packagingRequirements = app(
+                    \App\Services\Inventory\TishPackagingService::class
+                )->requirements(
+                    $order,
+                    (int) $product->id,
+                    $orderQty
+                );
+
+                foreach (
+                    $packagingRequirements
+                    as $packagingId => $required
+                ) {
+
+                    $packagingId = (int) $packagingId;
+
+                    // Reject duplicate definitions rather
+                    // than silently deducting packaging twice.
+
+                    if (isset($itemPlan[$packagingId])) {
+                        throw ValidationException::withMessages([
+                            'items' =>
+                                'مستلزم التغليف موجود مسبقاً في الوصفة أو الإضافات.',
+                        ]);
+                    }
+
+                    $itemPlan[$packagingId] = [
+                        'order_item_id' =>
+                            (int) $orderItem->id,
+                        'sold_product_id' =>
+                            (int) $product->id,
+                        'stock_product_id' =>
+                            $packagingId,
+                        'recipe_id' => null,
+                        'recipe_item_id' => null,
+                        'source' => 'modifier',
+                        'inventory_mode' =>
+                            $inventoryMode,
+                        'order_quantity' =>
+                            $orderQty,
+                        'recipe_yield_quantity' => null,
+                        'quantity_per_yield' => null,
+                        'waste_percent' => 0,
+                        'consumed_quantity' =>
+                            $required,
+                    ];
+                }
+            }
+
             $itemRows = collect($itemPlan)
                 ->filter(
                     fn (array $row): bool =>
@@ -598,6 +986,46 @@ class RestaurantOrderInventoryService
         }
 
         return $plan;
+    }
+
+    /**
+     * Single recipe policy for stock confirmation and POS advisory checks.
+     * Explicit product mode remains available for genuine ready-stock sales.
+     * Auto may use direct stock only when no recipe definition exists at all.
+     */
+    public function recipeForInventoryMode(
+        int $productId,
+        ?int $variantId,
+        string $mode,
+        ?string $productName = null
+    ): ?Recipe {
+        if ($mode === 'product') {
+            return null;
+        }
+
+        $recipe = $this->resolveActiveRecipe($productId, $variantId);
+
+        if ($recipe && $recipe->items->isNotEmpty()) {
+            if ((float) $recipe->yield_quantity <= 0) {
+                throw ValidationException::withMessages([
+                    'stock' => 'كمية إنتاج الوصفة غير صالحة: '.($productName ?: " #{$productId}"),
+                ]);
+            }
+
+            return $recipe;
+        }
+
+        // Include archived and deleted definitions: deleting or archiving a
+        // recipe must not silently convert a prepared item into a stock sale.
+        if ($mode === 'recipe' || Recipe::withTrashed()->where('product_id', $productId)->exists()) {
+            throw ValidationException::withMessages([
+                'stock' => 'الصنف "'.($productName ?: " #{$productId}")
+                    .'" يحتاج إلى وصفة معتمدة وفعالة تحتوي على مكونات للحجم المحدد. '
+                    .'راجع الوصفات قبل تأكيد الطلب؛ لن يتم خصم المنتج النهائي تلقائيًا.',
+            ]);
+        }
+
+        return null;
     }
 
     private function resolveActiveRecipe(
@@ -630,9 +1058,82 @@ class RestaurantOrderInventoryService
     /**
      * @param Collection<int, array<string, mixed>> $rows
      */
-    private function assertAvailable(
+
+    /**
+     * Identify protected stock that cannot currently be allocated.
+     * Preserve normal FEFO and negative untracked consumption.
+     */
+    private function deferredProducts(
         int $locationId,
         Collection $rows
+    ): array {
+
+        if (
+            \Illuminate\Support\Facades\DB::transactionLevel() < 1
+        ) {
+            throw new \RuntimeException(
+                'POS inventory allocation requires a transaction.'
+            );
+        }
+
+        $deferred = [];
+
+        foreach (
+            $rows->groupBy('stock_product_id')->sortKeys()
+            as $productId => $group
+        ) {
+
+            if (
+                !\App\Support\TishPosNegativeStock::canDefer(
+                    $locationId,
+                    (int)$productId
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'items' => 'يوجد مكوّن غير صالح في الطلب.',
+                ]);
+            }
+
+            try {
+
+                $this->assertAvailable(
+                    $locationId,
+                    $group,
+                    true
+                );
+
+            } catch (ValidationException $error) {
+
+                $messages = collect(
+                    $error->errors()['items'] ?? []
+                );
+
+                // Only a genuine inventory-shortage exception
+                // can become deferred consumption.
+
+                if (
+                    $messages->isEmpty()
+                    || !$messages->every(
+                        fn ($message) => str_starts_with(
+                            $message,
+                            'المخزون غير كافٍ'
+                        )
+                    )
+                ) {
+                    throw $error;
+                }
+
+                $deferred[(int)$productId] = true;
+            }
+        }
+
+        return $deferred;
+    }
+
+    private function assertAvailable(
+        int $locationId,
+        Collection $rows,
+        bool $allowNegative = false
     ): void {
         $requiredByProduct = $rows
             ->groupBy('stock_product_id')
@@ -675,12 +1176,34 @@ class RestaurantOrderInventoryService
                 )
             );
 
+
+            // TISH-USABLE-STOCK-V7
+            // On-hand stock alone is not sufficient
+            // for expiry-tracked restaurant products.
+
+            $available = min(
+                $available,
+                app(
+                    \App\Services\Inventory\TishUsableStockService::class
+                )->available(
+                    $locationId,
+                    (int) $productId
+                )
+            );
+
             if ($available + 0.0005 >= $required) {
                 continue;
             }
 
             $stockProduct = Product::query()
                 ->find((int) $productId);
+
+            if ($allowNegative && \App\Support\TishPosNegativeStock::product(
+                $stockProduct,
+                (float) $inventory->reserved_quantity
+            )) {
+                continue;
+            }
 
             $productName =
                 $stockProduct?->name_ar

@@ -35,7 +35,7 @@
         'failed' => 'فشل الدفع',
     ];
 
-    $paymentArrangementOptions = collect(\App\Enums\PaymentArrangement::cases())
+    $paymentArrangementOptions = collect(\App\Enums\PaymentArrangement::standardCases())
         ->mapWithKeys(fn ($case) => [$case->value => $case->label()])
         ->all();
 

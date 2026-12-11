@@ -70,6 +70,12 @@ class StoreRestaurantPosOrderRequest extends FormRequest
             'discount_type' => ['nullable', Rule::in(['none', 'percentage', 'fixed'])],
             'discount_value' => ['nullable', 'numeric', 'min:0'],
             'discount_reason' => ['nullable', 'string', 'max:300'],
+
+            'complimentary_reason' => [
+                'nullable',
+                'required_if:payment_arrangement,complimentary',
+                'string','min:3','max:300'
+            ],
         ];
     }
 
@@ -79,7 +85,8 @@ class StoreRestaurantPosOrderRequest extends FormRequest
             ->orderBy('sort_order')->orderBy('id')->first();
         $this->merge(['sales_channel_id' => $channel?->id]);
 
-        if ($this->input('pos_action') === 'kot_print') {
+        if ($this->input('pos_action') === 'kot_print'
+            && $this->input('payment_arrangement') !== 'complimentary') {
             // Kitchen orders are confirmed as unpaid, regardless of stale checkout fields.
             $this->merge([
                 'payment_arrangement' => 'pay_on_pickup',
@@ -119,11 +126,30 @@ class StoreRestaurantPosOrderRequest extends FormRequest
 
             $arrangement = (string) $this->input('payment_arrangement');
 
+            if ($arrangement === 'complimentary') {
+                try {
+                    \App\Support\PosComplimentaryGuard::assertAllowed(
+                        $this->all(),
+                        $this->user()
+                    );
+                } catch (\Illuminate\Validation\ValidationException $e) {
+                    foreach ($e->errors() as $field=>$messages) {
+                        foreach ($messages as $message) {
+                            $validator->errors()->add($field,$message);
+                        }
+                    }
+                }
+            }
+
+
             // "Invoice and print" is an immediate-settlement action. Unpaid,
             // partial, credit, or pending-verification orders must use the
             // separate checkout workflow rather than a paid-sale shortcut.
             if ($this->input('pos_action') === 'bill_print'
-                && $arrangement !== PaymentArrangement::PayNow->value) {
+                && !in_array($arrangement, [
+                    PaymentArrangement::PayNow->value,
+                    PaymentArrangement::Complimentary->value,
+                ], true)) {
                 $validator->errors()->add(
                     'payment_arrangement',
                     'الفاتورة والطباعة تتطلب دفعًا فوريًا مكتملًا. استخدم الفاتورة والدفع أو إرسال للمطبخ للدفع لاحقًا.'
@@ -135,6 +161,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                 [
                     PaymentArrangement::PayOnPickup->value,
                     PaymentArrangement::OnAccount->value,
+                    PaymentArrangement::Complimentary->value,
                 ],
                 true
             );

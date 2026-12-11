@@ -1146,11 +1146,11 @@
 
                                 تم إنشاء الطلب
 
-                                {{ $req->created_at->format('Y-m-d') }}
+                                {{ $req->created_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d') }}
 
                                 الساعة
 
-                                {{ $req->created_at->format('H:i') }}
+                                {{ $req->created_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('H:i') }}
 
                             </div>
 

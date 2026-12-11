@@ -188,3 +188,101 @@ body.tish-paper .tish-circle-card .tish-circle-favorite::before {
   body.tish-paper .tish-circle-card .tish-circle-add {top:86%!important;height:11%!important;font-size:10px!important;}
   body.tish-paper .tish-circle-card .tish-circle-badge {font-size:10px!important;padding:4px 6px!important;max-width:45%!important;}
 }
+\n
+
+/* TISH-COMPACT-CART-V152 */
+
+body.tish-paper .tish-circle-card.tish-price-v152{
+    position:relative!important;
+}
+
+body.tish-paper .tish-price-v152 .tish-circle-price{
+    display:none!important;
+}
+
+body.tish-paper .tish-price-v152 .tish-circle-add{
+    position:absolute!important;
+    inset:auto!important;
+    bottom:9%!important;
+    left:50%!important;
+    right:auto!important;
+
+    transform:translateX(-50%)!important;
+    translate:none!important;
+    margin:0!important;
+
+    width:57%!important;
+    max-width:none!important;
+    min-width:0!important;
+    height:13%!important;
+    min-height:32px!important;
+
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:10px!important;
+
+    direction:ltr!important;
+    padding:3px 10px!important;
+
+    background:transparent
+        url('/assets/tish-paper/paper/price-ticket.webp')
+        center/100% 100% no-repeat!important;
+
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    color:#a3160d!important;
+
+    opacity:1;
+    visibility:visible;
+    overflow:visible!important;
+    z-index:15!important;
+}
+
+body.tish-paper .tish-price-v152 .tish-circle-add::before,
+body.tish-paper .tish-price-v152 .tish-circle-add::after{
+    content:none!important;
+    display:none!important;
+}
+
+.tish-v152-value{
+    display:inline-block!important;
+    position:relative!important;
+    color:#a3160d!important;
+    font-size:clamp(14px,3.8vw,22px)!important;
+    font-weight:900!important;
+    line-height:1!important;
+    opacity:1!important;
+    visibility:visible!important;
+    white-space:nowrap!important;
+}
+
+.tish-v152-cart{
+    display:grid!important;
+    place-items:center!important;
+    position:relative!important;
+
+    width:25px!important;
+    height:25px!important;
+    flex:0 0 25px!important;
+
+    border-radius:50%!important;
+    background:#a3160d!important;
+    color:#fff0d9!important;
+}
+
+.tish-v152-cart svg{
+    display:block!important;
+    width:17px!important;
+    height:17px!important;
+    stroke:#fff0d9!important;
+    opacity:1!important;
+    visibility:visible!important;
+}
+
+body.tish-paper .tish-price-v152
+.tish-circle-add:disabled{
+    opacity:.5!important;
+    cursor:not-allowed!important;
+}

@@ -25,6 +25,7 @@ class RestaurantMenuItem extends Model
         'show_in_delivery',
         'is_takeaway_item',
         'inventory_mode',
+        'requires_kitchen',
     ];
 
     protected function casts(): array
@@ -36,6 +37,7 @@ class RestaurantMenuItem extends Model
             'show_in_qr' => 'boolean',
             'show_in_delivery' => 'boolean',
             'is_takeaway_item' => 'boolean',
+            'requires_kitchen' => 'boolean',
         ];
     }
 

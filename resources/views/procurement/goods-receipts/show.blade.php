@@ -217,7 +217,7 @@
                         </span>
 
                         <span class="detail-value">
-                            {{ $goodsReceipt->received_at?->format('Y/m/d H:i') }}
+                            {{ \App\Support\TishDisplayTime::format($goodsReceipt->received_at, 'Y/m/d H:i') }}
                         </span>
 
                     </div>
@@ -230,7 +230,7 @@
                         </span>
 
                         <span class="detail-value">
-                            {{ $goodsReceipt->posted_at?->format('Y/m/d H:i') ?? '—' }}
+                            {{ $goodsReceipt->posted_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y/m/d H:i') ?? '—' }}
                         </span>
 
                     </div>

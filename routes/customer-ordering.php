@@ -20,6 +20,14 @@ Route::prefix('menu')->name('customer-menu.')->group(function (): void {
     Route::get('track/{token}', [CustomerMenuController::class, 'track'])
         ->where('token', '[A-Za-z0-9_-]{20,80}')->name('track');
 
+    Route::post('track/{token}/payment-proof', [CustomerMenuController::class, 'uploadPaymentProof'])
+        ->where('token', '[A-Za-z0-9_-]{20,80}')->name('payment-proof')->middleware('throttle:10,1');
+
+    Route::post('track/{token}/payment-retry', [CustomerMenuController::class, 'retryPayment'])
+        ->where('token', '[A-Za-z0-9_-]{20,80}')
+        ->middleware('throttle:5,1')
+        ->name('payment-retry');
+
     Route::get('track/{token}/status', [CustomerMenuController::class, 'status'])
         ->where('token', '[A-Za-z0-9_-]{20,80}')->name('status');
 
@@ -42,6 +50,15 @@ Route::prefix('menu')->name('customer-menu.')->group(function (): void {
     Route::get('{location:code}/queue-status', [CustomerMenuController::class, 'queueStatus'])->name('queue-status');
     Route::get('{location:code}/payment-options', [CustomerMenuController::class, 'paymentOptions'])->name('payment-options');
 
+    Route::get('{location:code}/meal-schedules', [\App\Http\Controllers\CustomerOrdering\MealScheduleStatusController::class, 'show'])
+        ->middleware('throttle:60,1')->name('meal-schedules');
+
+    
+    Route::get(
+        '{location:code}/product-availability',
+        \App\Http\Controllers\CustomerOrdering\MenuAvailabilityController::class
+    )->middleware('throttle:60,1')->name('product-availability');
+
     Route::get('{location:code}/products', [CustomerMenuController::class, 'products'])->name('products');
     Route::get('{location:code}/product/{product}', [CustomerMenuController::class, 'productShow'])
         ->whereNumber('product')->name('product.show');
@@ -63,3 +80,34 @@ Route::post('orders/{order}/customer-message', [OrderController::class, 'updateC
     ->whereNumber('order')
     ->middleware(['auth', 'location.scope', 'password.changed', 'can:orders.update'])
     ->name('orders.customer-message');
+
+
+// TISH-MEAL-PUSH-API-V1
+Route::post(
+    'menu/track/{token}/meal-push-subscription',
+    [\App\Http\Controllers\CustomerOrdering\TishMealPushController::class, 'save']
+)->where('token', '[A-Za-z0-9_-]{20,80}')
+  ->middleware('throttle:8,1')
+  ->name('customer-menu.meal-push.save');
+
+Route::delete(
+    'menu/meal-push-subscription',
+    [\App\Http\Controllers\CustomerOrdering\TishMealPushController::class, 'unsubscribe']
+)->middleware('throttle:8,1')
+  ->name('customer-menu.meal-push.unsubscribe');
+
+
+
+// TISH-VISITOR-PUSH-V1
+Route::post(
+    'menu/{location:code}/visitor-push',
+    [\App\Http\Controllers\CustomerOrdering\TishVisitorPushController::class, 'save']
+)->middleware('throttle:10,1')
+  ->name('customer-menu.visitor-push.save');
+
+Route::post(
+    'menu/{location:code}/visitor-push/status',
+    [\App\Http\Controllers\CustomerOrdering\TishVisitorPushController::class, 'status']
+)->middleware('throttle:30,1')
+  ->name('customer-menu.visitor-push.status');
+

@@ -1131,7 +1131,7 @@
                                 @if($record?->check_in_at)
 
                                     <span class="att-time">
-                                        {{ $record->check_in_at->format('H:i') }}
+                                        {{ $record->check_in_at->copy()->timezone(\App\Support\BusinessTime::timezone())->format('H:i') }}
                                     </span>
 
                                 @else
@@ -1151,7 +1151,7 @@
                                 @if($record?->check_out_at)
 
                                     <span class="att-time">
-                                        {{ $record->check_out_at->format('H:i') }}
+                                        {{ $record->check_out_at->copy()->timezone(\App\Support\BusinessTime::timezone())->format('H:i') }}
                                     </span>
 
                                 @else
@@ -1263,11 +1263,11 @@
 
                                             data-shift="{{ $record?->work_shift_id }}"
 
-                                            data-in="{{ $record?->check_in_at?->format(
+                                            data-in="{{ $record?->check_in_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format(
                                                 'Y-m-d\TH:i'
                                             ) }}"
 
-                                            data-out="{{ $record?->check_out_at?->format(
+                                            data-out="{{ $record?->check_out_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format(
                                                 'Y-m-d\TH:i'
                                             ) }}"
 

@@ -654,8 +654,13 @@ class ClientOnboardingService
     {
         $timezone = $this->normalizedTimezone($timezone);
 
-        config(['app.timezone' => $timezone]);
-        date_default_timezone_set($timezone);
+        // TISH-GAZA-TIME-POLICY-V15
+        config([
+            'app.timezone' => 'UTC',
+            'app.display_timezone' => $timezone,
+        ]);
+
+        date_default_timezone_set('UTC');
     }
 
     private function ensureDraft(SetupWizardRun $run): void

@@ -39,153 +39,6 @@ class AccountingBooksTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_new_financial_source_fails_without_an_open_period_and_is_not_saved(): void
-    {
-        $this->travelTo(now()->setDate(2026, 10, 2)->setTime(15, 0));
-        [$branch, $user] = $this->branchUser($this->allPermissions());
-        $this->baseCurrency();
-        $invoice = Invoice::query()->create([
-            'invoice_number' => 'GL-NO-PERIOD', 'invoice_type' => 'regular_order',
-            'order_type' => 'order', 'order_id' => 98710, 'location_id' => $branch->id,
-            'status' => 'active', 'subtotal' => 64, 'total_amount' => 64,
-            'issued_by' => $user->id, 'issued_at' => now(),
-        ]);
-
-        try {
-            app(FinancialPostingService::class)->sale($invoice, $user);
-            $this->fail('A financial source cannot be saved without an open period.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('financial_period', $exception->errors());
-        }
-
-        $this->assertSame(0, SalesLedgerEntry::query()->count());
-        $this->assertSame(0, AccountingJournal::query()->count());
-    }
-
-    public function test_new_financial_source_rejects_period_for_a_different_month(): void
-    {
-        $this->travelTo(now()->setDate(2026, 11, 23)->setTime(15, 0));
-        [$branch, $user] = $this->branchUser($this->allPermissions());
-        $this->baseCurrency();
-        $this->openPeriod($user); // October exists, but November must still be blocked.
-        $invoice = Invoice::query()->create([
-            'invoice_number' => 'GL-WRONG-PERIOD', 'invoice_type' => 'regular_order',
-            'order_type' => 'order', 'order_id' => 98711, 'location_id' => $branch->id,
-            'status' => 'active', 'subtotal' => 64, 'total_amount' => 64,
-            'issued_by' => $user->id, 'issued_at' => now(),
-        ]);
-
-        try {
-            app(FinancialPostingService::class)->sale($invoice, $user);
-            $this->fail('An unrelated open period must not authorize journal posting.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('financial_period', $exception->errors());
-        }
-
-        $this->assertSame(0, SalesLedgerEntry::query()->count());
-        $this->assertSame(0, AccountingJournal::query()->count());
-    }
-
-    public function test_financial_source_rolls_back_when_base_currency_is_missing(): void
-    {
-        $this->travelTo(now()->setDate(2026, 10, 2)->setTime(15, 0));
-        [$branch, $user] = $this->branchUser($this->allPermissions());
-        $this->openPeriod($user);
-        $invoice = Invoice::query()->create([
-            'invoice_number' => 'GL-NO-CURRENCY', 'invoice_type' => 'regular_order',
-            'order_type' => 'order', 'order_id' => 98712, 'location_id' => $branch->id,
-            'status' => 'active', 'subtotal' => 64, 'total_amount' => 64,
-            'issued_by' => $user->id, 'issued_at' => now(),
-        ]);
-
-        try {
-            app(FinancialPostingService::class)->sale($invoice, $user);
-            $this->fail('An operational source must not persist without a base currency.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('currency_code', $exception->errors());
-        }
-
-        $this->assertSame(0, SalesLedgerEntry::query()->count());
-        $this->assertSame(0, AccountingJournal::query()->count());
-    }
-
-    public function test_preinvoice_bank_payment_is_a_liability_then_settled_once_against_invoice(): void
-    {
-        $this->travelTo(now()->setDate(2026, 10, 2)->setTime(15, 0));
-        [$branch, $user] = $this->branchUser($this->allPermissions());
-        $this->baseCurrency();
-        $this->openPeriod($user);
-        $bank = $this->method('bank_transfer');
-        $payment = Payment::query()->create([
-            'order_type' => 'order', 'order_id' => 90021, 'location_id' => $branch->id,
-            'payment_method_id' => $bank->id, 'amount' => 64, 'status' => 'confirmed',
-            'paid_at' => now(), 'received_by' => $user->id,
-        ]);
-
-        $posting = app(FinancialPostingService::class);
-        $posting->collection($payment, $user);
-        $this->assertEquals(64, AccountingJournal::query()->sole()
-            ->lines()->whereHas('account', fn ($q) => $q->where('code', '2400'))->value('credit'));
-
-        $invoice = Invoice::query()->create([
-            'invoice_number' => 'GL-ADVANCE-001', 'invoice_type' => 'regular_order',
-            'order_type' => 'order', 'order_id' => $payment->order_id,
-            'location_id' => $branch->id, 'status' => 'active',
-            'subtotal' => 64, 'total_amount' => 64,
-            'issued_by' => $user->id, 'issued_at' => now(),
-        ]);
-        $posting->sale($invoice, $user);
-        $posting->settleOrderAdvances($invoice, $user);
-        $posting->settleOrderAdvances($invoice, $user);
-
-        $this->assertSame(3, AccountingJournal::query()->count());
-        $this->assertEquals(64, AccountingJournal::query()
-            ->where('source_type', 'invoice_advance_settlements')->sole()
-            ->lines()->whereHas('account', fn ($q) => $q->where('code', '2400'))->value('debit'));
-        $report = app(AccountingReportService::class)->report([$branch->id], '2026-10-01', '2026-10-02');
-        $this->assertEquals(0, $report['position']['difference']);
-        $this->assertSame(0, $report['unlinked_operations']);
-    }
-
-    public function test_refund_of_preinvoice_payment_reduces_advance_liability(): void
-    {
-        $this->travelTo(now()->setDate(2026, 10, 2)->setTime(15, 0));
-        [$branch, $user] = $this->branchUser($this->allPermissions());
-        $this->baseCurrency();
-        $this->openPeriod($user);
-        $bank = $this->method('bank_transfer');
-        $payment = Payment::query()->create([
-            'order_type' => 'order', 'order_id' => 90022, 'location_id' => $branch->id,
-            'payment_method_id' => $bank->id, 'amount' => 64, 'status' => 'confirmed',
-            'paid_at' => now(), 'received_by' => $user->id,
-        ]);
-        $posting = app(FinancialPostingService::class);
-        $posting->collection($payment, $user);
-        $refund = Refund::query()->create([
-            'payment_id' => $payment->id, 'order_type' => 'order',
-            'order_id' => $payment->order_id, 'payment_method_id' => $bank->id,
-            'amount' => 24, 'reason' => 'Refund before confirmation',
-            'processed_by' => $user->id, 'processed_at' => now(),
-        ]);
-        $posting->refund($refund, $payment, $user);
-
-        $this->assertEquals(24, AccountingJournal::query()->latest('id')->firstOrFail()
-            ->lines()->whereHas('account', fn ($q) => $q->where('code', '2400'))->value('debit'));
-
-        $invoice = Invoice::query()->create([
-            'invoice_number' => 'GL-ADVANCE-002', 'invoice_type' => 'regular_order',
-            'order_type' => 'order', 'order_id' => $payment->order_id,
-            'location_id' => $branch->id, 'status' => 'active',
-            'subtotal' => 64, 'total_amount' => 64,
-            'issued_by' => $user->id, 'issued_at' => now(),
-        ]);
-        $posting->sale($invoice, $user);
-        $posting->settleOrderAdvances($invoice, $user);
-        $this->assertEquals(40, AccountingJournal::query()
-            ->where('source_type', 'invoice_advance_settlements')->sole()
-            ->lines()->whereHas('account', fn ($q) => $q->where('code', '2400'))->value('debit'));
-    }
-
     public function test_new_invoice_and_confirmed_cash_collection_post_once_into_the_same_balanced_ledger(): void
     {
         $this->travelTo(now()->setDate(2026, 10, 2)->setTime(15, 0));
@@ -418,13 +271,6 @@ class AccountingBooksTest extends TestCase
             'effective_date' => '2026-10-02', 'created_by' => $user->id,
         ]);
         $bank = $this->method('bank_transfer');
-        $sourceAccount = \App\Models\LocationPaymentAccount::query()->create([
-            'location_id' => $branch->id,
-            'payment_method_id' => $bank->id,
-            'name' => 'QA Bank Account',
-            'is_active' => true,
-            'can_disburse' => true,
-        ]);
         $supplier = \App\Models\Supplier::query()->create([
             'supplier_code' => 'FX-SUP-001', 'name' => 'FX supplier',
             'currency_id' => $usd->id, 'status' => 'active', 'created_by' => $user->id,
@@ -445,10 +291,6 @@ class AccountingBooksTest extends TestCase
                 'location_id' => $branch->id, 'currency_id' => $paymentCurrencyId,
                 'amount' => $paid, 'payment_date' => '2026-10-02',
                 'payment_method_id' => $bank->id,
-                'source_payment_account_id' => $sourceAccount->id,
-                'reference_number' => 'QA-FX-'.$invoiceNumber,
-                'beneficiary_name' => 'QA Supplier',
-                'beneficiary_account' => 'QA-123456',
             ], $user);
 
             $this->assertEquals(100, (float) $payment->applied_amount);

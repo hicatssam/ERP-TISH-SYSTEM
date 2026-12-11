@@ -100,9 +100,28 @@ class InvoiceService
                 ]);
             }
 
-            $this->applyAvailableCustomerCredit($invoice);
-            $this->posting->sale($invoice, $user);
-            $this->posting->settleOrderAdvances($invoice, $user);
+            if (
+                $order->getRawOriginal('payment_arrangement')
+                    === 'complimentary'
+            ) {
+                if (
+                    bccomp((string)$invoice->total_amount,'0.00',2)!==0
+                    || bccomp((string)$invoice->paid_amount,'0.00',2)!==0
+                    || bccomp((string)$invoice->remaining_amount,'0.00',2)!==0
+                    || $order->payments()->exists()
+                ) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'invoice'=>'بيانات تسوية الضيافة غير صحيحة.',
+                    ]);
+                }
+
+                // No financial collection or receivable.
+                // Inventory and COGS retain the existing posting flow.
+            } else {
+                $this->applyAvailableCustomerCredit($invoice);
+                $this->posting->sale($invoice, $user);
+                $this->posting->settleOrderAdvances($invoice, $user);
+            }
 
             if ($createdNow) {
                 DB::afterCommit(fn () => NotificationDispatcher::notifyByPermissions(

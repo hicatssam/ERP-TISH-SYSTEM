@@ -7,6 +7,34 @@ use App\Models\SystemSetting;
 
 final class ActivityModules
 {
+    // TISH-LEGACY-MODULES-V29127302
+    public static function retiredCodes(): array
+    {
+        return ['bakery', 'cake_orders'];
+    }
+
+    public static function retiredPermission(string $permission): bool
+    {
+        foreach ([
+            'cake_orders.',
+            'showroom_cake_requests.',
+            'showroom_cake_daily_reports.',
+            'showroom_sweets_requests.',
+            'showroom_daily_reports.',
+            'dashboard.cake_',
+        ] as $prefix) {
+            if (str_starts_with($permission, $prefix)) {
+                return true;
+            }
+        }
+
+        return in_array(
+            self::moduleFor($permission),
+            self::retiredCodes(),
+            true
+        );
+    }
+
     public static function scoped(): bool
     {
         return \Illuminate\Support\Facades\Schema::hasTable('system_settings')
@@ -15,13 +43,16 @@ final class ActivityModules
 
     public static function allowedCodes(?string $profile = null): array
     {
-        $profile ??= (string) SystemSetting::get('business_profile_code', 'bakery_sweets');
+        $profile ??= (string) SystemSetting::get('business_profile_code', 'restaurant');
         $definition = collect(BusinessProfileRegistry::profiles())->firstWhere('code', $profile);
         $codes = $definition['modules'] ?? [];
         if (in_array($profile, ['restaurant', 'cafe', 'bakery_sweets'], true)) {
             $codes = array_merge($codes, ['recipes', 'production', 'quality_control', 'costing']);
         }
-        return array_values(array_unique($codes));
+        return array_values(array_diff(
+            array_unique($codes),
+            self::retiredCodes()
+        ));
     }
 
     public static function requiredCodes(string $profile): array
@@ -32,7 +63,10 @@ final class ActivityModules
             'bakery_sweets' => ['bakery'],
             default => [],
         };
-        return array_values(array_unique(array_merge($system, $industry)));
+        return array_values(array_diff(
+            array_unique(array_merge($system, $industry)),
+            self::retiredCodes()
+        ));
     }
 
     // Shared by permission checks, navigation, and direct route access.
@@ -77,6 +111,10 @@ final class ActivityModules
 
     public static function permissionEnabled(string $permission): bool
     {
+        if (self::retiredPermission($permission)) {
+            return false;
+        }
+
         $code = self::moduleFor($permission);
         return ! self::scoped() || ! $code || app(\App\Services\ModuleService::class)->isEnabled($code);
     }
@@ -88,7 +126,18 @@ final class ActivityModules
      */
     public static function reportAllowed(string $type): bool
     {
-        $profile = (string) SystemSetting::get('business_profile_code', 'bakery_sweets');
+        if (in_array($type, [
+            'cake-orders',
+            'cake-production',
+            'showroom-cake',
+            'showroom-sweets',
+            'tomorrow-preparation',
+            'showroom-daily',
+        ], true)) {
+            return false;
+        }
+
+        $profile = (string) SystemSetting::get('business_profile_code', 'restaurant');
 
         if (in_array($profile, ['restaurant', 'cafe'], true)
             && in_array($type, [

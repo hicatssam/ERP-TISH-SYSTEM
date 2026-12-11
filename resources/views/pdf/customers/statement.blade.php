@@ -28,28 +28,39 @@
 @endpush
 
 @section('print_content')
-    <table class="customer-statement-meta" cellpadding="0" cellspacing="0">
+    
+    {{-- TISH-CUSTOMER-PDF-V2 --}}
+
+    <table class="customer-statement-meta"
+           cellpadding="0" cellspacing="0">
         <tr>
-            <td>الهاتف: {{ $customer->phone ?: '—' }}</td>
-            <td>نوع العميل: {{ $customer->typeLabel() }}</td>
-            <td>الفرع: {{ $selectedLocation?->name ?? 'جميع الفروع' }}</td>
-        </tr>
-        <tr>
-            <td>من: {{ request('date_from') ?: 'بداية التعامل' }}</td>
-            <td>إلى: {{ request('date_to') ?: 'تاريخ الطباعة' }}</td>
-            <td>تاريخ الطباعة: {{ now()->format('Y-m-d H:i') }}</td>
+            <td style="width:50%">
+                <strong>بيانات العميل</strong>
+                <p>الاسم: {{ $customer->name }}</p>
+                <p>الهاتف: {{ $customer->phone ?: '—' }}</p>
+                <p>نوع العميل: {{ $customer->typeLabel() }}</p>
+
+                @if($customer->secondary_phone)
+                    <p>الهاتف البديل: {{ $customer->secondary_phone }}</p>
+                @endif
+
+                @if($customer->address)
+                    <p>العنوان: {{ $customer->address }}</p>
+                @endif
+            </td>
+
+            <td style="width:50%">
+                <strong>نطاق الكشف</strong>
+                <p>الفرع: {{ $selectedLocation?->name ?? 'جميع الفروع' }}</p>
+                <p>من: {{ request('date_from') ?: 'بداية الحساب' }}</p>
+                <p>إلى: {{ request('date_to') ?: 'حتى الآن' }}</p>
+                <p>عدد الحركات: {{ collect($statement['rows'])->count() }}</p>
+            </td>
         </tr>
     </table>
 
-    <table class="print-summary" cellpadding="0" cellspacing="0">
-        <tr>
-            <td><div class="print-summary-label">الرصيد السابق</div><strong class="print-summary-value">{{ number_format((float) $statement['opening_balance'], 2) }} {{ $customerStatementCurrency }}</strong></td>
-            <td><div class="print-summary-label">مدين الفترة</div><strong class="print-summary-value">{{ number_format((float) $statement['period_debit'], 2) }} {{ $customerStatementCurrency }}</strong></td>
-            <td><div class="print-summary-label">دائن الفترة</div><strong class="print-summary-value">{{ number_format((float) $statement['period_credit'], 2) }} {{ $customerStatementCurrency }}</strong></td>
-            <td><div class="print-summary-label">الرصيد الختامي</div><strong class="print-summary-value">{{ number_format((float) $statement['closing_balance'], 2) }} {{ $customerStatementCurrency }}</strong></td>
-            <td><div class="print-summary-label">المتأخر الحالي</div><strong class="print-summary-value">{{ number_format((float) $summary['overdue'], 2) }} {{ $customerStatementCurrency }}</strong></td>
-        </tr>
-    </table>
+
+    
 
     <div class="print-section">
         <div class="print-section-title">تفاصيل الحركات</div>
@@ -85,4 +96,25 @@
             </tbody>
         </table>
     </div>
+<table class="print-summary" cellpadding="0" cellspacing="0">
+        <tr>
+            <td><div class="print-summary-label">الرصيد السابق</div><strong class="print-summary-value">{{ number_format((float) $statement['opening_balance'], 2) }} {{ $customerStatementCurrency }}</strong></td>
+            <td><div class="print-summary-label">مدين الفترة</div><strong class="print-summary-value">{{ number_format((float) $statement['period_debit'], 2) }} {{ $customerStatementCurrency }}</strong></td>
+            <td><div class="print-summary-label">دائن الفترة</div><strong class="print-summary-value">{{ number_format((float) $statement['period_credit'], 2) }} {{ $customerStatementCurrency }}</strong></td>
+            <td><div class="print-summary-label">الرصيد الختامي</div><strong class="print-summary-value">{{ number_format((float) $statement['closing_balance'], 2) }} {{ $customerStatementCurrency }}</strong></td>
+            <td><div class="print-summary-label">المتأخر الحالي</div><strong class="print-summary-value">{{ number_format((float) $summary['overdue'], 2) }} {{ $customerStatementCurrency }}</strong></td>
+        <td>
+        <div class="print-summary-label">المستحق الحالي</div>
+        <strong class="print-summary-value">
+            {{ number_format((float)($summary['balance'] ?? 0),2) }}
+            {{ $customerStatementCurrency }}
+        </strong>
+    </td></tr>
+    </table>
+
+    <div style="margin-top:12px;color:#6b7280;font-size:8pt">
+        يعرض هذا الكشف الحركات المالية ضمن الفترة والنطاق المحددين.
+        المستحق والمتأخر الحالي يعكسان حالة الحساب الحالية.
+    </div>
+
 @endsection

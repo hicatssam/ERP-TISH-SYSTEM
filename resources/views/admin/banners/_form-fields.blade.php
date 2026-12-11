@@ -23,8 +23,9 @@
     </div>
 
     <div class="full">
-        <label>العنوان الرئيسي *</label>
-        <input type="text" name="title" id="{{ $prefix }}_title" placeholder="مثال: خصم 30% على البكجات" required value="{{ old('title') }}">
+        {{-- TISH-BANNER-OPTIONAL-TITLE-V2922 --}}
+        <label>العنوان الرئيسي — اختياري</label>
+        <input type="text" name="title" id="{{ $prefix }}_title" placeholder="مثال: خصم 30% على البكجات" value="{{ old('title') }}">
     </div>
 
     <div class="full">

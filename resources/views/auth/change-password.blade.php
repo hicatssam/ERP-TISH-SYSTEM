@@ -1,13 +1,115 @@
+
+{{-- TISH-AUTH-BRANDING-V29127303 --}}
+@php
+    $tishAuthName = \App\Models\SystemSetting::get(
+        'system_name', config('app.name', 'TISH')
+    );
+
+    $tishAuthLogo = \App\Models\SystemSetting::assetUrl('brand_logo')
+        ?: \App\Models\SystemSetting::assetUrl('brand_report_logo');
+
+    $tishAuthFavicon = \App\Models\SystemSetting::assetUrl('brand_favicon');
+
+    $tishAuthBackground = \App\Models\SystemSetting::assetUrl(
+        'brand_login_background'
+    );
+
+    $tishAuthColor = static function ($key, $default) {
+        $value = (string) \App\Models\SystemSetting::get($key, $default);
+
+        return preg_match('/^#[0-9a-fA-F]{6}$/', $value)
+            ? $value : $default;
+    };
+
+    $tishAuthPrimary = $tishAuthColor('theme_primary', '#0A2948');
+    $tishAuthAccent = $tishAuthColor('theme_accent', '#C98516');
+    $tishAuthText = $tishAuthColor('theme_text', '#172435');
+
+    $tishAuthFooter = \App\Models\SystemSetting::get(
+        'brand_footer_text', $tishAuthName
+    );
+@endphp
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تغيير كلمة المرور — حلويات دهب</title>
+    <title>تغيير كلمة المرور — {{ $tishAuthName }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
+
+@if($tishAuthFavicon)
+    <link rel="icon" href="{{ $tishAuthFavicon }}">
+    <link rel="apple-touch-icon" href="{{ $tishAuthFavicon }}">
+@endif
+
+<style>
+    :root {
+        --primary: {{ $tishAuthPrimary }};
+        --accent: {{ $tishAuthAccent }};
+        --gold: {{ $tishAuthAccent }};
+        --gold-accent: {{ $tishAuthAccent }};
+        --navy: {{ $tishAuthPrimary }};
+    }
+
+    body {
+        @if($tishAuthBackground)
+        background:
+            linear-gradient(
+                135deg,
+                rgba(0,0,0,.74),
+                rgba(0,0,0,.48)
+            ),
+            url('{{ $tishAuthBackground }}')
+            center / cover no-repeat fixed !important;
+        @else
+        background:
+            linear-gradient(
+                135deg,
+                {{ $tishAuthPrimary }},
+                #101010
+            ) !important;
+        @endif
+    }
+
+    .auth-card {
+        border-top-color: {{ $tishAuthAccent }} !important;
+    }
+
+    .auth-logo-wrap {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+    }
+
+    .auth-logo {
+        object-fit: contain !important;
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    button[type="submit"],
+    .auth-btn,
+    .btn-auth {
+        background: {{ $tishAuthAccent }} !important;
+        border-color: {{ $tishAuthAccent }} !important;
+        color: #fff !important;
+    }
+
+    input:focus {
+        border-color: {{ $tishAuthAccent }} !important;
+        box-shadow: 0 0 0 3px
+            color-mix(
+                in srgb,
+                {{ $tishAuthAccent }} 18%,
+                transparent
+            ) !important;
+    }
+</style>
+
 </head>
 <body class="auth-body">
 
@@ -17,17 +119,21 @@
         <!-- Brand -->
         <div class="auth-brand">
             <div class="auth-logo-wrap">
-                @if(file_exists(public_path('assets/images/logo.png')))
-                    <img src="{{ asset('assets/images/logo.png') }}" alt="حلويات دهب" class="auth-logo">
-                @else
-                    <div class="auth-logo-text"><span class="logo-ar">د</span></div>
-                @endif
+                
+@if($tishAuthLogo)
+    <img src="{{ $tishAuthLogo }}"
+         alt="{{ $tishAuthName }}"
+         class="auth-logo">
+@else
+    <div class="auth-logo-text">TISH</div>
+@endif
+
             </div>
             <h1 class="auth-title">تغيير كلمة المرور</h1>
             @if(auth()->user()?->must_change_password)
                 <p class="auth-subtitle" style="color:var(--gold);font-weight:700;">مطلوب قبل المتابعة</p>
             @else
-                <p class="auth-subtitle">DAHAB SWEETS</p>
+                <p class="auth-subtitle">TISH British Burger</p>
             @endif
         </div>
 
@@ -98,7 +204,7 @@
         </form>
 
         <div class="auth-footer">
-            حلويات دهب &copy; {{ date('Y') }}
+            TISH &copy; {{ date('Y') }}
         </div>
     </div>
 </div>

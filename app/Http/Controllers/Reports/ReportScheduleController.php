@@ -14,7 +14,6 @@ class ReportScheduleController extends Controller
 {
     private array $reportTypes = [
         'orders'          => 'تقرير الطلبات',
-        'cake-orders'     => 'تقرير طلبات الكيك الخاصة',
         'inventory'       => 'تقرير المخزون',
         'stock-movements' => 'تقرير حركات المخزون',
         'low-stock'       => 'تقرير المخزون المنخفض',

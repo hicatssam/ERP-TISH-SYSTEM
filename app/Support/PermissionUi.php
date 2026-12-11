@@ -100,6 +100,21 @@ class PermissionUi
     public static function permissionLabels(): array
     {
         return [
+        // TISH-POS-PERMISSION-REGISTRY-V29127291
+            'restaurant_pos.orders.recent' => 'عرض آخر طلبات الكاشير',
+            'restaurant_pos.orders.details' => 'عرض تفاصيل طلب الكاشير',
+            'restaurant_pos.orders.notes.create' => 'إضافة وعرض ملاحظات الطلبات المكتملة',
+            'restaurant_pos.drafts.save_local' => 'حفظ مسودة محلية',
+            'restaurant_pos.drafts.restore_local' => 'استرجاع مسودة محلية',
+            'restaurant_pos.drafts.delete_local' => 'حذف مسودة محلية',
+            'restaurant_pos.cart.remove_items' => 'حذف أصناف من السلة',
+            'restaurant_pos.cart.clear' => 'تفريغ سلة الطلب',
+            'restaurant_pos.discount.approve' => 'اعتماد الخصم',
+            'restaurant_pos.payments.proofs.view' => 'عرض إشعارات التحويل',
+            'restaurant_pos.customer_screen.view' => 'تشغيل شاشة الزبون',
+            'restaurant_pos.customer_screen.settings' => 'إعدادات شاشة الزبون',
+            'restaurant_pos.customer_screen.media' => 'إدارة محتوى شاشة الزبون',
+
             'attendance.approve' => 'اعتماد أو رفض تصحيح الحضور والانصراف',
             'attendance.devices.manage' => 'إدارة أجهزة البصمة وربطها بالموظفين',
             'attendance.devices.view' => 'عرض أجهزة البصمة وسجلاتها',
@@ -336,6 +351,14 @@ class PermissionUi
 
             // جلسات الكاش
             'cash_sessions.manage' => 'إدارة جلسة الكاش',
+            // TISH-CASH-PERMISSIONS-V2912719
+            'cash_sessions.view_own' => 'عرض جلسات الكاش الشخصية',
+            'cash_sessions.open_own' => 'فتح جلسة الكاش الشخصية',
+            'cash_sessions.close_own' => 'إغلاق جلسة الكاش الشخصية',
+            'cash_sessions.report_own' => 'عرض تقرير الجلسة الشخصية',
+            'cash_sessions.view_others' => 'عرض جلسات موظفي الفرع الآخرين',
+            'cash_sessions.close_others' => 'إغلاق جلسة موظف آخر في الفرع',
+            'cash_sessions.report_others' => 'عرض تقارير جلسات موظفي الفرع الآخرين',
 
             // المالية
             'financial.dashboard.view' => 'عرض لوحة المعلومات المالية',
@@ -440,6 +463,44 @@ class PermissionUi
             'restaurant.view' => 'عرض لوحة تشغيل الطلبات',
             'restaurant.view_all_locations' => 'عرض تشغيل الطلبات لجميع الفروع',
             'restaurant_pos.use' => 'استخدام نقطة البيع',
+            // TISH-POS-PERMISSIONS-V2912717
+            'restaurant_pos.granular' => 'تفعيل التحكم التفصيلي بصلاحيات الكاشير',
+            'restaurant_pos.orders.create' => 'إنشاء طلب جديد من الكاشير',
+            'restaurant_pos.orders.confirm' => 'تأكيد الطلب',
+            'restaurant_pos.orders.complete' => 'إكمال الطلب',
+            'restaurant_pos.drafts.view' => 'عرض الطلبات المعلقة',
+            'restaurant_pos.drafts.update' => 'تعديل الطلب المعلق',
+            'restaurant_pos.drafts.remove_items' => 'حذف أصناف من الطلب المعلق',
+            'restaurant_pos.drafts.cancel' => 'إلغاء الطلب المعلق',
+            'restaurant_pos.drafts.update_others' => 'تعديل مسودة موظف آخر',
+            'restaurant_pos.followup.view' => 'عرض الطلبات التي تحتاج متابعة',
+            'restaurant_pos.qr.view' => 'عرض طلبات المنيو الإلكتروني',
+            'restaurant_pos.qr.export_pdf' => 'تحميل تقارير طلبات QR بصيغة PDF',
+            'restaurant_pos.complimentary.create' => 'اعتماد طلبات الضيافة',
+            'restaurant_pos.kitchen.dispatch' => 'إنشاء طلب وإرساله للمطبخ KOT',
+            'restaurant_pos.kitchen.view_queued' => 'عرض الأصناف المنتظرة بالمطبخ',
+            'restaurant_pos.kitchen.cancel_line' => 'إلغاء صنف منتظر بالمطبخ',
+            'restaurant_pos.kitchen.serve' => 'تسليم تذكرة المطبخ',
+            'restaurant_pos.kitchen.print' => 'طباعة تذكرة المطبخ',
+            'restaurant_pos.invoice.print' => 'طباعة فاتورة العميل',
+            'restaurant_pos.invoice.combined_print' => 'طباعة الفاتورة والمطبخ معاً',
+            'restaurant_pos.receipts.search' => 'البحث عن الفواتير السابقة',
+            'restaurant_pos.discount.percentage' => 'إضافة خصم بنسبة مئوية',
+            'restaurant_pos.discount.fixed' => 'إضافة خصم بقيمة ثابتة',
+            'restaurant_pos.payments.cash' => 'الدفع النقدي',
+            'restaurant_pos.payments.electronic' => 'الدفع الإلكتروني المباشر',
+            'restaurant_pos.payments.split' => 'الدفع المجزأ',
+            'restaurant_pos.payments.partial' => 'الدفع الجزئي أو العربون',
+            'restaurant_pos.payments.pickup' => 'الدفع عند الاستلام',
+            'restaurant_pos.payments.credit' => 'البيع على الحساب',
+            'restaurant_pos.transfers.collect' => 'تحصيل حوالة سابقة',
+            'restaurant_pos.payments.approve' => 'اعتماد حوالة معلقة',
+            'restaurant_pos.payments.reject' => 'رفض حوالة معلقة',
+            'restaurant_pos.tables.account' => 'عرض حساب الطاولة أو مجموعة الطاولات',
+            'restaurant_pos.tables.transfer' => 'نقل الطلب إلى طاولة أخرى',
+            'restaurant_pos.tables.transfer_occupied' => 'السماح بالنقل إلى طاولة مشغولة',
+            'restaurant_pos.customers.create' => 'إضافة عميل سريع',
+            'restaurant_pos.availability.manage' => 'إدارة توفر الأصناف',
             'restaurant_tables.view' => 'عرض الصالة والطاولات',
             'restaurant_tables.manage' => 'إدارة مناطق الصالة والطاولات',
             'restaurant_tables.open_session' => 'فتح جلسة طاولة',
@@ -490,6 +551,21 @@ class PermissionUi
         [$group, $action] = array_pad(explode('.', $permission, 2), 2, '');
 
         $sections = [
+            'cash_sessions' => [
+                'الوصول الأساسي' => ['manage'],
+                'الجلسات الشخصية' => ['view_own', 'open_own', 'close_own', 'report_own'],
+                'الإشراف على جلسات الفرع' => ['view_others', 'close_others', 'report_others'],
+            ],
+            'restaurant_pos' => [
+                'التحكم التفصيلي' => ['granular'],
+                'إدارة السلة' => ['cart.remove_items', 'cart.clear'],
+                'شاشة الزبون' => ['customer_screen.view', 'customer_screen.settings', 'customer_screen.media'],
+                'الطلبات والمسودات' => ['orders.create', 'orders.confirm', 'orders.complete', 'orders.recent', 'orders.details', 'drafts.view', 'drafts.update', 'drafts.remove_items', 'drafts.cancel', 'drafts.update_others', 'drafts.save_local', 'drafts.restore_local', 'drafts.delete_local', 'followup.view', 'qr.view'],
+                'المطبخ والطباعة' => ['kitchen.dispatch', 'kitchen.view_queued', 'kitchen.cancel_line', 'kitchen.serve', 'kitchen.print', 'invoice.print', 'invoice.combined_print', 'receipts.search'],
+                'الخصومات' => ['discount.percentage', 'discount.fixed', 'discount.approve'],
+                'الدفع والتحصيل' => ['payments.cash', 'payments.electronic', 'payments.split', 'payments.partial', 'payments.pickup', 'payments.credit', 'transfers.collect', 'payments.approve', 'payments.reject', 'payments.proofs.view'],
+                'الطاولات والعملاء والأصناف' => ['tables.account', 'tables.transfer', 'tables.transfer_occupied', 'customers.create', 'availability.manage'],
+            ],
             'cake_orders' => [
                 'عرض وإدارة الطلب الخاص' => ['view', 'view_all', 'create', 'edit', 'delete'],
                 'أرشفة الطلب الخاص ومرفقاته' => ['archive', 'restore', 'comment', 'attachment'],

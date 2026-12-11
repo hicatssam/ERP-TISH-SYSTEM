@@ -4,7 +4,7 @@
 
 @section('content')
 @if($invoice->shipment?->status === \App\Models\BranchShipment::CLOSED_SHORT)
-<div class="alert alert-warning" style="margin-bottom:1rem"><strong>فاتورة استلام ناقص — الطلبية أُغلقت بسبب:</strong> {{ $invoice->shipment->closure_reason }}<div>أغلقها: {{ $invoice->shipment->closedBy?->display_name ?? '—' }} · {{ $invoice->shipment->closed_at?->format('Y-m-d H:i') }}</div></div>
+<div class="alert alert-warning" style="margin-bottom:1rem"><strong>فاتورة استلام ناقص — الطلبية أُغلقت بسبب:</strong> {{ $invoice->shipment->closure_reason }}<div>أغلقها: {{ $invoice->shipment->closedBy?->display_name ?? '—' }} · {{ $invoice->shipment->closed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}</div></div>
 @endif
 <div class="page-header">
     <div class="page-header-text">
@@ -29,10 +29,10 @@
     <div class="stat-card"><div class="stat-info"><div class="stat-label">المرسل</div><div class="stat-value" style="font-size:1rem">{{ $invoice->sendingLocation?->name }}</div></div></div>
     <div class="stat-card"><div class="stat-info"><div class="stat-label">الموصّل</div><div class="stat-value" style="font-size:1rem">{{ $invoice->driver?->display_name ?? '—' }}</div></div></div>
     <div class="stat-card"><div class="stat-info"><div class="stat-label">المستلم</div><div class="stat-value" style="font-size:1rem">{{ $invoice->receivedBy?->display_name ?? '—' }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">تاريخ الاستلام</div><div class="stat-value" style="font-size:1rem">{{ $invoice->issued_at?->format('Y/m/d H:i') ?? '—' }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">التحميل المخطط</div><div class="stat-value" style="font-size:1rem">{{ $invoice->shipment?->planned_loading_at?->format('Y-m-d H:i') ?? '—' }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">الاستلام المخطط</div><div class="stat-value" style="font-size:1rem">{{ $invoice->shipment?->planned_receiving_at?->format('Y-m-d H:i') ?? '—' }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">{{ $invoice->shipment?->multi_trip_enabled ? 'آخر تحميل فعلي' : 'التحميل الفعلي' }}</div><div class="stat-value" style="font-size:1rem">{{ $invoice->shipment?->loaded_at?->format('Y-m-d H:i') ?? '—' }}</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">تاريخ الاستلام</div><div class="stat-value" style="font-size:1rem">{{ \App\Support\TishDisplayTime::format($invoice->issued_at, 'Y/m/d H:i') ?? '—' }}</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">التحميل المخطط</div><div class="stat-value" style="font-size:1rem">{{ \App\Support\TishDisplayTime::format($invoice->shipment?->planned_loading_at, 'Y-m-d H:i') ?? '—' }}</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">الاستلام المخطط</div><div class="stat-value" style="font-size:1rem">{{ \App\Support\TishDisplayTime::format($invoice->shipment?->planned_receiving_at, 'Y-m-d H:i') ?? '—' }}</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">{{ $invoice->shipment?->multi_trip_enabled ? 'آخر تحميل فعلي' : 'التحميل الفعلي' }}</div><div class="stat-value" style="font-size:1rem">{{ $invoice->shipment?->loaded_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</div></div></div>
 </div>
 
 <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.5rem">

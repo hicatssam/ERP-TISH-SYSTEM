@@ -21,6 +21,24 @@
 @section('signature_right', 'إعداد التقرير')
 @section('signature_left', 'اعتماد الإدارة')
 
+{{-- TISH-INVOICE-PDF-FINAL-V29127232 --}}
+@php
+    $tishInvoicePdf = ($type ?? '') === 'invoices'
+        && in_array('الحساب المستلم', $columns ?? [], true)
+        && in_array('تفاصيل التحصيل', $columns ?? [], true);
+
+    $tishInvoiceWidths = [4,12,11,7,7,7,10,16,14,5,7];
+
+    $tishMethodColors = [
+        'بنك فلسطين' => ['#1d4ed8', '#edf3ff'],
+        'جوال باي' => ['#7e22ce', '#f4edfc'],
+        'بال باي' => ['#0e7490', '#e9f7f8'],
+        'نقداً' => ['#166534', '#eaf6ed'],
+        'نقدًا' => ['#166534', '#eaf6ed'],
+        'نقدي' => ['#166534', '#eaf6ed'],
+    ];
+@endphp
+
 @push('print_styles')
 <style>
     .report-summary-table {
@@ -60,12 +78,61 @@
         font-size: 6.8pt;
     }
 </style>
+
+@if($tishInvoicePdf)
+<style>
+    table.tish-invoice-pdf {
+        width:100%;
+        border-collapse:collapse;
+    }
+
+    .tish-invoice-pdf th {
+        font-size:8.5pt;
+        font-weight:bold;
+        background-color:#861238;
+        color:#ffffff;
+        padding:9px 4px;
+        border:1px solid #701030;
+        text-align:center;
+    }
+
+    .tish-invoice-pdf td {
+        font-size:8.5pt;
+        line-height:1.5;
+        padding:8px 4px;
+        border:1px solid #ded9dc;
+        vertical-align:middle;
+        text-align:center;
+    }
+
+    .tish-invoice-pdf thead {
+        display:table-header-group;
+    }
+
+    .tish-invoice-pdf tr {
+        page-break-inside:avoid;
+    }
+
+    .report-summary-table td {
+        padding:11px 8px;
+    }
+
+    .report-summary-label {
+        font-size:8pt;
+    }
+
+    .report-summary-value {
+        color:#861238;
+        font-size:13pt;
+    }
+</style>
+@endif
 @endpush
 
 @section('print_content')
     @if($summaryRows->isNotEmpty())
         <div class="print-section">
-            @foreach($summaryRows->chunk(4) as $summaryChunk)
+            @foreach($summaryRows->chunk($tishInvoicePdf ? 3 : 4) as $summaryChunk)
                 <table class="report-summary-table" cellpadding="0" cellspacing="0">
                     <tr>
                         @foreach($summaryChunk as $label => $value)
@@ -75,7 +142,7 @@
                             </td>
                         @endforeach
 
-                        @for($i = $summaryChunk->count(); $i < 4; $i++)
+                        @for($i = $summaryChunk->count(); $i < ($tishInvoicePdf ? 3 : 4); $i++)
                             <td>&nbsp;</td>
                         @endfor
                     </tr>
@@ -96,12 +163,19 @@
             @if($type === 'cake-production')
                 @include('reports.partials.cake-production-groups', ['cakeRows' => $rows, 'cakeMode' => $cakeMode ?? 'all', 'cakePrint' => true])
             @else
-            <table class="print-table" cellpadding="0" cellspacing="0">
+            <table class="print-table{{ $tishInvoicePdf ? ' tish-invoice-pdf' : '' }}" cellpadding="0" cellspacing="0">
                 @if(!empty($columns))
                     <thead>
                         <tr>
                             @foreach($columns as $column)
-                                <th>{{ $column }}</th>
+                                @if($tishInvoicePdf)
+                                    <th width="{{ $tishInvoiceWidths[$loop->index] ?? 9 }}%"
+                                        style="background-color:#861238;color:#ffffff;font-size:8.5pt;padding:9px 4px;text-align:center">
+                                        {{ $column }}
+                                    </th>
+                                @else
+                                    <th>{{ $column }}</th>
+                                @endif
                             @endforeach
                         </tr>
                     </thead>
@@ -109,8 +183,79 @@
                 <tbody>
                     @foreach($formattedRows as $row)
                         <tr>
+                            @php
+                                $tishEvenRow = $loop->even;
+                            @endphp
+
                             @foreach($row as $value)
-                                <td>{{ $value }}</td>
+                                @if($tishInvoicePdf)
+                                    @php
+                                        $i = $loop->index;
+                                        $txt = (string) $value;
+                                        $color = '#28303d';
+                                        $bg = $tishEvenRow ? '#f8f4f5' : '#ffffff';
+                                        $weight = 'normal';
+
+                                        if ($i === 0) {
+                                            $color = '#861238';
+                                            $weight = 'bold';
+                                        }
+
+                                        if (in_array($i, [3,4,5], true)) {
+                                            $weight = 'bold';
+                                        }
+
+                                        if ($i === 4 && (float) str_replace(',', '', $txt) > 0) {
+                                            $color = '#166534';
+                                        }
+
+                                        if ($i === 5 && (float) str_replace(',', '', $txt) > 0) {
+                                            $color = '#b91c1c';
+                                            $bg = '#fff0f0';
+                                        }
+
+                                        if ($i === 6) {
+                                            $weight = 'bold';
+
+                                            if (isset($tishMethodColors[trim($txt)])) {
+                                                [$color, $bg] = $tishMethodColors[trim($txt)];
+                                            }
+                                        }
+
+                                        if ($i === 7) {
+                                            if (str_contains($txt, 'الحساب غير محدد')) {
+                                                $color = '#92400e';
+                                                $bg = '#fff5df';
+                                            } elseif (trim($txt) !== '—') {
+                                                $color = '#166534';
+                                            }
+                                        }
+
+                                        if ($i === 8) {
+                                            if (str_contains($txt, 'بانتظار التحقق')) {
+                                                $color = '#92400e';
+                                                $bg = '#fff5df';
+                                            } elseif (str_contains($txt, 'مرفوض')) {
+                                                $color = '#b91c1c';
+                                            } elseif (str_contains($txt, 'مرتجع') || str_contains($txt, 'مسترد') || str_contains($txt, 'مصحح')) {
+                                                $color = '#6b21a8';
+                                            } elseif (str_contains($txt, 'مؤكد')) {
+                                                $color = '#166534';
+                                            }
+                                        }
+
+                                        if ($i === 9) {
+                                            $color = $txt === 'نشطة' ? '#166534' : '#b91c1c';
+                                            $weight = 'bold';
+                                        }
+                                    @endphp
+
+                                    <td style="background-color:{{ $bg }};color:{{ $color }};font-weight:{{ $weight }};font-size:8.5pt;padding:8px 4px;text-align:center">
+                                        {!! nl2br(e($txt)) !!}
+                                    </td>
+                                @else
+                                    <td>{{ $value }}</td>
+                                @endif
                             @endforeach
                         </tr>
                     @endforeach

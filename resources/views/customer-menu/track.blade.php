@@ -58,9 +58,8 @@
             ?? null;
     @endphp
     <title>تتبع {{ $order->order_number }} — {{ $brandName }}</title>
-    @if(!empty($branding['favicon']))
-        <link rel="icon" href="{{ $branding['favicon'] }}">
-    @endif
+    {{-- The tracking page uses the existing local TISH icon; avoid a stale uploaded favicon URL. --}}
+    <link rel="icon" type="image/png" href="{{ asset('assets/tish-paper/pwa/icon-192.png') }}">
     @include('customer-menu.partials.styles')
     @include('customer-menu.partials.pwa-head')
     <style>
@@ -508,8 +507,1484 @@
 }
 </style>
 
+
+
+<style>
+/* TISH-TRACK-REFERENCE-V8. Fine irregular paper silhouettes with independently sized edge strips and original menu grain.
+   All tracking, payment, notification and invoice values remain server driven. */
+body#tishTrack{
+ --tp-ink:#211e1a;--tp-red:#b51c11;--tp-cream:#fff0df;--tp-green:#21742b;
+ --tp-texture:url('data:image/webp;base64,UklGRu4AAABXRUJQVlA4IOIAAABwDACdASqsAKgAPqlUoU8mJKOmoElo0BUJaW7IYARG/OxrF2+wCmgF38o8q5v57t1PejBQWLu9yzY7X3Ru+R+sHCpJ9L3oPIaRAmyihGAhP46omNolNc/lBYz/mct3bT/DDIWdpJCEESoEeQAA/vVGRXwxJGPAup4LuJbf/eg3y4wMKeTy4CbBr+YUL6DlI4BgREvoQYtN1qcnv9eeHIrvubtl+/9Ui5sD0MoStdImzZ6Ea0zN1paKVDAdcmTK7vXYMO1zhRH6WxLHd1IZwZ5vYhqcB2BfyorS6hRwlMEP92AA');
+ --tp-paper:var(--tp-texture),linear-gradient(145deg,#fff7ea,#ffeedb);
+ --tp-edge:polygon(0.5% 12px,1.2% 5px,3.4% 1px,5.1% 3px,8.7% 0,11.8% 2px,15% 1px,18.5% 4px,21% 2px,25.3% 0,28.6% 3px,32.2% 1px,35.5% 2px,39.3% 0,43.1% 3px,47.4% 1px,51% 4px,54.4% 2px,58.6% 0,61.9% 2px,65% 1px,69.5% 4px,73.1% 0,76.3% 2px,80.8% 1px,84% 4px,87.5% 2px,91.6% 0,94.7% 2px,97.5% 1px,99% 5px,100% 13px,calc(100% - 2px) 11%,100% 20%,calc(100% - 3px) 29%,100% 38%,calc(100% - 1px) 47%,100% 56%,calc(100% - 3px) 65%,100% 74%,calc(100% - 2px) 85%,100% calc(100% - 12px),98.8% calc(100% - 5px),96.5% 100%,93.4% calc(100% - 3px),89.7% calc(100% - 1px),85.4% calc(100% - 4px),82.2% 100%,78.6% calc(100% - 2px),75.1% calc(100% - 1px),70.4% calc(100% - 4px),67% 100%,63.2% calc(100% - 2px),59.7% 100%,55.9% calc(100% - 3px),52.3% calc(100% - 1px),48.1% 100%,43.9% calc(100% - 3px),40.2% calc(100% - 1px),36.6% 100%,33% calc(100% - 4px),29.2% calc(100% - 2px),25.8% 100%,21.3% calc(100% - 2px),18% calc(100% - 1px),14.2% calc(100% - 4px),10.7% 100%,7.4% calc(100% - 2px),3.1% 100%,1% calc(100% - 6px),0 calc(100% - 13px),2px 85%,0 76%,3px 67%,0 58%,1px 49%,0 40%,3px 31%,0 22%,2px 13%); 
+ --tp-ticket:polygon(3% 15%,7% 7%,12% 9%,18% 2%,24% 6%,32% 1%,40% 6%,49% 0,57% 4%,65% 1%,73% 6%,81% 0,88% 5%,95% 3%,98% 18%,100% 36%,97% 51%,100% 69%,96% 85%,90% 96%,81% 92%,74% 100%,65% 94%,56% 98%,47% 92%,39% 100%,31% 95%,23% 98%,15% 93%,8% 100%,3% 87%,0 67%,2% 49%,0 30%);
+ --tp-shadow:0 4px 3px #78502d45,0 8px 8px #54341e1c;
+ --tp-rays:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23b51c11' d='M38 14 17 0 30 17ZM29 23 0 12 19 26ZM26 31 8 35 25 35Z'/%3E%3C/svg%3E");
+ background:var(--tish-paper-ivory,#f3eee6) url('/assets/tish-paper/paper/background.webp') center top / 540px auto repeat!important;background-blend-mode:normal!important;
+ color:var(--tp-ink);padding-bottom:calc(83px + env(safe-area-inset-bottom,0px))!important;
+}
+body#tishTrack::before{height:17px!important;background:var(--tp-texture),#bd1c0e!important;background-size:172px 168px,auto!important;background-blend-mode:multiply!important;clip-path:polygon(0 0,100% 0,100% 43%,96% 47%,92% 38%,88% 65%,84% 46%,80% 62%,76% 51%,71% 72%,67% 55%,62% 79%,57% 55%,51% 82%,47% 61%,43% 90%,38% 70%,33% 95%,29% 73%,25% 92%,20% 79%,15% 100%,10% 80%,5% 100%,0 81%);z-index:1}
+body#tishTrack::after{content:"";position:absolute;top:8px;left:0;width:76px;height:90px;background:url('/assets/tish-paper/decor/halftone.svg') center/contain no-repeat;pointer-events:none;z-index:0}
+body#tishTrack .wrap{width:min(calc(100% - 26px),620px)!important;margin-inline:auto}
+body#tishTrack .track-header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 8px 8px;min-height:73px}
+body#tishTrack .track-brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+body#tishTrack .track-brand img{width:clamp(58px,15.5vw,86px);height:clamp(58px,15.5vw,86px);flex-shrink:0;object-fit:contain;filter:drop-shadow(0 3px 2px #49311e66)}
+body#tishTrack .track-brand-copy{min-width:0;display:flex;flex-direction:column;line-height:1.35;text-align:start}
+body#tishTrack .track-brand-copy strong{font-size:clamp(16px,4.1vw,24px);font-weight:900;overflow-wrap:anywhere}
+body#tishTrack .track-brand-copy small{font-size:clamp(10px,2.9vw,15px);color:#48413a;overflow-wrap:anywhere}
+body#tishTrack .track-language{flex-shrink:0;display:flex;align-items:center}
+body#tishTrack .track-language .cm-language-switch{border:0!important;border-radius:0!important;min-width:76px;min-height:40px;font-size:clamp(14px,3.4vw,19px)!important;font-weight:900!important;color:var(--tp-ink)!important;background:var(--tp-paper)!important;background-blend-mode:multiply!important;background-size:172px 168px,100%!important;clip-path:var(--tp-ticket);padding:8px 12px!important;text-decoration:underline;text-decoration-color:var(--tp-red);text-underline-offset:5px;text-decoration-thickness:2px}
+body#tishTrack #trackingCard,body#tishTrack .track-summary,body#tishTrack #paymentSummary{position:relative;isolation:isolate;background:none!important;border:0!important;border-radius:0!important;clip-path:none!important;box-shadow:none!important;filter:drop-shadow(0 4px 2px #795a3766) drop-shadow(0 7px 5px #6b452526)}
+body#tishTrack main.wrap{position:relative;isolation:isolate}
+/* Five overlapping mask regions: 12px top/bottom, 9px sides, expandable centre.
+   Unlike a stretched WebP or border-image, the tear depth is constant for every card height.
+   The only paper texture is the original menu texture. Decorative pseudo-elements do not mask live content. */
+body#tishTrack{
+ --tp-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M0%2012%20L1%208%20L3%205%20L6%203.68%20L8%204.05%20L10%204.3%20L12%203.68%20L14%204.01%20L16%202.95%20L18%203.7%20L20%204.4%20L22%204.52%20L24%203.36%20L26%203.83%20L28%205.29%20L30%204.59%20L32%205.52%20L34%205.32%20L36%204.82%20L38%204.82%20L40%204.51%20L42%203.08%20L44%203.67%20L46%202.07%20L48%202.56%20L50%202.34%20L52%202.73%20L54%203.28%20L56%203.11%20L58%204.29%20L60%204.57%20L62%203.57%20L64%204.49%20L66%203.32%20L68%202.84%20L70%202.62%20L72%202.84%20L74%201.63%20L76%201.68%20L78%202.88%20L80%202.62%20L82%202.3%20L84%201.78%20L86%203.49%20L88%202.37%20L90%203.19%20L92%202.96%20L94%202.73%20L96%203.3%20L98%202.92%20L100%203.16%20L102%201.82%20L104%202.1%20L106%202.59%20L108%203.86%20L110%202.89%20L112%204.81%20L114%203.94%20L116%205.08%20L118%203.53%20L120%204.98%20L122%205.36%20L124%204.3%20L126%203.24%20L128%203.16%20L130%203.49%20L132%204.2%20L134%204.29%20L136%203.94%20L138%204.33%20L140%204.81%20L142%205.6%20L144%203.65%20L146%205.56%20L148%203.72%20L150%203.09%20L152%204.33%20L154%203.89%20L156%202.93%20L158%202.81%20L160%203.67%20L162%201.9%20L164%202.84%20L166%202.13%20L168%202.16%20L170%204.21%20L172%202.78%20L174%202.66%20L176%202.23%20L178%202.91%20L180%203.34%20L182%202.21%20L184%202.52%20L186%200.98%20L188%201.41%20L190%201.25%20L192%202.9%20L194%203.3%20L196%201.98%20L198%202.68%20L200%204.38%20L202%202.91%20L204%202.63%20L206%202.86%20L208%202.77%20L210%203.42%20L212%202.02%20L214%202.62%20L216%203.11%20L218%203.61%20L220%202.47%20L222%204.67%20L224%204.95%20L226%204.48%20L228%204.37%20L230%205.05%20L232%205.22%20L234%204.21%20L236%203.09%20L238%204.7%20L240%203.64%20L242%204.06%20L244%204.37%20L246%203.17%20L248%204.1%20L250%205.12%20L252%204.54%20L254%205.37%20L256%204.8%20L258%204.4%20L260%204.98%20L262%204.46%20L264%202.39%20L266%203.74%20L268%201.92%20L270%201.77%20L272%202.82%20L274%202.05%20L276%202.88%20L278%202.24%20L280%203.03%20L282%202.12%20L284%202.73%20L286%203.49%20L288%202.89%20L290%202.33%20L292%202.52%20L294%202.93%20L296%202.01%20L298%202.56%20L300%201.57%20L302%201.25%20L304%203.79%20L306%202.05%20L308%202.24%20L310%202.51%20L312%202.76%20L314%203.42%20L316%203.19%20L318%203.55%20L320%202.23%20L322%202.35%20L324%202.06%20L326%203.38%20L328%204.12%20L330%202.68%20L332%203.38%20L334%203.15%20L336%205.22%20L338%204.83%20L340%204.92%20L342%204.83%20L344%204.49%20L346%203.83%20L348%203%20L350%202.98%20L352%203.29%20L354%203.28%20L356%202.53%20L358%203.98%20L360%204.2%20L362%204.38%20L364%205.35%20L366%205.38%20L368%204.34%20L370%204.2%20L372%203.84%20L374%203.6%20L376%203.43%20L378%203.16%20L380%202.5%20L382%202.34%20L384%202.97%20L386%202.54%20L388%203.15%20L390%202.56%20L392%202.28%20L394%203.81%20L397%206%20L399%209%20L400%2012%20Z%22%2F%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M0%200%20H400%20L399%204%20L396%207%20L394%208.01%20L392%206.38%20L390%206.72%20L388%207.88%20L386%206.53%20L384%207.92%20L382%207.31%20L380%207.63%20L378%207.86%20L376%207.25%20L374%208.04%20L372%208.08%20L370%209.13%20L368%208.2%20L366%207.81%20L364%207.61%20L362%208.73%20L360%206.87%20L358%208.01%20L356%209.03%20L354%208.82%20L352%208.64%20L350%208.2%20L348%208.54%20L346%208.97%20L344%208.91%20L342%209.13%20L340%209.9%20L338%208.51%20L336%207.95%20L334%208.4%20L332%207.24%20L330%208.65%20L328%208.06%20L326%208.21%20L324%207.41%20L322%206.73%20L320%208.09%20L318%207.28%20L316%207.64%20L314%207.23%20L312%207.54%20L310%208.76%20L308%207.72%20L306%207.54%20L304%207.16%20L302%208.5%20L300%208.12%20L298%208.2%20L296%206.54%20L294%206.16%20L292%208.28%20L290%207.2%20L288%206.51%20L286%208.38%20L284%207.92%20L282%208.38%20L280%207.77%20L278%208.4%20L276%208.2%20L274%2010.02%20L272%2010.17%20L270%208.31%20L268%209.23%20L266%209.55%20L264%207.78%20L262%208.72%20L260%207.93%20L258%208.32%20L256%207.6%20L254%207.27%20L252%209.29%20L250%208.06%20L248%208.98%20L246%208.89%20L244%209.44%20L242%208.37%20L240%207.46%20L238%208.6%20L236%206.99%20L234%207.13%20L232%208.45%20L230%207.24%20L228%206.2%20L226%206.11%20L224%206.47%20L222%206.89%20L220%206.91%20L218%208.23%20L216%206.52%20L214%207.38%20L212%208.63%20L210%208.21%20L208%207.93%20L206%208.56%20L204%208.9%20L202%207.86%20L200%207.47%20L198%207.62%20L196%209.12%20L194%209%20L192%209.11%20L190%208.6%20L188%209.06%20L186%208.91%20L184%207.91%20L182%209.28%20L180%209.84%20L178%2010.28%20L176%208.42%20L174%209.32%20L172%209.72%20L170%208.94%20L168%207.76%20L166%208.08%20L164%207.17%20L162%208.28%20L160%206.36%20L158%207.64%20L156%206.12%20L154%208.05%20L152%206.63%20L150%207.12%20L148%208.18%20L146%208.63%20L144%208.1%20L142%207.22%20L140%207.53%20L138%207.98%20L136%207.08%20L134%207.83%20L132%208.2%20L130%208.39%20L128%207.87%20L126%208.42%20L124%208.51%20L122%206.79%20L120%207.2%20L118%207.32%20L116%209.08%20L114%208.79%20L112%209.95%20L110%209.06%20L108%208.44%20L106%2010.2%20L104%209.79%20L102%207.99%20L100%209.89%20L98%208.61%20L96%208.96%20L94%207.5%20L92%208.71%20L90%208%20L88%207.73%20L86%208.25%20L84%208.77%20L82%208.91%20L80%207.26%20L78%208.99%20L76%207.36%20L74%209.06%20L72%207.73%20L70%208.34%20L68%208.19%20L66%207.84%20L64%207.21%20L62%206.74%20L60%206.29%20L58%206.95%20L56%206.64%20L54%207.35%20L52%208.28%20L50%207.02%20L48%208.04%20L46%207.74%20L44%208.33%20L42%209.43%20L40%207.97%20L38%208.53%20L36%209.05%20L34%208.9%20L32%207.87%20L30%208.38%20L28%207.92%20L26%209.24%20L24%207.67%20L22%208.54%20L20%207.77%20L18%208.84%20L16%208.1%20L14%208.29%20L12%209.9%20L10%209.7%20L8%209.72%20L6%208.71%20L3%207%20L1%204%20Z%22%2F%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%209%20240%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M1.16%200%20L1.98%202%20L2.16%204%20L1.68%206%20L2.42%208%20L1.78%2010%20L1.53%2012%20L1.13%2014%20L1.62%2016%20L2.08%2018%20L2.27%2020%20L2.35%2022%20L1.53%2024%20L2.19%2026%20L2.01%2028%20L1.66%2030%20L0.63%2032%20L1.11%2034%20L0.91%2036%20L-0.02%2038%20L0.88%2040%20L0.81%2042%20L1.17%2044%20L1.42%2046%20L0.52%2048%20L1.06%2050%20L0.75%2052%20L0.88%2054%20L0.62%2056%20L0.67%2058%20L1.34%2060%20L2.31%2062%20L2.64%2064%20L2.08%2066%20L1.86%2068%20L2.35%2070%20L2.03%2072%20L1.23%2074%20L2%2076%20L2.07%2078%20L1.5%2080%20L1.64%2082%20L1.38%2084%20L1.21%2086%20L0.88%2088%20L0.88%2090%20L0.37%2092%20L0.86%2094%20L0.42%2096%20L0.25%2098%20L0.71%20100%20L0.83%20102%20L1.3%20104%20L0.74%20106%20L1.75%20108%20L1.7%20110%20L1.3%20112%20L0.75%20114%20L1.38%20116%20L1.46%20118%20L1.7%20120%20L2.62%20122%20L1.83%20124%20L2.68%20126%20L2.77%20128%20L1.83%20130%20L1.25%20132%20L1.84%20134%20L0.96%20136%20L1.12%20138%20L0.9%20140%20L1.96%20142%20L1%20144%20L1.04%20146%20L1.66%20148%20L0.65%20150%20L0.85%20152%20L0.28%20154%20L0.35%20156%20L0.35%20158%20L1.07%20160%20L1.13%20162%20L1.73%20164%20L1.44%20166%20L1.88%20168%20L1.63%20170%20L1.17%20172%20L1.71%20174%20L1.2%20176%20L1.36%20178%20L2.19%20180%20L2.69%20182%20L2.52%20184%20L2.89%20186%20L2.24%20188%20L1.67%20190%20L1.85%20192%20L1.16%20194%20L0.62%20196%20L0.97%20198%20L1.29%20200%20L1.69%20202%20L0.85%20204%20L0.8%20206%20L0.69%20208%20L0.89%20210%20L0.29%20212%20L0.24%20214%20L0.86%20216%20L0.88%20218%20L0.95%20220%20L1.14%20222%20L1.04%20224%20L1.24%20226%20L1.54%20228%20L2.24%20230%20L1.36%20232%20L2.02%20234%20L1.85%20236%20L1.3%20238%20L1.51%20240%20L9%20240%20V0%20Z%22%2F%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%209%20240%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M0%200%20H9%20L7.57%200%20L7.87%202%20L7.5%204%20L6.53%206%20L6.46%208%20L6.62%2010%20L7.01%2012%20L7.27%2014%20L7.66%2016%20L7.67%2018%20L7.24%2020%20L7.01%2022%20L6.97%2024%20L6.78%2026%20L6.66%2028%20L6.68%2030%20L7.02%2032%20L6.95%2034%20L7.88%2036%20L7.19%2038%20L8.54%2040%20L8.34%2042%20L8.27%2044%20L8.42%2046%20L8.87%2048%20L8.42%2050%20L8.56%2052%20L8.39%2054%20L8.43%2056%20L7.65%2058%20L7.55%2060%20L7.73%2062%20L8.76%2064%20L8.72%2066%20L8.57%2068%20L8.86%2070%20L7.83%2072%20L7.99%2074%20L7.58%2076%20L7.5%2078%20L7.55%2080%20L6.76%2082%20L6.86%2084%20L7.4%2086%20L7.48%2088%20L6.65%2090%20L7.84%2092%20L6.8%2094%20L7.08%2096%20L6.79%2098%20L7.34%20100%20L7.49%20102%20L6.33%20104%20L7.19%20106%20L6.91%20108%20L7.66%20110%20L7.27%20112%20L8.3%20114%20L7.9%20116%20L8.33%20118%20L8.47%20120%20L8.97%20122%20L8.54%20124%20L8.09%20126%20L8.59%20128%20L8.35%20130%20L7.5%20132%20L8%20134%20L7.89%20136%20L8.43%20138%20L7.98%20140%20L8.46%20142%20L8.38%20144%20L8.72%20146%20L8.02%20148%20L8.27%20150%20L7.93%20152%20L7.16%20154%20L6.47%20156%20L6.64%20158%20L6.67%20160%20L6.43%20162%20L7.1%20164%20L7%20166%20L7.61%20168%20L7.84%20170%20L6.87%20172%20L7.5%20174%20L6.74%20176%20L6.69%20178%20L7.29%20180%20L7.34%20182%20L7.39%20184%20L7.81%20186%20L7.71%20188%20L8.15%20190%20L7.63%20192%20L8.21%20194%20L8.73%20196%20L8.4%20198%20L8.61%20200%20L8.04%20202%20L7.86%20204%20L8.42%20206%20L8.08%20208%20L8.51%20210%20L8.35%20212%20L8.24%20214%20L8.67%20216%20L7.99%20218%20L8.25%20220%20L8.3%20222%20L8.46%20224%20L7.33%20226%20L7.52%20228%20L7.14%20230%20L6.86%20232%20L7.23%20234%20L6.59%20236%20L7.4%20238%20L7.54%20240%20L0%20240%20Z%22%2F%3E%3C%2Fsvg%3E"),linear-gradient(#000,#000);
+ --tp-mask-size:100% 12px,100% 12px,9px calc(100% - 22px),9px calc(100% - 22px),calc(100% - 16px) calc(100% - 22px);
+ --tp-mask-position:top center,bottom center,left center,right center,center;
+ --tp-circle:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M99.05%2050%20L99.06%2052.14%20L98.63%2054.25%20L98.05%2056.33%20L98.12%2058.48%20L98%2060.64%20L96.32%2062.41%20L95.44%2064.33%20L95.02%2066.39%20L94.53%2068.45%20L94.29%2070.65%20L92.87%2072.32%20L92.57%2074.58%20L91.31%2076.32%20L90.35%2078.25%20L88.95%2079.88%20L87.08%2081.11%20L85.71%2082.73%20L83.88%2083.88%20L82.2%2085.14%20L80.76%2086.66%20L79.63%2088.61%20L77.6%2089.42%20L76.13%2091.02%20L74.36%2092.2%20L72.62%2093.45%20L70.72%2094.43%20L68.4%2094.42%20L66.63%2095.7%20L64.44%2095.81%20L62.49%2096.62%20L60.45%2097.16%20L58.39%2097.57%20L56.29%2097.77%20L54.26%2098.69%20L52.14%2098.97%20L50%2099.01%20L47.87%2098.71%20L45.76%2098.47%20L43.69%2097.89%20L41.6%2097.65%20L39.69%2096.51%20L37.49%2096.67%20L35.42%2096.25%20L33.45%2095.48%20L31.47%2094.73%20L29.41%2094.16%20L27.31%2093.6%20L26%2091.57%20L24.02%2090.78%20L22.57%2089.17%20L20.51%2088.43%20L18.71%2087.29%20L16.87%2086.16%20L15.8%2084.2%20L13.58%2083.38%20L12.3%2081.64%20L10.84%2080.05%20L10.05%2077.98%20L9.05%2076.09%20L7.82%2074.35%20L7.55%2072.1%20L6.14%2070.45%20L5.03%2068.63%20L4.37%2066.61%20L3.93%2064.53%20L2.61%2062.7%20L2.01%2060.64%20L2.32%2058.41%20L1.96%2056.33%20L1.57%2054.24%20L2.23%2052.09%20L1.33%2050%20L1.77%2047.89%20L2.3%2045.83%20L1.71%2043.64%20L2.08%2041.55%20L2.13%2039.39%20L3.23%2037.47%20L3.38%2035.3%20L4.31%2033.37%20L5.42%2031.53%20L6.89%2029.9%20L7.23%2027.74%20L8%2025.75%20L8.82%2023.76%20L10.46%2022.31%20L11.6%2020.53%20L13%2018.95%20L13.67%2016.71%20L16.03%2016.03%20L17.66%2014.71%20L18.84%2012.86%20L21%2012.21%20L22.4%2010.58%20L24.31%209.67%20L25.81%208.1%20L27.25%206.3%20L29.49%206.01%20L31.28%204.81%20L33.24%203.94%20L35.3%203.39%20L37.54%203.49%20L39.61%203.11%20L41.67%202.76%20L43.78%202.73%20L45.81%202.16%20L47.86%200.94%20L50%200.69%20L52.15%200.74%20L54.23%201.66%20L56.33%201.92%20L58.42%202.22%20L60.49%202.69%20L62.55%203.16%20L64.6%203.7%20L66.58%204.44%20L68.42%205.54%20L70.57%205.88%20L72.7%206.4%20L74.38%207.77%20L75.98%209.21%20L77.84%2010.25%20L79.19%2011.96%20L80.89%2013.19%20L82.44%2014.6%20L84.26%2015.74%20L85.32%2017.64%20L87.27%2018.73%20L88.8%2020.23%20L90.13%2021.9%20L90.78%2024.02%20L91.75%2025.9%20L93.44%2027.39%20L93.5%2029.71%20L95.01%2031.36%20L95.53%2033.43%20L95.87%2035.54%20L97.07%2037.39%20L98.05%2039.35%20L98.63%2041.42%20L98.65%2043.59%20L98.87%2045.72%20L99.09%2047.86%20Z%22%2F%3E%3C%2Fsvg%3E");
+ --tp-original-paper:var(--tish-paper-ivory,#f3eee6) url('/assets/tish-paper/paper/background.webp') center top/540px auto repeat;
+}
+body#tishTrack main.wrap::before,
+body#tishTrack #trackingCard::before,body#tishTrack #trackingCard::after,
+body#tishTrack .track-summary::before,body#tishTrack .track-summary::after,
+body#tishTrack #paymentSummary::before,body#tishTrack #paymentSummary::after{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:0;
+ background:var(--tp-original-paper);
+ -webkit-mask-image:var(--tp-mask);mask-image:var(--tp-mask);
+ -webkit-mask-size:var(--tp-mask-size);mask-size:var(--tp-mask-size);
+ -webkit-mask-position:var(--tp-mask-position);mask-position:var(--tp-mask-position);
+ -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+ clip-path:none;box-shadow:none;
+}
+body#tishTrack main.wrap::before{inset:4px -3px 5px;z-index:-2;background:var(--tp-original-paper);filter:drop-shadow(0 3px 2px #6c462328)}
+body#tishTrack #trackingCard::before,body#tishTrack .track-summary::before,body#tishTrack #paymentSummary::before{
+ inset:-1px;z-index:-2;background:#fff9ef;
+}
+body#tishTrack #trackingCard::after{background:var(--tp-original-paper)}
+body#tishTrack .track-summary::after,body#tishTrack #paymentSummary::after{
+ background:linear-gradient(#fff9ed38,#fff4e626),url('/assets/tish-paper/paper/background.webp') center top/540px auto repeat;
+}
+body#tishTrack #trackingCard,body#tishTrack .track-summary,body#tishTrack #paymentSummary{
+ filter:drop-shadow(0 3px 2px #65412436) drop-shadow(0 5px 4px #6c48251c);
+}
+body#tishTrack #trackingCard{padding:12px 12px 18px!important;margin-bottom:10px}
+body#tishTrack .orderHead{display:block!important;padding:0 7px!important;border:0!important;text-align:start;line-height:1.35!important}
+body#tishTrack .orderHead .eyebrow{display:block!important;font-size:clamp(17px,4.5vw,28px)!important;font-weight:900!important;color:var(--tp-ink)!important}
+body#tishTrack .orderHead h1{display:block!important;position:relative;direction:ltr!important;text-align:inherit!important;font-size:clamp(23px,6.1vw,39px)!important;line-height:1.38!important;font-weight:900!important;margin:3px 0 8px!important;letter-spacing:-.04em;overflow-wrap:anywhere!important}
+html[dir="rtl"] body#tishTrack .orderHead h1{text-align:right!important}
+body#tishTrack .orderHead h1::before{content:"";display:inline-block;width:clamp(17px,6vw,35px);height:27px;background:var(--tp-rays) center/contain no-repeat;vertical-align:middle;margin-right:5px}
+body#tishTrack .track-status-trigger{display:block;background:none;border:0;padding:0;margin:0;max-width:100%;font:inherit;color:inherit;cursor:pointer;filter:drop-shadow(0 3px 2px #65402450)}
+body#tishTrack #label{display:inline-flex!important;align-items:center;gap:8px;padding:9px 18px!important;max-width:100%;min-height:36px;font-size:clamp(16px,4.5vw,26px)!important;line-height:1.4;font-weight:900;color:#fff9ee!important;border:0!important;border-radius:0!important;background:var(--tp-texture),#b51c11!important;background-blend-mode:multiply!important;background-size:172px 168px,auto!important;clip-path:var(--tp-ticket)}
+body#tishTrack #label:is([data-order-state="ready"],[data-order-state="completed"]){background:var(--tp-texture),#268331!important;background-blend-mode:multiply!important}
+body#tishTrack #label[data-order-state="loading"]{background:#766354!important}
+body#tishTrack .statusDot{display:grid;place-items:center;width:21px;height:21px;flex:0 0 21px;background:#fff9ee;color:#a92417;border-radius:50%;font-size:12px}
+body#tishTrack .statusDot i{display:block}
+body#tishTrack #label:is([data-order-state="ready"],[data-order-state="completed"]) .statusDot{color:var(--tp-green)}
+body#tishTrack .progress{padding:18px 0 19px!important}
+body#tishTrack .progressLine{--dot:clamp(39px,11.8vw,66px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:0}
+body#tishTrack .progressLine::before{top:calc(var(--dot)/2);height:2px;background:#342c25}
+body#tishTrack .progressItem{font-size:clamp(11px,3.25vw,18px)!important;font-weight:900;line-height:1.4!important;color:#665a50}
+body#tishTrack .progressItem.on{color:var(--tp-ink)}
+body#tishTrack .progressItem .dot{display:grid;place-items:center;width:var(--dot)!important;height:var(--dot)!important;margin:0 auto 7px!important;position:relative;background:var(--tp-texture),#e6d1b5!important;background-blend-mode:multiply!important;border:2px solid #fff3df!important;border-radius:49% 51% 48% 52% / 52% 48% 53% 47%!important;color:#7c6653!important;font-size:clamp(17px,5vw,29px)!important;box-shadow:0 3px 3px #65402455!important}
+body#tishTrack .progressItem.on .dot{background:var(--tp-texture),#bd2115!important;background-blend-mode:multiply!important;color:#fff4e3!important;border:3px solid #fff2df!important;box-shadow:0 2px 0 #f7e8cf,0 4px 4px #51301566!important}
+body#tishTrack .progressItem.current .dot{outline:2px solid var(--tp-red);outline-offset:2px}
+body#tishTrack .progressItem.current .dot::before{content:"";position:absolute;left:-14px;top:-13px;width:22px;height:23px;background:var(--tp-rays) center/contain no-repeat}
+body#tishTrack #paymentSummary{padding:11px 13px!important;margin:0 0 16px!important;display:flex;align-items:center;gap:9px}
+body#tishTrack .paymentSummaryIcon{background:var(--tp-paper)!important;background-blend-mode:multiply!important;width:clamp(38px,10.8vw,58px);height:clamp(38px,10.8vw,58px);flex:0 0 clamp(38px,10.8vw,58px);color:var(--tp-red)!important;box-shadow:0 3px 3px #65402444;font-size:clamp(20px,5vw,28px)}
+body#tishTrack .paymentSummaryText{gap:2px}
+body#tishTrack .paymentSummaryText strong{font-size:clamp(16px,4.6vw,27px)!important;font-weight:900;line-height:1.3}
+body#tishTrack .paymentSummaryText small{font-size:clamp(10px,3vw,16px)!important;color:#4e463d;line-height:1.5}
+body#tishTrack #paymentBadge{max-width:45%;border-radius:0!important;clip-path:var(--tp-ticket);font-size:clamp(14px,4vw,23px)!important;padding:9px 15px!important;line-height:1.4}
+body#tishTrack #paymentBadge[data-payment-state="paid"]{background:var(--tp-texture),#21802b!important;background-blend-mode:multiply!important;color:#fff!important;transform:rotate(-4deg)}
+body#tishTrack #paymentBadge:is([data-payment-state="partial"],[data-payment-state="review"]){background:#fff1d5!important;color:#875300!important}
+body#tishTrack #paymentBadge[data-payment-state="refunded"]{background:#e9e9f4!important;color:#514d79!important}
+body#tishTrack .notice.show,body#tishTrack .customer-status-alert.show{margin:0 0 11px!important;padding:12px 10px!important;border:0!important;border-radius:0!important;background:var(--tp-texture),#ffdad3!important;background-blend-mode:multiply!important;clip-path:var(--tp-edge);color:#941b14!important;font-size:clamp(13px,3.8vw,22px)!important;text-align:center;font-weight:900;line-height:1.55!important}
+body#tishTrack #eta.show{background:var(--tp-texture),#f7e7d0!important;background-blend-mode:multiply!important;color:#704a24!important;padding:7px 9px!important;font-size:clamp(10px,2.8vw,15px)!important}
+body#tishTrack .customer-alert-controls{display:grid!important;justify-items:center;gap:5px;margin:13px 0 16px!important;text-align:center}
+body#tishTrack .customer-alert-controls button{width:auto;max-width:100%;background:var(--tp-paper)!important;background-blend-mode:multiply!important;border:2px solid var(--tp-red)!important;border-radius:14px 11px 13px 10px!important;min-height:43px!important;padding:7px 13px!important;font-size:clamp(14px,3.85vw,22px)!important;font-weight:900;line-height:1.4;color:#981b13!important;box-shadow:0 3px 3px #67432944}
+body#tishTrack .customer-alert-controls button[hidden]{display:none!important}
+body#tishTrack .customer-alert-controls small{font-size:clamp(10px,2.9vw,15px)!important;color:#51473e;line-height:1.5}
+body#tishTrack .track-summary{padding:0 14px 13px;margin:0}
+body#tishTrack .track-summary .sectionTitle{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 -5px!important;padding:10px 5px 10px!important;border-bottom:1px solid #cab69e;box-shadow:0 4px 4px #62402516}
+body#tishTrack .track-summary .sectionTitle h2{font-size:clamp(19px,5vw,30px)!important;font-weight:900;line-height:1.35}
+body#tishTrack .track-summary .live{font-size:clamp(10px,2.7vw,14px)!important;color:#51473e}
+body#tishTrack .track-summary .items{border-top:0!important}
+body#tishTrack .track-summary .item{align-items:center;padding:11px 0!important;gap:10px;border-color:#b9a58d!important;font-weight:900;font-size:clamp(15px,4.1vw,24px)!important;line-height:1.4!important}
+body#tishTrack .track-summary .item>span{min-width:0;overflow-wrap:anywhere}
+body#tishTrack .track-summary .item small{font-size:clamp(10px,2.9vw,16px)!important;color:#544a40;font-weight:600;margin-top:2px}
+body#tishTrack .track-summary .item b{color:#a21b13!important;font-size:clamp(17px,4.5vw,27px)!important;font-weight:900;flex-shrink:0}
+body#tishTrack .track-summary .total{display:flex;align-items:center;justify-content:space-between;padding-top:12px!important;font-size:clamp(20px,5.1vw,31px)!important;font-weight:900}
+body#tishTrack .track-summary .total span:last-child{color:#fff9eb!important;background:var(--tp-texture),#c51d0f!important;background-blend-mode:multiply!important;clip-path:var(--tp-ticket);padding:10px 17px!important;white-space:nowrap;font-weight:900}
+body#tishTrack .footerActions{margin:12px 0 0!important}
+body#tishTrack .bottom-nav{width:min(100%,646px)!important;min-height:calc(71px + env(safe-area-inset-bottom,0px))!important;padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px))!important;background:var(--tp-texture),#292725!important;background-blend-mode:multiply!important;clip-path:polygon(0 3px,3% 0,7% 3px,12% 0,19% 3px,25% 0,32% 3px,39% 1px,45% 4px,52% 0,60% 3px,67% 1px,74% 3px,82% 0,90% 3px,96% 0,100% 3px,100% 100%,0 100%)}
+body#tishTrack .bottom-nav .nav-btn{height:60px!important;min-height:60px!important;gap:4px!important;font-size:clamp(12px,3.25vw,18px)!important}
+body#tishTrack .bottom-nav .nav-btn .tish-paper-nav-icon{display:block!important;width:clamp(27px,7.6vw,40px)!important;height:clamp(27px,7.6vw,40px)!important;max-height:none!important}
+body#tishTrack .bottom-nav .nav-btn.active{background:var(--tp-texture),#c51d0f!important;background-blend-mode:multiply!important;clip-path:var(--tp-ticket)}
+body#tishTrack #pwaInstallBtn.tish-paper-pin-control:not([hidden]){display:none!important}
+@media(max-width:350px){body#tishTrack .wrap{width:calc(100% - 16px)!important}body#tishTrack #trackingCard{padding-inline:9px!important}body#tishTrack .track-summary{padding-inline:9px}body#tishTrack .track-brand{gap:6px}}
+@media(min-width:600px){body#tishTrack #trackingCard{padding:20px!important}body#tishTrack .progress{padding-block:28px!important}body#tishTrack .track-summary{padding:0 20px 16px}}
+@media print{body#tishTrack #trackingCard,body#tishTrack .track-summary{filter:none}}
+
+/* Keep texture sizing local to the remaining textured controls, not the menu ticket assets. */
+body#tishTrack :is(.statusDot,.customer-alert-controls button){background-size:172px 168px,auto!important}
+body#tishTrack .track-language{filter:drop-shadow(0 3px 2px #65402444)}
+body#tishTrack .customer-alert-controls #enableOrderAlerts{position:relative;justify-self:start;margin-inline-start:4px;filter:drop-shadow(0 2px 2px #795a3726)}
+body#tishTrack .customer-alert-controls #enableOrderAlerts::before{content:"";position:absolute;left:-25px;top:-9px;width:23px;height:25px;background:var(--tp-rays) center/contain no-repeat;pointer-events:none}
+html[dir="ltr"] body#tishTrack .customer-alert-controls #enableOrderAlerts::before{left:auto;right:-25px;transform:scaleX(-1)}
+body#tishTrack .customer-alert-controls small{text-align:start;margin-inline:6px}
+body#tishTrack .track-summary .sectionTitle{background:var(--tp-texture),#fff1df;background-size:172px 168px,auto;background-blend-mode:multiply}
+body#tishTrack .bottom-nav{min-height:calc(74px + env(safe-area-inset-bottom,0px))!important}
+body#tishTrack .bottom-nav .nav-btn{height:63px!important}
+@media(max-width:360px){body#tishTrack .customer-alert-controls #enableOrderAlerts::before{display:none}body#tishTrack .track-brand img{width:52px;height:52px}}
+
+/* The compact labels use the actual menu ticket assets at their original compact proportions.
+   Pending/refund/payment-review semantics are unchanged. */
+body#tishTrack .track-language .cm-language-switch{
+ background:transparent url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+ clip-path:none!important;background-blend-mode:normal!important;
+}
+body#tishTrack #label{
+ background:transparent url('/assets/tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
+ background-blend-mode:normal!important;clip-path:none!important;
+}
+body#tishTrack #label:is([data-order-state="ready"],[data-order-state="completed"]),
+body#tishTrack #paymentBadge[data-payment-state="paid"]{
+ background:transparent url('/assets/tish-paper/paper/availability-green.webp') center/100% 100% no-repeat!important;
+ background-blend-mode:normal!important;clip-path:none!important;
+}
+body#tishTrack #label[data-order-state="loading"]{background:#766354!important}
+body#tishTrack .track-summary .total span:last-child{
+ background:transparent url('/assets/tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
+ background-blend-mode:normal!important;clip-path:none!important;
+}
+body#tishTrack .bottom-nav .nav-btn.active{
+ background:transparent url('/assets/tish-paper/paper/nav-active.webp') center/100% 100% no-repeat!important;
+ background-blend-mode:normal!important;clip-path:none!important;
+}
+body#tishTrack .track-summary .sectionTitle{
+ background:none!important;box-shadow:none!important;border-bottom:1px solid #cab69e;
+}
+body#tishTrack .notice.show,body#tishTrack .customer-status-alert.show{
+ position:relative;isolation:isolate;background:none!important;clip-path:none!important;
+ filter:drop-shadow(0 3px 2px #54362224);
+}
+body#tishTrack .notice.show::before,body#tishTrack .customer-status-alert.show::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(#f5b5af77,#f5b5af77),url('/assets/tish-paper/paper/background.webp') center top/540px auto repeat;
+ -webkit-mask-image:var(--tp-mask);mask-image:var(--tp-mask);
+ -webkit-mask-size:var(--tp-mask-size);mask-size:var(--tp-mask-size);
+ -webkit-mask-position:var(--tp-mask-position);mask-position:var(--tp-mask-position);
+ -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+}
+body#tishTrack #eta.show::before{background:var(--tp-original-paper)}
+/* Independent paper heading and circle faces, retaining the same icon sizes and state colours. */
+body#tishTrack .track-summary .sectionTitle{isolation:isolate;border-bottom:0;filter:drop-shadow(0 2px 1px #63442422)}
+body#tishTrack .track-summary .sectionTitle::before{
+ content:"";position:absolute;inset:0 -3px;z-index:-1;pointer-events:none;
+ background:var(--tp-original-paper);
+ -webkit-mask-image:var(--tp-mask);mask-image:var(--tp-mask);
+ -webkit-mask-size:var(--tp-mask-size);mask-size:var(--tp-mask-size);
+ -webkit-mask-position:var(--tp-mask-position);mask-position:var(--tp-mask-position);
+ -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+}
+body#tishTrack .progressItem .dot,body#tishTrack .paymentSummaryIcon{
+ isolation:isolate;background:none!important;border-color:transparent!important;box-shadow:none!important;
+ filter:drop-shadow(0 2px 2px #5436224d);
+}
+body#tishTrack .progressItem .dot::after,body#tishTrack .paymentSummaryIcon::after{
+ content:"";position:absolute;inset:-2px;z-index:-1;pointer-events:none;
+ background:var(--tp-original-paper);border:2px solid #fff3e2;
+ -webkit-mask:var(--tp-circle) center/100% 100% no-repeat;mask:var(--tp-circle) center/100% 100% no-repeat;
+}
+body#tishTrack .paymentSummaryIcon{position:relative}
+body#tishTrack .progressItem.on .dot::after{
+ background:linear-gradient(#b51c11dd,#b51c11dd),url('/assets/tish-paper/paper/background.webp') center/180px auto repeat;
+ background-blend-mode:multiply,normal;border:3px solid #fff0dd;
+}
+body#tishTrack .progressItem.on .dot{background:none!important;border-color:transparent!important;box-shadow:none!important}
+body#tishTrack .progressItem.current .dot{outline:2px solid var(--tp-red);outline-offset:2px}
+body#tishTrack .bottom-nav{
+ background:#242322 url('/assets/tish-paper/decor/nav-background.svg') center/100% 100% no-repeat!important;
+ background-blend-mode:normal!important;clip-path:none!important;
+}
+body#tishTrack::before{
+ background:url('/assets/tish-paper/decor/red-torn-top.svg') center top/100% 100% no-repeat!important;
+ background-blend-mode:normal!important;clip-path:none!important;
+}
+
+
+/* TISH-TRACK-V10: one torn-paper bell, direct on/off control, no popover. */
+body#tishTrack .track-header-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+body#tishTrack #enableOrderAlerts{
+ appearance:none;position:relative;isolation:isolate;display:grid;place-items:center;
+ flex:0 0 44px;width:44px;height:44px;padding:0;border:0!important;
+ background:none!important;box-shadow:none!important;cursor:pointer;
+ color:#ad2117;font-size:23px;filter:drop-shadow(0 3px 2px #5436224a);
+}
+body#tishTrack #enableOrderAlerts::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;
+}
+body#tishTrack #enableOrderAlerts[data-alert-state="off"]{color:#8b3026}
+body#tishTrack #enableOrderAlerts i{line-height:1}
+body#tishTrack #enableOrderAlerts:focus-visible{outline:2px solid var(--tp-red);outline-offset:2px;border-radius:50%}
+body#tishTrack #enableOrderAlerts:active{transform:scale(.94)}
+body#tishTrack #enableOrderAlerts:disabled{cursor:wait;opacity:.65}
+body#tishTrack .track-alert-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:370px){
+ body#tishTrack .track-header{gap:5px;padding-inline:3px}
+ body#tishTrack .track-header-actions{gap:2px}
+ body#tishTrack .track-language .cm-language-switch{min-width:57px;padding-inline:7px!important;font-size:12px!important}
+ body#tishTrack .track-brand img{width:46px;height:46px}
+}
+@media(prefers-reduced-motion:reduce){body#tishTrack #enableOrderAlerts:active{transform:none}}
+</style>
+
+<style>
+.tish-prep-clock[hidden]{display:none!important}
+#eta:not(.show),#tishPopupEta:empty{display:none!important}
+.tish-prep-clock{display:grid;justify-items:center;margin:12px auto;color:#b32017}
+.tish-prep-ring{width:clamp(112px,34vw,150px);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;isolation:isolate;background:conic-gradient(#b32017 var(--prep-progress,0%),#dfc9ae 0);text-align:center}
+.tish-prep-ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#f7ead5;z-index:-1}
+.tish-prep-digits{font-size:clamp(25px,7vw,36px);font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+.tish-prep-ring small{font-size:.68rem;color:#5a3a2b;max-width:90px;line-height:1.4}
+</style>
+
+<!-- TISH-CUSTOMER-PAPER-V2 -->
+<style>
+#tishPopupClose {
+    width:40px !important;
+    height:40px !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:#ebd8b8 !important;
+    color:#a82416 !important;
+    font-size:24px !important;
+    font-weight:900 !important;
+    clip-path:polygon(
+        4% 0,96% 4%,100% 92%,
+        89% 100%,5% 96%,0 10%
+    );
+    transform:rotate(-3deg);
+    box-shadow:0 3px 8px #0002;
+}
+.tish-prep-ring {
+    border-radius:50% !important;
+    border:7px solid #e7d2ae !important;
+    outline:1px dashed #ad916b;
+    outline-offset:3px;
+    box-shadow:0 5px 15px #59341426;
+}
+.tish-prep-digits {
+    font-weight:900 !important;
+    font-variant-numeric:tabular-nums;
+    color:#a82416 !important;
+}
+</style>
+
+
+<style>
+#tishLiveInvoiceActions[hidden] {
+    display:none !important;
+}
+#tishLiveInvoiceActions {
+    margin-top:16px;
+}
+#saveInvoiceImage {
+    font-weight:900;
+}
+</style>
+
+<!-- TISH-CUSTOMER-FINAL-V6 -->
+<style>
+
+body#tishTrack #tishPaperBell {
+    width:44px;
+    height:44px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    background:#e9d4b4;
+    background-image:url('/assets/tish-paper/paper/background.webp');
+    color:#a91c13;
+    border:0;
+    border-radius:0;
+    font-size:20px;
+    font-weight:900;
+    cursor:pointer;
+    clip-path:polygon(
+        4% 3%,96% 0,100% 92%,
+        92% 100%,3% 95%,0 12%
+    );
+    filter:drop-shadow(0 3px 3px #59341430);
+}
+
+body#tishTrack #tishStatusMini {
+    cursor:default !important;
+}
+
+.tish-popup-alert-settings {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding:12px 4px;
+    margin-top:10px;
+    border-top:1px dashed #b79c79;
+    font-size:12px;
+    color:#705438;
+}
+
+body#tishTrack .tish-popup-alert-settings #enableOrderAlerts {
+    width:40px;
+    height:40px;
+    flex-shrink:0;
+    border-radius:0;
+    color:#a91c13;
+    background:#ead6b5;
+}
+
+body#tishTrack .tish-prep-ring {
+    width:clamp(125px,38vw,165px);
+    height:auto;
+    aspect-ratio:1;
+    box-sizing:border-box;
+    border-radius:50%;
+}
+
+#tishLiveInvoiceActions {
+    padding-top:14px;
+    border-top:1px dashed #b79c79;
+}
+
+#saveInvoiceImage {
+    background:#a91c13 !important;
+    color:#fff5e5 !important;
+    font-weight:900;
+    border-radius:0 !important;
+}
+
+</style>
+
+<style>
+/* TISH-TRACK-PAPER-V281 */
+
+body#tishTrack {
+    --tp-mask-size:
+        100% 15px,
+        100% 15px,
+        10px calc(100% - 28px),
+        10px calc(100% - 28px),
+        calc(100% - 18px) calc(100% - 28px);
+}
+
+/* Original torn red paper header */
+
+body#tishTrack::before {
+    height:15px!important;
+    pointer-events:none;
+}
+
+body#tishTrack .track-header {
+    padding-top:14px!important;
+    padding-bottom:13px!important;
+    gap:8px;
+}
+
+body#tishTrack .track-brand {
+    min-width:0;
+    gap:9px;
+}
+
+body#tishTrack .track-brand img {
+    width:clamp(49px,14vw,76px)!important;
+    height:clamp(49px,14vw,76px)!important;
+    flex-shrink:0;
+    filter:drop-shadow(0 3px 2px #38271966);
+}
+
+body#tishTrack .track-brand-copy strong {
+    font-size:clamp(16px,4.5vw,25px)!important;
+    font-weight:900!important;
+    line-height:1.35;
+}
+
+body#tishTrack .track-brand-copy small {
+    font-size:clamp(11px,3vw,16px)!important;
+    line-height:1.5;
+}
+
+/* Main torn-paper card */
+
+body#tishTrack main.wrap {
+    width:min(calc(100% - 24px),620px)!important;
+}
+
+body#tishTrack #trackingCard {
+    padding:17px 14px 20px!important;
+    overflow:visible!important;
+    filter:
+        drop-shadow(0 4px 2px #51341d40)
+        drop-shadow(0 8px 6px #76533126);
+}
+
+body#tishTrack #trackingCard::before {
+    inset:-2px;
+    background:#fff9ee;
+}
+
+body#tishTrack #trackingCard::after {
+    background:
+        linear-gradient(#fff9ee20,#fff6e418),
+        url('/assets/tish-paper/paper/background.webp')
+        center top/460px auto repeat;
+}
+
+/* Order heading */
+
+body#tishTrack .orderHead {
+    padding:0 5px!important;
+}
+
+body#tishTrack .orderHead .eyebrow {
+    font-size:clamp(19px,5.1vw,31px)!important;
+    font-weight:900!important;
+    color:#252019!important;
+}
+
+body#tishTrack .orderHead h1 {
+    font-size:clamp(25px,6.8vw,42px)!important;
+    font-weight:900!important;
+    letter-spacing:-.035em!important;
+    line-height:1.35!important;
+    margin:5px 0 12px!important;
+}
+
+body#tishTrack .orderHead h1::before {
+    width:clamp(20px,6vw,36px);
+    height:30px;
+}
+
+/* Torn order-status tickets */
+
+body#tishTrack #label {
+    padding:11px 20px!important;
+    font-size:clamp(17px,4.7vw,27px)!important;
+    font-weight:900!important;
+    min-height:43px;
+    background:
+        url('/assets/tish-paper/paper/price-ticket.webp')
+        center/100% 100% no-repeat!important;
+}
+
+body#tishTrack #label:is(
+    [data-order-state="ready"],
+    [data-order-state="completed"]
+),
+body#tishTrack #paymentBadge[data-payment-state="paid"] {
+    background:
+        linear-gradient(#298b35dd,#176b26e8),
+        url('/assets/tish-paper/paper/background.webp')
+        center/190px auto repeat!important;
+
+    background-blend-mode:normal!important;
+    clip-path:var(--tp-ticket)!important;
+    color:#fff9ee!important;
+}
+
+body#tishTrack #label[data-order-state="loading"] {
+    background:#766354!important;
+}
+
+body#tishTrack .statusDot {
+    width:24px;
+    height:24px;
+    flex-basis:24px;
+    font-size:14px;
+}
+
+/* Large paper stage icons */
+
+body#tishTrack .progress {
+    padding:26px 0 23px!important;
+}
+
+body#tishTrack .progressLine {
+    --dot:clamp(42px,12.2vw,68px);
+}
+
+body#tishTrack .progressLine::before {
+    height:2px;
+    background:#342c25;
+}
+
+body#tishTrack .progressItem {
+    font-size:clamp(11px,3.4vw,19px)!important;
+    font-weight:900!important;
+    line-height:1.4!important;
+}
+
+body#tishTrack .progressItem .dot {
+    font-size:clamp(20px,5.5vw,31px)!important;
+    margin-bottom:9px!important;
+    filter:drop-shadow(0 4px 2px #54362255);
+}
+
+body#tishTrack .progressItem.on .dot::after {
+    background:
+        linear-gradient(#bb2418de,#a41910e8),
+        url('/assets/tish-paper/paper/background.webp')
+        center/170px auto repeat;
+    background-blend-mode:normal;
+    border:3px solid #fff1de;
+}
+
+body#tishTrack .progressItem.current .dot {
+    outline:2px solid #b32017;
+    outline-offset:4px;
+}
+
+/* Payment paper */
+
+body#tishTrack #paymentSummary {
+    padding:15px 12px!important;
+    margin-bottom:16px!important;
+    gap:10px;
+    filter:
+        drop-shadow(0 3px 2px #65412440)
+        drop-shadow(0 6px 4px #6c48251c);
+}
+
+body#tishTrack .paymentSummaryIcon {
+    width:clamp(43px,11vw,60px)!important;
+    height:clamp(43px,11vw,60px)!important;
+    flex-basis:clamp(43px,11vw,60px)!important;
+}
+
+body#tishTrack .paymentSummaryText {
+    min-width:0;
+}
+
+body#tishTrack .paymentSummaryText strong {
+    font-size:clamp(19px,4.8vw,29px)!important;
+    font-weight:900!important;
+    color:#252019;
+}
+
+body#tishTrack .paymentSummaryText small {
+    font-size:clamp(11px,3.1vw,17px)!important;
+    line-height:1.6;
+}
+
+body#tishTrack #paymentBadge {
+    font-size:clamp(15px,4.1vw,24px)!important;
+    font-weight:900!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+    text-align:center;
+    padding:11px 15px!important;
+}
+
+body#tishTrack #paymentBadge[data-payment-state="paid"] {
+    transform:rotate(-4deg);
+}
+
+/* Customer status notice */
+
+body#tishTrack #statusDescription.show {
+    padding:14px 10px!important;
+    font-size:clamp(14px,3.9vw,22px)!important;
+    font-weight:900!important;
+    line-height:1.55!important;
+    margin-bottom:14px!important;
+}
+
+body#tishTrack #statusDescription.show::before {
+    background:
+        linear-gradient(#f5b5af88,#f5b5af88),
+        url('/assets/tish-paper/paper/background.webp')
+        center/460px auto repeat;
+}
+
+/* Main notification control */
+
+body#tishTrack #tishMainAlerts {
+    display:grid;
+    justify-items:center;
+    gap:7px;
+    padding:2px 3px;
+    margin:15px 0 19px;
+}
+
+body#tishTrack #tishMainAlertsButton {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:9px;
+    width:100%;
+    max-width:100%;
+    min-height:49px;
+    padding:9px 12px;
+    box-sizing:border-box;
+
+    font:inherit;
+    font-weight:900;
+    font-size:clamp(14px,3.8vw,22px);
+    line-height:1.5;
+
+    color:#9e1b13;
+    background:
+        url('/assets/tish-paper/paper/category-ivory.webp')
+        center/100% 100% no-repeat;
+
+    border:2px solid #a42116;
+    border-radius:13px 10px 15px 9px;
+    box-shadow:0 4px 4px #65402435;
+    cursor:pointer;
+}
+
+body#tishTrack #tishMainAlertsButton i {
+    color:#bc801b;
+    font-size:1.2em;
+    flex-shrink:0;
+}
+
+body#tishTrack #tishMainAlertsButton[aria-pressed="true"] {
+    color:#236b30;
+    border-color:#236b30;
+}
+
+body#tishTrack #tishMainAlertsButton:disabled {
+    opacity:.65;
+    cursor:wait;
+}
+
+body#tishTrack #tishMainAlertsButton:focus-visible {
+    outline:2px solid #ad2117;
+    outline-offset:3px;
+}
+
+body#tishTrack #tishMainAlertsHint {
+    color:#514438;
+    font-size:clamp(11px,3.1vw,17px);
+    text-align:center;
+    line-height:1.5;
+}
+
+/* Independent paper order summary */
+
+body#tishTrack .track-summary {
+    padding:0 14px 15px!important;
+    filter:
+        drop-shadow(0 3px 2px #65412440)
+        drop-shadow(0 6px 4px #6c482526);
+}
+
+body#tishTrack .track-summary::before {
+    inset:-2px;
+}
+
+body#tishTrack .track-summary .sectionTitle {
+    padding:13px 4px!important;
+    margin:0 -5px!important;
+}
+
+body#tishTrack .track-summary .sectionTitle h2 {
+    font-size:clamp(22px,5.4vw,34px)!important;
+    font-weight:900!important;
+    color:#252019;
+}
+
+body#tishTrack .track-summary .item {
+    padding:13px 0!important;
+    font-size:clamp(17px,4.4vw,26px)!important;
+    font-weight:900!important;
+}
+
+body#tishTrack .track-summary .item small {
+    font-size:clamp(11px,3.1vw,17px)!important;
+}
+
+body#tishTrack .track-summary .item b {
+    font-size:clamp(18px,4.8vw,29px)!important;
+    color:#a51e14!important;
+    font-weight:900!important;
+}
+
+body#tishTrack .track-summary .total {
+    padding-top:15px!important;
+    font-size:clamp(23px,5.6vw,34px)!important;
+}
+
+body#tishTrack .track-summary .total span:last-child {
+    padding:12px 19px!important;
+    font-weight:900!important;
+}
+
+/* Preserve small mobile screens */
+
+@media(max-width:370px) {
+
+    body#tishTrack main.wrap {
+        width:calc(100% - 16px)!important;
+    }
+
+    body#tishTrack #trackingCard {
+        padding-inline:10px!important;
+    }
+
+    body#tishTrack .track-summary {
+        padding-inline:10px!important;
+    }
+
+    body#tishTrack .orderHead h1 {
+        font-size:23px!important;
+    }
+
+    body#tishTrack #paymentBadge {
+        padding-inline:10px!important;
+    }
+}
+
+@media print {
+    body#tishTrack #tishMainAlerts {
+        display:none!important;
+    }
+}
+
+</style>
+
+
+<style>
+/* TISH-PAYMENT-RETRY-POPUP-V2821 */
+
+body#tishTrack #tishPaymentRetry {
+    background:none!important;
+    filter:none!important;
+    padding:0 3px!important;
+    margin:12px 0 17px!important;
+}
+
+body#tishTrack #tishOpenRetry {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:9px;
+    width:100%;
+    min-height:51px;
+    padding:11px 17px;
+    font-size:16px;
+    font-weight:900;
+    color:#fff7e6;
+    background:transparent
+        url('/assets/tish-paper/paper/nav-active.webp')
+        center/100% 100% no-repeat!important;
+    border:0;
+    cursor:pointer;
+    filter:drop-shadow(0 3px 2px #65412440);
+}
+
+body#tishTrack #tishRetryRemaining {
+    display:block;
+    margin:7px 0 0;
+    text-align:center;
+    font-size:12px;
+    color:#70503a;
+}
+
+/* Modal positioned above the page and bottom navigation. */
+
+body#tishTrack #tishRetryDialog {
+    position:fixed;
+    inset:0;
+    margin:auto;
+
+    width:calc(100% - 28px);
+    max-width:450px;
+
+    max-height:85vh;
+    max-height:85dvh;
+
+    box-sizing:border-box;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+
+    padding:26px 20px 22px;
+    border:1px solid #bca384;
+    border-radius:15px 11px 16px 12px;
+
+    color:#38251d;
+
+    background:#f3e5ce
+        url('/assets/tish-paper/paper/background.webp')
+        center/460px auto repeat;
+
+    box-shadow:
+        0 8px 20px #0004,
+        0 18px 60px #0005;
+}
+
+body#tishTrack #tishRetryDialog:not([open]) {
+    display:none!important;
+}
+
+body#tishTrack #tishRetryDialog::backdrop {
+    background:rgba(31,21,15,.64);
+    backdrop-filter:blur(3px);
+}
+
+/* Close button */
+
+body#tishTrack #tishCloseRetry {
+    position:sticky;
+    top:0;
+    float:inline-end;
+    z-index:5;
+
+    display:grid;
+    place-items:center;
+    width:39px;
+    height:39px;
+    min-height:39px;
+
+    padding:0;
+    margin:0 0 6px 8px;
+
+    color:#a4211e;
+    font-size:27px;
+    font-weight:900;
+
+    border:0;
+    border-radius:0;
+
+    background:transparent
+        url('/assets/tish-paper/paper/category-ivory.webp')
+        center/100% 100% no-repeat!important;
+}
+
+body#tishTrack #tishRetryDialog form {
+    clear:both;
+    display:grid;
+    gap:13px;
+}
+
+body#tishTrack #tishRetryDialog h3 {
+    font-size:21px;
+    font-weight:900;
+    line-height:1.5;
+    color:#a4211e;
+}
+
+body#tishTrack #tishRetryDialog .tish-retry-mode {
+    min-height:48px;
+    box-sizing:border-box;
+    padding:12px 15px;
+
+    background:transparent
+        url('/assets/tish-paper/paper/category-ivory.webp')
+        center/100% 100% no-repeat;
+
+    color:#38251d;
+    font-weight:800;
+}
+
+body#tishTrack #tishRetryDialog
+.tish-retry-mode:has(input:checked) {
+    background:transparent
+        url('/assets/tish-paper/paper/nav-active.webp')
+        center/100% 100% no-repeat;
+
+    color:#fff7e6;
+}
+
+body#tishTrack #tishRetryDialog input[type="radio"] {
+    accent-color:#a4211e;
+}
+
+body#tishTrack #tishRetryDialog
+input:not([type="radio"]) {
+    font-size:16px;
+    color:#38251d;
+    background:#fff1da;
+    border:1px solid #c3a98a;
+    border-radius:4px;
+}
+
+body#tishTrack #tishRetryDialog input[type="file"] {
+    font-size:13px;
+    padding:9px;
+}
+
+body#tishTrack #tishRetryDialog
+input[type="file"]::file-selector-button {
+    border:0;
+    background:#a4211e;
+    color:#fff7e6;
+    padding:8px 10px;
+    font:inherit;
+    font-weight:800;
+    cursor:pointer;
+}
+
+body#tishTrack #tishRetryDialog button[type="submit"] {
+    min-height:51px;
+    font-size:16px;
+}
+
+body#tishTrack #tishRetryPopupFeedback {
+    color:#a4211e;
+    font-size:13px;
+    font-weight:800;
+    line-height:1.6;
+    margin-top:10px;
+    overflow-wrap:anywhere;
+}
+
+body#tishTrack #tishRetryPopupFeedback:empty {
+    display:none;
+}
+
+body#tishTrack:has(#tishRetryDialog[open]) {
+    overflow:hidden;
+}
+
+body#tishTrack:has(#tishRetryDialog[open])
+#tishRetryFeedback {
+    display:none!important;
+}
+
+@media(max-width:360px) {
+    body#tishTrack #tishRetryDialog {
+        padding:17px 13px;
+        width:calc(100% - 18px);
+    }
+}
+
+@media print {
+    body#tishTrack #tishPaymentRetry {
+        display:none!important;
+    }
+}
+
+</style>
+
+
+<style>
+/* TISH-RETRY-PAPER-V2822 */
+
+/* Original paper textures */
+
+body#tishTrack #tishRetryDialog {
+    --retry-paper:
+        url('/assets/tish-paper/paper/background.webp');
+
+    --retry-ivory:
+        url('/assets/tish-paper/paper/category-ivory.webp');
+
+    --retry-red:
+        url('/assets/tish-paper/paper/nav-active.webp');
+
+    --retry-edge:polygon(
+        1% 2%, 8% 0%, 16% 2%, 24% 1%,
+        33% 3%, 42% 0%, 51% 2%, 62% 1%,
+        73% 3%, 82% 0%, 93% 2%, 99% 1%,
+        100% 22%, 99% 48%, 100% 76%,
+        99% 98%, 91% 100%, 80% 97%,
+        69% 99%, 58% 97%, 47% 100%,
+        36% 98%, 25% 100%, 14% 97%,
+        3% 99%, 0% 98%, 1% 72%,
+        0% 44%
+    );
+
+    border:0!important;
+    border-radius:0!important;
+    background:none!important;
+
+    padding:24px 18px!important;
+
+    isolation:isolate;
+
+    box-shadow:none!important;
+
+    filter:drop-shadow(0 9px 12px #2e1b1166);
+}
+
+/* Torn paper modal */
+
+body#tishTrack #tishRetryDialog::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-2;
+
+    background:
+        #f4e6ce var(--retry-paper)
+        center/460px auto repeat;
+
+    clip-path:var(--retry-edge);
+
+    pointer-events:none;
+}
+
+/* Paper fibre edges */
+
+body#tishTrack #tishRetryDialog::after {
+    content:"";
+    position:absolute;
+    inset:2px;
+    z-index:-1;
+
+    background:
+        linear-gradient(#fff7e62b,#e0c29d12),
+        var(--retry-paper)
+        center/460px auto repeat;
+
+    clip-path:var(--retry-edge);
+    pointer-events:none;
+}
+
+/* Form spacing */
+
+body#tishTrack #tishRetryDialog form {
+    gap:15px!important;
+}
+
+body#tishTrack #tishRetryDialog h3 {
+    font-size:22px!important;
+    font-weight:900!important;
+    color:#9e2116!important;
+    line-height:1.5;
+}
+
+body#tishTrack #tishRetryDialog p {
+    font-size:14px!important;
+    font-weight:700!important;
+    line-height:1.7;
+}
+
+body#tishTrack #tishRetryDialog small {
+    color:#70503a!important;
+    font-size:12px!important;
+}
+
+/* Paper selection cards */
+
+body#tishTrack #tishRetryDialog .tish-retry-mode {
+    position:relative;
+    isolation:isolate;
+
+    min-height:54px!important;
+
+    background:none!important;
+    border:0!important;
+    border-radius:0!important;
+
+    padding:13px 16px!important;
+
+    font-size:15px!important;
+    font-weight:800!important;
+
+    color:#38251d!important;
+
+    filter:drop-shadow(0 3px 2px #65412430);
+}
+
+body#tishTrack #tishRetryDialog
+.tish-retry-mode::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+
+    background:
+        #f5e8d2 var(--retry-paper)
+        center/310px auto repeat;
+
+    clip-path:var(--retry-edge);
+    pointer-events:none;
+}
+
+body#tishTrack #tishRetryDialog
+.tish-retry-mode:has(input:checked) {
+    background:none!important;
+    color:#fff6e6!important;
+}
+
+body#tishTrack #tishRetryDialog
+.tish-retry-mode:has(input:checked)::before {
+    background:
+        linear-gradient(#ad2016dd,#981a11ee),
+        var(--retry-paper)
+        center/250px auto repeat;
+}
+
+/* Handmade radio circles */
+
+body#tishTrack #tishRetryDialog
+input[type="radio"] {
+    appearance:none!important;
+    -webkit-appearance:none!important;
+
+    width:21px!important;
+    height:21px!important;
+    flex:0 0 21px;
+
+    border:2px solid #ad9272!important;
+    border-radius:47% 53% 49% 51%!important;
+
+    background:
+        var(--retry-paper)
+        center/100px auto repeat!important;
+
+    margin:0!important;
+    cursor:pointer;
+}
+
+body#tishTrack #tishRetryDialog
+input[type="radio"]:checked {
+    border-color:#fff1dc!important;
+    background:
+        radial-gradient(
+            circle,
+            #fff1dc 0 36%,
+            transparent 40%
+        )!important;
+}
+
+/* Field labels */
+
+body#tishTrack #tishRetryDialog
+:is(
+    #tishRetrySender,
+    #tishRetryReference,
+    #tishRetryLast4,
+    #tishRetryProof
+) {
+    display:grid;
+    gap:7px;
+
+    color:#432c1d;
+    font-size:14px;
+    font-weight:800;
+}
+
+body#tishTrack #tishRetryDialog [hidden] {
+    display:none!important;
+}
+
+/* All text inputs: torn ivory paper */
+
+body#tishTrack #tishRetryDialog
+input[type="text"] {
+    width:100%!important;
+    min-height:53px!important;
+    box-sizing:border-box;
+
+    border:0!important;
+    border-radius:0!important;
+
+    padding:13px 17px!important;
+    margin:0!important;
+
+    font-size:16px!important;
+    font-weight:700!important;
+
+    color:#432c1d!important;
+
+    background:
+        linear-gradient(#fff6df66,#fff6df66),
+        var(--retry-paper)
+        center/290px auto repeat!important;
+
+    clip-path:var(--retry-edge);
+
+    box-shadow:none!important;
+    filter:drop-shadow(0 2px 2px #65412440);
+
+    outline:none;
+}
+
+body#tishTrack #tishRetryDialog
+input[type="text"]:focus {
+    background:
+        linear-gradient(#fffaf099,#fffaf099),
+        var(--retry-paper)
+        center/290px auto repeat!important;
+}
+
+body#tishTrack #tishRetryDialog
+:is(
+    #tishRetrySender,
+    #tishRetryReference,
+    #tishRetryLast4
+):focus-within {
+    color:#a4211e;
+    filter:drop-shadow(0 0 2px #a4211e40);
+}
+
+/* Paper upload area */
+
+body#tishTrack #tishRetryProof {
+    position:relative;
+    padding:16px!important;
+
+    background:
+        var(--retry-paper)
+        center/300px auto repeat!important;
+
+    border:1px dashed #aa8e6d!important;
+    border-radius:0!important;
+
+    box-shadow:0 3px 4px #65412420;
+}
+
+body#tishTrack #tishRetryDialog
+input[type="file"] {
+    background:none!important;
+    border:0!important;
+    border-radius:0!important;
+
+    padding:8px 0!important;
+    color:#70503a!important;
+    font-size:12px!important;
+}
+
+body#tishTrack #tishRetryDialog
+input[type="file"]::file-selector-button {
+    min-height:40px;
+
+    padding:10px 15px;
+    margin-inline-end:8px;
+
+    background:
+        var(--retry-red)
+        center/100% 100% no-repeat!important;
+
+    color:#fff6e6!important;
+    border:0!important;
+    border-radius:0!important;
+
+    font-family:inherit;
+    font-weight:900;
+}
+
+/* Red torn-paper submit button */
+
+body#tishTrack #tishRetryDialog
+button[type="submit"] {
+    min-height:55px!important;
+
+    background:
+        var(--retry-red)
+        center/100% 100% no-repeat!important;
+
+    border:0!important;
+    border-radius:0!important;
+
+    color:#fff6e6!important;
+
+    font-size:16px!important;
+    font-weight:900!important;
+
+    filter:drop-shadow(0 4px 3px #65412444);
+}
+
+/* Circular paper close button */
+
+body#tishTrack #tishCloseRetry {
+    width:43px!important;
+    height:43px!important;
+
+    background:
+        url('/assets/tish-paper/paper/product-disc.webp')
+        center/100% 100% no-repeat!important;
+
+    color:#a4211e!important;
+
+    border:0!important;
+    border-radius:0!important;
+
+    font-size:28px!important;
+
+    filter:drop-shadow(0 3px 2px #65412444);
+}
+
+/* Keyboard accessibility */
+
+body#tishTrack #tishRetryDialog
+button:focus-visible,
+body#tishTrack #tishRetryDialog
+input[type="radio"]:focus-visible,
+body#tishTrack #tishRetryDialog
+input[type="file"]:focus-visible {
+    outline:2px solid #a4211e!important;
+    outline-offset:3px!important;
+}
+
+@media(max-width:360px) {
+    body#tishTrack #tishRetryDialog {
+        padding:18px 12px!important;
+    }
+
+    body#tishTrack #tishRetryDialog h3 {
+        font-size:19px!important;
+    }
+}
+
+</style>
+
+
+<style>
+/* TISH-CUSTOMER-RETRY-RESULT-V283 */
+
+body#tishTrack #tishRetryFeedback:not(:empty) {
+    padding:12px 14px;
+    margin:0 0 15px;
+    font-size:13px;
+    font-weight:800;
+    line-height:1.75;
+    color:#8f2117;
+    text-align:center;
+
+    background:
+        linear-gradient(#f5c1ad70,#f5c1ad70),
+        url('/assets/tish-paper/paper/background.webp')
+        center/360px auto repeat;
+
+    clip-path:var(--tp-edge);
+
+    filter:drop-shadow(0 3px 2px #65412433);
+}
+
+body#tishTrack #tishRetryFeedback:empty {
+    display:none!important;
+}
+
+</style>
+
+
+<style>
+/* TISH-INVOICE-PAPER-V285 */
+
+/* Hide the redundant invoice preview link.
+   Keep its route available for other integrations. */
+
+body#tishTrack #tishLiveInvoiceActions a {
+    display:none!important;
+}
+
+/* Paper invoice action area */
+
+body#tishTrack #tishLiveInvoiceActions {
+    display:block!important;
+    padding:15px 2px 5px!important;
+    margin-top:14px!important;
+
+    border-top:1px dashed #b79c79!important;
+    background:none!important;
+}
+
+body#tishTrack #tishLiveInvoiceActions[hidden] {
+    display:none!important;
+}
+
+/* Original TISH red paper texture */
+
+body#tishTrack #saveInvoiceImage {
+    position:relative;
+    isolation:isolate;
+
+    display:flex!important;
+    align-items:center;
+    justify-content:center;
+    flex-direction:row!important;
+    gap:10px!important;
+
+    width:100%!important;
+    min-height:58px!important;
+    box-sizing:border-box;
+
+    padding:15px 20px!important;
+    margin:0!important;
+
+    background:none!important;
+    border:0!important;
+    border-radius:0!important;
+
+    color:#fff5e5!important;
+
+    font:inherit;
+    font-size:clamp(15px,4.3vw,22px)!important;
+    font-weight:900!important;
+    line-height:1.5!important;
+
+    box-shadow:none!important;
+    filter:drop-shadow(0 4px 3px #65412444);
+
+    cursor:pointer;
+
+    transition:transform .15s ease,
+               filter .15s ease;
+}
+
+/* Torn red paper behind the text */
+
+body#tishTrack #saveInvoiceImage::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+
+    background:
+        url('/assets/tish-paper/paper/price-ticket.webp')
+        center/100% 100% no-repeat;
+
+    pointer-events:none;
+}
+
+body#tishTrack #saveInvoiceImage i {
+    font-size:22px!important;
+    color:#fff5e5!important;
+    flex-shrink:0;
+}
+
+body#tishTrack #saveInvoiceImage:active {
+    transform:scale(.97);
+}
+
+body#tishTrack #saveInvoiceImage:focus-visible {
+    outline:2px solid #a4211e;
+    outline-offset:4px;
+}
+
+body#tishTrack #saveInvoiceImage:disabled {
+    opacity:.6;
+    cursor:wait;
+    transform:none;
+}
+
+@media(prefers-reduced-motion:reduce) {
+    body#tishTrack #saveInvoiceImage {
+        transition:none;
+    }
+
+    body#tishTrack #saveInvoiceImage:active {
+        transform:none;
+    }
+}
+
+@media print {
+    body#tishTrack #tishLiveInvoiceActions {
+        display:none!important;
+    }
+}
+
+</style>
+
 </head>
-<body class="tish-paper tish-paper-track">
+<body id="tishTrack" class="tish-paper tish-paper-track">
     @if($appDownloadUrl || $websiteUrl)
         <div class="appBar">
             <div class="wrap appBarInner">
@@ -535,23 +2010,41 @@
             </div>
         </div>
     @endif
-    <header class="topbar cm-unified-header-outer">
-        <div class="wrap">
-            @include('customer-menu.partials.unified-header', ['backUrl' => route('customer-menu.my-orders',$order->location->code)])
+    <header class="wrap track-header">
+        <a class="track-brand" href="{{ route('customer-menu.show', $location->code) }}" aria-label="الرئيسية">
+            <img src="{{ asset('assets/tish-paper/brand/logo-disc.webp') }}" alt="" width="65" height="65">
+            <span class="track-brand-copy">
+                <strong>{{ $branding['name'] ?? $brandName }}</strong>
+                <small>{{ $location->name }}</small>
+            </span>
+        </a>
+        <div class="track-header-actions">
+            
+<button type="button" id="tishPaperBell"
+        aria-label="إشعارات الطلب"
+        aria-haspopup="dialog"
+        aria-controls="tishStatusOverlay">
+    <i class="fa-solid fa-bell" aria-hidden="true"></i>
+</button>
+
+            <span class="track-alert-sr" id="alertPermissionHint" role="status" aria-live="polite">التنبيهات غير مفعّلة.</span>
+            <div class="track-language" data-cm-language-host></div>
         </div>
     </header>
 
-    <main class="wrap" style="padding-bottom:60px">
+    <main class="wrap" style="padding-bottom:12px">
         <section class="card" id="trackingCard">
             <div class="orderHead">
                 <div>
                     <span class="eyebrow">تفاصيل الطلب</span>
-                    <h1>#{{ $order->order_number }}</h1>
+                    <h1><bdi>{{ $order->order_number }}#</bdi></h1>
                 </div>
-                <span class="status" id="label">
-                    <span class="statusDot"></span>
-                    <span>جاري تحديث الحالة</span>
+                <div class="track-status-trigger" id="tishStatusMini">
+                <span class="status" id="label" data-order-state="loading" aria-live="polite">
+                    <span class="statusDot" aria-hidden="true"><i id="trackStateIcon" class="fa-solid fa-bag-shopping"></i></span>
+                    <span id="tishStatusMiniText">جاري تحديث الحالة</span>
                 </span>
+                </div>
             </div>
 
             <div class="progress" aria-label="مراحل الطلب">
@@ -575,7 +2068,14 @@
                 </div>
             </div>
 
-            <div class="notice" id="eta"></div>
+            <style>
+                body#tishTrack #paymentBadge[data-payment-state="rejected"] {
+                    background:#f4d8ce!important;
+                    color:#981b13!important;
+                    transform:none!important;
+                    font-weight:900!important;
+                }
+            </style>
 
             <div class="paymentSummary" id="paymentSummary" aria-live="polite" aria-atomic="true">
                 <div class="paymentSummaryIcon" aria-hidden="true"><i class="fa-solid fa-credit-card"></i></div>
@@ -586,51 +2086,826 @@
                 <span class="paymentSummaryBadge" id="paymentBadge" data-payment-state="unknown">جاري التحديث</span>
             </div>
 
-            <div class="notice show" id="statusDescription"></div>
-            <div class="customer-alert-controls">
-                <button type="button" id="enableOrderAlerts"><i class="fa-solid fa-bell"></i> تفعيل صوت وإشعارات الطلب</button>
-                <button type="button" id="disableOrderPush" hidden>إيقاف إشعارات الخلفية لهذا الطلب</button>
-                <small id="alertPermissionHint" aria-live="polite">ستصلك التنبيهات أثناء فتح صفحة الطلب.</small>
+            {{-- TISH-LATE-PROOF-V276 --}}
+            <section id="tishLateProof" hidden>
+                <form id="tishLateProofForm"
+                    method="POST"
+                    enctype="multipart/form-data"
+                    action="{{ route('customer-menu.payment-proof', ['token' => $order->public_token]) }}">
+
+                    @csrf
+
+                    <strong>إرفاق إثبات التحويل</strong>
+
+                    <p>يمكنك إرفاق إشعار الدفع دون إنشاء طلب جديد.</p>
+
+                    <label class="tish-late-proof-picker">
+                        <i class="fa-solid fa-cloud-arrow-up"
+                            aria-hidden="true"></i>
+
+                        <span>اختر صورة أو PDF</span>
+
+                        <input type="file"
+                            name="payment_proof"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf"
+                            required>
+                    </label>
+
+                    <small>الحد الأقصى 5 ميجابايت</small>
+
+                    <button type="submit">
+                        إرسال إثبات الدفع
+                    </button>
+                </form>
+            </section>
+
+            <div id="tishLateProofFeedback"
+                role="status" aria-live="polite"></div>
+
+            <style>
+                #tishLateProof[hidden] {
+                    display:none!important;
+                }
+
+                #tishLateProof {
+                    padding:20px;
+                    margin:0 0 14px;
+                    background:url('/assets/tish-paper/paper/category-ivory.webp')
+                        center/100% 100% no-repeat;
+                    color:#38251d;
+                }
+
+                #tishLateProof form {
+                    display:grid;
+                    gap:10px;
+                }
+
+                #tishLateProof strong {
+                    font-size:1.05rem;
+                    font-weight:900;
+                    color:#a4211e;
+                }
+
+                #tishLateProof p,
+                #tishLateProof small {
+                    font-size:.82rem;
+                    color:#625044;
+                    margin:0;
+                }
+
+                #tishLateProof .tish-late-proof-picker {
+                    display:grid;
+                    justify-items:center;
+                    text-align:center;
+                    gap:8px;
+                    padding:16px;
+                    border:1px dashed #ac9276;
+                    color:#a4211e;
+                    cursor:pointer;
+                }
+
+                #tishLateProof input {
+                    width:100%;
+                    max-width:100%;
+                    font-size:.78rem;
+                    color:#38251d;
+                }
+
+                #tishLateProof button {
+                    min-height:48px;
+                    border:0;
+                    background:transparent
+                        url('/assets/tish-paper/paper/nav-active.webp')
+                        center/100% 100% no-repeat;
+                    color:#fff7e6;
+                    font:inherit;
+                    font-weight:900;
+                    cursor:pointer;
+                }
+
+                #tishLateProof button:disabled {
+                    opacity:.55;
+                    cursor:wait;
+                }
+
+                #tishLateProofFeedback {
+                    color:#625044;
+                    font-size:.85rem;
+                    line-height:1.6;
+                    overflow-wrap:anywhere;
+                }
+
+                #tishLateProofFeedback:empty {
+                    display:none;
+                }
+            </style>
+
+
+            {{-- TISH-PAYMENT-RETRY-V282 --}}
+
+            <section id="tishPaymentRetry" hidden>
+
+                {{-- TISH-PAYMENT-RETRY-POPUP-V2821 --}}
+
+                <button type="button"
+                    id="tishOpenRetry"
+                    aria-haspopup="dialog"
+                    aria-controls="tishRetryDialog">
+
+                    <i class="fa-solid fa-rotate-right"
+                        aria-hidden="true"></i>
+
+                    <span
+                        data-retry-ar="إعادة تقديم الحوالة"
+                        data-retry-en="Resubmit transfer">
+                    </span>
+
+                </button>
+
+                <small id="tishRetryRemaining"
+                    data-retry-ar="متبقي لديك محاولة إضافية واحدة فقط."
+                    data-retry-en="You have one additional attempt remaining.">
+                </small>
+
+                <dialog id="tishRetryDialog"
+                    aria-labelledby="tishRetryDialogTitle">
+
+                    <button type="button"
+                        id="tishCloseRetry"
+                        aria-label="إغلاق">
+                        ×
+                    </button>
+
+                <form id="tishPaymentRetryForm"
+                    method="POST"
+                    enctype="multipart/form-data"
+                    action="{{ route('customer-menu.payment-retry', ['token' => $order->public_token]) }}">
+
+                    @csrf
+
+                    <h3 id="tishRetryDialogTitle"
+                        data-retry-ar="إعادة تقديم إثبات التحويل"
+                        data-retry-en="Resubmit transfer evidence"></h3>
+
+                    <p data-retry-ar="يمكنك إعادة تقديم الحوالة مرة واحدة فقط."
+                        data-retry-en="You can resubmit your transfer only once."></p>
+
+                    <small data-retry-ar="لا تحول المبلغ مرة أخرى إذا كنت قد أرسلته بالفعل."
+                        data-retry-en="Do not send the amount again if you already transferred it."></small>
+
+                    <fieldset id="tishRetryModes">
+
+                        @foreach(['upload','reference','manual'] as $mode)
+
+                            <label class="tish-retry-mode"
+                                data-mode="{{ $mode }}">
+
+                                <input type="radio"
+                                    name="payment_evidence_mode"
+                                    value="{{ $mode }}"
+                                    disabled>
+
+                                <span></span>
+
+                            </label>
+
+                        @endforeach
+
+                    </fieldset>
+
+                    <label id="tishRetrySender" hidden>
+                        <span data-retry-ar="اسم صاحب الحساب"
+                            data-retry-en="Sender's account name"></span>
+
+                        <input type="text"
+                            name="sender_name"
+                            maxlength="150"
+                            autocomplete="off"
+                            disabled>
+                    </label>
+
+                    <label id="tishRetryReference" hidden>
+                        <span data-retry-ar="الرقم المرجعي"
+                            data-retry-en="Transaction reference"></span>
+
+                        <input type="text"
+                            name="payment_reference"
+                            maxlength="120"
+                            autocomplete="off"
+                            disabled>
+                    </label>
+
+                    <label id="tishRetryLast4" hidden>
+                        <span data-retry-ar="آخر أربعة أرقام (اختياري)"
+                            data-retry-en="Last 4 digits (optional)"></span>
+
+                        <input type="text"
+                            name="sender_account_last4"
+                            inputmode="numeric"
+                            pattern="[0-9]{4}"
+                            maxlength="4"
+                            autocomplete="off"
+                            disabled>
+                    </label>
+
+                    <label id="tishRetryProof" hidden>
+                        <span data-retry-ar="إرفاق صورة أو PDF"
+                            data-retry-en="Attach image or PDF"></span>
+
+                        <input type="file"
+                            name="payment_proof"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf"
+                            disabled>
+                        <small>Max 5 MB</small>
+                    </label>
+
+                    <button type="submit"
+                        data-retry-ar="إعادة إرسال الحوالة للتحقق"
+                        data-retry-en="Resubmit transfer for review">
+                    </button>
+
+                </form>
+
+                    <div id="tishRetryPopupFeedback"
+                        role="status"
+                        aria-live="polite"></div>
+
+                </dialog>
+
+            </section>
+
+            <div id="tishRetryFeedback"
+                role="status"
+                aria-live="polite"></div>
+
+            <style>
+                body#tishTrack #tishPaymentRetry {
+                    padding:18px;
+                    margin:0 0 18px;
+                    color:#38251d;
+                    background:url('/assets/tish-paper/paper/category-ivory.webp')
+                        center/100% 100% no-repeat;
+                    filter:drop-shadow(0 4px 3px #65412430);
+                }
+
+                body#tishTrack #tishPaymentRetry [hidden],
+                body#tishTrack #tishPaymentRetry[hidden] {
+                    display:none!important;
+                }
+
+                #tishPaymentRetry form {
+                    display:grid;
+                    gap:12px;
+                }
+
+                #tishPaymentRetry h3 {
+                    color:#a4211e;
+                    font-weight:900;
+                    margin:0;
+                }
+
+                #tishPaymentRetry p,
+                #tishPaymentRetry small {
+                    line-height:1.7;
+                    margin:0;
+                    color:#70503a;
+                }
+
+                #tishRetryModes {
+                    display:grid;
+                    gap:8px;
+                    min-width:0;
+                    border:0;
+                    padding:0;
+                    margin:0;
+                }
+
+                #tishPaymentRetry .tish-retry-mode {
+                    display:flex;
+                    align-items:center;
+                    gap:8px;
+                    padding:13px;
+                    cursor:pointer;
+                    background:#f9ecd5;
+                    color:#38251d;
+                }
+
+                #tishPaymentRetry .tish-retry-mode:has(input:checked) {
+                    background:url('/assets/tish-paper/paper/nav-active.webp')
+                        center/100% 100% no-repeat;
+                    color:#fff7e6;
+                }
+
+                #tishPaymentRetry input:not([type="radio"]) {
+                    display:block;
+                    width:100%;
+                    min-width:0;
+                    box-sizing:border-box;
+                    min-height:45px;
+                    border:1px solid #bca384;
+                    background:#fff4df;
+                    color:#38251d;
+                    font:inherit;
+                    padding:10px;
+                    margin-top:5px;
+                }
+
+                #tishPaymentRetry button {
+                    min-height:49px;
+                    background:url('/assets/tish-paper/paper/nav-active.webp')
+                        center/100% 100% no-repeat;
+                    border:0;
+                    color:#fff7e6;
+                    font:inherit;
+                    font-weight:900;
+                    cursor:pointer;
+                }
+
+                #tishPaymentRetry button:disabled {
+                    opacity:.55;
+                    cursor:wait;
+                }
+
+                #tishRetryFeedback {
+                    color:#70503a;
+                    font-weight:800;
+                    line-height:1.6;
+                    overflow-wrap:anywhere;
+                }
+
+                #tishRetryFeedback:empty {
+                    display:none;
+                }
+            </style>
+
+            <div class="notice" id="statusDescription"></div>
+            <div class="tish-prep-clock" id="tishMainPrepClock" hidden>
+                <div class="tish-prep-ring" role="timer" aria-live="off">
+                    <strong class="tish-prep-digits" dir="ltr">--:--</strong>
+                    <small>الوقت التقديري المتبقي</small>
+                </div>
             </div>
+            <div class="notice" id="eta"></div>
             <div class="customer-status-alert" id="customerStatusAlert" role="status" aria-live="polite"></div>
 
             <div class="notice" id="customerMessage"></div>
 
+
+            {{-- TISH-TRACK-PAPER-V281 --}}
+            <section id="tishMainAlerts">
+
+                <button type="button"
+                    id="tishMainAlertsButton"
+                    aria-pressed="false"
+                    aria-describedby="tishMainAlertsHint"
+                    disabled>
+
+                    <i class="fa-solid fa-bell"
+                        aria-hidden="true"></i>
+
+                    <span id="tishMainAlertsText">
+                        تفعيل صوت وإشعارات الطلب
+                    </span>
+
+                </button>
+
+                <small id="tishMainAlertsHint">
+                    فعّل التنبيهات لتسمع صوتًا عند تغيّر حالة الطلب.
+                </small>
+
+            </section>
+
+            <div class="track-summary">
             <div class="sectionTitle">
                 <h2>ملخص الطلب</h2>
-                <span class="live">التحديث تلقائيًا</span>
+                <span class="live">تحديث تلقائي</span>
             </div>
-            <div class="items">
-                @foreach($order->items as $item)
-                    <div class="item">
-                        <span>
-                            {{ $item->product ? \App\Support\CustomerMenuLanguage::name($item->product->name, $item->product->name_ar) : $item->product_name }}
-                            <small>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Quantity' : 'الكمية' }}: {{ number_format((float) $item->quantity, 0) }}</small>
-                        </span>
-                        <b>{{ number_format($item->line_total,2) }} {{ $menuCurrencySymbol }}</b>
-                    </div>
-                @endforeach
-            </div>
-            <div class="total">
-                <span>الإجمالي</span>
-                <span>{{ number_format($order->total_amount,2) }} {{ $menuCurrencySymbol }}</span>
+            
+<div class="items tish-receipt-v5">
+
+    <div class="tish-receipt-row tish-receipt-head">
+        <span>الصنف</span>
+        <span>الكمية</span>
+        <span>السعر</span>
+    </div>
+
+    @foreach($order->items as $item)
+
+        @php
+            $qty = (float) $item->quantity;
+            $addons = $item->modifiers;
+
+            $addonUnitTotal = (float) $addons
+                ->sum('total_delta_snapshot');
+
+            $baseTotal = round(
+                (float) $item->line_total
+                - ($addonUnitTotal * $qty), 2
+            );
+
+            $formatQty = static fn ($value) =>
+                rtrim(rtrim(number_format(
+                    (float) $value, 3, '.', ''
+                ), '0'), '.');
+        @endphp
+
+        <div class="tish-receipt-group">
+
+            <div class="tish-receipt-row tish-receipt-main">
+
+                <span>
+                    {{ $item->product
+                        ? \App\Support\CustomerMenuLanguage::name(
+                            $item->product->name,
+                            $item->product->name_ar
+                        )
+                        : $item->product_name }}
+                </span>
+
+                <bdi>{{ $formatQty($qty) }}</bdi>
+
+                <bdi>
+                    {{ $menuCurrencySymbol }}
+                    {{ number_format($baseTotal, 2) }}
+                </bdi>
+
             </div>
 
-            <div class="footerActions">
-                <a class="action primary" href="{{ route('customer-menu.show',$order->location->code) }}">طلب جديد</a>
-                <a class="action secondary" href="{{ route('customer-menu.my-orders',$order->location->code) }}">كل طلباتي</a>
-                @if($order->invoice)
-                    <button class="action secondary" id="saveInvoiceImage" type="button"><i class="fa-solid fa-image"></i> حفظ الفاتورة كصورة</button>
+            @foreach($addons as $addon)
+
+                <div class="tish-receipt-row tish-receipt-addon">
+
+                    <span>
+                        + {{ $addon->modifier_name_snapshot }}
+                    </span>
+
+                    <bdi>
+                        {{ $formatQty(
+                            (float) $addon->quantity * $qty
+                        ) }}
+                    </bdi>
+
+                    <bdi>
+                        {{ $menuCurrencySymbol }}
+                        {{ number_format(
+                            (float) $addon->total_delta_snapshot
+                            * $qty, 2
+                        ) }}
+                    </bdi>
+
+                </div>
+
+            @endforeach
+
+        </div>
+
+    @endforeach
+
+</div>
+
+<div class="total">
+                <span>الإجمالي</span>
+                <span><bdi>{{ $menuCurrencySymbol }} {{ number_format($order->total_amount,2) }}</bdi></span>
+            </div>
+
+            </div>
+
+            <div class="footerActions" id="tishLiveInvoiceActions" hidden>
+                    <button class="action secondary" id="saveInvoiceImage" type="button"><i class="fa-solid fa-download" aria-hidden="true"></i> حفظ الفاتورة كصورة</button>
                     <a class="action secondary" href="{{ route('customer-menu.invoice', ['token' => $order->public_token]) }}">
                         عرض الفاتورة
                     </a>
-                @endif
             </div>
         </section>
     </main>
 
 
-    <div class="tish-status-overlay" id="tishStatusOverlay" role="dialog" aria-modal="true" aria-labelledby="tishPopupTitle" aria-hidden="true">
+    
+        <style>
+        /* TISH-TRACKING-ADDONS-V1 */
+
+        .tish-track-popup-item {
+            display:block;
+            width:100%;
+            min-width:0;
+            text-align:start;
+            padding:8px 0;
+        }
+
+        .tish-track-modifier-list {
+            display:flex!important;
+            flex-direction:column;
+            align-items:stretch;
+            gap:5px;
+            margin:8px 0 2px;
+            padding-inline-start:10px;
+            border-inline-start:2px solid
+                rgba(158,34,25,.35);
+            text-align:start;
+        }
+
+        .tish-track-modifier {
+            display:flex!important;
+            justify-content:space-between;
+            align-items:baseline;
+            gap:8px;
+            font-size:.82rem!important;
+            font-weight:600!important;
+            color:#624735!important;
+            line-height:1.5;
+            white-space:normal!important;
+            overflow-wrap:anywhere;
+        }
+
+        .tish-track-modifier bdi {
+            flex-shrink:0;
+        }
+
+        .tish-status-sheet {
+            max-height:90vh;
+            max-height:90dvh;
+            overflow-y:auto;
+        }
+
+        </style>
+        
+<style>
+/* TISH-TRACK-LAYOUT-V3 */
+
+.track-summary .tish-summary-item {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:start!important;
+    gap:16px;
+    padding:18px 0!important;
+}
+
+.track-summary .tish-summary-item > span {
+    min-width:0;
+    width:100%;
+    font-size:1.25rem!important;
+}
+
+.track-summary .tish-summary-item > b {
+    align-self:start;
+    white-space:nowrap;
+    font-size:1.25rem!important;
+}
+
+.track-summary .tish-track-modifier-list {
+    display:flex!important;
+    width:100%;
+    box-sizing:border-box;
+    background:rgba(118,77,43,.055);
+    padding:12px!important;
+    margin-top:12px!important;
+    border:1px dashed rgba(118,77,43,.25);
+    border-radius:7px;
+    gap:9px!important;
+}
+
+.track-summary .tish-summary-addons-title {
+    font-size:.95rem!important;
+    color:#8e1c15;
+    padding-bottom:6px;
+}
+
+.track-summary .tish-track-modifier {
+    font-size:.92rem!important;
+    gap:12px;
+    align-items:center!important;
+}
+
+.track-summary .tish-track-modifier > span {
+    min-width:0;
+    overflow-wrap:anywhere;
+}
+
+.track-summary .tish-track-modifier bdi {
+    white-space:nowrap;
+    font-size:.85rem!important;
+}
+
+@media(max-width:600px){
+    .track-summary .tish-summary-item {
+        grid-template-columns:minmax(0,1fr);
+        gap:8px;
+    }
+
+    .track-summary .tish-summary-item > b {
+        justify-self:end;
+    }
+}
+
+</style>
+
+<style>
+/* TISH-TRACK-RECEIPT-V5 */
+
+.track-summary .tish-receipt-v5 {
+    display:block!important;
+    width:100%;
+    padding:0!important;
+    margin:0!important;
+}
+
+.track-summary .tish-receipt-row {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) 65px 100px;
+    align-items:center;
+    gap:10px;
+    padding:11px 4px;
+    border-bottom:1px solid rgba(105,72,39,.13);
+    font-size:1rem;
+    line-height:1.6;
+}
+
+.track-summary .tish-receipt-row > span:first-child {
+    min-width:0;
+    overflow-wrap:anywhere;
+    text-align:start;
+}
+
+.track-summary .tish-receipt-row > :nth-child(2) {
+    text-align:center;
+}
+
+.track-summary .tish-receipt-row > :last-child {
+    text-align:end;
+    white-space:nowrap;
+}
+
+.track-summary .tish-receipt-head {
+    font-size:.85rem;
+    font-weight:700;
+    color:#85694e;
+    border-bottom:1px dashed #bba68b;
+}
+
+.track-summary .tish-receipt-main {
+    font-weight:800;
+    font-size:1.12rem;
+    color:#38271a;
+}
+
+.track-summary .tish-receipt-addon {
+    color:#59422e;
+    font-size:.95rem;
+}
+
+.track-summary .tish-receipt-main > :last-child,
+.track-summary .tish-receipt-addon > :last-child {
+    color:#a51c15;
+    font-weight:700;
+}
+
+.track-summary .tish-receipt-group + .tish-receipt-group {
+    margin-top:10px;
+    border-top:1px dashed #bba68b;
+}
+
+.track-summary .tish-receipt-group:last-child
+.tish-receipt-row:last-child {
+    border-bottom:0;
+}
+
+@media(max-width:600px) {
+
+    .track-summary .tish-receipt-row {
+        grid-template-columns:minmax(0,1fr) 42px 78px;
+        gap:5px;
+        padding:9px 0;
+        font-size:.86rem;
+    }
+
+    .track-summary .tish-receipt-main {
+        font-size:.95rem;
+    }
+
+    .track-summary .tish-receipt-head {
+        font-size:.78rem;
+    }
+}
+
+</style>
+
+<style>
+/* TISH-UI-UNIFIED-V6 */
+
+.track-summary .tish-receipt-row {
+    padding:8px 4px!important;
+    gap:10px;
+    align-items:center;
+    font-variant-numeric:tabular-nums;
+}
+
+.track-summary .tish-receipt-row > :last-child {
+    text-align:center!important;
+}
+
+.track-summary .tish-receipt-row > :nth-child(2) {
+    text-align:center!important;
+}
+
+.track-summary .tish-receipt-head {
+    color:#70563d!important;
+    font-size:.88rem!important;
+    font-weight:700!important;
+}
+
+.track-summary .tish-receipt-addon {
+    color:#39291e!important;
+    font-size:1rem!important;
+    font-weight:500;
+}
+
+.track-summary .tish-receipt-addon > span {
+    padding-inline-start:8px;
+}
+
+.track-summary .tish-receipt-main {
+    font-weight:800!important;
+}
+
+.track-summary .tish-receipt-row bdi {
+    unicode-bidi:isolate;
+}
+
+.track-summary .tish-receipt-group {
+    min-width:0;
+}
+
+.track-summary .total {
+    margin-top:10px;
+}
+
+@media(max-width:600px) {
+
+    .track-summary .tish-receipt-row {
+        grid-template-columns:minmax(0,1fr) 44px 82px;
+        padding:8px 0!important;
+        gap:5px;
+    }
+
+    .track-summary .tish-receipt-addon {
+        font-size:.88rem!important;
+    }
+
+    .track-summary .tish-receipt-head {
+        font-size:.78rem!important;
+    }
+
+    .track-summary .tish-receipt-addon > span {
+        padding-inline-start:4px;
+    }
+}
+
+</style>
+
+<style>
+/* TISH-PAYMENT-PAPER-COLORS-V8 */
+
+body#tishTrack #paymentBadge {
+    border:0!important;
+    border-radius:0!important;
+    clip-path:var(--tp-ticket);
+    font-weight:900!important;
+    transform:rotate(-3deg);
+    background-blend-mode:multiply!important;
+}
+
+body#tishTrack #paymentBadge[data-payment-state="paid"] {
+    background:var(--tp-texture),#287b35!important;
+    color:#ffffff!important;
+}
+
+body#tishTrack #paymentBadge[data-payment-state="pending"] {
+    background:var(--tp-texture),#dfd0b9!important;
+    color:#67513d!important;
+}
+
+body#tishTrack #paymentBadge[data-payment-state="review"] {
+    background:var(--tp-texture),#e6d29b!important;
+    color:#79521c!important;
+}
+
+body#tishTrack #paymentBadge[data-payment-state="partial"] {
+    background:var(--tp-texture),#d9b565!important;
+    color:#634316!important;
+}
+
+body#tishTrack #paymentBadge[data-payment-state="partial-refund"] {
+    background:var(--tp-texture),#e5b49b!important;
+    color:#843f24!important;
+}
+
+body#tishTrack #paymentBadge[data-payment-state="refunded"] {
+    background:var(--tp-texture),#a44238!important;
+    color:#fff2df!important;
+}
+
+</style>
+<div class="tish-status-overlay" id="tishStatusOverlay" role="dialog" aria-modal="true" aria-labelledby="tishPopupTitle" aria-hidden="true">
         <div class="tish-status-sheet">
             <button type="button" class="tish-status-close" id="tishPopupClose" aria-label="إغلاق">×</button>
             <div class="tish-status-icon" aria-hidden="true"><img src="/assets/tish-paper/brand/tish-logo.svg" alt=""></div>
@@ -639,25 +2914,62 @@
             <p id="tishPopupDescription"></p>
             <div class="tish-status-items">
                 @foreach($order->items as $item)
-                    <span>{{ $item->quantity }} × {{ $item->product ? \App\Support\CustomerMenuLanguage::name($item->product->name, $item->product->name_ar) : $item->product_name }}</span>
+                    
+        <div class="tish-track-popup-item">
+            <strong>
+                {{ rtrim(rtrim(number_format((float) $item->quantity, 3, '.', ''), '0'), '.') }}
+                ×
+                {{ $item->product ? \App\Support\CustomerMenuLanguage::name($item->product->name, $item->product->name_ar) : $item->product_name }}
+            </strong>
+        
+        @if($item->modifiers->isNotEmpty())
+            <span class="tish-track-modifier-list">
+                @foreach($item->modifiers as $addon)
+                    <span class="tish-track-modifier">
+                        <span>
+                            + {{ $addon->modifier_name_snapshot }}
+                        </span>
+                        <bdi>× {{ $addon->quantity }}</bdi>
+                    </span>
+                @endforeach
+            </span>
+        @endif
+    
+        </div>
+        
                 @endforeach
             </div>
+            <div class="tish-prep-clock" id="tishPopupPrepClock" hidden>
+                <div class="tish-prep-ring" role="timer" aria-live="off">
+                    <strong class="tish-prep-digits" dir="ltr">--:--</strong>
+                    <small>الوقت التقديري المتبقي</small>
+                </div>
+            </div>
             <p id="tishPopupEta"></p>
-            <div class="tish-status-actions">
+            <div class="tish-popup-alert-settings">
+        <button type="button" id="enableOrderAlerts" data-alert-state="off" aria-pressed="false" aria-label="تفعيل صوت وإشعارات الطلب" title="تفعيل صوت وإشعارات الطلب" aria-describedby="alertPermissionHint">
+                <i class="fa-solid fa-bell-slash" aria-hidden="true"></i>
+            </button>
+        <span>تفعيل أو إيقاف صوت وإشعارات الطلب</span>
+    </div>
+    <div class="tish-status-actions">
                 <button type="button" id="tishPopupFollow">متابعة طلبي</button>
                 <button type="button" id="tishPopupDismiss">إغلاق</button>
             </div>
         </div>
     </div>
-    <button class="tish-status-mini" id="tishStatusMini" type="button" aria-label="افتح بطاقة متابعة الطلب"><span>🍔 <span id="tishStatusMiniText">متابعة الطلب</span></span><span>عرض التفاصيل</span></button>
 
     {{-- Tracking belongs to My Orders; all destinations use the order's branch. --}}
     @include('customer-menu.partials.bottom-nav', ['activeNav' => 'orders'])
     @include('customer-menu.partials.nav-badge-sync')
-    @include('customer-menu.partials.pwa-install')
-    @if($order->invoice)
-        <script src="{{ asset('assets/js/customer-menu/tish-invoice-image-v2.js') }}?v=3"></script>
-    @endif
+    {{-- Register the service worker without adding a floating install control to tracking. --}}
+    <script>
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'})
+            .then(registration => registration.update()).catch(() => {});
+    }
+    </script>
+    <script src="{{ asset('assets/js/customer-menu/tish-invoice-image-v3.js') }}?v=286"></script>
 
     <script>
         const menuT = text => window.CustomerMenuI18n.t(text);
@@ -666,6 +2978,85 @@
         const initialStatus = @json($statusPayload ?? null);
         const label = document.querySelector('#label span:last-child');
         const paymentBadge = document.getElementById('paymentBadge');
+
+        const lateProof = document.getElementById('tishLateProof');
+        const lateProofForm = document.getElementById('tishLateProofForm');
+        const lateProofFeedback = document.getElementById('tishLateProofFeedback');
+
+        let lateProofBusy = false;
+        let lateProofUploaded = false;
+
+        lateProofForm.addEventListener('submit', async event => {
+            event.preventDefault();
+
+            if (lateProofBusy || lateProofUploaded) return;
+
+            const input = lateProofForm.querySelector(
+                '[name="payment_proof"]'
+            );
+
+            const file = input.files?.[0];
+
+            if (!file || file.size > 5 * 1024 * 1024) {
+                lateProofFeedback.textContent = menuT(
+                    'اختر ملفًا لا يتجاوز 5 ميجابايت.'
+                );
+                return;
+            }
+
+            lateProofBusy = true;
+
+            const button = lateProofForm.querySelector(
+                '[type="submit"]'
+            );
+
+            button.disabled = true;
+
+            lateProofFeedback.textContent =
+                menuT('جاري رفع إثبات الدفع...');
+
+            try {
+
+                const response = await fetch(lateProofForm.action, {
+                    method:'POST',
+                    credentials:'same-origin',
+                    cache:'no-store',
+                    headers:{Accept:'application/json'},
+                    body:new FormData(lateProofForm)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || result.ok !== true) {
+                    throw new Error(
+                        Object.values(result.errors || {}).flat()[0]
+                        || 'تعذر رفع إثبات الدفع.'
+                    );
+                }
+
+                lateProofUploaded = true;
+                lateProofForm.reset();
+                lateProof.hidden = true;
+
+                lateProofFeedback.textContent = menuT(
+                    'تم إرفاق الإثبات. الحوالة بانتظار التحقق.'
+                );
+
+                poll();
+
+            } catch (error) {
+
+                lateProofFeedback.textContent =
+                    menuT(error.message || 'تعذر رفع الملف.');
+
+                poll();
+
+            } finally {
+
+                lateProofBusy = false;
+                button.disabled = false;
+            }
+        });
         const paymentDescription = document.getElementById('paymentDescription');
         const eta = document.querySelector('#eta');
         const statusDescription = document.querySelector('#statusDescription');
@@ -701,7 +3092,7 @@
         const pushEnabledKey = 'tish-push:' + url;
         let pushSubscribed = localStorage.getItem(pushEnabledKey) === 'yes';
         let pushErrorMessage = '';
-        const disablePushButton = document.getElementById('disableOrderPush');
+        let alertsBusy = false;
         function base64UrlToBytes(base64) {
             const binary = atob(base64.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - base64.length % 4) % 4));
             return Uint8Array.from(binary, char => char.charCodeAt(0));
@@ -745,39 +3136,68 @@
         const tishPopupEta = document.getElementById('tishPopupEta');
         let lastPopupState = '';
         let tishDeadlineMs = null;
+        let tishDurationSeconds = 0;
         let tishClockOffsetMs = 0;
-        let tishTimerDone = false;
+        const prepClocks = [document.getElementById('tishMainPrepClock'), document.getElementById('tishPopupPrepClock')];
         const tishTimeFormat = seconds => {
             const minutes = Math.floor(seconds / 60);
             return String(minutes).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
         };
+        function hideTishCountdown() {
+            prepClocks.forEach(clock => { clock.hidden = true; });
+        }
         function renderTishCountdown() {
-            if (!tishDeadlineMs) return;
-            const state = String(window.tishLatestTracking?.state || '').toLowerCase();
-            if (['ready', 'completed', 'cancelled', 'canceled'].includes(state)) return;
+            const data = window.tishLatestTracking || {};
+            if (!tishDeadlineMs || data.state !== 'preparing') {
+                hideTishCountdown();
+                return;
+            }
             const remaining = Math.max(0, Math.ceil((tishDeadlineMs - (Date.now() - tishClockOffsetMs)) / 1000));
-            const label = remaining ? '⏱️ ' + menuF('الوقت التقديري المتبقي: {time}', {time: tishTimeFormat(remaining)})
-                : '⏱️ ' + menuT('انتهى الوقت التقديري، ننتظر تحديث المطبخ');
-            const mainEta = document.getElementById('eta');
-            mainEta.textContent = label;
-            mainEta.classList.add('show');
-            tishPopupEta.textContent = label;
-            if (!remaining && !tishTimerDone) tishTimerDone = true;
+            const progress = Math.max(0, Math.min(100, remaining / Math.max(1, tishDurationSeconds) * 100));
+            prepClocks.forEach(clock => {
+                clock.hidden = false;
+                clock.querySelector('.tish-prep-ring').style.setProperty('--prep-progress', progress + '%');
+                clock.querySelector('.tish-prep-digits').textContent = tishTimeFormat(remaining);
+            });
+            const notes = [];
+            if (!remaining) notes.push(menuT('انتهى الوقت التقديري، ننتظر تحديث المطبخ'));
+            if (data.preparation_has_queued_tickets) notes.push(menuT('بعض الأصناف ما زالت بانتظار التحضير'));
+            const message = notes.join(' · ');
+            eta.textContent = message;
+            eta.classList.toggle('show', Boolean(message));
+            tishPopupEta.textContent = message;
         }
         setInterval(renderTishCountdown, 1000);
         function setTishDeadline(data) {
             const serverNow = Date.parse(data.server_time || '');
             if (Number.isFinite(serverNow)) tishClockOffsetMs = Date.now() - serverNow;
-            const date = typeof data.estimated_ready_at === 'string'
-                ? Date.parse(data.estimated_ready_at) : NaN;
+            const date = data.state === 'preparing' && typeof data.preparation_deadline_at === 'string'
+                ? Date.parse(data.preparation_deadline_at) : NaN;
             tishDeadlineMs = Number.isFinite(date) ? date : null;
-            if (tishDeadlineMs) renderTishCountdown();
+            tishDurationSeconds = Number(data.preparation_duration_seconds) || 0;
+            if (!tishDeadlineMs) hideTishCountdown();
+        }
+        function showTishEstimate(data) {
+            // The preparation clock and its messages are visible only while
+            // the kitchen is preparing the order. No queue countdown.
+            const state = String(data.state || '').toLowerCase();
+            let message = '';
+            if (state === 'preparing') {
+                if (tishDeadlineMs) { renderTishCountdown(); return; }
+                message = menuT(data.preparation_has_queued_tickets
+                    ? 'بعض الأصناف ما زالت بانتظار التحضير'
+                    : 'بانتظار تحديث وقت التحضير من المطعم');
+            }
+            hideTishCountdown();
+            eta.textContent = message;
+            eta.classList.toggle('show', Boolean(message));
+            tishPopupEta.textContent = message;
         }
         function closeTishPopup() {
             tishOverlay.classList.remove('is-open');
             tishOverlay.setAttribute('aria-hidden','true');
             tishMini.classList.add('is-visible');
-            tishMini.focus();
+            document.getElementById('tishPaperBell')?.focus();
         }
         function openTishPopup(data) {
             const state = String(data.state || 'received').toLowerCase();
@@ -788,12 +3208,7 @@
                 completed:'بالعافية عليك!',cancelled:'تم إلغاء الطلب'
             })[state] || data.label || 'تحديث طلبك';
             tishPopupDescription.textContent = data.customer_message || data.description || '';
-            const minutes = Number(data.estimated_ready_minutes);
-            tishPopupEta.textContent = ['ready','completed','cancelled'].includes(state)
-                ? '' : (Number.isFinite(minutes) && minutes > 0
-                    ? '⏱️ ' + menuF('الوقت التقديري: حوالي {minutes} دقيقة (غير مضمون)', {minutes})
-                    : 'بانتظار تحديث وقت التحضير من المطعم');
-            if (tishDeadlineMs) renderTishCountdown();
+            showTishEstimate(data);
             tishOverlay.classList.add('is-open');
             tishOverlay.setAttribute('aria-hidden','false');
             tishMini.classList.remove('is-visible');
@@ -802,7 +3217,7 @@
         ['tishPopupClose','tishPopupDismiss','tishPopupFollow'].forEach(id => {
             document.getElementById(id)?.addEventListener('click',closeTishPopup);
         });
-        tishMini?.addEventListener('click',() => {
+        document.getElementById('tishPaperBell')?.addEventListener('click',() => {
             if (window.tishLatestTracking) openTishPopup(window.tishLatestTracking);
         });
         document.addEventListener('keydown',event => {
@@ -869,54 +3284,80 @@
 
         function refreshAlertsHint() {
             if (!alertsButton || !alertsHint) return;
-            alertsButton.textContent = menuT(alertsEnabled ? '🔔 إشعارات الطلب مفعّلة' : '🔔 تفعيل صوت وإشعارات الطلب');
-            if (disablePushButton) disablePushButton.hidden = !pushSubscribed;
-            alertsHint.textContent = menuT(pushErrorMessage || (alertsEnabled
-                ? ('Notification' in window && Notification.permission === 'granted'
-                    ? (pushSubscribed ? 'الصوت وإشعارات الخلفية مفعّلان على هذا الجهاز.' : 'الصوت مفعّل. إشعارات الخلفية تحتاج إعدادًا إضافيًا.')
-                    : 'الصوت مفعّل. إشعارات الجهاز تحتاج إذن المتصفح.')
-                : 'فعّل التنبيهات لتسمع صوتًا عند تغيّر حالة الطلب.'));
+            const enabled = alertsEnabled || pushSubscribed;
+            alertsButton.dataset.alertState = enabled ? 'on' : 'off';
+            alertsButton.setAttribute('aria-pressed', String(enabled));
+            const icon = alertsButton.querySelector('i');
+            if (icon) icon.className = 'fa-solid ' + (enabled ? 'fa-bell' : 'fa-bell-slash');
+            const action = menuT(enabled ? 'إيقاف صوت وإشعارات الطلب' : 'تفعيل صوت وإشعارات الطلب');
+            const detail = pushErrorMessage
+                ? menuT(enabled && alertsEnabled && !pushSubscribed
+                    ? 'التنبيهات داخل الصفحة مفعّلة. إشعارات الخلفية غير متاحة حاليًا.'
+                    : 'تعذر تحديث إشعارات الخلفية. حاول مرة أخرى.')
+                : menuT(pushSubscribed && alertsEnabled
+                    ? 'الصوت وإشعارات الخلفية مفعّلان على هذا الجهاز.'
+                    : (pushSubscribed ? 'إشعارات الخلفية مفعّلة.' : (alertsEnabled ? 'التنبيهات داخل الصفحة مفعّلة.' : 'التنبيهات غير مفعّلة.')));
+            alertsButton.setAttribute('aria-label', action);
+            alertsButton.title = action + ' — ' + detail;
+            alertsHint.textContent = detail;
+            alertsButton.disabled = alertsBusy;
+            alertsButton.setAttribute('aria-busy', String(alertsBusy));
+        }
+
+        async function disableTishOrderPush() {
+            if (!pushSubscribed) return;
+            if (!('serviceWorker' in navigator)) throw new Error('Service worker unavailable');
+            const registration = await navigator.serviceWorker.getRegistration('/');
+            const subscription = await registration?.pushManager?.getSubscription();
+            if (subscription) {
+                const response = await fetch(pushDeleteUrl, {
+                    method:'DELETE', credentials:'same-origin',
+                    headers:{'Content-Type':'application/json', Accept:'application/json', 'X-CSRF-TOKEN':csrfToken},
+                    body:JSON.stringify({endpoint:subscription.endpoint})
+                });
+                if (!response.ok) throw new Error('Order push removal failed');
+            }
+            // Remove this order only; the shared browser subscription is used by other orders.
+            pushSubscribed = false;
+            localStorage.removeItem(pushEnabledKey);
         }
 
         alertsButton?.addEventListener('click', async () => {
-            alertsEnabled = true;
-            sessionStorage.setItem(alertKey, 'enabled');
-            try {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (AudioContext) {
-                    audioContext = audioContext || new AudioContext();
-                    await audioContext.resume();
-                }
-            } catch (error) { console.warn('Audio could not start:', error); }
-            if ('Notification' in window && Notification.permission === 'default' && window.isSecureContext) {
-                try { await Notification.requestPermission(); } catch (error) {}
-            }
+            if (alertsBusy) return;
+            const turningOff = alertsEnabled || pushSubscribed;
+            alertsBusy = true;
             pushErrorMessage = '';
-            try {
-                await enableTishBackgroundPush();
-            } catch (error) {
-                pushErrorMessage = String(error.message || error);
+            if (turningOff) {
+                alertsEnabled = false;
+                sessionStorage.removeItem(alertKey);
+            } else {
+                alertsEnabled = true;
+                sessionStorage.setItem(alertKey, 'enabled');
             }
             refreshAlertsHint();
-        });
-        disablePushButton?.addEventListener('click', async () => {
             try {
-                const subscription = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-                if (subscription) {
-                    const response = await fetch(pushDeleteUrl, {
-                        method:'DELETE', credentials:'same-origin',
-                        headers:{'Content-Type':'application/json', Accept:'application/json', 'X-CSRF-TOKEN':csrfToken},
-                        body:JSON.stringify({endpoint:subscription.endpoint})
-                    });
-                    if (!response.ok) throw new Error('تعذر إلغاء اشتراك هذا الطلب.');
+                if (turningOff) {
+                    await disableTishOrderPush();
+                } else {
+                    try {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        if (AudioContext) {
+                            audioContext = audioContext || new AudioContext();
+                            await audioContext.resume();
+                        }
+                    } catch (error) { console.warn('Audio could not start:', error); }
+                    if ('Notification' in window && Notification.permission === 'default' && window.isSecureContext) {
+                        try { await Notification.requestPermission(); } catch (error) {}
+                    }
+                    await enableTishBackgroundPush();
                 }
-                pushSubscribed = false;
-                localStorage.removeItem(pushEnabledKey);
-                pushErrorMessage = '';
             } catch (error) {
                 pushErrorMessage = String(error.message || error);
+                console.warn('TISH order notification update:', error);
+            } finally {
+                alertsBusy = false;
+                refreshAlertsHint();
             }
-            refreshAlertsHint();
         });
         refreshAlertsHint();
 
@@ -929,6 +3370,16 @@
                 lastNotifiedMessage = message;
                 lastPopupState = state;
                 window.tishLatestTracking = data;
+
+                if (['received','accepted','confirmed'].includes(state)) {
+                    const key = 'tish-first-popup:' + orderNumber + ':' + state;
+                    try {
+                        if (!sessionStorage.getItem(key)) {
+                            sessionStorage.setItem(key, '1');
+                            openTishPopup(data);
+                        }
+                    } catch (_) {}
+                }
                 tishMini.classList.add('is-visible');
                 document.getElementById('tishStatusMiniText').textContent = menuT(data.label || 'متابعة الطلب');
                 return;
@@ -938,11 +3389,15 @@
             lastNotifiedMessage = message;
             // Only real state transitions open the paper card; a customer message alone
             // still uses the existing text alert without replaying the status animation.
-            if (state !== lastPopupState) openTishPopup(data);
+            // TISH-CUSTOMER-TRACK-V3
+            if (
+                state !== lastPopupState &&
+                ['received','accepted','confirmed'].includes(state)
+            ) openTishPopup(data);
             lastPopupState = state;
             const title = menuT(data.label || statusText[state] || 'تحديث طلبك');
             alertBox.textContent = title + (message ? ' — ' + menuF('رسالة من الفرع: {message}', {message}) : '');
-            alertBox.classList.add('show');
+            alertBox.classList.remove('show');
             if (alertsEnabled) {
                 if (state === 'preparing') {
                     // localStorage allows tabs to deduplicate audible transition.
@@ -967,7 +3422,313 @@
             }
         }
 
+
+        // TISH-PAYMENT-RETRY-V282
+
+        const retrySection =
+            document.getElementById('tishPaymentRetry');
+
+        const retryForm =
+            document.getElementById('tishPaymentRetryForm');
+
+        const retryFeedback =
+            document.getElementById('tishRetryFeedback');
+
+        let retryBusy = false;
+        let retrySent = false;
+
+        // TISH-PAYMENT-RETRY-POPUP-V2821
+
+        const retryDialog =
+            document.getElementById('tishRetryDialog');
+
+        const retryOpenButton =
+            document.getElementById('tishOpenRetry');
+
+        const retryCloseButton =
+            document.getElementById('tishCloseRetry');
+
+        const retryPopupFeedback =
+            document.getElementById('tishRetryPopupFeedback');
+
+        retryOpenButton.addEventListener('click', () => {
+
+            if (retrySection.hidden || retrySent) return;
+
+            retryCloseButton.setAttribute(
+                'aria-label',
+                retryEnglish() ? 'Close' : 'إغلاق'
+            );
+
+            retryPopupFeedback.textContent =
+                retryFeedback.textContent;
+
+            if (!retryDialog.open) {
+                retryDialog.showModal();
+            }
+        });
+
+        retryCloseButton.addEventListener('click', () => {
+            retryDialog.close();
+        });
+
+        new MutationObserver(() => {
+
+            retryPopupFeedback.textContent =
+                retryFeedback.textContent;
+
+        }).observe(retryFeedback, {
+            childList:true,
+            characterData:true,
+            subtree:true
+        });
+
+        function retryEnglish() {
+            return document.documentElement.lang
+                .toLowerCase().startsWith('en')
+                || document.documentElement.dir === 'ltr';
+        }
+
+        function applyRetryFields() {
+
+            const mode = retryForm.querySelector(
+                'input[name="payment_evidence_mode"]:checked'
+            )?.value;
+
+            const fields = [
+                ['tishRetrySender', mode === 'manual' || mode === 'reference', true],
+                ['tishRetryReference', mode === 'reference', true],
+                ['tishRetryLast4', mode === 'manual' || mode === 'reference', false],
+                ['tishRetryProof', mode === 'upload', true]
+            ];
+
+            for (const [id, visible, required] of fields) {
+
+                const field = document.getElementById(id);
+                const input = field.querySelector('input');
+
+                field.hidden = !visible;
+                input.disabled = !visible;
+                input.required = visible && required;
+            }
+        }
+
+        function syncPaymentRetry(data) {
+
+            if (retryBusy) return;
+
+            const policy = data.payment_retry || {};
+
+            retrySection.hidden =
+                retrySent || policy.available !== true;
+
+            if (retrySection.hidden) {
+
+                if (retryDialog.open) {
+                    retryDialog.close();
+                }
+
+                const review = String(
+                    data.payment_review_state || ''
+                );
+
+                const paymentStatus = String(
+                    data.payment_status || ''
+                );
+
+                const orderState = String(
+                    data.state || ''
+                );
+
+                if (
+                    paymentStatus === 'paid'
+                    || ['cancelled','completed'].includes(orderState)
+                ) {
+
+                    retryFeedback.textContent = '';
+                    return;
+                }
+
+                if (
+                    policy.used
+                    && review === 'pending_verification'
+                ) {
+
+                    retryFeedback.textContent = retryEnglish()
+
+                        ? 'Your final transfer attempt is under review.'
+
+                        : 'تم استلام المحاولة الأخيرة، وجاري التحقق من الحوالة.';
+
+                    return;
+                }
+
+                if (
+                    policy.used
+                    && data.payment_review_state === 'rejected'
+                ) {
+                    retryFeedback.textContent = retryEnglish()
+                        ? 'Your final attempt was not approved. Please contact the restaurant.'
+                        : 'لم يتم اعتماد المحاولة الأخيرة. لا توجد محاولات إضافية، يرجى التواصل مع المطعم.';
+                }
+
+                return;
+            }
+
+            const english = retryEnglish();
+
+            retrySection.querySelectorAll(
+                '[data-retry-ar]'
+            ).forEach(el => {
+                el.textContent = english
+                    ? el.dataset.retryEn
+                    : el.dataset.retryAr;
+            });
+
+            const modes = policy.modes || [];
+
+            const labels = {
+                upload: ['إرفاق إشعار التحويل','Upload receipt'],
+                reference: ['إدخال الرقم المرجعي','Transaction reference'],
+                manual: ['إدخال اسم المحوّل','Sender account name']
+            };
+
+            const radios = [
+                ...retryForm.querySelectorAll(
+                    'input[name="payment_evidence_mode"]'
+                )
+            ];
+
+            for (const radio of radios) {
+
+                const allowed = modes.includes(radio.value);
+
+                radio.disabled = !allowed;
+                radio.closest('label').hidden = !allowed;
+
+                if (!allowed) radio.checked = false;
+
+                radio.nextElementSibling.textContent =
+                    labels[radio.value][english ? 1 : 0];
+            }
+
+            if (!radios.some(r => r.checked)) {
+                const first = radios.find(r => !r.disabled);
+                if (first) first.checked = true;
+            }
+
+            applyRetryFields();
+        }
+
+        retryForm.addEventListener('change', event => {
+
+            if (event.target.name === 'payment_evidence_mode') {
+                applyRetryFields();
+            }
+        });
+
+        retryForm.addEventListener('submit', async event => {
+
+            event.preventDefault();
+
+            if (retryBusy || retrySent || retrySection.hidden) {
+                return;
+            }
+
+            if (!retryForm.reportValidity()) return;
+
+            const file = retryForm.querySelector(
+                '[name="payment_proof"]'
+            ).files[0];
+
+            const proofInput = retryForm.querySelector(
+                '[name="payment_proof"]'
+            );
+
+            if (!proofInput.disabled && file
+                && file.size > 5 * 1024 * 1024) {
+
+                retryFeedback.textContent =
+                    retryEnglish()
+                        ? 'Maximum file size is 5 MB.'
+                        : 'الحد الأقصى لحجم الملف 5 ميجابايت.';
+
+                return;
+            }
+
+            const confirmed = window.confirm(
+                retryEnglish()
+                    ? 'This is your only additional attempt. Submit now?'
+                    : 'هذه محاولتك الإضافية الوحيدة. هل تريد إرسالها الآن؟'
+            );
+
+            if (!confirmed) return;
+
+            retryBusy = true;
+
+            const button = retryForm.querySelector(
+                'button[type="submit"]'
+            );
+
+            button.disabled = true;
+
+            retryFeedback.textContent = retryEnglish()
+                ? 'Submitting...'
+                : 'جاري إعادة تقديم الحوالة...';
+
+            try {
+
+                const response = await fetch(retryForm.action, {
+                    method:'POST',
+                    credentials:'same-origin',
+                    cache:'no-store',
+                    headers:{Accept:'application/json'},
+                    body:new FormData(retryForm)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.ok) {
+                    throw new Error(
+                        Object.values(result.errors || {}).flat()[0]
+                        || result.message
+                        || 'تعذر إرسال الحوالة.'
+                    );
+                }
+
+                retrySent = true;
+
+                if (retryDialog.open) {
+                    retryDialog.close();
+                }
+
+                retryForm.reset();
+
+                retrySection.hidden = true;
+
+                retryFeedback.textContent = retryEnglish()
+                    ? 'Your transfer is under review.'
+                    : 'تم إرسال الحوالة مجددًا، وهي بانتظار التحقق.';
+
+            } catch (error) {
+
+                retryFeedback.textContent =
+                    String(error.message || 'تعذر الاتصال.');
+
+            } finally {
+
+                retryBusy = false;
+                button.disabled = false;
+
+                poll();
+            }
+        });
+
         function updateTracking(data) {
+
+            syncPaymentRetry(data);
+
+
             window.tishLatestTracking = data;
             setTishDeadline(data);
             document.getElementById('tishStatusMiniText').textContent = menuT(data.label || 'متابعة الطلب');
@@ -996,6 +3757,13 @@
             });
 
             card.classList.toggle('cancelled', cancelled);
+            document.getElementById('label').dataset.orderState = state;
+            const stateIcon = document.getElementById('trackStateIcon');
+            stateIcon.className = 'fa-solid ' + ({
+                pending:'fa-bag-shopping', received:'fa-bag-shopping',
+                accepted:'fa-check', confirmed:'fa-check', preparing:'fa-fire-burner',
+                ready:'fa-check', completed:'fa-check', cancelled:'fa-xmark', canceled:'fa-xmark'
+            }[state] || 'fa-clock');
             label.textContent = menuT(data.label || statusText[state] || 'جاري تجهيز طلبك');
             statusDescription.textContent = menuT(data.description || '');
             statusDescription.classList.toggle('show', Boolean(data.description));
@@ -1012,27 +3780,74 @@
                 payment_pending: ['في انتظار الدفع', 'لم يتم تأكيد الدفع بعد.', 'pending'],
                 partially_paid: ['مدفوع جزئيًا', 'تم استلام جزء من المبلغ.', 'partial'],
                 paid: ['مدفوع', 'تم تأكيد دفع الطلب.', 'paid'],
-                pending_payment_verification: ['بانتظار التحقق', 'إثبات الدفع قيد المراجعة لدى المطعم.', 'review'],
-                partially_refunded: ['مسترجع جزئيًا', 'تم استرجاع جزء من المبلغ.', 'refunded'],
+                pending_payment_verification: ['بانتظار التحقق', 'جاري التحقق من وصول الحوالة لدى المطعم.', 'review'],
+                partially_refunded: ['مسترجع جزئيًا', 'تم استرجاع جزء من المبلغ.', 'partial-refund'],
                 refunded: ['مسترجع', 'تم استرجاع المبلغ.', 'refunded']
             };
             const stateInfo = paymentStates[paymentStatus] || ['الحالة غير متاحة', 'يرجى التواصل مع المطعم لتأكيد حالة الدفع.', 'unknown'];
             const payOnPickup = paymentStatus === 'payment_pending' && paymentArrangement === 'pay_on_pickup';
+            if (!lateProofBusy) {
+                lateProof.hidden =
+                    lateProofUploaded
+                    || data.can_upload_payment_proof !== true;
+            }
+
             paymentBadge.textContent = menuT(stateInfo[0]);
             paymentBadge.dataset.paymentState = stateInfo[2];
             paymentDescription.textContent = menuT(payOnPickup ? 'الدفع عند الاستلام — لم يتم تحصيل المبلغ بعد.' : stateInfo[1]);
 
-            const minutes = Number(data.estimated_ready_minutes);
-            const showEta = !cancelled && Number.isFinite(minutes) && minutes > 0;
-            if (!tishDeadlineMs) {
-                eta.textContent = showEta ? '⏱️ ' + menuF('الوقت المتوقع لتجهيز طلبك: حوالي {minutes} دقيقة', {minutes}) : '';
-                eta.classList.toggle('show', showEta);
-            } else if (cancelled || ['ready', 'completed'].includes(state)) {
-                eta.textContent = '';
-                eta.classList.remove('show');
-                tishPopupEta.textContent = '';
-            } else {
-                renderTishCountdown();
+            // TISH-PAYMENT-TRACKING-V2793
+
+            const reviewState = String(
+                data.payment_review_state || ''
+            );
+
+            const english =
+                !!window.CustomerMenuI18n?.isEnglish;
+
+            if (reviewState === 'rejected') {
+
+                paymentBadge.textContent = english
+                    ? 'Not approved'
+                    : 'الحوالة مرفوضة';
+
+                paymentBadge.dataset.paymentState = 'rejected';
+
+                paymentDescription.textContent = english
+                    ? 'Your transfer was not approved. Please contact the restaurant.'
+                    : 'لم يتم اعتماد حوالتك. يرجى التواصل مع المطعم.';
+
+            } else if (
+                reviewState === 'pending_verification'
+            ) {
+
+                paymentBadge.textContent = english
+                    ? 'Under review'
+                    : 'بانتظار التحقق';
+
+                paymentBadge.dataset.paymentState = 'review';
+
+                paymentDescription.textContent = english
+                    ? 'The restaurant is verifying your transfer.'
+                    : 'جاري التحقق من وصول الحوالة لدى المطعم.';
+
+            } else if (payOnPickup) {
+
+                paymentBadge.textContent = english
+                    ? 'Pay on pickup'
+                    : 'الدفع عند الاستلام';
+
+            }
+
+            showTishEstimate(data);
+
+            const invoiceActions = document.getElementById('tishLiveInvoiceActions');
+
+            if (invoiceActions) {
+                invoiceActions.hidden = !(
+                    ['ready','completed'].includes(state)
+                    && data.invoice_available === true
+                );
             }
 
             notifyStatusChange(data);
@@ -1064,39 +3879,7 @@
 
         // Export an actual PNG receipt locally, without screenshot permissions,
         // cross-origin libraries or server-side file storage.
-        @if($order->invoice)
         const saveInvoiceButton = document.getElementById('saveInvoiceImage');
-        @php
-            // Keep complex PHP expressions out of Blade's @json directive.
-            // Blade's directive parser cannot safely balance nested callbacks.
-            $receiptInvoice = $order->invoice;
-            $receiptLines = $receiptInvoice->items->isNotEmpty()
-                ? $receiptInvoice->items->map(fn ($item) => [
-                    'name' => $item->description ?: ($item->product?->name_ar ?? $item->product?->name ?? 'صنف'),
-                    'quantity' => (string) $item->quantity,
-                    'unit_price' => number_format((float) $item->unit_price, 2),
-                    'total' => number_format((float) $item->line_total, 2),
-                ])->values()->all()
-                : $order->items->map(fn ($item) => [
-                    'name' => $item->product_name ?: 'صنف',
-                    'quantity' => (string) $item->quantity,
-                    'unit_price' => number_format((float) $item->unit_price, 2),
-                    'total' => number_format((float) $item->line_total, 2),
-                ])->values()->all();
-            $receiptData = [
-                'brand' => $brandName,
-                'branch' => $order->location->name,
-                'number' => (string) ($receiptInvoice->invoice_number ?? $order->order_number),
-                'order_number' => (string) $order->order_number,
-                'date' => ($receiptInvoice->issued_at ?? $order->created_at)?->format('Y-m-d H:i'),
-                'items' => $receiptLines,
-                'subtotal' => number_format((float) $receiptInvoice->subtotal, 2),
-                'discount' => number_format((float) $receiptInvoice->discount_amount, 2),
-                'tax' => number_format((float) $receiptInvoice->tax_amount, 2),
-                'total' => number_format((float) $receiptInvoice->total_amount, 2),
-                'currency' => $menuCurrencySymbol,
-            ];
-        @endphp
         @php
             $receiptArtAssets = [
                 'background' => asset('assets/tish-paper/paper/background.webp'),
@@ -1110,7 +3893,7 @@
                 'logoDisc' => asset('assets/tish-paper/brand/logo-disc.webp'),
             ];
         @endphp
-        const receipt = {{ \Illuminate\Support\Js::from($receiptData) }};
+        const liveInvoiceUrl = @json(route('customer-menu.invoice', ['token' => $order->public_token]));
         const receiptArtAssets = {{ \Illuminate\Support\Js::from($receiptArtAssets) }};
         saveInvoiceButton?.addEventListener('click', async () => {
             saveInvoiceButton.disabled = true;
@@ -1120,6 +3903,18 @@
                 if (!window.TishPaperInvoiceImage?.create) {
                     throw new Error('TISH invoice image exporter is unavailable');
                 }
+                const endpoint = new URL(liveInvoiceUrl, location.href);
+                endpoint.searchParams.set('json', '1');
+
+                const response = await fetch(endpoint, {
+                    credentials:'same-origin',
+                    cache:'no-store',
+                    headers:{Accept:'application/json'}
+                });
+
+                if (!response.ok) throw new Error('Invoice unavailable');
+
+                const receipt = await response.json();
                 const blob = await window.TishPaperInvoiceImage.create(receipt, receiptArtAssets);
                 const filename = 'Tish-Invoice-' + receipt.number.replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
                 const file = new File([blob], filename, {type:'image/png'});
@@ -1143,8 +3938,6 @@
             }
         });
 
-        @endif
-
         if (initialStatus) {
             updateTracking(initialStatus);
         }
@@ -1156,6 +3949,100 @@
         });
         window.addEventListener('pageshow', poll);
     </script>
+{{-- TISH: meal reminders removed from tracking page --}}
+
+<script>
+(function () {
+
+    const original =
+        document.getElementById('enableOrderAlerts');
+
+    const button =
+        document.getElementById('tishMainAlertsButton');
+
+    const label =
+        document.getElementById('tishMainAlertsText');
+
+    const hint =
+        document.getElementById('tishMainAlertsHint');
+
+    if (!original || !button || !label || !hint) return;
+
+    function synchronize() {
+
+        const english =
+            !!window.CustomerMenuI18n?.isEnglish;
+
+        const enabled =
+            original.getAttribute('aria-pressed') === 'true';
+
+        button.disabled = original.disabled;
+
+        button.setAttribute(
+            'aria-pressed',
+            String(enabled)
+        );
+
+        label.textContent = enabled
+
+            ? (english
+                ? 'Turn off order alerts'
+                : 'إيقاف صوت وإشعارات الطلب')
+
+            : (english
+                ? 'Enable order sounds and notifications'
+                : 'تفعيل صوت وإشعارات الطلب');
+
+        hint.textContent = enabled
+
+            ? (english
+                ? 'Manage your order notification settings here.'
+                : 'يمكنك التحكم بتنبيهات طلبك من هنا.')
+
+            : (english
+                ? 'Enable alerts to hear order status updates.'
+                : 'فعّل التنبيهات لتسمع صوتًا عند تغيّر حالة الطلب.');
+
+        const icon = button.querySelector('i');
+
+        if (icon) {
+            icon.className = enabled
+                ? 'fa-solid fa-bell'
+                : 'fa-solid fa-bell-slash';
+        }
+    }
+
+    button.addEventListener('click', function () {
+
+        if (!original.disabled) {
+            original.click();
+        }
+
+        synchronize();
+    });
+
+    const observer = new MutationObserver(synchronize);
+
+    observer.observe(original, {
+        attributes:true,
+        attributeFilter:[
+            'aria-pressed',
+            'data-alert-state',
+            'disabled'
+        ]
+    });
+
+    observer.observe(document.documentElement, {
+        attributes:true,
+        attributeFilter:['lang','dir']
+    });
+
+    synchronize();
+
+})();
+</script>
+
+    @include('customer-menu.partials.track-paper-support', ['tishSupportPlacement' => 'floating'])
 </body>
 </html>
 

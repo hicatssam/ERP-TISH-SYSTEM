@@ -1,0 +1,42 @@
+<?php
+namespace App\Http\Middleware;
+
+use App\Support\TishCashierMode;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+final class EnsureTishCashierWorkspace
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user=$request->user();
+        $name=(string)$request->route()?->getName();
+
+        // A restored login page must never become a second entry point for an active cashier.
+        if (in_array($name,['login','login.post'],true)) {
+            if (TishCashierMode::applies($user)) {
+                $response=redirect()->route($user->must_change_password ? 'auth.change-password' : 'restaurant.pos.index');
+            } else {
+                $response=$next($request);
+            }
+            $response->headers->set('Cache-Control','private, no-store, no-cache, must-revalidate, max-age=0');
+            $response->headers->set('Pragma','no-cache');
+            $response->headers->set('Expires','0');
+            return $response;
+        }
+        if (!TishCashierMode::applies($user)) return $next($request);
+        if (TishCashierMode::allows($name)) {
+            $response=$next($request);
+            if ($request->isMethod('GET') && str_contains((string)$response->headers->get('Content-Type'),'text/html')) {
+                $response->headers->set('Cache-Control','private, no-store, max-age=0');
+            }
+            return $response;
+        }
+        if ($request->expectsJson() || !in_array($request->method(),['GET','HEAD'],true)) {
+            abort(403,'هذا الحساب مخصص لنقطة البيع.');
+        }
+        return redirect()->route($user->must_change_password ? 'auth.change-password' : 'restaurant.pos.index')
+            ->header('Cache-Control','private, no-store, max-age=0');
+    }
+}

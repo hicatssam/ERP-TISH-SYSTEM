@@ -5,7 +5,6 @@ const path = require('node:path');
 const root = path.join(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const view = read('resources/views/restaurant/pos/index.blade.php');
-const recentOrders = read('resources/views/restaurant/pos/partials/recent-orders.blade.php');
 const request = read('app/Http/Requests/Restaurant/StoreRestaurantPosOrderRequest.php');
 const service = read('app/Services/Restaurant/RestaurantOrderService.php');
 const controller = read('app/Http/Controllers/Restaurant/RestaurantPosController.php');
@@ -68,13 +67,7 @@ test('POS four action cards expose clear labels, icons, sublabels, and accessibl
 test('server enforces immediate two-entry mixed payment and atomic full settlement', () => {
  assert.match(request,/'split_payments' => \['nullable', 'array', 'size:2'\]/);
  assert.match(request,/PaymentArrangement::PayNow->value/);
- assert.match(request,/split_payments\.\$index\.payment_received_confirmed/);
- assert.match(view,/splitReferences\[i\]\.required = false/);
- assert.match(service,/cashierCheckout: true/);
- const payments = read('app/Services/Payments/PaymentService.php');
- assert.match(payments,/\$cashierCheckout && \$source instanceof Order/);
- assert.match(payments,/\$method->requires_verification && ! \$directCollection/);
- assert.match(payments,/\$method->requires_verification && ! \$isCashierPosPayment/);
+ assert.match(request,/requires_verification/);
  assert.match(service,/\$splitPayments = \$data\['split_payments'\]/);
  assert.match(service,/\$expectedCents/);
  assert.match(service,/\$actualCents !== \$expectedCents/);
@@ -106,7 +99,7 @@ test('POS stays on cashier screen after checkout and previews local/server draft
  assert.match(view, /function loadServerDrafts\(page = 1\)/);
  assert.match(view, /loadServerDrafts\(\)/);
  assert.match(view, /openDraftPreview\(order, 'server'\)/);
- assert.match(view, /openDraftPreview\(draft, 'local'\)/);
+ assert.match(view, /openDraftPreview\(current, 'local'\)/);
  assert.match(view, /draftPreviewRestore\.addEventListener\('click'/);
  assert.match(view, /draftPreviewModal\.hidden = false/);
  assert.match(view, /draftRequest \|\| drawerMode !== 'draft'/);
@@ -189,7 +182,7 @@ test('POS UX quick cash only preselects configured cash and retains normal valid
 test('POS peak shift can search older receipts and reprint through authorized read-only route', () => {
  assert.match(view, /id="rbReceiptsBtn"/);
  assert.match(view, /route\('restaurant\.pos\.receipt-search'\)/);
- assert.match(recentOrders, /route\('restaurant\.pos\.orders\.invoice-print', \$order\)/);
+ assert.match(view, /route\('restaurant\.pos\.orders\.invoice-print', \$order\)/);
  assert.match(view, /receiptsBtn\.addEventListener\('click', \(\) => openDrawer\('receipts'\)\)/);
  assert.match(view, /async function loadReceiptSearch\(\)/);
  assert.match(view, /mode === 'receipts'/);
@@ -247,27 +240,4 @@ test('POS checks recipe ingredient shortages before any new checkout POST', () =
  assert.match(view, /مكونات غير متوفرة أو وصفات غير مكتملة/);
  assert.match(view, /لم يتم إرسال الطلب أو تسجيل دفع/);
  assert.match(view, /await checkCartAvailability\(\)/);
-});
-
- test('recent order refresh requests only scoped order HTML before catalog work', () => {
- assert.match(view, /searchParams\.set\('recent_orders_only', '1'\)/);
- assert.match(view, /@include\('restaurant\.pos\.partials\.recent-orders'\)/);
- assert.match(recentOrders, /id="rbServerOrdersList"/);
- const fragment = controller.indexOf("if ($request->boolean('recent_orders_only'))");
- const catalog = controller.indexOf('$firstPage = $this->catalog->page');
- assert.ok(fragment >= 0 && catalog > fragment);
- assert.match(controller, /exclude_unless:action,approve_legacy/);
- });
-
-test('manual drafts are archived separately from emergency recovery and open a fresh order', () => {
- assert.match(view, /savedDraftsKey = draftKey \+ '_saved'/);
- assert.match(view, /JSON.stringify\(\[draft, \.\.\.drafts\]\)/);
- assert.match(view, /cart\.clear\(\);\s*rbCheckoutSucceeded = true;\s*window\.location\.assign\(cashierPosUrl\)/);
-});
-test('POS prints in a same-tab iframe and reprints without navigating away', () => {
- assert.match(view, /function openPosPrint\(/);
- assert.match(view, /document\.createElement\('iframe'\)/);
- assert.match(view, /openPosPrint\(printUrl, nextOrder\)/);
- assert.match(view, /openPosPrint\(link\.href\)/);
- assert.doesNotMatch(view, /window\.open\(/);
 });

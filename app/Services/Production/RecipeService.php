@@ -395,6 +395,18 @@ class RecipeService
         Recipe $recipe,
         User $user
     ): Recipe {
+
+        // TISH-KITCHEN-APPROVAL-GUARD
+        if (str_contains(
+            (string)$recipe->notes,
+            'TISH_KITCHEN_REVIEW_REQUIRED'
+        )) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'recipe' =>
+                    'يجب مراجعة مكونات الوصفة ووحداتها وناتج الإنتاج قبل الاعتماد.',
+            ]);
+        }
+
         if (! $recipe->isEditable()) {
             throw ValidationException::withMessages([
                 'recipe' =>

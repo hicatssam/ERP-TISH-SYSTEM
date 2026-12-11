@@ -67,8 +67,9 @@ class PayrollSettlementService
         }
 
         $paidAt = Carbon::parse(
-            $data['paid_at'] ?? now()
-        );
+            $data['paid_at'] ?? now(),
+            'UTC'
+        )->utc();
 
         $financialPeriod = $this->resolveOpenFinancialPeriod(
             $paidAt
@@ -284,7 +285,7 @@ class PayrollSettlementService
             if (! $existingReversal) {
                 EmployeeLedgerEntry::create([
                     'employee_id' => $payment->employee_id,
-                    'entry_date' => now()->toDateString(),
+                    'entry_date' => \App\Support\BusinessTime::today(),
                     'direction' => 'credit',
                     'entry_type' => 'salary_payment_void',
                     'amount' => $payment->amount,
@@ -376,8 +377,8 @@ class PayrollSettlementService
         Carbon $date
     ): FinancialPeriod {
         $period = FinancialPeriod::query()
-            ->whereDate('start_date', '<=', $date)
-            ->whereDate('end_date', '>=', $date)
+            ->whereDate('start_date', '<=', \App\Support\BusinessTime::localDate($date))
+            ->whereDate('end_date', '>=', \App\Support\BusinessTime::localDate($date))
             ->first();
 
         if (! $period) {
@@ -411,12 +412,12 @@ class PayrollSettlementService
             ->where(function ($query) use ($date): void {
                 $query
                     ->whereNull('started_at')
-                    ->orWhereDate('started_at', '<=', $date);
+                    ->orWhereDate('started_at', '<=', \App\Support\BusinessTime::localDate($date));
             })
             ->where(function ($query) use ($date): void {
                 $query
                     ->whereNull('ended_at')
-                    ->orWhereDate('ended_at', '>=', $date);
+                    ->orWhereDate('ended_at', '>=', \App\Support\BusinessTime::localDate($date));
             })
             ->latest('started_at')
             ->value('location_id');
@@ -448,7 +449,7 @@ class PayrollSettlementService
             ->whereDate(
                 'effective_date',
                 '<=',
-                $date->toDateString()
+                \App\Support\BusinessTime::localDate($date)
             )
             ->orderByDesc('effective_date')
             ->value('rate_to_base');

@@ -61,13 +61,27 @@ class StoreCustomerMenuOrderRequest extends FormRequest
             'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
             'payment_account_id' => ['nullable', 'integer', 'exists:location_payment_accounts,id'],
             'payment_reference' => ['nullable', 'string', 'max:150'],
+            'payment_evidence_mode' => ['nullable', 'string', 'in:upload,reference,manual'],
+            'sender_name' => ['nullable', 'string', 'max:150'],
+            'sender_account_last4' => [
+                'nullable', 'string', 'regex:/\A[0-9]{4}\z/',
+            ],
+            'claimed_transfer_at' => [
+                'nullable', 'string', 'date_format:Y-m-d\TH:i',
+            ],
             'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'additional_payment_proofs' => ['nullable', 'array', 'max:4'],
+            'additional_payment_proofs.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ];
     }
 
     public function messages(): array
     {
         return [
+            'sender_account_last4.regex' =>
+                'أدخل آخر أربعة أرقام فقط من حساب المحوّل.',
+            'claimed_transfer_at.date_format' =>
+                'أدخل تاريخ ووقت التحويل بصورة صحيحة.',
             'payment_proof.uploaded' => 'تعذر رفع إثبات الدفع. اختر ملفاً أصغر وحاول مرة أخرى.',
             'payment_proof.max' => 'حجم إثبات الدفع يجب ألا يتجاوز 5 ميجابايت.',
             'payment_proof.mimes' => 'إثبات الدفع يجب أن يكون صورة JPG أو PNG أو WEBP أو ملف PDF.',

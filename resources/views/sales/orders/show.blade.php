@@ -158,6 +158,27 @@
 
     <div class="action-btns">
 
+        {{-- TISH-ORDER-CORRECTION-V39.8 --}}
+
+        @if($order->isRestaurantOrder()
+            && in_array($order->statusValue(), ['confirmed','completed'], true)
+            && auth()->user()
+            && (
+                auth()->user()->isAdmin()
+                || auth()->user()->checkPermissionTo(
+                    'restaurant_orders.correct_delivery','web'
+                )
+            ))
+
+            <a class="btn btn-outline btn-sm"
+               href="{{ route('orders.delivery-correction',$order) }}">
+                تعديل ومتابعة الطلب
+            </a>
+
+        @endif
+
+
+
         {{-- تأكيد الطلب --}}
 
         @if($orderStatus === 'draft')
@@ -431,12 +452,27 @@
 
                     </tr>
 
+                                        {{-- TISH-ORDER-DISCOUNT-V288: display saved amounts, never recompute --}}
+                    <tr>
+                        <td style="color:var(--text-muted)">المجموع الفرعي</td>
+                        <td><bdi>₪{{ number_format((float) $order->subtotal, 2) }}</bdi></td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted)">خصم الطلب</td>
+                        <td>
+                            <strong style="{{ (float) $order->discount_amount > 0 ? 'color:#15803d' : 'color:var(--text-muted)' }}">
+                                <bdi>₪{{ number_format((float) $order->discount_amount, 2) }}</bdi>
+                            </strong>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted)">الضريبة</td>
+                        <td><bdi>₪{{ number_format((float) $order->tax_amount, 2) }}</bdi></td>
+                    </tr>
                     <tr>
 
                         <td style="color:var(--text-muted)">
-
-                            الإجمالي
-
+                            الإجمالي النهائي
                         </td>
 
                         <td>
@@ -640,7 +676,40 @@
 
                                 }}
 
-                            </td>
+                            
+        
+{{-- TISH-ORDER-RECEIPT-V7 --}}
+
+@foreach($item->modifiers as $addon)
+    <div class="tish-v7-admin-addon">
+        <span>
+            + {{ $addon->modifier_name_snapshot }}
+        </span>
+
+        <bdi>
+            {{ rtrim(rtrim(number_format(
+                (float) $addon->quantity
+                * (float) $item->quantity,
+                3, '.', ''
+            ), '0'), '.') }}
+        </bdi>
+
+        <strong>
+            <bdi>₪{{ number_format(
+                (float) $addon->total_delta_snapshot
+                * (float) $item->quantity, 2
+            ) }}</bdi>
+        </strong>
+    </div>
+@endforeach
+
+@if($item->modifiers->isNotEmpty())
+    <small class="tish-v7-admin-hint">
+        الإضافات مشمولة في الإجمالي
+    </small>
+@endif
+
+        </td>
 
                             <td>
 
@@ -721,7 +790,7 @@
                                     {{ $ticket->status?->label() ?? \App\Support\ArabicDisplay::status($ticket->status) }}
                                 </span>
                             </td>
-                            <td>{{ $ticket->queued_at?->format('H:i') ?? '—' }}</td>
+                            <td>{{ $ticket->queued_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('H:i') ?? '—' }}</td>
                             <td>
                                 @can('kitchen.view')
                                     @if(\Illuminate\Support\Facades\Route::has('kitchen.tickets.show'))
@@ -745,6 +814,36 @@
 
 
 @include('sales.orders.partials.bank-transfers')
+
+@if($orderStatus === 'cancelled')
+    @php
+        $stockOutcome = \App\Models\OrderInventoryConsumption::query()
+            ->where('order_id', $order->id)->where('consumed_quantity', '>', 0)
+            ->with(['stockProduct', 'orderItem'])->orderBy('order_item_id')->get();
+    @endphp
+    @if($stockOutcome->isNotEmpty())
+        <div class="card" style="margin-top:1rem">
+            <div class="card-header"><h3>نتيجة معالجة المخزون بعد الإلغاء</h3></div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead><tr><th>الصنف</th><th>المادة</th><th>الكمية بوحدة المخزون</th><th>التكلفة المسجلة</th><th>المعالجة</th></tr></thead>
+                    <tbody>
+                    @foreach($stockOutcome as $row)
+                        <tr>
+                            <td>{{ $row->orderItem?->product_name }}</td>
+                            <td>{{ $row->stockProduct?->name_ar ?: $row->stockProduct?->name }}</td>
+                            <td>{{ $row->consumed_quantity }}</td>
+                            <td>{{ $row->total_cost_snapshot === null ? 'غير متاحة' : number_format((float)$row->total_cost_snapshot, 2) }}</td>
+                            <td>{{ $row->restored_at ? 'أُعيد للمخزون' : ($row->wasted_at ? 'هدر مؤكد' : 'بقي مستهلكًا') }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-body">تكلفة الهدر حسب سجلات المواد: {{ number_format((float)$stockOutcome->whereNotNull('wasted_at')->sum('total_cost_snapshot'), 2) }} ₪ (لا تشمل تكاليف غير مسجلة).</div>
+        </div>
+    @endif
+@endif
 
 
 
@@ -853,6 +952,7 @@
                     method="POST"
 
                     id="confirmOrderForm"
+                    data-confirm-bypass="1"
 
                 >
 
@@ -1267,6 +1367,50 @@
                             @enderror
 
                         </div>
+                        @if($orderStatus === 'confirmed' && $order->isRestaurantOrder())
+                            @php
+                                $kitchenStarted = $order->kitchenTickets->contains(fn ($ticket) =>
+                                    $ticket->started_at || $ticket->ready_at || $ticket->served_at
+                                    || in_array($ticket->statusValue(), ['preparing', 'ready', 'served'], true));
+                            @endphp
+                            <div class="form-group">
+                                <label class="form-label" for="stock_disposition">معالجة المخزون *</label>
+                                <select name="stock_disposition" id="stock_disposition" class="form-select" required>
+                                    <option value="">اختر الحالة الفعلية للوجبة</option>
+                                    @unless($kitchenStarted)
+                                    <option value="restore" @selected(old('stock_disposition') === 'restore')>لم تُستهلك المواد — إرجاع المخزون</option>
+                                    @endunless
+                                    <option value="retain" @selected(old('stock_disposition') === 'retain')>تم استهلاك المواد أو تسليمها — لا إرجاع ولا هدر</option>
+                                    <option value="waste" @selected(old('stock_disposition') === 'waste')>تم إتلاف جميع الأصناف — تسجيل هدر</option>
+                                    <option value="split" @selected(old('stock_disposition') === 'split')>معالجة كل صنف على حدة</option>
+                                </select>
+                                <div id="lineStockDispositions" style="margin-top:.6rem" @if(old('stock_disposition') !== 'split') hidden @endif>
+                                    @foreach($order->items->filter(fn($item) => (float)$item->quantity > 0) as $line)
+                                        <div class="form-group" style="margin-top:.5rem">
+                                            <label class="form-label">{{ $line->product_name }} ({{ $line->quantity }})</label>
+                                            <select class="form-select" name="line_dispositions[{{ $line->id }}]" @if(old('stock_disposition') === 'split') required @else disabled @endif>
+                                                <option value="">حدد المعالجة الفعلية</option>
+                                                <option value="restore" @selected(old('line_dispositions.'.$line->id) === 'restore')>لم تُستهلك — إرجاع</option>
+                                                <option value="waste" @selected(old('line_dispositions.'.$line->id) === 'waste')>أُتلفت — هدر</option>
+                                                <option value="retain" @selected(old('line_dispositions.'.$line->id) === 'retain')>مستهلكة / مسلّمة — لا إرجاع</option>
+                                            </select>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                <script>
+                                    document.getElementById('stock_disposition').addEventListener('change', function () {
+                                        const group = document.getElementById('lineStockDispositions');
+                                        group.hidden = this.value !== 'split';
+                                        group.querySelectorAll('select').forEach(select => {
+                                            select.disabled = group.hidden;
+                                            select.required = !group.hidden;
+                                        });
+                                    });
+                                </script>
+                                <small class="text-muted">استرد صافي التحصيل أولًا. سجل الهدر فقط للمواد التي أُتلفت فعليًا. يتحقق النظام من حالة المطبخ قبل إرجاع أي صنف.</small>
+                                @error('stock_disposition')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        @endif
 
                     </div>
 
@@ -1972,6 +2116,43 @@
 
 
 
+    
+    /* TISH-ORDER-RESPONSIVE-V3 */
+
+    .dashboard-row {
+        grid-template-columns:
+            repeat(auto-fit,minmax(min(100%,480px),1fr));
+        gap:1rem;
+        min-width:0;
+        align-items:start;
+    }
+
+    .dashboard-row > * {
+        min-width:0;
+        max-width:100%;
+    }
+
+    .dashboard-row .card-body {
+        min-width:0;
+        max-width:100%;
+    }
+
+    .dashboard-row .data-table {
+        width:100%;
+        min-width:0!important;
+    }
+
+    .dashboard-row .data-table th,
+    .dashboard-row .data-table td {
+        white-space:normal;
+        overflow-wrap:anywhere;
+        vertical-align:top;
+    }
+
+    .dashboard-row .data-table td:first-child {
+        width:auto;
+    }
+
     @media(max-width:800px) {
 
         .dashboard-row {
@@ -2039,6 +2220,40 @@
         }
 
     }
+
+
+/* TISH-ORDER-RECEIPT-V7 */
+
+.tish-v7-admin-addon {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 22px 70px;
+    align-items:center;
+    gap:6px;
+    padding:7px 0;
+    font-size:.8rem;
+    border-bottom:1px solid rgba(136,19,55,.09);
+}
+
+.tish-v7-admin-addon > span {
+    min-width:0;
+    overflow-wrap:anywhere;
+}
+
+.tish-v7-admin-addon > bdi {
+    text-align:center;
+}
+
+.tish-v7-admin-addon strong {
+    white-space:nowrap;
+    color:#881337;
+}
+
+.tish-v7-admin-hint {
+    display:block;
+    padding-top:8px;
+    opacity:.75;
+    font-size:.72rem;
+}
 
 </style>
 
@@ -2198,7 +2413,17 @@
 
     if (confirmOrderForm) {
 
-        confirmOrderForm.addEventListener('submit', function () {
+        // TISH-ADMIN-ORDER-CONFIRM-V22
+        confirmOrderForm.addEventListener('submit', function (event) {
+
+            if (event.defaultPrevented) return;
+
+            if (confirmOrderForm.dataset.submitting === '1') {
+                event.preventDefault();
+                return;
+            }
+
+            confirmOrderForm.dataset.submitting = '1';
 
             const submitButton = document.getElementById('confirmOrderSubmitBtn');
 
@@ -2215,6 +2440,11 @@
     }
 
     window.addEventListener('pageshow', function () {
+
+        if (confirmOrderForm) {
+            confirmOrderForm.dataset.submitting = '0';
+        }
+
         const button = document.getElementById('confirmOrderSubmitBtn');
         if (button) {
             button.disabled = false;

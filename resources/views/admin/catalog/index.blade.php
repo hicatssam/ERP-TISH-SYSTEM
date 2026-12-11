@@ -8,7 +8,7 @@
     <div>
         <h1 class="page-heading">إعدادات المنتجات</h1>
         <p class="page-subheading">
-            إعدادات المنتجات الخاصة بالمخبز والحلويات والصالة.
+            إعدادات الأصناف والمنتجات والفئات ووحدات القياس.
         </p>
     </div>
 
@@ -38,15 +38,15 @@
 
 <div class="card">
     <div class="card-header">
-        <span class="card-title">كتالوج دهب</span>
+        <span class="card-title">كتالوج TISH</span>
     </div>
 
     <div class="card-body">
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem">
             <div>
-                <strong>المخبز والحلويات</strong>
+                <strong>أصناف المطعم</strong>
                 <p style="color:var(--text-muted);margin:.4rem 0 0">
-                    أصناف الإنتاج والحلويات والكيك مرتبطة بالفئات ووحدات القياس.
+                    أصناف المطعم والوجبات مرتبطة بالفئات ووحدات القياس.
                 </p>
             </div>
 

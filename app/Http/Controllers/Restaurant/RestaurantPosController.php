@@ -33,11 +33,40 @@ class RestaurantPosController extends Controller
 
     public function diningGroupAccount(Request $request, \App\Models\RestaurantDiningGroup $restaurantDiningGroup, \App\Services\Restaurant\RestaurantDiningGroupService $groups)
     {
+        \App\Support\PosPermissions::require($request->user(), 'tables.account');
+
         $location = $this->context->resolveLocation(
             $request->user(),
             $request->integer('location_id') ?: null
         );
         abort_unless((int) $restaurantDiningGroup->location_id === (int) $location->id, 403);
+
+
+        if ($request->expectsJson()) {
+            $summary = $groups->statement($restaurantDiningGroup);
+            $openOrders = $summary['summaries']->sum(fn ($entry) =>
+                    $entry['session']->orders()
+                        ->whereNotIn('status', ['completed','cancelled'])
+                        ->count());
+
+            return response()->json([
+                'total_cents' => $summary['total_cents'],
+                'paid_cents' => $summary['paid_cents'],
+                'outstanding_cents' => $summary['outstanding_cents'],
+                'requires_review' => $summary['requires_review'],
+                'open_orders' => $openOrders,
+            ])->header('Cache-Control', 'no-store');
+        }
+
+
+        if ($request->query('format') === 'thermal') {
+            return response()->view('restaurant.tables.thermal-account', [
+                'location' => $location,
+                'group' => $restaurantDiningGroup,
+                'account' => $groups->statement($restaurantDiningGroup),
+                'paperWidth' => $request->query('width') === '58' ? 58 : 80,
+            ])->header('Cache-Control', 'no-store');
+        }
 
         return view('restaurant.tables.group-account', [
             'location' => $location,
@@ -48,6 +77,25 @@ class RestaurantPosController extends Controller
 
     public function tableAccount(Request $request, \App\Models\RestaurantTable $restaurantTable, RestaurantTableAccountService $accounts)
     {
+
+        // TISH-TABLE-PRINT-V37.2
+        // Normalize legacy thermal links without changing authorization.
+
+        if ($request->query('format') === 'thermal') {
+
+            $paper = (string)$request->query('width') === '58'
+                ? 58 : 80;
+
+            $request->query->set('print','1');
+            $request->query->set('paper',(string)$paper);
+
+            $request->query->remove('format');
+            $request->query->remove('width');
+        }
+
+
+        \App\Support\PosPermissions::require($request->user(), 'tables.account');
+
         $location = $this->context->resolveLocation(
             $request->user(),
             $request->integer('location_id') ?: null
@@ -55,6 +103,33 @@ class RestaurantPosController extends Controller
         abort_unless((int) $restaurantTable->location_id === (int) $location->id, 403);
         $session = $restaurantTable->activeSession()->first();
         abort_unless($session, 404, 'لا توجد جلسة مفتوحة للطاولة.');
+
+
+        if ($request->expectsJson()) {
+            $summary = $accounts->summary($session);
+            $openOrders = $session->orders()
+                    ->whereNotIn('status', ['completed','cancelled'])
+                    ->count();
+
+            return response()->json([
+                'total_cents' => $summary['total_cents'],
+                'paid_cents' => $summary['paid_cents'],
+                'outstanding_cents' => $summary['outstanding_cents'],
+                'requires_review' => $summary['requires_review'],
+                'open_orders' => $openOrders,
+            ])->header('Cache-Control', 'no-store');
+        }
+
+
+        if ($request->query('format') === 'thermal') {
+            return response()->view('restaurant.tables.thermal-account', [
+                'location' => $location,
+                'table' => $restaurantTable,
+                'session' => $session,
+                'account' => $accounts->summary($session),
+                'paperWidth' => $request->query('width') === '58' ? 58 : 80,
+            ])->header('Cache-Control', 'no-store');
+        }
 
         return view('restaurant.tables.account', [
             'location' => $location,
@@ -66,6 +141,14 @@ class RestaurantPosController extends Controller
 
     public function transferTable(Request $request, Order $order): \Illuminate\Http\JsonResponse
     {
+        \App\Support\PosPermissions::require($request->user(), 'tables.transfer');
+
+        if ($request->boolean('accept_occupied')) {
+            \App\Support\PosPermissions::require(
+                $request->user(), 'tables.transfer_occupied'
+            );
+        }
+
         $location = $this->context->resolveLocation($request->user(), (int) $order->location_id);
         abort_unless($order->isRestaurantOrder()
             && $order->order_source === 'restaurant_pos'
@@ -98,19 +181,42 @@ class RestaurantPosController extends Controller
         ]);
     }
 
+    // TISH-THERMAL-DEFAULT-V39.3
     public function printInvoice(Request $request, Order $order, InvoiceController $invoices)
     {
+        \App\Support\PosPermissions::require($request->user(), 'invoice.print');
+
+        if ($request->boolean('kitchen')) {
+            \App\Support\PosPermissions::require($request->user(), 'kitchen.print');
+            \App\Support\PosPermissions::require($request->user(), 'invoice.combined_print');
+        }
+
         $this->authorizePosPrint($request, $order);
 
-        return $invoices->printForAuthorizedPos($order->invoice()->firstOrFail());
+        $original = $invoices->printForAuthorizedPos($order->invoice()->firstOrFail());
+        if ($request->query('format', 'thermal') !== 'thermal') return $original;
+        $order->load(['location','restaurantTable','payments.paymentMethod','kitchenTickets.station','kitchenTickets.items']);
+        return view('restaurant.pos.thermal-print', [
+            'order'=>$order, 'invoice'=>$original->getData()['invoice'],
+            'includeKitchen'=>$request->boolean('kitchen'),
+            'paperWidth'=>$request->query('width') === '58' ? 58 : 80,
+        ]);
     }
 
     public function printKitchen(Request $request, Order $order)
     {
+        \App\Support\PosPermissions::require($request->user(), 'kitchen.print');
+
         $this->authorizePosPrint($request, $order);
         $order->load(['location', 'restaurantTable', 'kitchenTickets.station', 'kitchenTickets.items']);
         abort_unless($order->kitchenTickets->isNotEmpty(), 404);
 
+        if ($request->query('format') === 'thermal') {
+            return view('restaurant.pos.thermal-print', [
+                'order'=>$order,'invoice'=>null,'includeKitchen'=>true,
+                'paperWidth'=>$request->query('width') === '58' ? 58 : 80,
+            ]);
+        }
         return view('restaurant.pos.kitchen-print', compact('order'));
     }
 
@@ -130,6 +236,8 @@ class RestaurantPosController extends Controller
     public function cancelDraft(
         Request $request, Order $order, \App\Services\Orders\OrderService $orders
     ): \Illuminate\Http\JsonResponse {
+        \App\Support\PosPermissions::require($request->user(), 'drafts.cancel');
+
         $location = $this->context->resolveLocation($request->user(), (int) $order->location_id);
         abort_unless($order->isRestaurantOrder()
             && (int) $order->location_id === (int) $location->id, 403);
@@ -158,6 +266,20 @@ class RestaurantPosController extends Controller
     public function updateDraftItems(
         Request $request, Order $order, \App\Services\Orders\OrderService $orders
     ): \Illuminate\Http\JsonResponse {
+        \App\Support\PosPermissions::require($request->user(), 'drafts.update');
+
+        if ((int) $order->created_by !== (int) $request->user()->id) {
+            \App\Support\PosPermissions::require(
+                $request->user(), 'drafts.update_others'
+            );
+        }
+
+        if (! empty($request->input('remove_item_ids'))) {
+            \App\Support\PosPermissions::require(
+                $request->user(), 'drafts.remove_items'
+            );
+        }
+
         $location = $this->context->resolveLocation($request->user(), (int) $order->location_id);
         abort_unless($order->isRestaurantOrder()
             && (int) $order->location_id === (int) $location->id
@@ -233,6 +355,8 @@ class RestaurantPosController extends Controller
      */
     public function draftOrders(Request $request): \Illuminate\Http\JsonResponse
     {
+        \App\Support\PosPermissions::require($request->user(), 'drafts.view');
+
         $location = $this->context->resolveLocation(
             $request->user(),
             $request->integer('location_id') ?: null
@@ -297,7 +421,7 @@ class RestaurantPosController extends Controller
             ->active()->where('type', 'direct')
             ->orderBy('sort_order')->orderBy('id')->limit(1)->get();
 
-        $recentOrders = Order::query()
+        $recentOrders = Order::query()->when(!\App\Support\PosPermissions::allows($request->user(), 'orders.recent'), fn ($q) => $q->whereRaw('1 = 0'))
             ->where('location_id', $location->id)
             ->whereNotNull('restaurant_service_type')
             ->with([
@@ -306,12 +430,19 @@ class RestaurantPosController extends Controller
                 'invoice',
                 'kitchenTickets',
                 'payments.paymentMethod',
+                'payments.refunds',
             ])
-            ->latest()
+            ->orderByDesc('order_number')
+            ->orderByDesc('id')
             ->limit(30)
             ->get();
 
         if ($request->boolean('recent_orders_only')) {
+            // TISH-POS-ACCESS-CONTROL-V29127294
+            \App\Support\PosPermissions::require(
+                $request->user(), 'orders.recent'
+            );
+
             return response()->view('restaurant.pos.partials.recent-orders', compact('recentOrders', 'salesChannels'))
                 ->header('Cache-Control', 'private, no-store');
         }
@@ -391,8 +522,11 @@ class RestaurantPosController extends Controller
      * Create a walk-in customer while keeping the active POS draft intact.
      * The POS module and customers.create permission are enforced by the route.
      */
+    // TISH-OPTIONAL-PHONE-V191
     public function quickStoreCustomer(Request $request): \Illuminate\Http\JsonResponse
     {
+        \App\Support\PosPermissions::require($request->user(), 'customers.create');
+
         $user = $request->user();
         $location = $this->context->resolveLocation(
             $user,
@@ -405,7 +539,7 @@ class RestaurantPosController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'phone' => [
-                'required', 'string', 'max:20',
+                'nullable', 'string', 'max:20',
                 \Illuminate\Validation\Rule::unique('customers', 'phone')
                     ->where(fn ($query) => $query->where('location_id', $location->id)),
             ],
@@ -470,7 +604,7 @@ class RestaurantPosController extends Controller
                 'customer_type' => $type,
                 'scope' => $scope,
                 'name' => $validated['name'],
-                'phone' => $validated['phone'],
+                'phone' => $validated['phone'] ?? null,
                 'secondary_phone' => $validated['secondary_phone'] ?? null,
                 'contact_person' => $validated['contact_person'] ?? null,
                 'tax_number' => $validated['tax_number'] ?? null,
@@ -518,6 +652,8 @@ class RestaurantPosController extends Controller
      */
     public function queuedKitchenLines(Request $request, Order $order): \Illuminate\Http\JsonResponse
     {
+        \App\Support\PosPermissions::require($request->user(), 'kitchen.view_queued');
+
         $location = $this->context->resolveLocation($request->user(), (int) $order->location_id);
         abort_unless($order->isRestaurantOrder()
             && (int) $order->location_id === (int) $location->id, 403);
@@ -556,6 +692,8 @@ class RestaurantPosController extends Controller
         \App\Services\Kitchen\KitchenTicketService $kitchen,
         \App\Services\Orders\OrderService $orders
     ): \Illuminate\Http\JsonResponse {
+        \App\Support\PosPermissions::require($request->user(), 'kitchen.cancel_line');
+
         $location = $this->context->resolveLocation($request->user(), (int) $order->location_id);
         abort_unless($order->isRestaurantOrder()
             && (int) $order->location_id === (int) $location->id, 403);
@@ -587,7 +725,19 @@ class RestaurantPosController extends Controller
      */
     public function menuAvailability(Request $request): \Illuminate\Http\JsonResponse
     {
-        abort_unless($request->user()->can('restaurant_menu.manage'), 403);
+        \App\Support\PosPermissions::require($request->user(), 'availability.manage');
+
+        
+// TISH-POS-FINAL-DEPENDENCIES-V29127295
+$actor = $request->user();
+
+if (!$actor->isAdmin() &&
+    !\App\Support\PosPermissions::granular($actor)) {
+    abort_unless(
+        $actor->can('restaurant_menu.manage'), 403
+    );
+}
+
         $data = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $location = $this->context->resolveLocation(
             $request->user(), $request->integer('location_id') ?: null
@@ -631,7 +781,19 @@ class RestaurantPosController extends Controller
      */
     public function setMenuAvailability(Request $request): \Illuminate\Http\JsonResponse
     {
-        abort_unless($request->user()->can('restaurant_menu.manage'), 403);
+        \App\Support\PosPermissions::require($request->user(), 'availability.manage');
+
+        
+// TISH-POS-FINAL-DEPENDENCIES-V29127295
+$actor = $request->user();
+
+if (!$actor->isAdmin() &&
+    !\App\Support\PosPermissions::granular($actor)) {
+    abort_unless(
+        $actor->can('restaurant_menu.manage'), 403
+    );
+}
+
         $data = $request->validate([
             'product_id' => ['required', 'integer', 'min:1'],
             'is_available' => ['required', 'boolean'],
@@ -692,6 +854,8 @@ class RestaurantPosController extends Controller
      */
     public function receiptSearch(Request $request): \Illuminate\Http\JsonResponse
     {
+        \App\Support\PosPermissions::require($request->user(), 'receipts.search');
+
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:150'],
         ]);
@@ -713,7 +877,7 @@ class RestaurantPosController extends Controller
                         ->where('invoice_number', 'like', "%{$term}%"));
             });
         }
-        $orders = $query->with('invoice:id,order_id,invoice_number')
+        $orders = $query->with('invoice:id,order_id,invoice_number')->withExists('kitchenTickets')
             ->latest('id')->limit(20)->get();
 
         return response()->json([
@@ -721,7 +885,9 @@ class RestaurantPosController extends Controller
                 'id' => $order->id,
                 'number' => $order->order_number,
                 'invoice_number' => $order->invoice?->invoice_number,
-                'print_url' => route('restaurant.pos.orders.invoice-print', $order),
+                'print_url' => route('restaurant.pos.orders.invoice-print', ['order'=>$order,'format'=>'thermal']),
+                'combined_print_url' => $order->kitchen_tickets_exists ? route('restaurant.pos.orders.invoice-print', ['order'=>$order,'format'=>'thermal','kitchen'=>1]) : null,
+                'kitchen_print_url' => $order->kitchen_tickets_exists ? route('restaurant.pos.orders.kitchen-print', ['order'=>$order,'format'=>'thermal']) : null,
             ])->all(),
         ]);
     }
@@ -739,6 +905,17 @@ class RestaurantPosController extends Controller
             'items.*.product_id' => ['required', 'integer', 'min:1'],
             'items.*.product_variant_id' => ['nullable', 'integer', 'min:1'],
             'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:10000'],
+
+            // TISH-CART-DEMAND-V12
+            'items.*.modifiers' =>
+                ['sometimes','array','max:50'],
+            'items.*.modifiers.*.modifier_id' =>
+                ['required','integer','min:1'],
+            'items.*.modifiers.*.quantity' =>
+                ['required','integer','min:1','max:100'],
+            'service_type' =>
+                ['sometimes','in:dine_in,takeaway,delivery,outdoor'],
+
         ]);
         $location = $this->context->resolveLocation(
             $request->user(),
@@ -751,77 +928,136 @@ class RestaurantPosController extends Controller
         // Advisory ingredient check for the exact selected product/variant
         // quantities. No reservations or stock writes. The order service
         // remains the authoritative atomic check, including modifiers.
+
+        // TISH-POS-NEGATIVE-STOCK-V32
+        $allowNegative = \App\Support\TishPosNegativeStock::actor($request->user());
+
         $shortages = [];
-        if (! empty($data['items'])) {
-            $demand = [];
-            $sources = [];
+        $stockWarnings = [];
+
+        if (
+            !empty($data['items']) &&
+            !array_diff($ids,$available)
+        ) {
+
             foreach ($data['items'] as $item) {
-                $productId = (int) $item['product_id'];
-                if (! in_array($productId, $available, true)) continue;
-                $menuItem = \App\Models\RestaurantMenuItem::query()
-                    ->where('location_id', $location->id)
-                    ->where('product_id', $productId)->first();
-                $mode = $menuItem?->inventory_mode ?: 'auto';
-                if ($mode === 'product') continue;
 
-                $base = \App\Models\Recipe::query()
-                    ->where('product_id', $productId)->approved()->active();
-                $variantId = (int) ($item['product_variant_id'] ?? 0);
-                $recipe = $variantId
-                    ? (clone $base)->where('product_variant_id', $variantId)
-                        ->orderByDesc('version')->first()
-                    : null;
-                $recipe ??= (clone $base)->whereNull('product_variant_id')
-                    ->orderByDesc('version')->first();
-                if (! $recipe || $recipe->items()->count() === 0) {
-                    if ($mode === 'recipe') $shortages[] = [
-                        'product_id' => $productId,
-                        'ingredient' => 'لا توجد وصفة فعالة لهذا الصنف',
-                    ];
-                    continue;
-                }
-                $yield = (float) $recipe->yield_quantity;
-                if ($yield <= 0) {
-                    $shortages[] = [
-                        'product_id' => $productId,
-                        'ingredient' => 'كمية إنتاج الوصفة غير صالحة',
-                    ];
-                    continue;
-                }
-                $factor = (float) $item['quantity'] / $yield;
-                foreach ($recipe->items as $ingredient) {
-                    $required = max(0, $ingredient->effectiveQuantity($factor));
-                    if ($required <= 0) continue;
-                    $ingredientId = (int) $ingredient->ingredient_product_id;
-                    $demand[$ingredientId] = ($demand[$ingredientId] ?? 0) + $required;
-                    $sources[$ingredientId][$productId] = true;
+                if (!in_array(
+                    (int)$item['product_id'],
+                    $ids,
+                    true
+                )) {
+
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'items'=>'منتج غير صالح في السلة.',
+                    ]);
                 }
             }
 
-            if ($demand) {
-                $stock = \App\Models\Inventory::query()
-                    ->where('location_id', $location->id)
-                    ->whereIn('product_id', array_keys($demand))->get()->keyBy('product_id');
-                $names = \App\Models\Product::query()
-                    ->whereIn('id', array_keys($demand))->get()->keyBy('id');
-                foreach ($demand as $ingredientId => $required) {
-                    $availableQty = (float) ($stock->get($ingredientId)?->available_quantity ?? 0);
-                    if ($availableQty + 0.000001 < round($required, 3)) {
-                        $shortages[] = [
-                            'product_ids' => array_keys($sources[$ingredientId]),
-                            'ingredient' => $names->get($ingredientId)?->name_ar
-                                ?: $names->get($ingredientId)?->name
-                                ?: ('#'.$ingredientId),
-                        ];
-                    }
+            $preview = app(
+                \App\Services\Inventory\TishCartDemandService::class
+            )->inspect(
+                (int)$location->id,
+                $data['items'],
+                $data['service_type'] ?? 'dine_in',
+                $allowNegative
+            );
+
+            foreach ($preview['ingredient_shortages'] as $row) {
+
+                if (
+                    $allowNegative
+                    && (float) ($row['shortage'] ?? 0) > 0
+                    && \App\Support\TishPosNegativeStock::canDefer(
+                        (int) $location->id,
+                        (int) ($row['stock_product_id'] ?? 0)
+                    )
+                ) {
+                    $stockWarnings[] = $row;
+                } else {
+                    $shortages[] = $row;
                 }
             }
+        }
+
+        // TISH MODIFIER STOCK STATUS
+        // Preserve the existing response fields.
+
+        $modifierAvailability = [];
+
+        $modifierIds = \Illuminate\Support\Facades\DB::table(
+            'product_modifier_groups as link'
+        )
+            ->join(
+                'modifier_groups as g',
+                'g.id','=','link.modifier_group_id'
+            )
+            ->join(
+                'modifiers as m',
+                'm.modifier_group_id','=','g.id'
+            )
+            ->whereIn('link.product_id',$ids)
+            ->where('link.is_active',1)
+            ->where('g.is_active',1)
+            ->where('m.is_active',1)
+            ->whereNull('g.deleted_at')
+            ->whereNull('m.deleted_at')
+            ->distinct()
+            ->pluck('m.id');
+
+        $availabilityService = app(
+            \App\Services\Inventory\TishMenuAvailabilityService::class
+        );
+
+        foreach ($modifierIds as $modifierId) {
+
+            $result = $availabilityService->modifier(
+                (int) $location->id,
+                (int) $modifierId
+            );
+
+            $modifierWarning = false;
+
+            if (
+                $allowNegative
+                && !$result['available']
+                && ($result['reason'] ?? null) === 'INSUFFICIENT_STOCK'
+            ) {
+
+                $missing = collect($result['requirements'] ?? [])
+                    ->filter(
+                        fn ($row) => (float) ($row['shortage'] ?? 0) > 0
+                    );
+
+                if ($missing->isNotEmpty() && $missing->every(
+                    fn ($row) => \App\Support\TishPosNegativeStock::canDefer(
+                        (int) $location->id,
+                        (int) ($row['product_id'] ?? 0)
+                    )
+                )) {
+                    $result['available'] = true;
+                    $result['reason'] = null;
+                    $modifierWarning = true;
+                }
+            }
+
+            $modifierAvailability[] = [
+                'stock_warning' => $modifierWarning,
+                'modifier_id' => (int) $modifierId,
+                'available' => $result['available'],
+                'reason' => $result['reason'],
+                'requires_order_context' =>
+                    $result['requires_order_context'] ?? false,
+            ];
         }
 
         return response()->json([
             'available_ids' => $available,
             'unavailable_ids' => array_values(array_diff($ids, $available)),
             'ingredient_shortages' => $shortages,
+            'stock_warnings' => $stockWarnings,
+            'negative_stock_allowed' => $allowNegative,
+            'modifier_availability' => $modifierAvailability,
         ]);
     }
 
@@ -841,6 +1077,46 @@ class RestaurantPosController extends Controller
             $request->user(),
             $request->integer('location_id') ?: null
         );
+
+
+        // TISH-LIVE-CATALOG-V18
+        if ($request->boolean('live_sync')) {
+
+            $page = $this->catalog->page(
+                $location->id, 1
+            );
+
+            $payload = [
+                'products' => $this->catalog->payload(
+                    $page->getCollection()
+                ),
+                'total' => $page->total(),
+                'has_more' => $page->hasMorePages(),
+                'facets' => $this->catalog->facets(
+                    $location->id
+                ),
+            ];
+
+            $response = response()->json($payload);
+
+            $response->setPrivate();
+
+            $response->headers->set(
+                'Cache-Control',
+                'private, no-cache'
+            );
+
+            $response->setEtag(
+                hash(
+                    'sha256',
+                    $response->getContent()
+                )
+            );
+
+            $response->isNotModified($request);
+
+            return $response;
+        }
 
         if (isset($data['ids'])) {
             return response()->json([
@@ -872,15 +1148,90 @@ class RestaurantPosController extends Controller
         $location = $this->context->resolveLocation($request->user(), (int) $order->location_id);
         abort_unless($order->isRestaurantOrder() && (int) $order->location_id === (int) $location->id, 403);
         $data = $request->validate([
-            'action' => ['required', 'in:confirm,complete,serve_complete,approve_legacy,reject_legacy'],
-            'payment_id' => ['required_if:action,approve_legacy,reject_legacy', 'nullable', 'integer'],
-            'received' => ['exclude_unless:action,approve_legacy', 'required', 'accepted'],
-            'reason' => ['required_if:action,reject_legacy', 'nullable', 'string', 'min:8', 'max:500'],
+            'action' => ['required', 'in:confirm,complete,serve_complete,approve_legacy,reject_legacy,approve_qr_transfer,reject_qr_transfer'],
+            'payment_id' => ['required_if:action,approve_legacy,reject_legacy,approve_qr_transfer,reject_qr_transfer', 'nullable', 'integer'],
+            'received' => ['exclude_unless:action,approve_legacy,approve_qr_transfer', 'required', 'accepted'],
+
+            'incoming_transfer_id' => [
+                'exclude_unless:action,approve_qr_transfer',
+                'nullable',
+                'integer',
+                'min:1',
+            ],
+            'reason' => ['required_if:action,reject_legacy,reject_qr_transfer', 'nullable', 'string', 'min:8', 'max:500'],
         ]);
         $actor = $request->user();
         $updated = \Illuminate\Support\Facades\DB::transaction(function () use ($order, $orders, $kitchen, $data, $actor) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
             $action = $data['action'];
+
+            $requiredPosPermission = match ($action) {
+                'confirm' => 'orders.confirm',
+                'complete', 'serve_complete' => 'orders.complete',
+                'approve_legacy', 'approve_qr_transfer' => 'payments.approve',
+                'reject_legacy', 'reject_qr_transfer' => 'payments.reject',
+            };
+
+            \App\Support\PosPermissions::require(
+                $actor, $requiredPosPermission
+            );
+
+            if ($action === 'serve_complete') {
+                \App\Support\PosPermissions::require($actor, 'kitchen.serve');
+            }
+
+
+            // TISH-QR-TRANSFER-V4
+            if (in_array($action, ['approve_qr_transfer', 'reject_qr_transfer'], true)) {
+
+                abort_unless(
+                    $locked->order_source === 'customer_menu'
+                    && $actor->can('payments.verify'), 403
+                );
+
+                $approved = $action === 'approve_qr_transfer';
+
+                abort_if(
+                    $approved && $locked->statusValue() === 'cancelled',
+                    422,
+                    'لا يمكن اعتماد تحويل طلب ملغى.'
+                );
+
+                $payment = $locked->payments()
+                    ->whereKey($data['payment_id'])
+                    ->where('location_id', $locked->location_id)
+                    ->where('status', 'pending_verification')
+                    ->firstOrFail();
+
+                $this->authorize('verify', $payment);
+
+                // TISH-QR-APPROVAL-V273
+                if ($approved) {
+                    abort_unless(
+                        filled($payment->payment_proof)
+                        || filled($payment->sender_name),
+                        422,
+                        'يجب توفر إشعار التحويل أو اسم المحوّل.'
+                    );
+                }
+
+                app(\App\Services\Payments\PaymentService::class)
+                    ->verify(
+                        $payment,
+                        $approved,
+                        $data['reason'] ?? null,
+                        $actor,
+                        isset($data['incoming_transfer_id'])
+                            ? (int) $data['incoming_transfer_id']
+                            : null
+                    );
+
+                $locked->refresh();
+
+                return $locked;
+            }
+
+
             if (in_array($action, ['approve_legacy', 'reject_legacy'], true)) {
                 abort_unless($locked->order_source === 'restaurant_pos' && $actor->can('payments.verify'), 403);
                 $this->authorize('confirm', $locked);
@@ -896,7 +1247,16 @@ class RestaurantPosController extends Controller
                 return $locked;
             }
             $this->authorize($action === 'confirm' ? 'confirm' : 'complete', $locked);
-            if ($action === 'confirm' && ($locked->payment_arrangement?->value ?? $locked->payment_arrangement) === 'pay_now'
+            $arrangement = $locked->payment_arrangement?->value
+                ?? $locked->payment_arrangement;
+
+            $requiresPaidOrder = $arrangement === 'pay_now'
+                || (
+                    $locked->order_source === 'customer_menu'
+                    && $arrangement === \App\Enums\PaymentArrangement::PendingVerification->value
+                );
+
+            if ($action === 'confirm' && $requiresPaidOrder
                 && ($locked->payment_status?->value ?? $locked->payment_status) !== 'paid') {
                 throw ValidationException::withMessages(['order' => 'لم يكتمل تحصيل مبلغ الطلب.']);
             }
@@ -919,11 +1279,98 @@ class RestaurantPosController extends Controller
             return $orders->completeOrder($locked, $actor);
         });
         return response()->json(['ok' => true, 'status' => $updated->statusValue(),
-            'status_label' => $updated->status?->label() ?? $updated->statusValue()]);
+            'status_label' => $updated->status?->label() ?? $updated->statusValue(),
+            'payment_status' =>
+                $updated->payment_status?->value]);
+    }
+
+    // TISH-POS-FOLLOWUP-V29123
+    public function followupOrders(Request $request): \Illuminate\Http\JsonResponse
+    {
+        \App\Support\PosPermissions::require($request->user(), 'followup.view');
+
+        $this->authorize('viewAny', Order::class);
+        $actor = $request->user();
+        $location = $this->context->resolveLocation($actor, $request->integer('location_id') ?: null);
+        abort_unless($actor->isAdmin() || (int) $actor->primaryLocation()?->id === (int) $location->id, 403);
+        $request->validate(['page' => ['nullable','integer','min:1']]);
+        $base = Order::query()->where('location_id', $location->id)
+            ->whereNotNull('restaurant_service_type')->whereIn('status',['draft','confirmed','completed']);
+        // Mutually exclusive display categories, with financial review taking precedence.
+        $rules = [
+            'paid_draft' => fn ($q) => $q->where('status','draft')->where('payment_status','paid'),
+            'verification' => fn ($q) => $q->whereHas('payments',fn ($p) => $p->where('status','pending_verification')),
+            'refund_review' => fn ($q) => $q->whereIn('status',['confirmed','completed'])
+                ->whereHas('payments',fn ($p) => $p->where('status','refunded')->orWhereHas('refunds')),
+            'served_paid' => fn ($q) => $q->where('status','confirmed')->where('payment_status','paid')
+                ->whereHas('kitchenTickets',fn ($t) => $t->where('status','served'))
+                ->whereDoesntHave('kitchenTickets',fn ($t) => $t->whereNotIn('status',['served','cancelled'])),
+            'completed_balance' => fn ($q) => $q->where('status','completed')
+                ->whereHas('invoice',fn ($i) => $i->where('status','active')->where('remaining_amount','>',0)),
+            'rejected_draft' => fn ($q) => $q->where('status','draft')
+                ->whereHas('payments',fn ($p) => $p->where('status','rejected'))
+                ->whereDoesntHave('payments',fn ($p) => $p->whereIn('status',['confirmed','corrected','pending_verification'])),
+            'qr_draft' => fn ($q) => $q->where('order_source','customer_menu')->where('status','draft'),
+        ];
+        $category = $request->query('category','all');
+        abort_unless(is_string($category) && ($category==='all' || isset($rules[$category])),422);
+        $counts=[]; $preceding=[]; $queries=[];
+        foreach($rules as $key=>$rule){
+            $query=(clone $base)->where($rule);
+            foreach($preceding as $prior){
+                $query->whereNot($prior);
+            }
+            $counts[$key]=(clone $query)->count();
+            $queries[$key]=$query;
+            $preceding[]=$rule;
+        }
+        $query=$category==='all'
+            ? (clone $base)->where(function($q) use($rules){
+                foreach($rules as $rule)$q->orWhere($rule);
+            })
+            : $queries[$category];
+        $orders=$query->with(['invoice','payments.refunds','kitchenTickets'])
+            ->orderByRaw("CASE WHEN status='draft' AND payment_status='paid' THEN 0 WHEN status='draft' THEN 1 ELSE 2 END")
+            ->orderBy('id')->paginate(30);
+        $rows=[];
+        foreach($orders as $order){
+            if(!$actor->can('view',$order))continue;
+            $status=$order->statusValue();
+            $payment=(string)$order->getRawOriginal('payment_status');
+            $pending=$order->payments->contains(fn($p)=>$p->statusValue()==='pending_verification');
+            $refund=$order->payments->contains(fn($p)=>$p->statusValue()==='refunded'||$p->refunds->isNotEmpty());
+            $served=$order->kitchenTickets->contains(fn($t)=>$t->statusValue()==='served')
+                && $order->kitchenTickets->every(fn($t)=>in_array($t->statusValue(),['served','cancelled'],true));
+            $rejected=$order->payments->contains(fn($p)=>$p->statusValue()==='rejected')
+                && !$order->payments->contains(fn($p)=>in_array($p->statusValue(),['confirmed','corrected','pending_verification'],true));
+            $kind=match(true){
+                $status==='draft' && $payment==='paid'=>'paid_draft',
+                $pending=>'verification',
+                in_array($status,['confirmed','completed'],true) && $refund=>'refund_review',
+                $status==='confirmed' && $payment==='paid' && $served=>'served_paid',
+                $status==='completed' && $order->invoice?->isActive() && (float)$order->invoice->remaining_amount>0=>'completed_balance',
+                $status==='draft' && $rejected=>'rejected_draft',
+                default=>'qr_draft',
+            };
+            $rows[]=[
+                'number'=>$order->order_number,'kind'=>$kind,
+                'source'=>$order->order_source==='customer_menu'?'QR':'POS',
+                'total'=>(string)$order->total_amount,
+                'remaining'=>$order->invoice?->isActive()?(string)$order->invoice->remaining_amount:null,
+                'status'=>$order->status?->label()??$status,
+                'payment'=>$order->payment_status?->label()??$payment,
+                'url'=>route('orders.show',$order,false),
+            ];
+        }
+        return response()->json(['location_id'=>(int)$location->id,'counts'=>$counts,
+            'total'=>array_sum($counts),'orders'=>$rows,'page'=>$orders->currentPage(),
+            'last_page'=>$orders->lastPage()])->header('Cache-Control','private, no-store');
     }
 
     public function qrOrders(Request $request)
     {
+        \App\Support\PosPermissions::require($request->user(), 'qr.view');
+
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
@@ -931,27 +1378,273 @@ class RestaurantPosController extends Controller
         $location = $this->context->resolveLocation(
             $request->user(), $request->integer('location_id') ?: null
         );
+
+        // TISH-POS-LIVE-ALERTS-V1
+        if ($request->boolean('live_alerts')) {
+            $request->validate([
+                'after_id' => ['nullable', 'integer', 'min:0'],
+                'detail_id' => ['nullable', 'integer', 'min:1'],
+            ]);
+
+            $base = Order::query()
+                ->where('location_id', $location->id);
+
+            $open = (clone $base)
+                ->whereIn('status', ['draft', 'confirmed']);
+
+            $qr = (clone $base)
+                ->where('order_source', 'customer_menu');
+
+            $after = $request->integer('after_id');
+
+            $latestId = (int) (clone $qr)->max('id');
+
+            // TISH-QR-APPROVAL-V3
+            $detailId = $request->integer('detail_id');
+
+            $incoming = $detailId > 0
+                ? (clone $qr)
+                    ->whereKey($detailId)
+                    ->with(['customer','restaurantTable','items.modifiers','payments.paymentMethod'])
+                    ->get()
+                : ($request->has('after_id')
+                ? (clone $qr)
+                    ->where('id', '>', $after)
+                    ->where('id', '<=', $latestId)
+                    ->orderBy('id')
+                    ->limit(100)
+                    ->with(['customer', 'restaurantTable', 'items.modifiers','payments.paymentMethod'])
+                    ->get([
+                        'id',
+                        'order_number',
+                        'status',
+                        'restaurant_service_type',
+                        'customer_id',
+                        'guest_name',
+                        'restaurant_table_id',
+                        'payment_status',
+                        'total_amount',
+                        'notes',
+                        'location_id',
+                        'order_source',
+                        'payment_arrangement',
+                    ])
+                : collect());
+
+            return response()->json([
+                'ok' => true,
+                'location_id' => $location->id,
+                'open_orders_count' => (clone $open)->count(),
+                'open_qr_count' => (clone $open)
+                    ->where('order_source', 'customer_menu')
+                    ->count(),
+                // TISH-QR-RECENT-BADGE-V2893
+                'recent_qr_count' => (clone $qr)
+                    ->where('status', '!=', 'cancelled')
+                    ->where('created_at', '>=', now('UTC')->subMinutes(10))
+                    ->where('created_at', '<=', now('UTC'))
+                    ->count(),
+                // TISH-PAYMENT-RETRY-WORKFLOW-V283
+
+                'retry_alerts' =>
+                    ! $detailId
+                    && $request->user()->can('payments.verify')
+
+                    ? \App\Models\Payment::query()
+                        ->where('order_type', 'order')
+                        ->where('location_id', $location->id)
+                        ->whereNotNull('retry_of_payment_id')
+                        ->where('status', 'pending_verification')
+                        ->whereIn(
+                            'order_id',
+                            (clone $qr)
+                                ->whereIn('status', ['draft', 'confirmed'])
+                                ->select('id')
+                        )
+                        ->orderBy('id')
+                        ->get()
+                        ->filter(fn ($payment) =>
+                            $request->user()->can('view', $payment)
+                            && $request->user()->can('verify', $payment)
+                        )
+                        ->map(fn ($payment) => [
+                            'payment_id' => (int) $payment->id,
+                            'order_id' => (int) $payment->order_id,
+                        ])
+                        ->values()
+
+                    : [],
+
+                'latest_id' => $latestId,
+                'next_cursor' => $incoming->count() === 100
+                    ? (int) $incoming->last()->id
+                    : max($after, $latestId),
+                'incoming' => $incoming
+                    ->reject(fn ($order) =>
+                        !$detailId && $order->statusValue() === 'cancelled')
+                    ->map(fn ($order) => [
+                        'id' => $order->id,
+                        'number' => $order->order_number,
+                        'status' => $order->statusValue(),
+                        // TISH-POS-ALERT-DETAILS-V2
+                        'confirm_url' => route('restaurant.pos.orders.status', $order),
+                        // TISH-QR-PAYMENT-PAYLOAD-V4
+                        'transfers' => $order->payments
+                            ->filter(fn ($payment) =>
+                                (
+                                    filled($payment->payment_proof)
+                                    || $payment->isPendingVerification()
+                                    || filled($payment->sender_name)
+                                    || filled($payment->reference_number)
+                                )
+                                && $request->user()->can('view', $payment)
+                            )
+                            ->map(fn ($payment) => [
+                                'id' => $payment->id,
+                                'method' => $payment->paymentMethod?->name,
+                                'amount' => $payment->amount,
+                                'reference' => $payment->reference_number,
+                                'status' => $payment->statusValue(),
+                                'status_label' => $payment->status?->label(),
+                                // TISH-QR-FLEX-TRANSFER-V272
+                                'sender_name' => $payment->sender_name,
+
+                                // TISH-TRANSFER-MATCHING-V2792
+
+                                'incoming_bank_transfer_id' =>
+                                    $payment->incoming_bank_transfer_id,
+
+                                'retry_attempt' =>
+                                    $payment->retry_of_payment_id ? 2 : 1,
+
+                                'matching_candidates' =>
+                                    $request->integer('detail_id') > 0
+                                    && $payment->statusValue() === 'pending_verification'
+                                    && $request->user()->can('verify', $payment)
+
+                                    ? app(\App\Services\Payments\IncomingTransferMatchingService::class)
+                                        ->candidates($payment, $request->user())
+
+                                    : null,
+
+                                'evidence_mode' =>
+                                    $payment->customer_evidence_mode,
+
+                                'sender_last4' =>
+                                    $payment->sender_account_last4,
+
+                                'claimed_transfer_at' =>
+                                    $payment->claimed_transfer_at
+                                        ?->copy()
+                                        ->timezone(\App\Support\BusinessTime::timezone())
+                                        ->format('d/m/Y H:i'),
+                                'has_proof' => filled($payment->payment_proof),
+                                'proof_url' => filled($payment->payment_proof)
+                                    ? route('payments.proof', ['payment' => $payment->id, 'gallery' => 1])
+                                    : null,
+                                'can_verify' =>
+                                    $request->user()->can('payments.verify')
+                                    && $request->user()->can('verify', $payment)
+                                    && $order->statusValue() !== 'cancelled',
+                                'can_reject' =>
+                                    $request->user()->can('payments.verify')
+                                    && $request->user()->can('verify', $payment),
+                            ])->values(),
+
+
+                        'can_confirm' =>
+                            $order->isRestaurantOrder()
+                            && $order->statusValue() === 'draft'
+                            && $request->user()->can('confirm', $order)
+                            && !$order->payments->contains(
+                                fn ($payment) => $payment->isPendingVerification()
+                            )
+                            && (
+                                !in_array(
+                                    ($order->payment_arrangement?->value ?? $order->payment_arrangement),
+                                    [
+                                        'pay_now',
+                                        \App\Enums\PaymentArrangement::PendingVerification->value
+                                    ],
+                                    true
+                                )
+                                || ($order->payment_status?->value ?? $order->payment_status) === 'paid'
+                            ),
+                        'payment_pending' =>
+                            $order->payments->contains(
+                                fn ($payment) => $payment->isPendingVerification()
+                            ),
+                        'status_label' => $order->status?->label()
+                            ?? $order->statusValue(),
+                        'payment_status' =>
+                            $order->payment_status?->value,
+                        'customer' => $order->customer?->name
+                            ?: $order->guest_name ?: 'عميل نقدي',
+                        'table' => $order->restaurantTable?->name
+                            ?: $order->restaurantTable?->code,
+                        'total' => $order->total_amount,
+                        'notes' => $order->notes,
+                        'items' => $order->items->map(fn ($item) => [
+                            'name' => $item->product_name,
+                    // TISH-POS-QR-ADDONS-V2
+                    'modifiers' => $item->modifiers
+                        ->map(fn ($addon) => [
+                            'id' => (int) $addon->modifier_id,
+                            'name' => $addon->modifier_name_snapshot,
+                            'quantity' => (int) $addon->quantity,
+                            'price' => (float) $addon->price_delta_snapshot,
+                            'total' => (float) $addon->total_delta_snapshot,
+                        ])->values(),
+        
+                            'variant' => $item->variant_name_snapshot,
+                            'quantity' => (float) $item->quantity,
+                            'price' => $item->line_total,
+                            'notes' => $item->kitchen_notes,
+                        ])->values(),
+
+                        'service' =>
+                            $order->restaurant_service_type?->label()
+                            ?? 'طلب QR',
+                    ])->values(),
+            ])->header('Cache-Control', 'no-store');
+        }
+
         $orders = Order::query()
             ->where('location_id', $location->id)
             ->where('order_source', 'customer_menu')
-            ->with(['customer', 'restaurantTable', 'items'])
+            ->with(['customer', 'restaurantTable', 'items.modifiers'])
             ->when(trim($data['q'] ?? '') !== '', fn ($query) => $query
                 ->where(fn ($search) => $search
                     ->where('order_number', 'like', '%'.trim($data['q']).'%')
                     ->orWhere('guest_name', 'like', '%'.trim($data['q']).'%')
                     ->orWhereHas('customer', fn ($customer) => $customer
                         ->where('name', 'like', '%'.trim($data['q']).'%'))))
-            ->latest()
+            // TISH-POS-ORDER-SORT-BADGE-V2894
+            ->orderByDesc('order_number')
+            ->orderByDesc('id')
             ->paginate(20, ['*'], 'page', (int) ($data['page'] ?? 1));
 
         return response()->json([
             'orders' => $orders->getCollection()->map(fn (Order $order) => [
+                'id' => $order->id,
                 'number' => $order->order_number,
                 'status' => $order->status?->label() ?? $order->statusValue(),
+                // TISH-QR-PAYMENT-STATUS-V275
+                'payment_status' => $order->payment_status?->value,
                 'service' => $order->restaurant_service_type?->label() ?? 'طلب QR',
                 'customer' => $order->customer?->name ?: $order->guest_name ?: 'عميل نقدي',
                 'items' => $order->items->map(fn ($item) => [
                     'name' => $item->product_name,
+                    // TISH-POS-QR-ADDONS-V2
+                    'modifiers' => $item->modifiers
+                        ->map(fn ($addon) => [
+                            'id' => (int) $addon->modifier_id,
+                            'name' => $addon->modifier_name_snapshot,
+                            'quantity' => (int) $addon->quantity,
+                            'price' => (float) $addon->price_delta_snapshot,
+                            'total' => (float) $addon->total_delta_snapshot,
+                        ])->values(),
+        
                     'quantity' => (float) $item->quantity,
                 ])->values(),
                 'url' => $request->user()->can('orders.view')
@@ -960,6 +1653,298 @@ class RestaurantPosController extends Controller
             ])->values(),
             'has_more' => $orders->hasMorePages(),
         ]);
+    }
+
+
+    // TISH-POS-TRANSFER-V193
+
+    private function posTransferBalance(Order $order): array
+    {
+        $payments = \App\Models\Payment::query()
+            ->where('order_type', 'order')
+            ->where('order_id', $order->id)
+            ->withSum('refunds as refunded_amount', 'amount')
+            ->get();
+
+        $paid = $payments->filter(fn ($p) =>
+            in_array($p->statusValue(),
+                ['confirmed','corrected','refunded'], true)
+        )->sum(fn ($p) =>
+            max(0, (float) $p->amount -
+                (float) ($p->refunded_amount ?? 0))
+        );
+
+        $pending = $payments->filter(fn ($p) =>
+            $p->statusValue() === 'pending_verification'
+        )->sum('amount');
+
+        $total = round((float) $order->total_amount, 2);
+
+        return [
+            'total' => $total,
+            'paid' => round($paid, 2),
+            'pending' => round($pending, 2),
+            'remaining' => round(max(0, $total-$paid-$pending), 2),
+        ];
+    }
+
+
+    // TISH-APPEND-V36
+    public function appendPosItem(Request $request, Order $order)
+    {
+        $user=$request->user();
+
+        abort_unless(
+            $user->can('update',$order)
+            && \App\Support\TishPosNegativeStock::order($order,$user),
+            403
+        );
+
+        $location=$this->context->resolveLocation(
+            $user,
+            (int)$order->location_id
+        );
+
+        abort_unless(
+            (int)$location->id===(int)$order->location_id,
+            403
+        );
+
+        abort_unless(
+            $order->statusValue()==='confirmed',
+            422,
+            'الطلب غير متاح للإضافة.'
+        );
+
+        if ($request->isMethod('get')) {
+
+            $ids=\Illuminate\Support\Facades\DB::table(
+                'restaurant_menu_items'
+            )
+                ->where('location_id',$location->id)
+                ->where('is_active',true)
+                ->where('show_in_pos',true)
+                ->pluck('product_id')
+                ->map(fn($id)=>(int)$id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $products=$this->catalog->payload(
+                $this->catalog->byIds(
+                    $location->id,$ids
+                )
+            );
+
+            return response()->json([
+                'order_number'=>$order->order_number,
+                'balance'=>$this->posTransferBalance($order),
+                'products'=>$products
+            ])->header('Cache-Control','private, no-store');
+        }
+
+        $data=$request->validate([
+            'append_token'=>['required','uuid'],
+            'expected_total'=>['required','numeric','min:0'],
+            'product_id'=>['required','integer','min:1'],
+            'product_variant_id'=>['nullable','integer','min:1'],
+            'quantity'=>['required','numeric','min:0.001','max:10000'],
+            'kitchen_notes'=>['nullable','string','max:500'],
+            'modifiers'=>['sometimes','array','max:50'],
+            'modifiers.*.modifier_id'=>['required','integer','distinct','min:1'],
+            'modifiers.*.quantity'=>['required','integer','min:1','max:100'],
+        ]);
+
+        $updated=app(\App\Services\Orders\OrderService::class)
+            ->appendPosLine($order,$data,$user);
+
+        return response()->json([
+            'ok'=>true,
+            'order_id'=>$updated->id,
+            'order_number'=>$updated->order_number,
+            'invoice_number'=>$updated->invoice?->invoice_number,
+            'balance'=>$this->posTransferBalance($updated),
+            'invoice_print_url'=>route(
+                'restaurant.pos.orders.invoice-print',
+                $updated
+            ),
+            'message'=>'تمت إضافة الصنف إلى الفاتورة نفسها.'
+        ]);
+    }
+
+    public function collectTransfer(Request $request, Order $order)
+    {
+        \App\Support\PosPermissions::require($request->user(), 'transfers.collect');
+
+        $user = $request->user();
+
+        abort_unless($user->can('payments.record'), 403);
+
+        $location = $this->context->resolveLocation(
+            $user, $request->integer('location_id') ?: null
+        );
+
+        abort_unless((int) $order->location_id === (int) $location->id, 403);
+
+        abort_unless($order->order_source === 'restaurant_pos', 403);
+
+        abort_if($order->statusValue() === 'cancelled', 422);
+
+        if ($request->isMethod('get')) {
+
+            $methods = \App\Models\PaymentMethod::query()
+                ->active()
+                ->whereIn('type', ['bank_transfer','electronic_wallet'])
+                ->where(function ($q) use ($location) {
+                    $q->whereDoesntHave('locationPaymentMethods')
+                      ->orWhereHas('locationPaymentMethods',
+                        fn ($a) => $a->where('location_id',$location->id)
+                                     ->where('is_active',true));
+                })->orderBy('sort_order')->get();
+
+            $accounts = \App\Models\LocationPaymentAccount::query()
+                ->where('location_id', $location->id)
+                ->where('is_active', true)
+                ->whereIn('payment_method_id', $methods->pluck('id'))
+                ->get(['id','payment_method_id','name','provider_name']);
+
+            // TISH-CASH-COLLECTION-V33.1
+
+            $cashMethod = \App\Models\PaymentMethod::query()
+                ->active()
+                ->where('type','cash')
+                ->where(function ($q) use ($location) {
+                    $q->whereDoesntHave('locationPaymentMethods')
+                      ->orWhereHas('locationPaymentMethods',
+                        fn ($a) => $a->where('location_id',$location->id)
+                                     ->where('is_active',true));
+                })
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->first();
+
+            return response()->json([
+                'cash_method' => $cashMethod ? [
+                    'id' => $cashMethod->id,
+                    'name' => $cashMethod->name_ar ?: $cashMethod->name,
+                    'type' => 'cash',
+                ] : null,
+                'number' => $order->order_number,
+                'balance' => $this->posTransferBalance($order),
+                'methods' => $methods->map(fn ($m) => [
+                    'id' => $m->id,
+                    'name' => $m->name_ar ?: $m->name,
+                ]),
+                'accounts' => $accounts,
+            ])->header('Cache-Control','private, no-store');
+        }
+
+        $data = $request->validate([
+            'payment_method_id' => ['required','integer'],
+            'location_payment_account_id' => ['nullable','integer'],
+            'amount' => ['required','numeric','min:0.01','decimal:0,2'],
+            'expected_remaining' => ['required','numeric','min:0'],
+            'reference_number' => ['nullable','string','max:100'],
+            'sender_phone' => ['nullable','string','max:50'],
+            'payment_received_confirmed' => ['accepted'],
+        ]);
+
+        return \Illuminate\Support\Facades\DB::transaction(
+            function () use ($data,$order,$user) {
+
+                $locked = Order::query()
+                    ->lockForUpdate()->findOrFail($order->id);
+
+                abort_if($locked->statusValue() === 'cancelled',422);
+
+                $balance = $this->posTransferBalance($locked);
+
+                if (abs($balance['remaining'] -
+                    (float) $data['expected_remaining']) > 0.004) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'amount' => 'تغير رصيد الطلب. أغلق النافذة وافتحها مجددًا.',
+                    ]);
+                }
+
+                $method = \App\Models\PaymentMethod::query()
+                    ->active()
+                    ->where(function ($q) use ($locked) {
+                        $q->whereDoesntHave('locationPaymentMethods')
+                          ->orWhereHas('locationPaymentMethods',
+                            fn ($a) => $a
+                                ->where('location_id',$locked->location_id)
+                                ->where('is_active',true));
+                    })
+                    ->findOrFail($data['payment_method_id']);
+
+                $type = (string)$method->type;
+
+                abort_unless(in_array($type,
+                    ['cash','bank_transfer','electronic_wallet'],true),422);
+
+                if (
+                    (int)round((float)$data['amount']*100)
+                    > (int)round($balance['remaining']*100)
+                ) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'amount' => 'المبلغ أكبر من المتبقي على الطلب.',
+                    ]);
+                }
+
+                if ($type === 'cash') {
+
+                    // Cash uses the existing cash payment method.
+                    // Never route cash to a transfer account.
+
+                    unset(
+                        $data['location_payment_account_id'],
+                        $data['reference_number'],
+                        $data['sender_phone']
+                    );
+
+                } else {
+
+                    $accountId = (int)(
+                        $data['location_payment_account_id'] ?? 0
+                    );
+
+                    $accountValid =
+                        \App\Models\LocationPaymentAccount::query()
+                            ->whereKey($accountId)
+                            ->where('location_id',$locked->location_id)
+                            ->where('payment_method_id',$method->id)
+                            ->where('is_active',true)
+                            ->exists();
+
+                    if (!$accountValid) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'location_payment_account_id' =>
+                                'يرجى اختيار حساب حوالة صالح لهذا الفرع.',
+                        ]);
+                    }
+                }
+
+                unset($data['expected_remaining']);
+
+                $data['order_type'] = 'order';
+                $data['order_id'] = $locked->id;
+
+                $payment = app(\App\Services\Payments\PaymentService::class)
+                    ->recordPayment(
+                        $data,
+                        $user,
+                        cashierCheckout: true,
+                        internalCollection: true
+                    );
+
+                return response()->json([
+                    'ok' => true,
+                    'payment_id' => $payment->id,
+                    'status' => $payment->statusValue(),
+                    'balance' => $this->posTransferBalance($locked),
+                ]);
+            }
+        );
     }
 
     public function store(
@@ -1166,6 +2151,15 @@ class RestaurantPosController extends Controller
                         ? route('orders.show', $order)
                         : route('restaurant.pos.index', ['order_created' => $order->order_number]),
 
+                'combined_print_url' => $order->invoice ? route(
+                    'restaurant.pos.orders.invoice-print',
+                    [
+                        'order' => $order,
+                        'format' => 'thermal',
+                        'kitchen' => $order->kitchenTickets->isNotEmpty() ? 1 : 0,
+                    ]
+                ) : null,
+                'thermal_kitchen_print_url' => $order->kitchenTickets->isNotEmpty() ? route('restaurant.pos.orders.kitchen-print', ['order'=>$order,'format'=>'thermal']) : null,
                 'invoice_print_url' =>
                     $order->invoice
                         ? route('restaurant.pos.orders.invoice-print', $order)

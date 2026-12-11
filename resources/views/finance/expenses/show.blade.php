@@ -24,7 +24,7 @@
         <div><strong>طريقة الدفع:</strong> {{ $expense->paymentMethod?->name_ar ?: ($expense->paymentMethod?->name ?? 'غير محددة') }}</div>
         <div><strong>المرجع:</strong> {{ $expense->reference_number ?: '—' }}</div>
         <div><strong>أنشأه:</strong> {{ $expense->creator?->display_name ?? 'غير مسجل' }}</div>
-        <div><strong>تاريخ الإنشاء:</strong> {{ $expense->created_at?->format('d/m/Y H:i') }}</div>
+        <div><strong>تاريخ الإنشاء:</strong> {{ $expense->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('d/m/Y H:i') }}</div>
     </div>
     <hr style="margin:1rem 0;border:0;border-top:1px solid var(--border)">
     <div><strong>الوصف:</strong><p style="margin-top:.5rem;white-space:pre-wrap">{{ $expense->description }}</p></div>

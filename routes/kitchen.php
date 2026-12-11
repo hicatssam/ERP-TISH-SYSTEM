@@ -35,6 +35,13 @@ Route::middleware([
             ->name('tickets.index')
             ->middleware('can:kitchen.view');
 
+        // TISH-POS-KITCHEN-HISTORY-V234
+        Route::get(
+            '/pos-feed',
+            [KdsController::class, 'posFeed']
+        )->name('pos-feed')
+            ->middleware('can:kitchen.view');
+
         Route::get(
             '/tickets/{ticket}',
             [KitchenTicketController::class, 'show']

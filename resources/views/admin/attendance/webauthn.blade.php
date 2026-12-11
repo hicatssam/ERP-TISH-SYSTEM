@@ -13,7 +13,7 @@
     @forelse($credentials as $credential)
         <tr><td>{{ $credential->employee->full_name }}<small style="display:block">{{ $credential->employee->employee_number }}</small></td>
         <td>{{ $credential->label }}</td><td>{{ match($credential->status) { 'active' => 'معتمد', 'pending' => 'بانتظار الاعتماد', default => 'ملغى' } }}</td>
-        <td>{{ $credential->created_at->format('Y-m-d H:i') }}</td><td>{{ $credential->last_used_at?->format('Y-m-d H:i') ?? '—' }}</td>
+        <td>{{ $credential->created_at->copy()->timezone(\App\Support\ArabicDate::timezone())->format('Y-m-d H:i') }}</td><td>{{ $credential->last_used_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</td>
         <td>
             @if($credential->status === 'pending')
                 <form method="POST" action="{{ route('attendance.webauthn.approve', $credential) }}" style="display:inline">@csrf<button class="btn btn-gold" type="submit">اعتماد</button></form>

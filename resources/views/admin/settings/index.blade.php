@@ -54,7 +54,6 @@
             'financial'     => ['label' => 'الإعدادات المالية', 'description' => 'سياسات الدفع والتحصيل', 'category' => 'التشغيل والعمليات'],
             'cashier'       => ['label' => 'الكاشير', 'description' => 'جلسات الصندوق والدفع', 'category' => 'التشغيل والعمليات'],
             'orders'        => ['label' => 'الطلبات', 'description' => 'خيارات الطلبات والترقيم', 'category' => 'التشغيل والعمليات'],
-            'cake_orders'   => ['label' => 'طلبات الكيك الخاصة', 'description' => 'الموافقة والعربون وسير الطلب', 'category' => 'التشغيل والعمليات'],
             'invoices'      => ['label' => 'الفواتير', 'description' => 'الفواتير وترقيمها', 'category' => 'التشغيل والعمليات'],
             'inventory'     => ['label' => 'المخزون', 'description' => 'المخزون وحركاته', 'category' => 'التشغيل والعمليات'],
             'kitchen'       => ['label' => 'شاشة المطبخ', 'description' => 'التحديث والتنبيهات وتسليم الطلبات', 'category' => 'التشغيل والعمليات'],
@@ -126,8 +125,8 @@
 
         $systemThemePresets = [
             'dahab-gold' => [
-                'name' => 'Dahab Gold',
-                'description' => 'الثيم الذهبي الرسمي — فاتح وفخم.',
+                'name' => 'Classic Warm',
+                'description' => 'ثيم فاتح بألوان دافئة.',
                 'swatches' => ['#0A2948', '#C98516', '#FFFFFF'],
             ],
             'midnight' => [
@@ -324,7 +323,7 @@
                                 <div class="theme-preview" id="theme-preview">
                                     <div class="theme-preview-sidebar">
                                         <div class="theme-preview-logo">
-                                            {{ \App\Models\SystemSetting::get('system_name', 'دهب') }}
+                                            {{ \App\Models\SystemSetting::get('system_name', config('app.name', 'TISH')) }}
                                         </div>
                                         <div class="theme-preview-link active">لوحة التحكم</div>
                                         <div class="theme-preview-link">الطلبات</div>
@@ -521,12 +520,12 @@
                                                 @php
                                                     $previewBrandName = \App\Models\SystemSetting::get(
                                                         'system_name',
-                                                        'حلويات دهب'
+                                                        'TISH'
                                                     );
 
                                                     $previewBrandNameEn = \App\Models\SystemSetting::get(
                                                         'system_name_en',
-                                                        'Dahab Sweets'
+                                                        'TISH British Burger'
                                                     );
 
                                                     $previewBrandLogoPath = \App\Models\SystemSetting::get(
@@ -861,7 +860,7 @@
                                         class="btn btn-ghost btn-sm"
                                         id="reset-theme-defaults"
                                     >
-                                        استعادة ألوان دهب الافتراضية
+                                        استعادة الألوان الافتراضية
                                     </button>
                                 </div>
                             @endif
@@ -3023,7 +3022,7 @@ const systemThemePresetMap = {
 };
 
 const systemThemePresetNames = {
-    'dahab-gold': 'Dahab Gold',
+    'dahab-gold': 'Classic Warm',
     'midnight': 'Midnight',
     'emerald': 'Emerald',
     'ocean': 'Ocean Blue',

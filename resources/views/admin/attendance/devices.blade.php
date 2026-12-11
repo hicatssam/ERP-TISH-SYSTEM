@@ -1454,7 +1454,7 @@
                                 </small>
 
                                 <strong>
-                                    {{ $selectedDevice->last_seen_at?->format('Y-m-d H:i:s') ?? 'لم يتصل بعد' }}
+                                    {{ $selectedDevice->last_seen_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i:s') ?? 'لم يتصل بعد' }}
                                 </strong>
                             </div>
 
@@ -1465,7 +1465,7 @@
                                 </small>
 
                                 <strong>
-                                    {{ $selectedDevice->last_sync_at?->format('Y-m-d H:i:s') ?? '—' }}
+                                    {{ $selectedDevice->last_sync_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i:s') ?? '—' }}
                                 </strong>
                             </div>
 
@@ -1834,7 +1834,7 @@
                                                 <tr>
 
                                                     <td>
-                                                        {{ $punch->punch_at?->format('Y-m-d H:i:s') ?? '—' }}
+                                                        {{ $punch->punch_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('Y-m-d H:i:s') ?? '—' }}
                                                     </td>
 
                                                     <td>
@@ -1929,7 +1929,7 @@
                                                 <tr>
 
                                                     <td>
-                                                        {{ $log->started_at?->format('Y-m-d H:i:s') ?? '—' }}
+                                                        {{ $log->started_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i:s') ?? '—' }}
                                                     </td>
 
                                                     <td>

@@ -60,11 +60,11 @@
                 </td>
                 <td>
                     <span class="print-summary-label">إجمالي الكمية المطلوبة</span>
-                    <strong class="print-summary-value">{{ number_format($summary['requested_quantity'], 3) }}</strong>
+                    <strong class="print-summary-value">{{ \App\Support\SmartNumber::format($summary['requested_quantity'], 3) }}</strong>
                 </td>
                 <td>
                     <span class="print-summary-label">إجمالي المحجوز</span>
-                    <strong class="print-summary-value">{{ number_format($summary['reserved_quantity'], 3) }}</strong>
+                    <strong class="print-summary-value">{{ \App\Support\SmartNumber::format($summary['reserved_quantity'], 3) }}</strong>
                 </td>
             </tr>
         </table>
@@ -101,13 +101,13 @@
                         <td dir="ltr">{{ $showroomRequest->request_number }}</td>
                         <td>{{ $showroomRequest->requestingLocation?->name ?? '—' }}</td>
                         <td>{{ $showroomRequest->factoryLocation?->name ?? '—' }}</td>
-                        <td>{{ $showroomRequest->created_at?->format('Y-m-d H:i') ?? '—' }}</td>
+                        <td>{{ $showroomRequest->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</td>
                         <td>{{ $showroomRequest->needed_by?->format('Y-m-d') ?? '—' }}</td>
                         <td>{{ $showroomRequest->status->label() }}</td>
                         <td style="text-align:right">{{ $item->displayProductName() }}</td>
-                        <td>{{ number_format((float) $item->quantity, 3) }}</td>
+                        <td>{{ \App\Support\SmartNumber::format((float) $item->quantity, 3) }}</td>
                         <td>{{ $item->displayRequestedUnit() }}</td>
-                        <td>{{ number_format((float) $item->reserved_quantity, 3) }}</td>
+                        <td>{{ \App\Support\SmartNumber::format((float) $item->reserved_quantity, 3) }}</td>
                         <td>{{ $showroomRequest->creator?->display_name ?? '—' }}</td>
                     </tr>
                 @empty
@@ -166,9 +166,9 @@
                                 @endforeach
                             </td>
                             <td>
-                                <strong>{{ number_format($total['quantity'], 3) }}</strong>
+                                <strong>{{ \App\Support\SmartNumber::format($total['quantity'], 3) }}</strong>
                             </td>
-                            <td>{{ number_format($total['reserved_quantity'], 3) }}</td>
+                            <td>{{ \App\Support\SmartNumber::format($total['reserved_quantity'], 3) }}</td>
                         </tr>
                     @endforeach
                 </tbody>

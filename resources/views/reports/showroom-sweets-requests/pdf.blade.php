@@ -352,14 +352,14 @@
         <td>
             <span class="summary-label">الكمية المطلوبة</span>
             <span class="summary-value">
-                {{ number_format($summary['requested_quantity'], 3) }}
+                {{ \App\Support\SmartNumber::format($summary['requested_quantity'], 3) }}
             </span>
         </td>
 
         <td>
             <span class="summary-label">الكمية المحجوزة</span>
             <span class="summary-value">
-                {{ number_format($summary['reserved_quantity'], 3) }}
+                {{ \App\Support\SmartNumber::format($summary['reserved_quantity'], 3) }}
             </span>
         </td>
     </tr>
@@ -410,7 +410,7 @@
             </td>
 
             <td>
-                {{ $showroomRequest->created_at?->format('Y-m-d H:i') ?? '—' }}
+                {{ $showroomRequest->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}
                 <br>
                 <span class="muted">
                     مطلوب:
@@ -504,7 +504,7 @@
                         <span class="branch-line">
                             {{ $branch['branch_name'] }}:
                             <strong>
-                                {{ number_format($branch['quantity'], 3) }}
+                                {{ \App\Support\SmartNumber::format($branch['quantity'], 3) }}
                             </strong>
                         </span>
 
@@ -516,12 +516,12 @@
 
                 <td>
                     <strong class="qty">
-                        {{ number_format($total['quantity'], 3) }}
+                        {{ \App\Support\SmartNumber::format($total['quantity'], 3) }}
                     </strong>
                 </td>
 
                 <td>
-                    {{ number_format($total['reserved_quantity'], 3) }}
+                    {{ \App\Support\SmartNumber::format($total['reserved_quantity'], 3) }}
                 </td>
             </tr>
         @endforeach

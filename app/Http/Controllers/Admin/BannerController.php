@@ -35,6 +35,8 @@ class BannerController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateBanner($request, requireImage: true);
+        // TISH-BANNER-OPTIONAL-TITLE-V2922
+        $data['title'] = (string) ($data['title'] ?? '');
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('banners', 'public');
@@ -51,6 +53,9 @@ class BannerController extends Controller
     public function update(Request $request, Banner $banner): RedirectResponse
     {
         $data = $this->validateBanner($request, requireImage: ! $banner->image);
+        if (array_key_exists('title', $data)) {
+            $data['title'] = (string) ($data['title'] ?? '');
+        }
 
         if ($request->hasFile('image')) {
             if ($banner->image && !preg_match('#^https?://#i', $banner->image)) {
@@ -83,7 +88,7 @@ class BannerController extends Controller
     {
         return $request->validate([
             'location_id' => ['nullable', 'exists:locations,id'],
-            'title' => ['required', 'string', 'max:190'],
+            'title' => ['nullable', 'string', 'max:190'],
             'kicker' => ['nullable', 'string', 'max:100'],
             'subtitle' => ['nullable', 'string', 'max:255'],
             'cta_text' => ['nullable', 'string', 'max:60'],

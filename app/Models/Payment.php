@@ -22,6 +22,11 @@ class Payment extends Model
         'reference_number',
         'payment_proof',
         'sender_name',
+
+        // TISH-TRANSFER-METADATA-V278
+        'customer_evidence_mode',
+        'sender_account_last4',
+        'claimed_transfer_at',
         'sender_phone',
         'sender_account_number',
         'received_by',
@@ -37,6 +42,7 @@ class Payment extends Model
             'amount' => 'decimal:2',
             'verified_at' => 'datetime',
             'paid_at' => 'datetime',
+            'claimed_transfer_at' => 'datetime',
             'status' => PaymentStatus::class,
             'order_type' => OrderType::class,
         ];
@@ -51,6 +57,16 @@ class Payment extends Model
         static::deleted(function (Payment $payment): void {
             app(InvoiceService::class)->syncFromPayment($payment);
         });
+    }
+
+
+    // TISH-MULTIPLE-PROOFS-V2912727
+
+    public function proofs(): HasMany
+    {
+        return $this->hasMany(PaymentProof::class)
+            ->orderBy('position')
+            ->orderBy('id');
     }
 
     public function paymentMethod(): BelongsTo

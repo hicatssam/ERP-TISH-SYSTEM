@@ -76,7 +76,7 @@ Route::get('/up', [HealthController::class, 'show'])
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,tish-login:')
         ->name('login.post');
 });
 
@@ -264,6 +264,9 @@ Route::prefix('locations/{location}')
             Route::resource('products', ProductController::class)
                 ->only(['edit', 'update', 'destroy']);
 
+            Route::post('products/{product}/gallery', [ProductController::class, 'updateGallery'])
+                ->name('products.gallery.update');
+
             Route::post(
                 'products/{product}/toggle-status',
                 [ProductController::class, 'toggleStatus']
@@ -423,6 +426,13 @@ Route::middleware('can:customers.view')->group(function () {
         [CustomerAccountController::class, 'pdf']
     )->name('customers.statement.pdf');
 
+    Route::get(
+        'customers/{customer}/statement/print',
+        [CustomerAccountController::class, 'printStatement']
+    )->name('customers.statement.print');
+
+
+
     // تسجيل دفعة على حساب العميل
     Route::post(
         'customers/{customer}/account-payments',
@@ -461,6 +471,16 @@ Route::middleware('can:customers.view')->group(function () {
             Route::post('orders', [OrderController::class, 'store'])
                 ->name('orders.store');
         });
+
+        // TISH-ORDER-CORRECTION-V39.8
+        Route::match(
+            ['get','post'],
+            'orders/{order}/delivery-correction',
+            [\App\Http\Controllers\Restaurant\OrderCorrectionController::class, 'handle']
+        )
+            ->whereNumber('order')
+            ->middleware(['auth','throttle:60,1'])
+            ->name('orders.delivery-correction');
 
         Route::middleware('can:orders.update')->group(function (): void {
             Route::get('orders/{order}/edit', [OrderController::class, 'edit'])
@@ -1043,3 +1063,79 @@ require __DIR__ . '/print-branding.php';
 require __DIR__ . '/inventory-expiry.php';
 require __DIR__ . '/system-currencies.php';
 require __DIR__ . '/pwa.php';
+
+
+// TISH-MODIFIER-ADMIN-V484
+
+\Illuminate\Support\Facades\Route::post(
+    'products/{product}/tish-addons',
+    [
+        \App\Http\Controllers\Admin\TishProductAddonController::class,
+        'store'
+    ]
+)->middleware([
+    'auth',
+    'location.scope',
+    'password.changed',
+    'can:products.update',
+    'throttle:30,1'
+])->name('products.tish-addons.store');
+
+Route::get('/product-addons', [\App\Http\Controllers\Admin\TishAddonCenterController::class,'index'])->middleware(['auth','location.scope','password.changed','can:products.update'])->name('products.addons.index');
+
+Route::get('/product-addons/{modifier}/edit', function (\Illuminate\Http\Request $request, \App\Models\Modifier $modifier) {
+    abort_unless($request->user()?->isAdmin() && $request->user()->can('products.update'),403);
+    $modifier->load(['group.productLinks.product','ingredientAdjustments.ingredientProduct']);
+    $links=$modifier->group?->productLinks ?? collect();
+    abort_unless($links->count()===1 && $links->first()->product && $links->first()->product_variant_id===null,409);
+    $product=$links->first()->product;
+    $adjustments=$modifier->ingredientAdjustments;
+    abort_unless($adjustments->count()===1 && $adjustments->first()->ingredientProduct,409);
+    $raws=\App\Models\Product::query()->where('is_raw_material',true)->where('is_active',true)->orderBy('name_ar')->get();
+    return view('admin.products.addon-edit',compact('modifier','product','raws'));
+})->middleware(['auth','location.scope','password.changed','can:products.update'])->name('products.addons.edit');
+
+
+// TISH-CENTRAL-ADDON-LINKS-V3
+\Illuminate\Support\Facades\Route::post('/product-addons/central-links',
+    [\App\Http\Controllers\Admin\TishCentralAddonLinksController::class,'store'])
+    ->middleware(['auth','location.scope','password.changed','can:products.update','throttle:10,1'])
+    ->name('products.addons.central.store');
+
+
+// TISH RAW MATERIAL IMAGE LIBRARY V1
+\Illuminate\Support\Facades\Route::middleware(['auth','location.scope','password.changed','can:products.view','can:products.update'])
+    ->prefix('raw-material-images')->name('products.raw-images.')->group(function(){
+        \Illuminate\Support\Facades\Route::get('/',[\App\Http\Controllers\Admin\TishRawMaterialImageController::class,'index'])->name('index');
+        \Illuminate\Support\Facades\Route::post('/bulk',[\App\Http\Controllers\Admin\TishRawMaterialImageController::class,'bulk'])->middleware('throttle:10,1,tish-raw-images:')->name('bulk');
+        \Illuminate\Support\Facades\Route::post('/{product}',[\App\Http\Controllers\Admin\TishRawMaterialImageController::class,'update'])->whereNumber('product')->middleware('throttle:30,1,tish-raw-images-single:')->name('update');
+    });
+
+
+// TISH-SUPPLY-CENTER-V21
+
+$tishSupplyAddonRoute =
+    \Illuminate\Support\Facades\Route::getRoutes()->match(
+        \Illuminate\Http\Request::create(
+            'https://letstish.com/product-addons','GET'
+        )
+    );
+
+$tishSupplyMiddleware = array_values(array_unique(
+    array_merge(['auth'],$tishSupplyAddonRoute->gatherMiddleware())
+));
+
+\Illuminate\Support\Facades\Route::middleware($tishSupplyMiddleware)
+    ->group(function () {
+
+        \Illuminate\Support\Facades\Route::get(
+            '/tish-supply-center',
+            [\App\Http\Controllers\Admin\TishSupplyCenterController::class,'index']
+        )->name('tish.supply-center.index');
+
+        \Illuminate\Support\Facades\Route::post(
+            '/tish-supply-center',
+            [\App\Http\Controllers\Admin\TishSupplyCenterController::class,'save']
+        )->name('tish.supply-center.save');
+
+    });

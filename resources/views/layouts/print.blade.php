@@ -8,13 +8,13 @@
         )
     );
 
-    if (($printTheme['business_name'] ?? '') !== 'حلويات دهب') {
-        if (($printTheme['business_name_en'] ?? '') === 'Dahab Sweets') {
+    if (($printTheme['business_name'] ?? '') !== 'TISH') {
+        if (($printTheme['business_name_en'] ?? '') === 'TISH British Burger') {
             $printTheme['business_name_en'] = '';
         }
         if (in_array($printTheme['footer_text'] ?? '', [
-            'حلويات دهب - Dahab Sweets',
-            'شكراً لاختياركم حلويات دهب',
+            'TISH - TISH British Burger',
+            'شكراً لاختياركم TISH',
         ], true)) {
             $printTheme['footer_text'] = '';
         }
@@ -679,7 +679,7 @@
             <button
                 type="button"
                 class="print-screen-btn primary"
-                onclick="document.fonts.ready.then(() => window.print())"
+                onclick="if(location.pathname.startsWith('/restaurant/pos/orders/')){window.focus();window.print();}else{document.fonts.ready.then(() => window.print());}" 
             >
                 🖨️ طباعة
             </button>
@@ -756,6 +756,51 @@
             src="{{ asset('assets/js/date-format.js') }}?v={{ $dateFormatAssetVersion }}"
         ></script>
     @endif
+
+@unless($pdfMode)
+
+<script>
+(() => {
+    if (window.parent === window) return;
+    if (window.name !== 'tish-pos-print-frame') return;
+
+    let finished = false;
+
+    function finishPrint() {
+        if (finished) return;
+
+        finished = true;
+
+        window.parent.postMessage({
+            type: 'tish-pos-print-finished'
+        }, window.location.origin);
+    }
+
+    window.addEventListener('afterprint', finishPrint);
+
+    document.addEventListener('click', event => {
+        const button = event.target.closest('button, a');
+
+        if (!button) return;
+
+        const text = button.textContent.trim();
+
+        const handler = button.getAttribute('onclick') || '';
+
+        if (
+            handler.includes('window.close()')
+            || /^(إغلاق|اغلاق|close|إغلاق\s*\/\s*close)$/i.test(text)
+        ) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            finishPrint();
+        }
+
+    }, true);
+})();
+</script>
+
+@endunless
 
 </body>
 </html>

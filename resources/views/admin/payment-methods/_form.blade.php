@@ -1,4 +1,4 @@
-@php $m = $method ?? null; @endphp
+@php $m = $method ?? $paymentMethod ?? null; @endphp
 
 @if($errors->any())
 <div class="alert alert-error" style="margin-bottom:1rem">
@@ -76,6 +76,62 @@
         <span>يتطلب رقم مرجعي</span>
     </label>
 </div>
+
+{{-- TISH-PAYMENT-POLICY-V277 --}}
+
+@php
+    $evidenceModes = old('customer_evidence_policy_present')
+        ? (array) old('customer_evidence_modes', [])
+        : ($m?->customerEvidenceModes() ?? \App\Models\PaymentMethod::CUSTOMER_EVIDENCE_MODES);
+@endphp
+
+<fieldset style="border:1px solid var(--border);border-radius:10px;padding:16px;margin:20px 0;min-width:0">
+
+    <legend style="font-size:1rem;font-weight:800;padding:0 8px">
+        إثبات الدفع في منيو العميل
+    </legend>
+
+    <input type="hidden"
+        name="customer_evidence_policy_present"
+        value="1">
+
+    <p style="font-size:.85rem;color:var(--text-muted);line-height:1.8">
+        حدد الخيارات التي يستطيع الزبون استخدامها لإثبات التحويل.
+        هذه الإعدادات خاصة بمنيو العميل ولا تغير آلية الدفع في الكاشير.
+    </p>
+
+    <div style="display:grid;gap:14px;margin:16px 0">
+
+        @foreach([
+            'upload' => 'إرفاق صورة إشعار التحويل أو PDF',
+            'reference' => 'إدخال الرقم المرجعي واسم المحوّل',
+            'manual' => 'إدخال اسم المحوّل دون صورة أو رقم مرجعي',
+        ] as $mode => $label)
+
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;line-height:1.6">
+
+                <input type="checkbox"
+                    name="customer_evidence_modes[]"
+                    value="{{ $mode }}"
+                    @checked(in_array($mode, $evidenceModes, true))>
+
+                <span>{{ $label }}</span>
+
+            </label>
+
+        @endforeach
+
+    </div>
+
+    <div style="padding:12px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;line-height:1.8">
+        <strong>التحقق المالي إلزامي:</strong>
+        الحوالات البنكية والمحافظ الإلكترونية تبقى بانتظار التحقق الفعلي
+        مهما كانت طريقة الإثبات المختارة.
+
+        هذه الخيارات لا تؤثر على الدفع النقدي.
+    </div>
+
+</fieldset>
 
 @push('scripts')
 <script>

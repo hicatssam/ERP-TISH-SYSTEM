@@ -15,11 +15,11 @@ class PrintThemeService
             SystemSetting::get(
                 'print_primary_color',
                 SystemSetting::get(
-                    'theme_primary_color',
-                    '#d6a925'
+                    'theme_primary',
+                    '#111827'
                 )
             ),
-            '#d6a925'
+            '#111827'
         );
 
         $secondary = $this->color(
@@ -52,30 +52,54 @@ class PrintThemeService
             ->where('is_base', true)
             ->first();
 
-        $legalName = trim((string) SystemSetting::get('business_legal_name', ''));
-        $businessName = $legalName !== ''
-            ? $legalName
-            : trim((string) SystemSetting::get('system_name', config('app.name')));
-        $customBusiness = $legalName !== '' && $legalName !== 'حلويات دهب';
-        $englishName = trim((string) SystemSetting::get('system_name_en', ''));
-        $footerText = trim((string) SystemSetting::get(
+
+        // TISH-PRINT-BRANDING-V29127307
+
+        $cleanBrand = static function ($value): string {
+            $value = trim((string) $value);
+
+            if (preg_match(
+                '/dahab|حلويات\s*(ذهب|دهب)/iu',
+                $value
+            )) {
+                return '';
+            }
+
+            return $value;
+        };
+
+        $systemName = $cleanBrand(
+            SystemSetting::get('system_name', config('app.name'))
+        ) ?: 'TISH Restaurant';
+
+        $legalName = $cleanBrand(
+            SystemSetting::get('business_legal_name', '')
+        );
+
+        $businessName = $legalName ?: $systemName;
+
+        $englishName = $cleanBrand(
+            SystemSetting::get('system_name_en', '')
+        ) ?: $systemName;
+
+        $footerText = '';
+
+        foreach ([
             'print_footer_text',
-            SystemSetting::get('brand_footer_text', SystemSetting::get('invoice_footer_ar', ''))
-        ));
-        if ($footerText === '') {
-            $footerText = trim((string) (SystemSetting::get('brand_footer_text') ?: SystemSetting::get('invoice_footer_ar', '')));
+            'brand_footer_text',
+            'invoice_footer_ar',
+        ] as $key) {
+            $candidate = $cleanBrand(
+                SystemSetting::get($key, '')
+            );
+
+            if ($candidate !== '') {
+                $footerText = $candidate;
+                break;
+            }
         }
 
-        // Demo branding must not appear on documents for a new business.
-        if ($customBusiness && $englishName === 'Dahab Sweets') {
-            $englishName = '';
-        }
-        if ($customBusiness && in_array($footerText, [
-            'حلويات دهب - Dahab Sweets',
-            'شكراً لاختياركم حلويات دهب',
-        ], true)) {
-            $footerText = '';
-        }
+        $footerText = $footerText ?: $systemName;
 
         return [
             'template' => in_array(

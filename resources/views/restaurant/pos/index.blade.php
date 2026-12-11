@@ -4,6 +4,341 @@
 @section('page-title', 'نقطة البيع')
 
 @section('content')
+
+{{-- TISH-POS-UI-PERMISSIONS-V2912718 --}}
+@php
+    $tishPosActor = auth()->user();
+
+    // TISH-POS-SECURITY-V29127293
+    $tishPosLocalPermissions = [];
+
+    foreach ([
+        'drafts.save_local',
+        'drafts.restore_local',
+        'drafts.delete_local',
+        'cart.remove_items',
+        'cart.clear',
+        'orders.recent',
+    ] as $localPermission) {
+        $tishPosLocalPermissions[$localPermission] =
+            \App\Support\PosPermissions::allows(
+                $tishPosActor, $localPermission
+            );
+    }
+
+
+    $tishPosAllowed = fn (string $action): bool =>
+        \App\Support\PosPermissions::allows(
+            $tishPosActor, $action
+        );
+
+    $tishCanCreate = $tishPosAllowed('orders.create');
+    $tishCanCash = $tishCanCreate && $tishPosAllowed('payments.cash');
+    $tishCanElectronic = $tishCanCreate && $tishPosAllowed('payments.electronic');
+    $tishCanPartial = $tishCanCreate && $tishPosAllowed('payments.partial');
+    $tishCanPickup = $tishCanCreate && $tishPosAllowed('payments.pickup');
+    $tishCanCredit = $tishCanCreate && $tishPosAllowed('payments.credit');
+
+    $tishCanCheckout = $tishCanCreate && (
+        $tishCanCash || $tishCanElectronic ||
+        $tishCanPickup || $tishCanCredit ||
+        ($tishCanPartial && ($tishCanCash || $tishCanElectronic))
+    );
+
+    $tishCanPrintSale = $tishCanCreate
+        && $tishPosAllowed('invoice.print')
+        && ($tishCanCash || $tishCanElectronic);
+
+    $tishCanKot = $tishCanCreate
+        && $tishPosAllowed('kitchen.dispatch')
+        && $tishPosAllowed('kitchen.print');
+
+    $tishCanDiscount = $tishCanCreate && (
+        $tishPosAllowed('discount.percentage')
+        || $tishPosAllowed('discount.fixed')
+    );
+
+    $tishHiddenSelectors = [];
+
+    $tishPosUiRules = [
+        // TISH-POS-PERMISSION-BINDING-V29127292
+
+        '#rbCustomerScreenBtn' =>
+            $tishPosAllowed('customer_screen.view'),
+
+        '#rbV6OrdersBtn' =>
+            $tishPosAllowed('orders.recent'),
+
+        '#rbRefreshRecentOrders' =>
+            $tishPosAllowed('orders.recent'),
+
+        '#rbSaveDraftBtn' =>
+            $tishCanCreate && $tishPosAllowed('drafts.save_local'),
+
+        '#tishRecoveryOpen' =>
+            $tishPosAllowed('drafts.restore_local'),
+
+        '.rb-draft-restore' =>
+            $tishPosAllowed('drafts.restore_local'),
+
+        '.rb-draft-delete' =>
+            $tishPosAllowed('drafts.delete_local'),
+
+        '#tishCartUndoButton' =>
+            $tishPosAllowed('cart.remove_items'),
+
+        '#rbNewOrderBtn' => $tishCanCreate,
+        '#rbConfirmNewOrderButton' => $tishCanCreate,
+        '#rbTableOrderBtn' => $tishCanCreate,
+
+        '#rbQrOrdersBtn' => $tishPosAllowed('qr.view'),
+        '#rbDraftListBtn' => $tishPosAllowed('drafts.view'),
+        '#tishFollowupBtn' => $tishPosAllowed('followup.view'),
+        '#rbReceiptsBtn' => $tishPosAllowed('receipts.search'),
+        '#rbManageAvailabilityBtn' => $tishPosAllowed('availability.manage'),
+
+        '#tishFastCashAction' => $tishCanCash,
+        '#rbQuickCashBtn' => $tishCanCash,
+        '#rbKotPrintBtn' => $tishCanKot,
+        '#rbBillPaymentBtn' => $tishCanCheckout,
+        '#rbMobileCheckoutBtn' => $tishCanCheckout,
+        '#rbBillPrintBtn' => $tishCanPrintSale,
+        '#rbOpenCheckoutBtn' => $tishCanCreate,
+
+        '#rbQuickCustomerOpen' => $tishPosAllowed('customers.create'),
+        '#rbQuickCustomerSave' => $tishPosAllowed('customers.create'),
+
+        '#rbSplitTenderOption' => $tishCanCreate
+            && $tishPosAllowed('payments.split'),
+
+        '[data-tish-checkout-focus="rbDiscountType"]' => $tishCanDiscount,
+
+        '#rbDraftPreviewCancel' => $tishPosAllowed('drafts.cancel'),
+        '#rbDraftPreviewSave' => $tishPosAllowed('drafts.update'),
+        '#rbQueuedCancelConfirm' => $tishPosAllowed('kitchen.cancel_line'),
+        '#rbTransferConfirm' => $tishPosAllowed('tables.transfer'),
+    ];
+
+    foreach ($tishPosUiRules as $selector => $allowed) {
+        if (! $allowed) {
+            $tishHiddenSelectors[] = $selector;
+        }
+    }
+@endphp
+
+@if(count($tishHiddenSelectors))
+<style>
+
+/* TISH POS V2 — compact checkout controls */
+
+.tish-v2-hospitality-action{
+    background:#fff3e7!important;
+    color:#8b4a15!important;
+    border:1px solid #e9cbaa!important;
+}
+
+.tish-v2-hospitality-action svg{
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.7;
+    width:18px;
+    height:18px;
+}
+
+@@media(min-width:1000px){
+
+    .rb-order-actions{
+        position:sticky;
+        bottom:0;
+        z-index:3;
+        gap:6px!important;
+        padding-top:6px;
+    }
+
+    .rb-order-actions .rb-action{
+        min-height:40px!important;
+        padding:8px!important;
+    }
+
+    .rb-order-actions .rb-action-subtitle{
+        display:none!important;
+    }
+
+    .rb-order-actions .tish-v2-hospitality-action{
+        grid-column:1/-1;
+    }
+
+}
+
+
+    {!! implode(",\n", $tishHiddenSelectors) !!} {
+        display: none !important;
+        pointer-events: none !important;
+    }
+</style>
+@endif
+
+<script>
+(function () {
+    const restricted = @json($tishHiddenSelectors);
+
+    window.tishPosLocalPermissions =
+        @json($tishPosLocalPermissions);
+
+
+    
+@php
+    // TISH-POS-JSON-HOTFIX-V29127181
+    $tishPosJsPermissions = [
+        'recent' => $tishPosAllowed('orders.recent'),
+        'saveLocal' => $tishPosAllowed('drafts.save_local'),
+        'restoreLocal' => $tishPosAllowed('drafts.restore_local'),
+        'deleteLocal' => $tishPosAllowed('drafts.delete_local'),
+        'removeCartItems' => $tishPosAllowed('cart.remove_items'),
+        'clearCart' => $tishPosAllowed('cart.clear'),
+        'customerScreen' => $tishPosAllowed('customer_screen.view'),
+        'orderDetails' => $tishPosAllowed('orders.details'),
+        'paymentProofs' => $tishPosAllowed('payments.proofs.view'),
+        'approveDiscount' => $tishPosAllowed('discount.approve'),
+
+        'create' => $tishCanCreate,
+        'cash' => $tishCanCash,
+        'electronic' => $tishCanElectronic,
+        'checkout' => $tishCanCheckout,
+        'print' => $tishCanPrintSale,
+        'kot' => $tishCanKot,
+        'discount' => $tishCanDiscount,
+        'percentage' => $tishPosAllowed('discount.percentage'),
+        'fixed' => $tishPosAllowed('discount.fixed'),
+        'partial' => $tishCanPartial,
+        'pickup' => $tishCanPickup,
+        'credit' => $tishCanCredit,
+        'split' => $tishPosAllowed('payments.split'),
+    ];
+@endphp
+    const permissions = @json($tishPosJsPermissions);
+
+    // Keep DOM elements available to the existing POS runtime.
+    if (!restricted.length &&
+        Object.values(permissions).every(Boolean)) return;
+
+    function deny(event) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) return;
+
+        if (restricted.some(selector => event.target.closest(selector))) {
+            deny(event);
+        }
+    }, true);
+
+    document.addEventListener('keydown', function (event) {
+        const denied = {
+
+            F3: !permissions.recent,
+            F4: !permissions.create || !permissions.saveLocal,
+            F6: !permissions.create,
+            F8: !permissions.checkout,
+            F9: !permissions.print
+        };
+
+        if (denied[event.key]) deny(event);
+    }, true);
+
+    function init() {
+        const discount = document.getElementById('rbDiscountType');
+
+        if (discount) {
+            Array.from(discount.options).forEach(option => {
+                const denied =
+                    (option.value === 'percentage' && !permissions.percentage) ||
+                    (option.value === 'fixed' && !permissions.fixed);
+
+                if (denied) {
+                    option.disabled = true;
+                    option.hidden = true;
+                }
+            });
+
+            if (discount.selectedOptions[0]?.disabled) {
+                discount.value = 'none';
+            }
+        }
+
+        const arrangement =
+            document.getElementById('rbPaymentArrangement');
+
+        if (arrangement) {
+            const rules = {
+                pay_now: permissions.cash || permissions.electronic,
+                deposit: permissions.partial,
+                partial_payment: permissions.partial,
+                pay_on_pickup: permissions.pickup,
+                on_account: permissions.credit
+            };
+
+            Array.from(arrangement.options).forEach(option => {
+                if (rules[option.value] === false) {
+                    option.disabled = true;
+                    option.hidden = true;
+                }
+            });
+
+            if (arrangement.selectedOptions[0]?.disabled) {
+                arrangement.value = Array.from(arrangement.options)
+                    .find(option => !option.disabled)?.value || '';
+            }
+        }
+
+        document.querySelectorAll(
+            '#rbPaymentMethod, [data-split-method]'
+        ).forEach(select => {
+            Array.from(select.options).forEach(option => {
+                if (!option.value || !option.dataset.type) return;
+
+                const allowed = option.dataset.type === 'cash'
+                    ? permissions.cash
+                    : permissions.electronic;
+
+                if (!allowed) {
+                    option.disabled = true;
+                    option.hidden = true;
+                }
+            });
+
+            if (select.selectedOptions[0]?.disabled) {
+                select.value = '';
+            }
+        });
+
+        const split = document.getElementById('rbSplitTenderToggle');
+
+        if (split && !permissions.split) {
+            split.checked = false;
+            split.disabled = true;
+        }
+
+        restricted.forEach(selector => {
+            document.querySelectorAll(selector).forEach(element => {
+                element.setAttribute('aria-hidden', 'true');
+                element.setAttribute('tabindex', '-1');
+            });
+        });
+
+        console.info('TISH POS UI PERMISSIONS V29.12.7.18 ACTIVE');
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
+
 @php
     $selectedTableId = (int) old('restaurant_table_id', request('table_id', 0));
 
@@ -75,6 +410,12 @@
     </div>
     <nav class="rb-pos-quickbar" aria-label="اختصارات الكاشير">
         <div class="rb-pos-header-actions">
+            @if(\App\Support\TishCashierMode::applies(auth()->user()))
+            <form method="POST" action="{{ route('logout') }}" class="tish-cashier-logout">
+                @csrf
+                <button type="submit" class="rb-btn rb-btn-light" title="تسجيل الخروج من حساب الكاشير">تسجيل الخروج</button>
+            </form>
+            @else
             <a
                 href="{{ route('restaurant.dashboard', ['location_id' => $location->id]) }}"
                 class="rb-btn rb-btn-light rb-back-system"
@@ -86,12 +427,46 @@
                 </svg>
                 العودة إلى النظام
             </a>
+            @endif
             <button type="button" class="rb-btn rb-btn-primary" id="rbNewOrderBtn" title="طلب جديد — F6" aria-keyshortcuts="F6">
                 <span class="rb-btn-icon">+</span>
                 طلب جديد
             </button>
 
-            <button type="button" class="rb-btn rb-btn-light" id="rbQrOrdersBtn">
+            <button type="button" class="rb-btn rb-btn-light" id="rbCustomerScreenBtn">شاشة الزبون</button>
+            {{-- TISH-POS-FINAL-DEPENDENCIES-V29127295 --}}
+            @if(
+                $tishPosActor->isAdmin() ||
+                (
+                    \App\Support\PosPermissions::granular($tishPosActor)
+                    ? (
+                        $tishPosAllowed('customer_screen.settings') ||
+                        $tishPosAllowed('customer_screen.media')
+                    )
+                    : $tishPosActor->can('settings.manage')
+                )
+            )
+                <a class="rb-btn rb-btn-light" target="_blank" rel="noopener" href="{{ route('restaurant.pos.customer-screen.settings', ['location_id' => $location->id]) }}">إعلانات الشاشة</a>
+            @endif
+            
+@include('restaurant.pos.partials.command-center')
+<button type="button" class="rb-btn rb-btn-light" id="rbV6OrdersBtn" title="آخر الطلبات — F3" aria-keyshortcuts="F3">الطلبات</button>
+            
+<button type="button" class="rb-btn rb-btn-light"
+    id="rbRefreshPageBtn" title="تحديث صفحة الكاشير">
+    <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        aria-hidden="true">
+        <path d="M20 11a8 8 0 1 0-2 6"/>
+        <path d="M20 4v7h-7"/>
+    </svg>
+    تحديث
+</button>
+
+{{-- TISH-POS-KITCHEN-V23 --}}
+    @include('restaurant.pos.partials.kitchen-orders')
+
+    <button type="button" class="rb-btn rb-btn-light" id="rbQrOrdersBtn">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="3" width="7" height="7" rx="1"></rect>
                     <rect x="14" y="3" width="7" height="7" rx="1"></rect>
@@ -123,18 +498,51 @@
                 </svg>
                 طلب طاولة
             </button>
+            @include('restaurant.pos.partials.table-picker')
+
+            <button type="button" class="rb-btn rb-btn-light" id="tishPosThemeToggle" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
+                <svg data-theme-moon viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg>
+                <svg data-theme-sun viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+            </button>
+            
+            {{-- TISH-POS-FOLLOWUP-V29123 --}}
+            @can('viewAny', \App\Models\Order::class)
+                <button type="button" class="rb-btn rb-btn-light" id="tishFollowupBtn" data-endpoint="{{ route('restaurant.pos.followup-orders', ['location_id'=>$location->id], false) }}" title="طلبات تحتاج مراجعة">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v5H9zM8 12h8M8 16h8"/></svg>
+                    متابعة الطلبات <span id="tishFollowupCount" hidden></span>
+                </button>
+            @endcan
+
             <details class="rb-pos-more-tools" id="rbPosMoreTools">
                 <summary class="rb-btn rb-btn-light">المزيد من الأدوات <span aria-hidden="true">⌄</span></summary>
                 <div class="rb-pos-more-tools-items">
+                    <button type="button" class="rb-btn rb-btn-light" id="tishPosUiSoundTest">اختبار صوت الكاشير</button>
+                    <button type="button" class="rb-btn rb-btn-light" id="tishPosUiSoundToggle" aria-pressed="true" title="أصوات إضافة وحذف الأصناف ونجاح الطلب، مستقلة عن صوت QR">أصوات الكاشير: تشغيل</button>
+                    
                     <button type="button" class="rb-btn rb-btn-light" id="rbReceiptsBtn">فواتير سابقة</button>
-                    @can('restaurant_menu.manage')
+                    @if(
+            $tishPosActor->isAdmin() ||
+            (
+                \App\Support\PosPermissions::granular($tishPosActor)
+                ? $tishPosAllowed('availability.manage')
+                : $tishPosActor->can('restaurant_menu.manage')
+            )
+        )
                         <button type="button" class="rb-btn rb-btn-light" id="rbManageAvailabilityBtn">توفر الأصناف</button>
-                    @endcan
+                    @endif
                     <button type="button" class="rb-btn rb-btn-light" id="rbFullscreenBtn" aria-pressed="false" hidden>ملء الشاشة</button>
                 </div>
             </details>
         </div>
     </nav>
+    <div class="rb-v6-shortcuts" aria-label="اختصارات لوحة المفاتيح">
+        <span><kbd>F2</kbd> البحث</span>
+        <span><kbd>F3</kbd> الطلبات</span>
+        <span><kbd>F4</kbd> مسودة</span>
+        <span><kbd>F6</kbd> طلب جديد</span>
+        <span><kbd>F8</kbd> الدفع</span>
+        <span><kbd>F9</kbd> إتمام وطباعة</span>
+    </div>
 
     @if(request()->filled('order_created'))
         <div class="rb-pos-alert" role="status">تم حفظ الطلب {{ request('order_created') }}. يمكنك فتحه من الطلبات الأخيرة حسب صلاحياتك.</div>
@@ -221,11 +629,11 @@
                 <div class="rb-products-footer">
                     <span><b id="rbVisibleProductCount">0</b> من <b id="rbMatchingProductCount">0</b> منتج مطابق</span>
                     <span>{{ $location->name }}</span>
-                    <button type="button" id="rbRefreshCatalog" class="rb-menu-management-link" title="تحديث المنتجات والأسعار والتوفر من السيرفر">تحديث المنتجات</button>
+                    <button type="button" id="rbRefreshCatalog" class="rb-menu-management-link" title="تحديث المنتجات والأسعار والتوفر من السيرفر" aria-label="تحديث المنتجات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 14-3l1 6M4 12l1 6a8 8 0 0 0 14-3"/></svg></button>
                     @can('restaurant_menu.view')
                         <a href="{{ route('restaurant.menu.index', ['location_id' => $location->id]) }}"
-                           class="rb-menu-management-link" title="راجع إتاحة الأصناف للفرع، الصور والأسعار">
-                            إدارة منتجات المنيو
+                           id="tishPosMenuManage" class="rb-menu-management-link" title="راجع إتاحة الأصناف للفرع، الصور والأسعار">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></svg> إدارة المنيو
                         </a>
                     @endcan
                 </div>
@@ -278,6 +686,8 @@
                                 <option
                                     value="{{ $table->id }}"
                                     data-occupied="{{ $table->activeSession ? '1' : '0' }}"
+                                    data-tish-table-name="{{ $table->displayName() }}"
+                                    data-tish-capacity="{{ $table->capacity }}"
                                     @selected($selectedTableId === (int) $table->id)
                                 >
                                     {{ $table->area?->name ? $table->area->name . ' — ' : '' }}
@@ -329,17 +739,40 @@
                         <div id="rbCartItems"></div>
                     </div>
 
+                    <div id="tishCartUndo" class="tish-cart-undo" hidden>
+                        <span id="tishCartUndoMessage" role="status" aria-live="polite"></span>
+                        <button type="button" id="tishCartUndoButton">تراجع</button>
+                    </div>
+                    <div class="tish-recovery-line">
+                        <span id="tishRecoveryStatus" role="status" aria-live="polite"></span>
+                        <button type="button" id="tishRecoveryOpen" hidden>استرجاع السلة المحفوظة</button>
+                    </div>
                     <div id="rbHiddenItems"></div>
 
-                    <button type="button" class="rb-more-details" id="rbOpenCheckoutBtn">
+                    
+                    <div class="tish-checkout-shortcuts" id="tishCheckoutShortcuts">
+                        <button type="button" data-tish-checkout-focus="rbCustomerSelect" title="اختيار العميل">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
+                            العميل
+                        </button>
+                        <button type="button" data-tish-checkout-focus="rbDiscountType" title="إضافة أو تعديل الخصم">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 14-14"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+                            الخصم
+                        </button>
+                        <button type="button" data-tish-checkout-focus="notes" title="ملاحظات الطلب العامة">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h6"/></svg>
+                            ملاحظات
+                        </button>
+<button title="جميع تفاصيل الطلب والدفع" type="button" class="rb-more-details" id="rbOpenCheckoutBtn">
                         <span>
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M4 6h16M4 12h16M4 18h16"></path>
                             </svg>
-                            العميل، الخصم، قناة البيع والدفع
+                            التفاصيل
                         </span>
                         <span>›</span>
                     </button>
+                    </div>
 
                     <div class="rb-summary">
                         <div class="rb-summary-row">
@@ -361,6 +794,41 @@
                     </div>
 
                     <div class="rb-order-actions">
+
+{{-- TISH-POS-V2-QUICK-HOSPITALITY-V29127431 --}}
+
+@if(
+    \App\Support\PosComplimentaryGuard::allows(auth()->user())
+    && \App\Support\PosPermissions::allows(auth()->user(),'orders.create')
+    && \App\Support\PosPermissions::allows(auth()->user(),'invoice.print')
+    && \App\Support\PosPermissions::allows(auth()->user(),'invoice.combined_print')
+)
+
+<button type="button"
+    class="rb-action tish-v2-hospitality-action"
+    id="tishV2QuickHospitality"
+    title="فتح طلب ضيافة — Alt+G"
+    aria-keyshortcuts="Alt+G">
+
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="8" width="18" height="5" rx="1"/>
+        <path d="M5 13v8h14v-8M12 8v13"/>
+        <path d="M12 8C4 8 5 1 9 4l3 4M12 8c8 0 7-7 3-4z"/>
+    </svg>
+
+    <span class="rb-action-title">ضيافة سريعة</span>
+
+</button>
+
+@endif
+
+
+                        <button type="button" class="rb-action tish-fast-cash-action" id="tishFastCashAction" hidden title="فتح التحصيل النقدي مباشرة">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 9h1m10 6h1"/></svg>
+                            <span class="rb-action-title">نقدي سريع</span>
+                            <small class="tish-fast-cash-total" id="tishFastCashTotal">₪0.00</small>
+                        </button>
+                        
                         <button type="button" class="rb-action rb-action-kot" id="rbKotPrintBtn"
                                 title="تأكيد الطلب وإرساله للمطبخ وطباعة تذكرة التحضير دون تحصيل المبلغ">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V7l8-4 8 4v4M5 11v10h14V11M8 15h8"/></svg>
@@ -436,6 +904,12 @@
                                     <button type="button" id="rbQuickCustomerOpen" class="rb-btn rb-btn-light rb-quick-customer-button">+ عميل جديد</button>
                                 @endcan
                             </div>
+                            <div id="tishPosCustomerSearch" class="tish-customer-search" hidden>
+                                <label for="tishPosCustomerQuery">البحث عن عميل</label>
+                                <input id="tishPosCustomerQuery" type="search" class="rb-control" placeholder="ابحث بالاسم أو رقم الجوال..." autocomplete="off" maxlength="100" aria-controls="tishPosCustomerResults">
+                                <small id="tishPosCustomerCount" role="status" aria-live="polite"></small>
+                                <div id="tishPosCustomerResults" class="tish-customer-results" role="group" aria-label="نتائج البحث عن العملاء" hidden></div>
+                            </div>
                             <select id="rbCustomerSelect" name="customer_id" class="rb-control">
                                 <option value="">عميل نقدي</option>
                                 @foreach($customers as $customer)
@@ -478,6 +952,10 @@
                             >
                                 @foreach($paymentArrangements as $arrangement)
                                     @continue($arrangement->value === 'pending_verification')
+                                    @continue(
+                                        $arrangement->value === 'complimentary'
+                                        && !\App\Support\PosComplimentaryGuard::allows(auth()->user())
+                                    )
                                     <option
                                         value="{{ $arrangement->value }}"
                                         @selected($oldPaymentArrangement === $arrangement->value)
@@ -485,7 +963,67 @@
                                         {{ $arrangement->label() }}
                                     </option>
                                 @endforeach
+
+                                @if(
+                                    \App\Support\PosComplimentaryGuard::allows(auth()->user())
+                                    && !in_array('complimentary',$allowedArrangementCodes,true)
+                                )
+                                    <option value="complimentary">
+                                        ضيافة
+                                    </option>
+                                @endif
+
                             </select>
+                        </div>
+
+
+                        {{-- TISH-COMPLIMENTARY-UI-V29127404 --}}
+
+                        <div class="rb-field rb-field-wide"
+                            id="tishComplimentaryFields" hidden>
+
+                            <div style="border:1px solid #a3124055;
+                                border-radius:10px;padding:14px;
+                                background:#a3124009">
+
+                                <strong style="color:#a31240">
+                                    طلب ضيافة
+                                </strong>
+
+                                <p style="font-size:12px;line-height:1.8">
+                                    يتم إعفاء العميل من كامل قيمة الطلب.
+                                    لا يتم تسجيل أي تحصيل مالي.
+                                </p>
+
+                                <label for="tishComplimentaryReason">
+                                    سبب الضيافة *
+                                </label>
+
+                                <textarea
+                                    class="rb-control"
+                                    id="tishComplimentaryReason"
+                                    name="complimentary_reason"
+                                    maxlength="300"
+                                    rows="2"
+                                    placeholder="مثال: ضيافة من الإدارة"
+                                    disabled></textarea>
+
+                                <div style="margin-top:10px">
+                                    قيمة الأصناف:
+                                    <strong id="tishComplimentaryOriginal">
+                                        0.00
+                                    </strong>
+                                </div>
+
+                                <div style="margin-top:5px">
+                                    المطلوب تحصيله:
+                                    <strong style="color:#168653">
+                                        0.00 ₪
+                                    </strong>
+                                </div>
+
+                            </div>
+
                         </div>
 
                         <div class="rb-field" id="rbPaymentMethodGroup">
@@ -572,7 +1110,7 @@
                                         <label for="rbSplitAmount{{ $i }}">المبلغ (₪)</label>
                                         <input id="rbSplitAmount{{ $i }}" data-split-amount type="number" min="0.01" step="0.01"
                                                name="split_payments[{{ $i }}][amount]" class="rb-control" disabled>
-                                        <label for="rbSplitRef{{ $i }}">رقم العملية (لغير النقد)</label>
+                                        <label for="rbSplitRef{{ $i }}">رقم العملية (اختياري)</label>
                                         <input id="rbSplitRef{{ $i }}" data-split-reference type="text" maxlength="100"
                                                name="split_payments[{{ $i }}][reference_number]" class="rb-control" disabled>
                                         <label class="rb-split-confirm"><input data-split-confirm type="checkbox" value="1"
@@ -584,6 +1122,18 @@
                             </div>
                             <p class="rb-payment-method-warning" role="status">يمكنك اختيار أي طريقتين متاحتين للفرع. للحوالة أو المحفظة يُطلب رقم العملية فقط، وتبقى الدفعة بانتظار التحقق إذا كانت طريقتها تتطلب ذلك.</p>
                             <strong id="rbSplitTenderBalance" aria-live="polite"></strong>
+                        </div>
+
+                        
+                        <div id="tishCashCalculator" class="tish-cash-calculator rb-field-wide" hidden>
+                            <div class="tish-cash-numbers">
+                                <div><small>المستحق</small><strong id="tishCashDue">₪0.00</strong></div>
+                                <div><small id="tishCashChangeLabel">الباقي للزبون</small><strong id="tishCashChange">₪0.00</strong></div>
+                            </div>
+                            <label for="tishCashTendered">النقد المستلم من الزبون (اختياري)</label>
+                            <input id="tishCashTendered" type="number" class="rb-control" min="0" step="0.01" inputmode="decimal" autocomplete="off" placeholder="أدخل المبلغ المستلم">
+                            <div id="tishCashPresets" class="tish-cash-presets" aria-label="مبالغ جاهزة"></div>
+                            <small id="tishCashCalcHint" role="status" aria-live="polite">المبلغ المستلم للحساب فقط؛ تسجّل الفاتورة صافي المستحق.</small>
                         </div>
 
                         <div class="rb-field" id="rbPaidAmountGroup" hidden>
@@ -680,7 +1230,7 @@
                                 maxlength="120"
                                 class="rb-control"
                                 dir="ltr"
-                                placeholder="رقم الحساب أو رقم المحفظة — يكفي هذا أو رقم الجوال"
+                                placeholder="رقم الحساب أو المحفظة (اختياري)"
                             >
                             <small class="rb-field-hint">
                                 يمكن إضافة بيانات المرسل عندما يقدمها العميل؛ رقم العملية يوثق التحصيل.
@@ -696,7 +1246,7 @@
                         <div class="rb-field rb-field-wide" id="rbManualReceiptGroup" hidden>
                             <label style="display:flex;gap:.6rem;align-items:flex-start">
                                 <input type="checkbox" name="payment_received_confirmed" value="1" id="rbManualReceipt">
-                                <span>تحققت بنفسي من وصول المبلغ إلى حساب المحل باستخدام رقم العملية أعلاه.</span>
+                                <span>أؤكد وصول مبلغ الحوالة إلى حساب المحل.</span>
                             </label>
                             <small class="rb-field-hint">يُسجَّل الدفع باسم مستخدم الكاشير ويرتبط بالطلب الحالي. طرق الدفع التي تتطلب تحققًا مستقلًا تظل بانتظار المراجعة.</small>
                         </div>
@@ -726,6 +1276,1430 @@
     </form>
 
 
+
+{{-- TISH-TRANSFER-MODAL-V193 --}}
+
+
+<style>
+.tt-order-balance{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:6px;
+    padding:10px 6px!important;
+    margin:6px 0;
+    background:var(--rb-surface,#f7f6f3);
+    border:1px solid var(--rb-border,#ddd);
+    border-radius:10px;
+    text-align:center;
+}
+.tt-order-balance div{
+    min-width:0;
+}
+.tt-order-balance small{
+    display:block;
+    font-size:10px;
+    margin-bottom:5px;
+}
+.tt-order-balance strong{
+    display:block;
+    font-size:14px;
+    font-weight:800;
+}
+[data-tish-transfer][hidden]{
+    display:none!important;
+}
+[data-tish-transfer]{
+    min-height:40px;
+}
+</style>
+
+<dialog id="tishTransferModal" dir="rtl">
+    <header class="tt-head">
+        <div>
+            <strong>إضافة دفعة للطلب</strong>
+            <small id="ttOrderNumber"></small>
+        </div>
+        <button type="button" id="ttClose">×</button>
+    </header>
+
+    <!-- TISH-CASH-COLLECTION-V33.1 -->
+
+    <div id="ttTenderSwitch"
+         style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0">
+
+        <button type="button"
+                id="ttChooseCash"
+                class="tt-tender-choice"
+                aria-pressed="false">
+            نقدًا
+        </button>
+
+        <button type="button"
+                id="ttChooseTransfer"
+                class="tt-tender-choice"
+                aria-pressed="true">
+            حوالة مالية
+        </button>
+
+    </div>
+
+
+    <div class="tt-summary">
+        <div>الإجمالي<strong id="ttTotal">—</strong></div>
+        <div>المدفوع<strong id="ttPaid">—</strong></div>
+        <div>المتبقي للتحصيل<strong id="ttRemaining">—</strong></div>
+    </div>
+
+    <p id="ttPending"></p>
+
+    <form id="ttForm">
+        <label>طريقة الدفع</label>
+        <select id="ttMethod" required></select>
+
+        <label>حساب الاستلام</label>
+        <select id="ttAccount" required></select>
+
+        <label>المبلغ (₪)</label>
+        <div class="tt-amount">
+            <input id="ttAmount" type="number"
+                min="0.01" step="0.01" required>
+            <button type="button" id="ttFull">كامل المتبقي</button>
+        </div>
+
+        <label>رقم الحوالة <small>اختياري</small></label>
+        <input id="ttReference" maxlength="100"
+            placeholder="رقم العملية" dir="ltr">
+
+        <label>موبايل المحوّل <small>اختياري</small></label>
+        <input id="ttPhone" type="tel"
+            maxlength="50" placeholder="05XXXXXXXX" dir="ltr">
+
+        <label class="tt-confirm">
+            <input id="ttConfirmed" type="checkbox" required>
+            أؤكد وصول مبلغ الحوالة فعليًا
+        </label>
+
+        <p id="ttFeedback" role="status"></p>
+
+        <button id="ttSave" type="submit">
+            تسجيل الحوالة
+        </button>
+    </form>
+
+    <div id="ttCashPanel" hidden>
+
+        <div style="background:#f6f7f9;padding:12px;border-radius:12px;margin:10px 0">
+            <strong>الدفع نقدًا</strong>
+            <div style="font-size:12px;margin-top:5px">
+                تسجيل الدفعة النقدية على الطلب الحالي.
+            </div>
+        </div>
+
+        <label for="ttCashAmount">
+            المبلغ المستلم بالشيكل
+        </label>
+
+        <input type="number"
+               id="ttCashAmount"
+               min="0.01"
+               step="0.01"
+               inputmode="decimal"
+               style="width:100%;padding:12px;box-sizing:border-box;border:1px solid #ddd;border-radius:10px;margin:8px 0">
+
+        <label style="display:flex;gap:8px;align-items:center;margin:12px 0">
+
+            <input type="checkbox"
+                   id="ttCashReceived">
+
+            أؤكد استلام المبلغ نقدًا
+
+        </label>
+
+        <button type="button"
+                id="ttCashSave"
+                disabled
+                style="width:100%;border:0;border-radius:10px;background:#861537;color:white;padding:13px;font-weight:700">
+            حفظ الدفعة النقدية
+        </button>
+
+        <p id="ttCashFeedback"
+           role="status"
+           aria-live="polite"
+           style="font-size:13px;margin:10px 0">
+        </p>
+
+    </div>
+
+</dialog>
+
+{{-- TISH-APPEND-V36 --}}
+
+{{-- TISH-APPEND-UI-V36.2 --}}
+
+<dialog id="ta36Dialog" dir="rtl">
+
+    <header class="ta36-header">
+
+        <div class="ta36-heading">
+            <div class="ta36-logo">＋</div>
+
+            <div>
+                <strong>إضافة صنف للفاتورة</strong>
+                <small>تعديل الطلب الحالي</small>
+            </div>
+        </div>
+
+        <button type="button"
+                id="ta36Close"
+                aria-label="إغلاق">
+            ×
+        </button>
+
+    </header>
+
+    <div id="ta36Order" class="ta36-summary"></div>
+
+    <div class="ta36-body">
+
+        <section class="ta36-section">
+
+            <div class="ta36-section-title">
+                اختيار الصنف
+            </div>
+
+            <select id="ta36Product"
+                    aria-label="اختيار الصنف">
+            </select>
+
+            <div class="ta36-product-options">
+
+                <div id="ta36VariantBox" hidden>
+                    <label for="ta36Variant">الحجم</label>
+                    <select id="ta36Variant"></select>
+                </div>
+
+                <div>
+                    <label for="ta36Qty">الكمية</label>
+
+                    <input type="number"
+                           id="ta36Qty"
+                           min="0.001"
+                           max="10000"
+                           step="0.001"
+                           inputmode="decimal"
+                           value="1">
+                </div>
+
+            </div>
+
+        </section>
+
+        <div id="ta36Modifiers"></div>
+
+        <section class="ta36-section">
+            <label for="ta36Notes">
+                ملاحظات للمطبخ
+                <small>اختياري</small>
+            </label>
+
+            <textarea id="ta36Notes"
+                      maxlength="500"
+                      rows="2"
+                      placeholder="مثلاً: بدون بصل..."></textarea>
+        </section>
+
+    </div>
+
+    <footer class="ta36-footer">
+
+        <p id="ta36Feedback"
+           role="status"
+           aria-live="polite"></p>
+
+        <div class="ta36-footer-row">
+
+            <div id="ta36Price"
+                 class="ta36-price">
+            </div>
+
+            <button type="button"
+                    id="ta36Save"
+                    disabled>
+                إضافة الصنف وتحديث الفاتورة
+            </button>
+
+        </div>
+
+        <a id="ta36Print"
+           data-pos-print
+           hidden>
+            إعادة طباعة الفاتورة المحدثة
+        </a>
+
+    </footer>
+
+</dialog>
+
+<style>
+
+/* TISH-APPEND-UI-V36.2 */
+
+#ta36Dialog {
+    --ta-primary:#861537;
+    --ta-border:#e9e4e6;
+    --ta-muted:#81777b;
+
+    position:fixed!important;
+    inset:0!important;
+    margin:auto!important;
+
+    width:min(720px,calc(100vw - 28px))!important;
+    max-width:calc(100vw - 28px)!important;
+
+    height:auto!important;
+    max-height:min(88dvh,820px)!important;
+
+    padding:0!important;
+    border:0!important;
+    border-radius:20px!important;
+
+    background:#fff!important;
+    color:#231f20!important;
+
+    overflow:hidden!important;
+
+    box-shadow:0 25px 80px rgba(0,0,0,.24)!important;
+    text-align:right;
+}
+
+#ta36Dialog[open] {
+    display:flex!important;
+    flex-direction:column;
+}
+
+#ta36Dialog:not([open]) {
+    display:none!important;
+}
+
+#ta36Dialog::backdrop {
+    background:rgba(20,10,15,.58);
+    backdrop-filter:blur(3px);
+}
+
+#ta36Dialog * {
+    box-sizing:border-box;
+}
+
+#ta36Dialog [hidden] {
+    display:none!important;
+}
+
+#ta36Dialog .ta36-header {
+    position:static!important;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+
+    padding:16px 20px;
+
+    background:#fff;
+    border-bottom:1px solid var(--ta-border);
+    flex-shrink:0;
+}
+
+#ta36Dialog .ta36-heading {
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+#ta36Dialog .ta36-heading strong {
+    display:block;
+    font-size:18px;
+    font-weight:800;
+}
+
+#ta36Dialog small {
+    color:var(--ta-muted);
+    font-size:12px;
+}
+
+#ta36Dialog .ta36-logo {
+    background:var(--ta-primary);
+    color:white;
+    width:42px;
+    height:42px;
+
+    display:grid;
+    place-items:center;
+
+    border-radius:12px;
+    font-size:24px;
+}
+
+#ta36Close {
+    border:0!important;
+    border-radius:10px!important;
+    background:#f5f2f3!important;
+    color:#50464a!important;
+
+    width:36px!important;
+    height:36px!important;
+
+    font-size:24px!important;
+    cursor:pointer;
+}
+
+#ta36Order {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+
+    padding:12px 20px;
+    margin:0!important;
+
+    background:#fff;
+    flex-shrink:0;
+    border-bottom:1px solid var(--ta-border);
+}
+
+#ta36Order .ta36-number {
+    grid-column:1/-1;
+    font-size:12px;
+    font-weight:700;
+    color:var(--ta-muted);
+    direction:ltr;
+    text-align:right;
+}
+
+#ta36Order .ta36-stat {
+    padding:10px 12px;
+    background:#f8f6f7;
+    border-radius:10px;
+    min-width:0;
+}
+
+#ta36Order .ta36-stat small {
+    display:block;
+    margin-bottom:4px;
+}
+
+#ta36Order .ta36-stat strong {
+    display:block;
+    font-size:17px;
+    direction:ltr;
+    text-align:right;
+    white-space:nowrap;
+}
+
+#ta36Order .ta36-stat.paid strong {
+    color:#15803d;
+}
+
+#ta36Order .ta36-stat.remaining strong {
+    color:var(--ta-primary);
+}
+
+#ta36Dialog .ta36-body {
+    flex:1 1 auto;
+    min-height:0;
+
+    overflow-y:auto;
+    overscroll-behavior:contain;
+
+    padding:16px 20px;
+    background:#faf9fa;
+
+    scrollbar-width:thin;
+    scrollbar-color:#cfc2c7 transparent;
+}
+
+#ta36Dialog .ta36-section {
+    background:white;
+    border:1px solid var(--ta-border);
+    border-radius:13px;
+
+    padding:12px;
+    margin-bottom:12px;
+}
+
+#ta36Dialog .ta36-section-title {
+    font-size:14px;
+    font-weight:800;
+    margin-bottom:8px;
+}
+
+#ta36Dialog label {
+    display:block;
+    font-size:13px;
+    font-weight:700;
+    margin-bottom:5px;
+}
+
+#ta36Dialog select,
+#ta36Dialog textarea,
+#ta36Dialog input {
+    color:#231f20!important;
+    background:#fff!important;
+
+    border:1px solid var(--ta-border)!important;
+    border-radius:9px!important;
+
+    padding:10px!important;
+    width:100%;
+    margin:0!important;
+
+    font-size:14px!important;
+    min-height:40px;
+}
+
+#ta36Dialog select:focus,
+#ta36Dialog input:focus,
+#ta36Dialog textarea:focus {
+    outline:2px solid rgba(134,21,55,.15);
+    border-color:var(--ta-primary)!important;
+}
+
+#ta36Dialog textarea {
+    resize:vertical;
+}
+
+#ta36Dialog .ta36-product-options {
+    display:flex;
+    gap:12px;
+    margin-top:12px;
+    align-items:end;
+}
+
+#ta36VariantBox {
+    flex:1;
+    min-width:0;
+}
+
+#ta36Dialog fieldset {
+    background:white;
+    padding:10px 12px 12px;
+
+    border:1px solid var(--ta-border);
+    border-radius:13px;
+    margin:0 0 14px!important;
+    min-width:0;
+}
+
+#ta36Dialog legend {
+    font-size:13px;
+    font-weight:800;
+    color:var(--ta-primary);
+    padding:0 7px;
+}
+
+#ta36Dialog .ta36-mod {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+
+    padding:9px 10px;
+    margin:5px 0;
+
+    border:1px solid transparent;
+    background:#f8f6f7;
+    border-radius:10px;
+}
+
+#ta36Dialog .ta36-mod.is-selected {
+    border-color:#861537;
+    background:#fff3f6;
+}
+
+#ta36Dialog .ta36-mod-info {
+    flex:1;
+    min-width:0;
+}
+
+#ta36Dialog .ta36-mod-name {
+    display:block;
+    font-size:13px;
+    font-weight:700;
+}
+
+#ta36Dialog .ta36-mod-price {
+    color:var(--ta-primary);
+    font-size:12px;
+    display:block;
+    margin-top:3px;
+}
+
+#ta36Dialog .ta36-stepper {
+    display:flex;
+    align-items:center;
+    gap:4px;
+    direction:ltr;
+    flex-shrink:0;
+}
+
+#ta36Dialog .ta36-stepper input {
+    width:52px!important;
+    height:34px!important;
+    min-height:34px!important;
+    padding:3px!important;
+
+    text-align:center!important;
+    font-weight:800;
+
+    appearance:textfield;
+    -moz-appearance:textfield;
+}
+
+#ta36Dialog .ta36-stepper input::-webkit-inner-spin-button,
+#ta36Dialog .ta36-stepper input::-webkit-outer-spin-button {
+    -webkit-appearance:none;
+    margin:0;
+}
+
+#ta36Dialog .ta36-step-btn {
+    width:34px;
+    height:34px;
+    padding:0;
+
+    display:grid;
+    place-items:center;
+
+    border:1px solid #e5d8dd;
+    border-radius:8px;
+
+    background:white;
+    color:var(--ta-primary);
+
+    font-size:20px;
+    font-weight:700;
+
+    cursor:pointer;
+    transition:background .15s,color .15s;
+}
+
+#ta36Dialog .ta36-step-btn:hover {
+    background:var(--ta-primary);
+    color:white;
+}
+
+#ta36Dialog .ta36-stepper:has(input:disabled)
+.ta36-step-btn {
+    opacity:.45;
+    pointer-events:none;
+}
+
+#ta36Dialog .ta36-footer {
+    position:static!important;
+
+    padding:12px 20px 16px;
+    background:white;
+
+    border-top:1px solid var(--ta-border);
+    box-shadow:0 -5px 18px rgba(0,0,0,.04);
+
+    flex-shrink:0;
+}
+
+#ta36Dialog .ta36-footer-row {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:15px;
+}
+
+#ta36Price {
+    margin:0!important;
+    padding:0!important;
+    background:transparent!important;
+}
+
+#ta36Price small {
+    display:block;
+}
+
+#ta36Price strong {
+    display:block;
+    color:var(--ta-primary);
+    font-size:25px;
+    font-weight:850;
+    margin-top:3px;
+}
+
+#ta36Save {
+    flex:1;
+    max-width:330px;
+
+    min-height:48px;
+    padding:12px;
+
+    background:var(--ta-primary)!important;
+    color:white!important;
+    border:0!important;
+    border-radius:10px!important;
+
+    font-size:14px;
+    font-weight:800;
+    cursor:pointer;
+}
+
+#ta36Save:disabled {
+    opacity:.5;
+    cursor:not-allowed;
+}
+
+#ta36Feedback {
+    font-size:12px;
+    line-height:1.6;
+    margin:0 0 8px;
+}
+
+#ta36Feedback:empty {
+    display:none;
+}
+
+#ta36Print {
+    display:block;
+    text-align:center;
+    color:var(--ta-primary);
+    font-weight:700;
+    padding:10px;
+    margin-top:8px;
+}
+
+@media(max-width:480px) {
+
+    #ta36Dialog {
+        width:calc(100vw - 14px)!important;
+        max-height:94dvh!important;
+        border-radius:15px!important;
+    }
+
+    #ta36Dialog .ta36-header,
+    #ta36Dialog .ta36-body,
+    #ta36Dialog .ta36-footer,
+    #ta36Order {
+        padding-left:12px;
+        padding-right:12px;
+    }
+
+    #ta36Order .ta36-stat {
+        padding:8px;
+    }
+
+    #ta36Order .ta36-stat strong {
+        font-size:14px;
+    }
+
+    #ta36Dialog .ta36-heading strong {
+        font-size:16px;
+    }
+
+    #ta36Dialog .ta36-footer-row {
+        gap:8px;
+    }
+
+    #ta36Price strong {
+        font-size:20px;
+    }
+
+    #ta36Save {
+        font-size:12px;
+    }
+}
+
+</style>
+
+<script src="{{ asset('assets/js/tish-pos-append-v36.js') }}?v=36.2" defer></script>
+
+
+
+<style>
+#tishTransferModal .tt-tender-choice {
+    min-height:46px;
+    background:#f5f5f5;
+    border:1px solid #dedede;
+    border-radius:12px;
+    font-weight:700;
+    cursor:pointer;
+}
+
+#tishTransferModal .tt-tender-choice[aria-pressed="true"] {
+    background:#861537;
+    color:white;
+    border-color:#861537;
+}
+
+#ttCashPanel[hidden] {
+    display:none!important;
+}
+
+#tishTransferModal[data-tish-cash-mode="cash"]
+    > :not(header):not(.tt-summary):not(#ttTenderSwitch):not(#ttCashPanel) {
+    display:none!important;
+}
+
+#ttCashSave:disabled {
+    opacity:.5;
+    cursor:not-allowed;
+}
+</style>
+
+<script>
+
+(function () {
+
+    // TISH-CASH-COLLECTION-V33.1
+
+    const modal=document.getElementById('tishTransferModal');
+
+    if(!modal) return;
+
+    const el=id=>document.getElementById(id);
+
+    const cashBtn=el('ttChooseCash');
+    const transferBtn=el('ttChooseTransfer');
+    const panel=el('ttCashPanel');
+    const amount=el('ttCashAmount');
+    const received=el('ttCashReceived');
+    const save=el('ttCashSave');
+    const feedback=el('ttCashFeedback');
+
+    let trigger=null;
+    let state=null;
+    let busy=false;
+    let completed=false;
+    let generation=0;
+
+    function money(value) {
+        return '₪'+Number(value||0).toFixed(2);
+    }
+
+    function message(text,error=false) {
+        feedback.textContent=text;
+        feedback.style.color=error?'#b91c1c':'#168044';
+    }
+
+    function validate() {
+
+        const value=Number(amount.value);
+
+        save.disabled=
+            busy || completed ||
+            !state ||
+            !received.checked ||
+            !Number.isFinite(value) ||
+            !amount.checkValidity() ||
+            value<=0 ||
+            Math.round(value*100)>
+                Math.round(Number(state.balance.remaining)*100);
+    }
+
+    function setMode(mode) {
+
+        modal.dataset.tishCashMode=mode;
+
+        cashBtn.setAttribute(
+            'aria-pressed',String(mode==='cash')
+        );
+
+        transferBtn.setAttribute(
+            'aria-pressed',String(mode==='transfer')
+        );
+
+        panel.hidden=mode!=='cash';
+    }
+
+    function reset() {
+
+        generation++;
+
+        state=null;
+        completed=false;
+        received.checked=false;
+        amount.value='';
+        message('');
+
+        transferBtn.disabled=false;
+
+        setMode('transfer');
+        validate();
+    }
+
+    function endpoint(button) {
+
+        const url=new URL(
+            button.dataset.tishTransfer,
+            window.location.href
+        );
+
+        if(url.origin!==window.location.origin){
+            throw new Error('مسار دفع غير صالح.');
+        }
+
+        if(button.dataset.location){
+            url.searchParams.set(
+                'location_id',button.dataset.location
+            );
+        }
+
+        return url;
+    }
+
+    document.addEventListener('click',event=>{
+
+        const button=event.target.closest(
+            '[data-tish-transfer]'
+        );
+
+        if(!button || busy) return;
+
+        trigger=button;
+
+        reset();
+
+    },true);
+
+    transferBtn.addEventListener('click',()=>{
+
+        if(busy || completed) return;
+
+        generation++;
+        setMode('transfer');
+
+    });
+
+    cashBtn.addEventListener('click',async()=>{
+
+        if(!trigger || busy || completed) return;
+
+        const current=++generation;
+
+        setMode('cash');
+
+        state=null;
+
+        received.checked=false;
+        amount.value='';
+
+        validate();
+
+        message('جاري تحميل المبلغ المتبقي...');
+
+        try {
+
+            const response=await fetch(
+                endpoint(trigger),
+                {
+                    credentials:'same-origin',
+                    headers:{'Accept':'application/json'},
+                    cache:'no-store'
+                }
+            );
+
+            if(current!==generation) return;
+
+            if(!response.ok){
+                throw new Error('تعذر تحميل بيانات الدفع.');
+            }
+
+            const data=await response.json();
+
+            if(current!==generation) return;
+
+            if(!data.cash_method ||
+                data.cash_method.type!=='cash'){
+                throw new Error(
+                    'طريقة الدفع النقدي غير مفعلة لهذا الفرع.'
+                );
+            }
+
+            state=data;
+
+            amount.max=Number(data.balance.remaining).toFixed(2);
+            amount.value=amount.max;
+
+            el('ttTotal').textContent=money(data.balance.total);
+            el('ttPaid').textContent=money(data.balance.paid);
+            el('ttRemaining').textContent=money(data.balance.remaining);
+
+            message(
+                Number(data.balance.remaining)>0
+                    ? 'المتبقي: '+money(data.balance.remaining)
+                    : 'لا يوجد مبلغ متبقٍ للتحصيل.'
+            );
+
+            validate();
+
+        }catch(error){
+
+            if(current===generation){
+                message(error.message,true);
+            }
+        }
+    });
+
+    amount.addEventListener('input',validate);
+    received.addEventListener('change',validate);
+
+    save.addEventListener('click',async()=>{
+
+        validate();
+
+        if(save.disabled || !trigger) return;
+
+        const currentTrigger=trigger;
+        const currentState=state;
+
+        const csrf=
+            document.querySelector('meta[name="csrf-token"]')?.content ||
+            document.querySelector('input[name="_token"]')?.value;
+
+        if(!csrf){
+            message('تعذر قراءة جلسة الحماية. حدّث الصفحة.',true);
+            return;
+        }
+
+        busy=true;
+
+        cashBtn.disabled=true;
+        transferBtn.disabled=true;
+
+        validate();
+
+        message('جاري تسجيل الدفعة...');
+
+        try {
+
+            const response=await fetch(
+                endpoint(currentTrigger),
+                {
+                    method:'POST',
+                    credentials:'same-origin',
+                    headers:{
+                        'Accept':'application/json',
+                        'Content-Type':'application/json',
+                        'X-CSRF-TOKEN':csrf
+                    },
+                    body:JSON.stringify({
+
+                        location_id:Number(
+                            currentTrigger.dataset.location
+                        ),
+
+                        payment_method_id:Number(
+                            currentState.cash_method.id
+                        ),
+
+                        amount:Number(amount.value),
+
+                        expected_remaining:Number(
+                            currentState.balance.remaining
+                        ),
+
+                        payment_received_confirmed:true
+
+                    })
+                }
+            );
+
+            const data=await response.json();
+
+            if(!response.ok || !data.ok){
+
+                throw new Error(
+                    Object.values(data.errors||{}).flat()[0] ||
+                    data.message ||
+                    'تعذر تسجيل الدفعة.'
+                );
+            }
+
+            completed=true;
+
+            el('ttTotal').textContent=money(data.balance.total);
+            el('ttPaid').textContent=money(data.balance.paid);
+            el('ttRemaining').textContent=money(data.balance.remaining);
+
+            if(Number(data.balance.remaining)<=0){
+
+                currentTrigger.hidden=true;
+
+            }else{
+
+                currentTrigger.textContent=
+                    '+ إضافة دفعة — '+money(data.balance.remaining);
+            }
+
+            message(
+                data.status==='pending_verification'
+                    ? 'تم التسجيل وبانتظار التحقق المالي.'
+                    : 'تم تسجيل الدفعة النقدية بنجاح. المتبقي: '+
+                      money(data.balance.remaining)
+            );
+
+            received.checked=false;
+
+        }catch(error){
+
+            // Reload the balance before another submission,
+            // particularly after an uncertain network response.
+
+            state=null;
+
+            message(
+                error.message+
+                ' أعد اختيار نقدًا لتحديث الرصيد قبل المحاولة.',
+                true
+            );
+
+        }finally{
+
+            busy=false;
+
+            cashBtn.disabled=completed;
+            transferBtn.disabled=completed;
+
+            validate();
+        }
+    });
+
+    modal.addEventListener('cancel',event=>{
+
+        if(busy) event.preventDefault();
+
+    });
+
+    el('ttClose')?.addEventListener('click',event=>{
+
+        if(busy){
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+
+    },true);
+
+    modal.addEventListener('close',()=>{
+
+        if(!busy){
+            cashBtn.disabled=false;
+            reset();
+        }
+
+    });
+
+})();
+
+</script>
+
+<style>
+#tishTransferModal{
+    width:min(460px,calc(100vw - 24px));
+    max-height:90dvh;
+    overflow:auto;
+    border:1px solid #ddd;
+    border-radius:20px;
+    background:#fff;
+    color:#252525;
+    padding:20px;
+    box-shadow:0 24px 80px #0004;
+}
+#tishTransferModal::backdrop{background:#15151599}
+#tishTransferModal .tt-head{
+    display:flex;align-items:center;
+    justify-content:space-between;
+    margin-bottom:18px;
+}
+#tishTransferModal .tt-head strong{font-size:19px}
+#ttOrderNumber{display:block;color:#888;margin-top:4px}
+#ttClose{
+    border:0;background:#f3f3f3;
+    width:34px;height:34px;border-radius:50%;
+    font-size:22px;cursor:pointer;
+}
+.tt-summary{
+    display:grid;grid-template-columns:repeat(3,1fr);
+    gap:7px;text-align:center;
+}
+.tt-summary div{
+    padding:12px 3px;background:#f7f6f3;
+    border-radius:12px;font-size:11px;
+}
+.tt-summary strong{
+    display:block;font-size:19px;margin-top:7px;
+}
+#ttPaid{color:#168044}
+#ttRemaining{color:#ad211a}
+#ttForm{display:grid;gap:8px}
+#ttForm label{font-weight:700;font-size:13px}
+#ttForm label small{
+    font-size:11px;color:#888;font-weight:400;
+}
+#ttForm input:not([type=checkbox]),#ttForm select{
+    width:100%;min-height:42px;box-sizing:border-box;
+    border:1px solid #ddd;border-radius:9px;
+    background:#fff;padding:10px;color:#222;
+}
+.tt-amount{display:flex;gap:7px}
+#ttFull{
+    white-space:nowrap;border:0;background:#f1ede7;
+    border-radius:9px;padding:8px;cursor:pointer;
+}
+.tt-confirm{
+    display:flex;align-items:center;gap:8px;
+    background:#f6f6f6;padding:12px;border-radius:9px;
+    margin-top:6px;
+}
+#ttSave{
+    background:#a51f17;color:white;
+    border:0;border-radius:10px;
+    padding:13px;font-weight:800;cursor:pointer;
+}
+#ttSave:disabled{opacity:.5;cursor:wait}
+#ttFeedback{font-size:12px;color:#a51f17;margin:0}
+#ttPending{font-size:12px;color:#986411}
+[data-tish-transfer-summary]{
+    font-size:12px;padding:5px;
+}
+</style>
+
+<script>
+(function(){
+
+    const modal = document.getElementById('tishTransferModal');
+    const $ = id => document.getElementById(id);
+    const form = $('ttForm');
+
+    let endpoint,location,trigger,current;
+    let accounts = [],balance = null;
+    let busy = false;
+
+    const money = n => Number(n || 0).toFixed(2)+' ₪';
+
+    function renderBalance(b){
+        balance=b;
+        $('ttTotal').textContent=money(b.total);
+        $('ttPaid').textContent=money(b.paid);
+        $('ttRemaining').textContent=money(b.remaining);
+        $('ttPending').textContent=b.pending>0
+            ? 'دفعات بانتظار التحقق: '+money(b.pending)
+            : '';
+        $('ttAmount').max=b.remaining;
+        $('ttAmount').value=Number(b.remaining).toFixed(2);
+        $('ttSave').disabled=b.remaining<=0;
+    }
+
+    function syncAccounts(){
+        const list=accounts.filter(a=>
+            String(a.payment_method_id)===$('ttMethod').value
+        );
+
+        $('ttAccount').replaceChildren(
+            new Option('اختر حساب الاستلام','')
+        );
+
+        list.forEach(a=>{
+            $('ttAccount').add(
+                new Option(a.name,a.id)
+            );
+        });
+
+        if(list.length===1){
+            $('ttAccount').value=String(list[0].id);
+        }
+    }
+
+    async function request(url,options={}){
+        const response=await fetch(url,{
+            credentials:'same-origin',
+            ...options,
+            headers:{
+                'Accept':'application/json',
+                ...(options.headers||{})
+            }
+        });
+
+        const data=await response.json();
+
+        if(!response.ok){
+            throw new Error(
+                Object.values(data.errors||{}).flat()[0]
+                || data.message || 'تعذر تنفيذ العملية'
+            );
+        }
+
+        return data;
+    }
+
+    document.addEventListener('click',async event=>{
+        const btn=event.target.closest('[data-tish-transfer]');
+        if(!btn || busy)return;
+
+        event.preventDefault();
+
+        const attempt={};
+        current=attempt;
+        trigger=btn;
+        endpoint=btn.dataset.tishTransfer;
+        location=btn.dataset.location;
+
+        form.reset();
+        balance=null;
+        $('ttSave').disabled=true;
+        $('ttFeedback').textContent='جارٍ تحميل بيانات الطلب...';
+
+        ['ttTotal','ttPaid','ttRemaining'].forEach(
+            id=>$(id).textContent='—'
+        );
+
+        $('ttPending').textContent='';
+        $('ttOrderNumber').textContent='';
+        $('ttMethod').replaceChildren();
+        $('ttAccount').replaceChildren();
+
+        if(!modal.open)modal.showModal();
+
+        try{
+            const data=await request(
+                endpoint+'?location_id='+encodeURIComponent(location)
+            );
+
+            if(current!==attempt || !modal.open)return;
+
+            $('ttOrderNumber').textContent=data.number;
+            accounts=data.accounts;
+
+            $('ttMethod').add(new Option('اختر الطريقة',''));
+
+            data.methods.forEach(m=>
+                $('ttMethod').add(new Option(m.name,m.id))
+            );
+
+            if(data.methods.length===1){
+                $('ttMethod').value=String(data.methods[0].id);
+            }
+
+            syncAccounts();
+            renderBalance(data.balance);
+            $('ttFeedback').textContent='';
+
+        }catch(error){
+            $('ttFeedback').textContent=error.message;
+        }
+    });
+
+    $('ttMethod').addEventListener('change',syncAccounts);
+
+    $('ttFull').addEventListener('click',()=>{
+        if(balance)$('ttAmount').value=
+            Number(balance.remaining).toFixed(2);
+    });
+
+    $('ttClose').addEventListener('click',()=>{
+        if(!busy){
+            current=null;
+            modal.close();
+        }
+    });
+
+    modal.addEventListener('cancel',event=>{
+        if(busy)event.preventDefault();
+        else current=null;
+    });
+
+    form.addEventListener('submit',async event=>{
+        event.preventDefault();
+
+        if(busy || !balance)return;
+
+        const amount=Number($('ttAmount').value);
+
+        if(amount<=0 || amount>balance.remaining){
+            $('ttFeedback').textContent=
+                'المبلغ يتجاوز المتبقي القابل للتحصيل.';
+            return;
+        }
+
+        busy=true;
+        $('ttSave').disabled=true;
+        $('ttSave').textContent='جارٍ التسجيل...';
+        $('ttFeedback').textContent='';
+
+        try{
+            const csrf=document.querySelector(
+                'meta[name="csrf-token"]'
+            )?.content || document.querySelector(
+                'input[name="_token"]'
+            )?.value;
+
+            const data=await request(endpoint,{
+                method:'POST',
+                headers:{
+                    'Content-Type':'application/json',
+                    'X-CSRF-TOKEN':csrf
+                },
+                body:JSON.stringify({
+                    location_id:Number(location),
+                    payment_method_id:$('ttMethod').value,
+                    location_payment_account_id:$('ttAccount').value,
+                    amount,
+                    expected_remaining:balance.remaining,
+                    reference_number:$('ttReference').value || null,
+                    sender_phone:$('ttPhone').value || null,
+                    payment_received_confirmed:$('ttConfirmed').checked
+                })
+            });
+
+            renderBalance(data.balance);
+
+            const wrapper=trigger.closest('.rb-server-order-wrapper');
+
+            const summary=wrapper?.querySelector(
+                '[data-tish-transfer-summary]'
+            );
+
+            if(summary){
+                summary.textContent=
+                    'المدفوع: '+money(data.balance.paid)+
+                    ' | المعلق: '+money(data.balance.pending)+
+                    ' | المتبقي للتحصيل: '+money(data.balance.remaining);
+            }
+
+            if(data.balance.remaining<=0){
+                trigger.hidden=true;
+            }else{
+                trigger.textContent=
+                    '+ إضافة دفعة — '+money(data.balance.remaining);
+            }
+
+            $('ttFeedback').textContent=
+                data.status==='pending_verification'
+                ? 'تم تسجيل الحوالة وهي بانتظار التحقق المالي.'
+                : 'تم تسجيل الحوالة بنجاح.';
+
+            $('ttFeedback').style.color='#168044';
+
+            $('ttConfirmed').checked=false;
+            $('ttReference').value='';
+            $('ttPhone').value='';
+
+        }catch(error){
+            $('ttFeedback').style.color='#a51f17';
+            $('ttFeedback').textContent=error.message;
+
+        }finally{
+            busy=false;
+            $('ttSave').disabled=
+                !balance || balance.remaining<=0;
+
+            $('ttSave').textContent='تسجيل الحوالة';
+        }
+    });
+
+})();
+</script>
+
+
     @can('customers.create')
     <div class="rb-modal" id="rbQuickCustomerModal" hidden aria-hidden="true">
         <div class="rb-modal-backdrop" data-close-quick-customer></div>
@@ -753,8 +2727,8 @@
                         <input id="rbQuickCustomerName" class="rb-control" maxlength="150" autocomplete="name" required>
                     </div>
                     <div class="rb-field">
-                        <label for="rbQuickCustomerPhone">رقم الجوال *</label>
-                        <input id="rbQuickCustomerPhone" class="rb-control" type="tel" maxlength="20" autocomplete="tel" required>
+                        <label for="rbQuickCustomerPhone">رقم الجوال (اختياري)</label>
+                        <input id="rbQuickCustomerPhone" class="rb-control" type="tel" maxlength="20" autocomplete="tel">
                     </div>
                     <div class="rb-field">
                         <label for="rbQuickCustomerSecondaryPhone">هاتف بديل</label>
@@ -917,7 +2891,9 @@
                 <select id="rbTransferTableSelect" class="rb-control" required>
                     <option value="">اختر الطاولة</option>
                     @foreach($tables as $table)
-                        <option value="{{ $table->id }}" data-occupied="{{ $table->activeSession ? '1' : '0' }}">
+                        <option value="{{ $table->id }}" data-occupied="{{ $table->activeSession ? '1' : '0' }}"
+                                    data-tish-table-name="{{ $table->displayName() }}"
+                                    data-tish-capacity="{{ $table->capacity }}">
                             {{ $table->displayName() }}{{ $table->activeSession ? ' — مشغولة' : '' }}
                         </option>
                     @endforeach
@@ -971,6 +2947,92 @@
 {{-- =========================================================
      ORDERS / DRAFTS DRAWER
 ========================================================= --}}
+
+<style>
+/* TISH-POS-QR-ADDONS-V2 */
+
+.tish-qr-addon-list {
+    display:grid;
+    gap:7px;
+    margin:8px 0 12px;
+    padding:10px;
+    background:rgba(136,19,55,.045);
+    border-inline-start:2px solid #881337;
+    border-radius:7px;
+}
+
+.tish-qr-addon-row {
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+    font-size:.79rem;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+}
+
+.tish-qr-addon-row small {
+    white-space:nowrap;
+    flex-shrink:0;
+    font-weight:700;
+}
+
+.tish-qr-addon-total {
+    border-top:1px solid rgba(136,19,55,.15);
+    padding-top:7px;
+    margin-top:3px;
+    font-size:.76rem;
+    font-weight:700;
+    color:#881337;
+}
+
+</style>
+
+<style>
+/* TISH-ORDER-RECEIPT-V7 */
+
+.tish-v7-qr-product {
+    list-style:none;
+    padding:8px 0;
+    min-width:0;
+}
+
+.tish-v7-qr-main {
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    padding:8px 0;
+    font-size:.88rem;
+    border-bottom:1px solid rgba(136,19,55,.12);
+}
+
+.tish-v7-qr-addon {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 28px 74px;
+    align-items:center;
+    gap:6px;
+    padding:7px 0;
+    border-bottom:1px solid rgba(136,19,55,.07);
+    font-size:.78rem;
+    line-height:1.6;
+}
+
+.tish-v7-qr-addon > span:first-child {
+    overflow-wrap:anywhere;
+    min-width:0;
+}
+
+.tish-v7-qr-addon > span:nth-child(2) {
+    text-align:center;
+}
+
+.tish-v7-qr-addon strong {
+    white-space:nowrap;
+    text-align:center;
+    color:#881337;
+}
+
+</style>
 <div class="rb-drawer-backdrop" id="rbDrawerBackdrop" hidden></div>
 <aside class="rb-drawer" id="rbOrdersDrawer" aria-hidden="true">
     <div class="rb-drawer-head">
@@ -991,7 +3053,9 @@
         </label>
     </div>
 
-    <div class="rb-drawer-section" id="rbLocalDraftSection" hidden>
+    {{-- TISH-DRAWER-SCROLL-V39.5 --}}
+<div id="rbDrawerScrollV395" class="rb-drawer-scroll-v395" tabindex="0" role="region" aria-label="قائمة الطلبات والمسودات">
+<div class="rb-drawer-section" id="rbLocalDraftSection" hidden>
         <div class="rb-drawer-section-title">المسودة المحلية</div>
         <div id="rbLocalDraftContainer"></div>
     </div>
@@ -1000,8 +3064,177 @@
         <div class="rb-drawer-section-title" id="rbServerOrdersTitle">آخر الطلبات المسجلة</div>
         <button type="button" id="rbRefreshRecentOrders" class="rb-load-more" hidden>تحديث الطلبات والحالات</button>
         @include('restaurant.pos.partials.recent-orders')
+@include('restaurant.pos.partials.refund-window')
     </div>
+
+</div>
 </aside>
+
+
+<style>
+
+/* TISH-DRAWER-SCROLL-V39.5 */
+
+#rbOrdersDrawer{
+
+    display:flex!important;
+    flex-direction:column!important;
+
+    height:100vh!important;
+    height:100dvh!important;
+
+    max-height:100dvh!important;
+    min-height:0!important;
+
+    overflow:hidden!important;
+
+    box-sizing:border-box!important;
+}
+
+/* Fixed drawer title and search area */
+
+#rbOrdersDrawer > .rb-drawer-head,
+#rbOrdersDrawer > .rb-drawer-search{
+
+    flex:0 0 auto!important;
+    flex-shrink:0!important;
+
+    position:relative;
+
+    z-index:2;
+}
+
+/* Unified vertical scrolling */
+
+#rbDrawerScrollV395{
+
+    flex:1 1 0%!important;
+
+    width:100%!important;
+
+    min-height:0!important;
+    min-width:0!important;
+
+    height:auto!important;
+
+    overflow-y:scroll!important;
+    overflow-x:hidden!important;
+
+    overscroll-behavior-y:contain;
+
+    -webkit-overflow-scrolling:touch;
+
+    touch-action:pan-y pinch-zoom;
+
+    scrollbar-width:thin;
+
+    scrollbar-color:
+        #98143c
+        rgba(152,20,60,.06);
+
+    scrollbar-gutter:stable;
+
+    padding-bottom:
+        max(24px,env(safe-area-inset-bottom));
+
+    box-sizing:border-box!important;
+
+    direction:rtl;
+
+    scroll-behavior:auto;
+}
+
+/* Disable nested scroll containers */
+
+#rbDrawerScrollV395 > .rb-drawer-section{
+
+    display:block;
+
+    flex:none!important;
+
+    height:auto!important;
+    max-height:none!important;
+    min-height:0!important;
+
+    overflow:visible!important;
+}
+
+/* Respect the existing drawer modes */
+
+#rbDrawerScrollV395 > .rb-drawer-section[hidden]{
+
+    display:none!important;
+}
+
+#rbDrawerScrollV395
+#rbLocalDraftContainer{
+
+    height:auto!important;
+    max-height:none!important;
+
+    overflow:visible!important;
+}
+
+/* Visible scrollbar */
+
+#rbDrawerScrollV395::-webkit-scrollbar{
+
+    width:7px;
+}
+
+#rbDrawerScrollV395::-webkit-scrollbar-track{
+
+    background:rgba(152,20,60,.05);
+
+    border-radius:10px;
+}
+
+#rbDrawerScrollV395::-webkit-scrollbar-thumb{
+
+    background:#b64d70;
+
+    border-radius:10px;
+
+    border:1px solid transparent;
+}
+
+#rbDrawerScrollV395::-webkit-scrollbar-thumb:hover{
+
+    background:#98143c;
+}
+
+#rbDrawerScrollV395:focus-visible{
+
+    outline:2px solid #98143c;
+    outline-offset:-2px;
+}
+
+/* Keep action buttons reachable */
+
+#rbDrawerScrollV395
+.rb-local-draft-actions{
+
+    flex-wrap:wrap!important;
+}
+
+@media(max-width:600px){
+
+    #rbOrdersDrawer{
+
+        max-width:100vw!important;
+    }
+
+    #rbDrawerScrollV395{
+
+        padding-bottom:
+            max(32px,env(safe-area-inset-bottom));
+    }
+}
+
+</style>
+
+
+
 
 
 <style>
@@ -3827,6 +6060,78 @@ body.rb-pos-mode {
  .rb-pos .rb-checkout-overview>span:last-child strong{font-size:17px}
  .rb-pos #rbCheckoutModal .rb-modal-head,.rb-pos #rbCheckoutModal .rb-modal-body,.rb-pos #rbCheckoutModal .rb-modal-foot{padding:10px 12px}
 }
+
+/* POS V6 — presentation layer; existing checkout and order handlers unchanged. */
+
+.rb-pos .rb-v6-shortcuts{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;padding:5px 8px;color:var(--rb-muted);font-size:11px}
+.rb-pos .rb-v6-shortcuts kbd{font:inherit;font-weight:800;color:var(--rb-orange);background:var(--rb-soft);border:1px solid var(--rb-border);border-radius:5px;padding:2px 5px;margin-inline-end:4px}
+.rb-pos .rb-pos-more-tools{position:relative}
+.rb-pos .rb-pos-more-tools[open]{display:block;z-index:45}
+.rb-pos .rb-pos-more-tools-items{display:none}
+.rb-pos .rb-pos-more-tools[open] .rb-pos-more-tools-items{position:absolute;inset-inline-end:0;top:calc(100% + 5px);display:flex;flex-direction:column;align-items:stretch;min-width:180px;margin:0;padding:8px;background:var(--rb-white);border:1px solid var(--rb-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+
+.rb-pos .rb-product-grid:not(.rb-list-view):not(.rb-compact-view){align-content:start}
+.rb-pos .rb-product-grid:not(.rb-list-view):not(.rb-compact-view) .rb-product-image{height:clamp(90px,8vw,135px)}
+.rb-pos .rb-product-name{font-size:14px;min-height:36px}
+.rb-pos .rb-product-price{font-size:16px;font-variant-numeric:tabular-nums}
+.rb-pos .rb-product-plus{width:38px;height:38px;flex-basis:38px}
+.rb-pos .rb-product-card:focus-visible,.rb-pos .rb-btn:focus-visible,.rb-pos .rb-action:focus-visible{outline:2px solid var(--rb-orange);outline-offset:2px}
+.rb-pos .rb-product-card,.rb-pos .rb-category-tab{transition:background-color .12s,border-color .12s,box-shadow .12s,transform .12s}
+
+.rb-pos .rb-order-status-pill{background:var(--rb-orange-soft);color:var(--rb-orange);font-size:12px;padding:6px 10px}
+.rb-pos .rb-order-title-copy strong{font-size:18px}
+.rb-pos .rb-cart-empty{min-height:110px;height:100%}
+.rb-pos .rb-cart-empty strong{font-size:14px}
+.rb-pos .rb-cart-empty span{font-size:12px}
+.rb-pos .rb-summary-row{font-size:13px;padding-block:3px}
+.rb-pos .rb-summary-total strong{font-size:30px;font-variant-numeric:tabular-nums}
+.rb-pos .rb-order-actions .rb-action{min-height:48px}
+.rb-pos .rb-order-actions .rb-action-title{font-size:13px}
+
+@media(min-width:1024px) and (min-height:720px){
+ .rb-pos .rb-pos-shell{grid-template-columns:minmax(0,1fr) clamp(360px,35%,550px)}
+ .rb-pos .rb-order-panel{display:flex;flex-direction:column;overflow:hidden}
+ .rb-pos .rb-order-top-controls{flex:0 0 auto}
+ .rb-pos .rb-order-card{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+ .rb-pos .rb-order-card>*:not(.rb-cart-scroll){flex-shrink:0}
+ .rb-pos .rb-cart-scroll{flex:1 1 0;min-height:70px;overflow:auto;overscroll-behavior:contain}
+ .rb-pos .rb-product-grid:not(.rb-list-view):not(.rb-compact-view){grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+}
+
+@media(max-width:820px){
+ .rb-pos .rb-v6-shortcuts{display:none}
+ .rb-pos .rb-pos-more-tools[open] .rb-pos-more-tools-items{position:static;flex-direction:row;min-width:0;box-shadow:none}
+}
+
+@media(prefers-reduced-motion:reduce){
+ .rb-pos .rb-product-card,.rb-pos .rb-category-tab{transition:none}
+ .rb-pos .rb-product-card:active{transform:none}
+}
+
+
+/* POS V6 — drawer order identity */
+
+.rb-drawer .rb-server-order-top strong {
+    color: var(--rb-text,#281820);
+    font-size: 16px;
+    font-weight: 850;
+    line-height: 1.5;
+    opacity: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.rb-drawer .rb-server-order-card:hover .rb-server-order-top strong {
+    color: var(--rb-text,#281820);
+}
+
+.rb-drawer .rb-server-order-meta .rb-order-customer-name {
+    color: var(--rb-text,#281820);
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.5;
+    opacity: 1;
+}
+
 </style>
 
 <script>
@@ -4066,6 +6371,89 @@ document.addEventListener('DOMContentLoaded', () => {
     const quickCashBtn = document.getElementById('rbQuickCashBtn');
     const quickCashExpand = document.getElementById('rbQuickCashExpand');
     const customerSelect = document.getElementById('rbCustomerSelect');
+
+    // TISH-POS-CUSTOMER-SEARCH-V2925
+    (() => {
+        const wrap = document.getElementById('tishPosCustomerSearch');
+        const query = document.getElementById('tishPosCustomerQuery');
+        const results = document.getElementById('tishPosCustomerResults');
+        const count = document.getElementById('tishPosCustomerCount');
+        if (!wrap || !query || !results || !count || !customerSelect) return;
+        const normalize = value => String(value || '').normalize('NFKC').toLowerCase()
+            .replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 0x660))
+            .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x6f0))
+            .replace(/[\u064b-\u065f\u0670\u0640]/g, '')
+            .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+        const digits = value => normalize(value).replace(/\D/g, '');
+        function clear() {
+            query.value = '';
+            results.replaceChildren();
+            results.hidden = true;
+            count.textContent = '';
+        }
+        function choose(option) {
+            if (option.disabled || option.parentElement?.disabled) return;
+            customerSelect.value = option.value;
+            customerSelect.dispatchEvent(new Event('change', {bubbles:true}));
+            clear();
+            customerSelect.focus({preventScroll:true});
+        }
+        function render() {
+            const search = normalize(query.value);
+            results.replaceChildren();
+            if (!search) { results.hidden = true; count.textContent = ''; return; }
+            const phoneSearch = /^[+\d\s().-]+$/.test(search) && digits(search).length > 0;
+            const words = search.split(' ');
+            const matches = Array.from(customerSelect.options).filter(option => {
+                if (option.disabled || option.parentElement?.disabled) return false;
+                const label = normalize(option.textContent);
+                if (phoneSearch) return digits(label).includes(digits(search));
+                return words.every(word => label.includes(word));
+            });
+            count.textContent = matches.length
+                ? 'تم العثور على ' + matches.length + ' عميل' + (matches.length > 12 ? ' — أول 12 نتيجة، ضيّق البحث' : '')
+                : 'لا توجد نتائج مطابقة. يمكنك تعديل البحث أو إضافة عميل جديد إن كانت لديك الصلاحية.';
+            const fragment = document.createDocumentFragment();
+            for (const option of matches.slice(0,12)) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'tish-customer-result';
+                button.textContent = option.textContent.trim();
+                button.addEventListener('click', () => choose(option));
+                fragment.appendChild(button);
+            }
+            results.appendChild(fragment);
+            results.hidden = matches.length === 0;
+        }
+        query.addEventListener('input', render);
+        query.addEventListener('keydown', event => {
+            if (event.isComposing) return;
+            if (event.key === 'Enter') {
+                event.preventDefault(); event.stopPropagation();
+                results.querySelector('button')?.click();
+            } else if (event.key === 'ArrowDown' && !results.hidden) {
+                event.preventDefault(); results.querySelector('button')?.focus();
+            } else if (event.key === 'Escape' && query.value) {
+                event.preventDefault(); event.stopPropagation(); clear();
+            }
+        });
+        results.addEventListener('keydown', event => {
+            const buttons = [...results.querySelectorAll('button')];
+            const index = buttons.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+                if (next < 0) query.focus();
+                else buttons[Math.min(next, buttons.length - 1)]?.focus();
+            }
+        });
+        customerSelect.addEventListener('change', clear);
+        const modal = document.getElementById('rbCheckoutModal');
+        if (modal) new MutationObserver(() => { if (modal.hidden) clear(); })
+            .observe(modal, {attributes:true,attributeFilter:['hidden']});
+        wrap.hidden = false;
+    })();
+
     const quickCustomerModal = document.getElementById('rbQuickCustomerModal');
     const quickCustomerOpen = document.getElementById('rbQuickCustomerOpen');
     const quickCustomerSave = document.getElementById('rbQuickCustomerSave');
@@ -4136,10 +6524,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (quickCustomerSaving || !quickCustomerUrl) return;
         const name = quickCustomerName.value.trim();
         const phone = quickCustomerPhone.value.trim();
-        if (!name || !phone) {
-            quickCustomerError.textContent = 'أدخل اسم العميل ورقم الجوال.';
+        if (!name) {
+            quickCustomerError.textContent = 'أدخل اسم العميل.';
             quickCustomerError.hidden = false;
-            (!name ? quickCustomerName : quickCustomerPhone).focus();
+            quickCustomerName.focus();
             return;
         }
         quickCustomerSaving = true;
@@ -4156,7 +6544,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || form.querySelector('[name="_token"]').value,
                 },
                 body: JSON.stringify({
-                    name, phone, location_id: locationId,
+                    name, phone: phone || null, location_id: locationId,
                     customer_type: quickCustomerType.value,
                     secondary_phone: quickValue('rbQuickCustomerSecondaryPhone') || null,
                     contact_person: quickCustomerType.value !== 'individual'
@@ -4186,7 +6574,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(firstError || data.message || 'تعذر حفظ العميل.');
             }
             const customer = data.customer;
-            const option = new Option(customer.name + ' — ' + customer.phone, String(customer.id), true, true);
+            const option = new Option(customer.name + (customer.phone ? ' — ' + customer.phone : ''), String(customer.id), true, true);
             customerSelect.add(option);
             customerSelect.value = String(customer.id);
             customerSelect.dispatchEvent(new Event('change', {bubbles:true}));
@@ -4311,10 +6699,123 @@ document.addEventListener('DOMContentLoaded', () => {
             url.searchParams.set('items[' + index + '][product_id]', String(item.product_id || item.id));
             if (item.variant_id) url.searchParams.set('items[' + index + '][product_variant_id]', String(item.variant_id));
             url.searchParams.set('items[' + index + '][quantity]', String(item.quantity));
+
+            // TISH-CART-DEMAND-V12
+
+            (item.modifiers || []).forEach(
+                (modifier, modifierIndex) => {
+
+                    const key =
+                        'items[' + index + '][modifiers]['
+                        + modifierIndex + ']';
+
+                    url.searchParams.set(
+                        key + '[modifier_id]',
+                        String(modifier.modifier_id)
+                    );
+
+                    url.searchParams.set(
+                        key + '[quantity]',
+                        String(modifier.quantity || 1)
+                    );
+                }
+            );
+
         });
         const response = await fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'});
-        if (!response.ok) throw new Error('تعذر فحص توفر الأصناف حاليًا. لم يتم إرسال الطلب؛ تحقق من الاتصال.');
+        // TISH-POS-LIVE-TRACE-V34.1
+        const trace = response.headers.get('X-Tish-POS-Trace');
+        const traceLabel = trace
+            ? ' | مرجع الفحص: '+trace.substring(0,8)
+            : '';
+
+        if (!response.ok) {
+
+            let detail = '';
+
+            if (response.status === 422) {
+
+                const problem = await response.json().catch(()=>({}));
+
+                const first = Object.values(
+                    problem.errors || {}
+                ).flat()[0] || problem.message || '';
+
+                if (/[\u0600-\u06ff]/.test(String(first))) {
+                    detail = String(first).substring(0,500);
+                }
+            }
+
+            if (response.status === 401 || response.status === 419) {
+
+                detail = 'انتهت جلسة الكاشير. حدّث الصفحة وسجل الدخول عند الحاجة.';
+
+            } else if (response.status === 403) {
+
+                detail = 'لا توجد صلاحية كافية لتنفيذ فحص البيع.';
+
+            } else if (response.status === 414) {
+
+                detail = 'حجم بيانات السلة أكبر من الحد المسموح.';
+            }
+
+            throw new Error(
+                'تعذر فحص توفر الأصناف — HTTP '+
+                response.status+
+                (detail ? ': '+detail : '')+
+                traceLabel
+            );
+        }
+
         const data = await response.json();
+
+        // TISH-MODIFIER-STOCK-V11.2
+
+        if (!Array.isArray(data.modifier_availability)) {
+            throw new Error(
+                'تعذر التحقق من توفر الإضافات.'
+            );
+        }
+
+        const modifierStock = new Map(
+            data.modifier_availability.map(
+                row => [
+                    Number(row.modifier_id),
+                    row.available === true
+                ]
+            )
+        );
+
+        const unavailableModifiers = [];
+
+        for (const item of cart.values()) {
+
+            for (const selected of item.modifiers || []) {
+
+                if (
+                    modifierStock.get(
+                        Number(selected.modifier_id)
+                    ) !== true
+                ) {
+
+                    unavailableModifiers.push(
+                        selected.name ||
+                        ('#'+selected.modifier_id)
+                    );
+                }
+            }
+        }
+
+        if (unavailableModifiers.length) {
+
+            throw new Error(
+                'الإضافات التالية غير متوفرة: ' +
+                [...new Set(unavailableModifiers)]
+                    .join('، ') +
+                '. يرجى تعديل الطلب قبل المتابعة.'
+            );
+        }
+
         if (!Array.isArray(data.unavailable_ids)) throw new Error('تعذر التحقق من توفر الأصناف. لم يتم إرسال الطلب.');
         if (data.unavailable_ids.length) {
             const names = data.unavailable_ids.map(id => {
@@ -4347,6 +6848,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let receiptRequest = 0;
     let currentDraftPreview = null;
     let qrRequest = 0;
+
+    // TISH-QR-LIVE-DRAWER-V274
+    let qrLoading = false;
+    let qrLoadedPages = 1;
+    let qrLastSnapshot = '';
+    let qrLastRefresh = 0;
+    let qrFetchAbort = null;
     let qrSearchTimer;
 
     const cart = new Map();
@@ -4367,13 +6875,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Full active POS catalogue is kept in this tab between page navigation.
     // Cache is user+branch scoped, short-lived (5 minutes), never shared across
     // sessions and never used to bypass checkout's server-side validations.
-    const catalogStorageKey = `tish_pos_catalog_v2_${cashierUserId}_${locationId}`;
+    // TISH-POS-IMAGE-CACHE-V17-1
+    const catalogStorageKey = `tish_pos_catalog_v3_${cashierUserId}_${locationId}`;
     const catalogTtlMs = 5 * 60 * 1000;
     let completeCatalog = !hasMoreProducts;
     let allProducts = completeCatalog ? products.slice() : [];
     try {
         const cached = JSON.parse(sessionStorage.getItem(catalogStorageKey) || 'null');
-        if (cached?.version === 2
+        if (cached?.version === 3
             && cached.savedAt > Date.now() - catalogTtlMs
             && Array.isArray(cached.products)
             && cached.products.length === cached.total
@@ -4391,7 +6900,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!completeCatalog) return;
         try {
             sessionStorage.setItem(catalogStorageKey, JSON.stringify({
-                version: 2, savedAt: Date.now(), total: allProducts.length,
+                version: 3, savedAt: Date.now(), total: allProducts.length,
                 products: allProducts,
             }));
         } catch (_) { /* The live catalogue remains available in memory. */ }
@@ -4526,6 +7035,96 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
+    
+    // TISH-POS-UI-SOUNDS-V298
+    // TISH-POS-UI-SOUNDS-REPAIR-V2982
+    // TISH-POS-PERSISTENT-AUDIO-V29125
+    const tishUiSoundButton = document.getElementById('tishPosUiSoundToggle');
+    const tishUiSoundTest = document.getElementById('tishPosUiSoundTest');
+    const tishUiSoundKey = 'tish_pos_ui_sound_v1_'+cashierUserId+'_'+locationId;
+    let tishUiSoundEnabled = true;
+    let tishUiAudio = null;
+    let tishUiLastTone = -Infinity;
+    let tishUiUnlock = null;
+    try {tishUiSoundEnabled=localStorage.getItem(tishUiSoundKey)!=='off';}catch(_){}
+    function tishSyncUiSoundButton(){
+        const label=tishUiSoundEnabled?'أصوات الكاشير: تشغيل':'أصوات الكاشير: كتم';
+        if(tishUiSoundButton){
+            tishUiSoundButton.textContent=label;
+            tishUiSoundButton.setAttribute('aria-pressed',String(tishUiSoundEnabled));
+        }
+    }
+    function tishUnlockUiSound(event){
+        if(event && !event.isTrusted)return Promise.resolve(false);
+        if(!tishUiSoundEnabled)return Promise.resolve(false);
+        try{
+            const Context=window.AudioContext||window.webkitAudioContext;
+            if(!Context)return Promise.resolve(false);
+            if(!tishUiAudio||tishUiAudio.state==='closed')tishUiAudio=new Context();
+            if(tishUiAudio.state==='running')return Promise.resolve(true);
+            if(!tishUiUnlock || event?.isTrusted){
+                tishUiUnlock=tishUiAudio.resume().then(()=>tishUiAudio.state==='running',()=>false)
+                    .finally(()=>{tishUiUnlock=null;});
+            }
+            return tishUiUnlock;
+        }catch(_){return Promise.resolve(false);}
+    }
+    function tishEmitUiSound(kind){
+        if(!tishUiSoundEnabled||!tishUiAudio||tishUiAudio.state!=='running')return false;
+        try{
+            const now=tishUiAudio.currentTime;
+            if(kind!=='success'&&kind!=='test'&&now-tishUiLastTone<.05)return true;
+            tishUiLastTone=now;
+            const tones=kind==='test'?[[520,0,.16],[780,.18,.18]]:
+                kind==='success'?[[620,0,.09],[880,.10,.14]]:
+                kind==='remove'?[[440,0,.085]]:[[760,0,.075]];
+            for(const [freq,offset,length] of tones){
+                const osc=tishUiAudio.createOscillator(),gain=tishUiAudio.createGain(),start=now+offset;
+                osc.type='sine';osc.frequency.value=freq;
+                gain.gain.setValueAtTime(.0001,start);
+                gain.gain.exponentialRampToValueAtTime(kind==='test'?.16:.10,start+.012);
+                gain.gain.exponentialRampToValueAtTime(.0001,start+length);
+                osc.connect(gain);gain.connect(tishUiAudio.destination);
+                osc.onended=()=>{osc.disconnect();gain.disconnect();};
+                osc.start(start);osc.stop(start+length+.005);
+            }
+            return true;
+        }catch(_){return false;}
+    }
+    function tishPlayUiSound(kind){
+        if(!tishUiSoundEnabled)return;
+        if(tishUiAudio?.state==='running'){tishEmitUiSound(kind);return;}
+        // Resume can complete after the very first product click.
+        void tishUnlockUiSound().then(ok=>{if(ok)tishEmitUiSound(kind);}).catch(()=>{});
+    }
+    function tishSetUiSound(enabled){
+        tishUiSoundEnabled=enabled;
+        try{localStorage.setItem(tishUiSoundKey,enabled?'on':'off');}catch(_){}
+        tishSyncUiSoundButton();
+    }
+    document.addEventListener('pointerdown',event=>{if(event.isTrusted)void tishUnlockUiSound(event);},{capture:true,passive:true});
+    document.addEventListener('keydown',event=>{if(event.isTrusted)void tishUnlockUiSound(event);},true);
+    document.addEventListener('click',event=>{if(event.isTrusted)void tishUnlockUiSound(event);},true);
+    tishUiSoundButton?.addEventListener('click',event=>{
+        if(!event.isTrusted)return;
+        tishSetUiSound(!tishUiSoundEnabled);
+        if(tishUiSoundEnabled)void tishUnlockUiSound(event).then(ok=>{if(ok)tishEmitUiSound('test');});
+    });
+    tishUiSoundTest?.addEventListener('click',async event=>{
+        if(!event.isTrusted)return;
+        tishSetUiSound(true);
+        let timer;
+        try{
+            const ok=await Promise.race([tishUnlockUiSound(event),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),1800);})]);
+            if(ok&&tishEmitUiSound('test'))statusMessage('تم إرسال نغمة الاختبار. إذا لم تسمعها افحص كتم التبويب وصوت الجهاز.','success');
+            else statusMessage('تعذر تشغيل الصوت في المتصفح. تحقق من السماح بالصوت لهذا الموقع.','error');
+        }finally{clearTimeout(timer);}
+    });
+    tishSyncUiSoundButton();
+    // Attempt automatic resume; the first trusted gesture can retry a blocked resume.
+    if(tishUiSoundEnabled) void tishUnlockUiSound();
+    window.addEventListener('pageshow',()=>{if(tishUiSoundEnabled)void tishUnlockUiSound();});
+
     function addCartItem(row) {
         if (!row) return;
         if (cart.has(row.key)) {
@@ -4534,6 +7133,7 @@ document.addEventListener('DOMContentLoaded', () => {
             cart.set(row.key, row);
         }
         renderCart();
+        tishPlayUiSound('add');
     }
 
     function closeProductOptions() {
@@ -4696,11 +7296,104 @@ document.addEventListener('DOMContentLoaded', () => {
          * لذلك إلحاق الـ Toast بـ body مع z-index صغير يجعله خلف شاشة POS.
          * نضعه داخل rbRoot نفسه ليبقى فوق الواجهة.
          */
-        (rbRoot || document.body).appendChild(toast);
+        
+        // TISH-TOAST-FIX-V39.7.1
+
+        toast.setAttribute(
+            'role',
+            type === 'error' ? 'alert' : 'status'
+        );
+
+        toast.style.setProperty(
+            'z-index','2147483647','important'
+        );
+
+        toast.style.setProperty(
+            'position','fixed','important'
+        );
+
+        toast.style.setProperty(
+            'inset','auto','important'
+        );
+
+        toast.style.setProperty(
+            'left','50%','important'
+        );
+
+        toast.style.setProperty(
+            'bottom','28px','important'
+        );
+
+        toast.style.setProperty(
+            'transform','translateX(-50%)','important'
+        );
+
+        toast.style.setProperty(
+            'margin','0','important'
+        );
+
+        toast.style.setProperty(
+            'border','0','important'
+        );
+
+        toast.style.setProperty(
+            'width','max-content','important'
+        );
+
+        toast.style.setProperty(
+            'max-width','min(560px,90vw)','important'
+        );
+
+        toast.style.setProperty(
+            'font-size','14px','important'
+        );
+
+        toast.style.setProperty(
+            'box-sizing','border-box','important'
+        );
+
+        toast.style.setProperty(
+            'white-space','normal','important'
+        );
+
+        toast.style.setProperty(
+            'overflow-wrap','anywhere','important'
+        );
+
+        toast.style.setProperty(
+            'pointer-events','none','important'
+        );
+
+        // Promote only the real notification
+        // into the browser's top layer.
+
+        document.body.appendChild(toast);
+
+        if (typeof toast.showPopover === 'function') {
+
+            try {
+
+                toast.setAttribute(
+                    'popover','manual'
+                );
+
+                toast.showPopover();
+
+            } catch (error) {
+
+                toast.removeAttribute('popover');
+
+                console.warn(
+                    'TISH toast fallback',
+                    error
+                );
+            }
+        }
+
 
         window.setTimeout(
             () => toast.remove(),
-            type === 'error' ? 6000 : 3000
+            type === 'error' ? 10000 : 4000
         );
     }
 
@@ -4872,7 +7565,52 @@ document.addEventListener('DOMContentLoaded', () => {
         brandSelect.hidden = brands.length === 0;
     }
 
-    function renderProducts() {
+    
+    // TISH-POS-INCREMENTAL-BADGES-V2910
+    function tishProductQuantities() {
+        const quantities = new Map();
+        for (const item of cart.values()) {
+            const id = String(item.id);
+            quantities.set(id, (quantities.get(id) || 0) + (Number(item.quantity) || 0));
+        }
+        return quantities;
+    }
+    function tishCatalogRenderState() {
+        return [products, products.length, matchingTotal, hasMoreProducts, catalogLoading, catalogError, activeCategory];
+    }
+    function tishRefreshProductBadges() {
+        const quantities = tishProductQuantities();
+        const previous = renderCart.tishPreviousProductQty;
+        const state = tishCatalogRenderState();
+        const oldState = renderProducts.tishCatalogState;
+        const cards = productGrid.querySelectorAll('.rb-product-card[data-product-id]');
+        // Catalogue changes still use the original full renderer; only cart-only
+        // updates keep the existing cards/images, focus and scroll position.
+        if (!oldState || state.some((value,index)=>value!==oldState[index])
+            || cards.length!==products.length
+            || Array.from(cards).some((card,index)=>card.dataset.productId!==String(products[index].id)
+                || !card.querySelector('.rb-product-qty-badge'))) {
+            renderProducts(quantities);
+        }
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        for (const card of productGrid.querySelectorAll('.rb-product-card[data-product-id]')) {
+            const id = String(card.dataset.productId);
+            const qty = quantities.get(id) || 0;
+            const badge = card.querySelector('.rb-product-qty-badge');
+            if (!badge) continue;
+            const label = qty > 0 ? String(qty) : '';
+            if (badge.textContent.trim() !== label) badge.textContent = label;
+            if (badge.hidden !== (qty<=0)) badge.hidden = qty<=0;
+            if (!reduceMotion && previous && qty>(previous.get(id)||0) && typeof badge.animate==='function') {
+                badge.animate([{transform:'scale(.84)'},{transform:'scale(1.13)'},{transform:'scale(1)'}],
+                    {duration:220,easing:'ease-out'});
+            }
+        }
+        renderCart.tishPreviousProductQty = quantities;
+    }
+
+    function renderProducts(quantities = tishProductQuantities()) {
+        renderProducts.tishCatalogState = tishCatalogRenderState();
         visibleProductCount.textContent = products.length;
         matchingProductCount.textContent = matchingTotal;
         loadMoreButton.hidden = !hasMoreProducts;
@@ -4898,9 +7636,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         productGrid.innerHTML = products.map(product => {
-            const qty = [...cart.values()]
-                .filter(item => Number(item.id) === Number(product.id))
-                .reduce((total, item) => total + Number(item.quantity), 0);
+            const qty = quantities.get(String(product.id)) || 0;
             const hasOptions = product.requires_variant || product.modifier_groups.length > 0;
 
             return `
@@ -5024,10 +7760,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderSummary() {
+        const hospitalityTotal = document.getElementById(
+            'tishComplimentaryOriginal'
+        );
+
+        if(hospitalityTotal){
+            hospitalityTotal.textContent = money(getTotals().total);
+        }
+
         const totals = getTotals();
         subtotalEl.textContent = money(totals.subtotal);
         discountAmountEl.textContent = money(totals.discount);
         channelDiscountEl.textContent = money(totals.channelDiscount);
+
+        // Preserve the original summary values; hide only zero discount rows.
+        for (const [element, value] of [[discountAmountEl, totals.discount], [channelDiscountEl, totals.channelDiscount]]) {
+            const row = element.closest('.rb-summary-row');
+            if (row) {
+                row.setAttribute('data-tish-zero-discount', '');
+                row.hidden = Number.isFinite(Number(value)) && Math.abs(Number(value)) < .005;
+            }
+        }
+
         grandTotalEl.textContent = money(totals.total);
         checkoutTotalEl.textContent = money(totals.total);
         document.getElementById('rbCheckoutOverviewTotal').textContent = money(totals.total);
@@ -5039,9 +7793,14 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('rbMobileCheckoutBtn').disabled = !cart.size;
         renderSplitTender();
         cartCount.textContent = cart.size;
+        if (tishRecoveryReady) tishAutoSave();
+        tishCashRefresh();
+        queueMicrotask(() => tishRefreshPaymentShortcuts());
+        publishCustomerScreen();
     }
 
     function renderCart() {
+        tishClearCartUndo();
         const rows = [...cart.values()];
         const hasCartItems = rows.length > 0;
 
@@ -5111,7 +7870,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         syncHiddenItems();
         renderSummary();
-        renderProducts();
+        tishRefreshProductBadges();
+
+        // Product quantity feedback is updated in-place by V29.10.
+
     }
 
     function addProduct(productId) {
@@ -5127,6 +7889,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function clearOrder(ask = true) {
+        if (
+            ask &&
+            window.tishPosLocalPermissions?.['cart.clear'] === false
+        ) {
+            return;
+        }
+
+        if (ask && tishRecoveryAttempt() && !window.confirm('تحقق أولًا من نتيجة محاولة الدفع السابقة. هل تريد ترك الطلب الحالي؟')) return;
         if (!cart.size && !ask) return;
 
         if (ask && cart.size && !await confirmNewOrder()) {
@@ -5147,6 +7917,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function syncServiceType() {
         const dineIn = serviceType.value === 'dine_in';
+
+        // TISH-POS-COMPACT-V2921: presentation only; keep existing service validation.
+        const tishControls = serviceType.closest('.rb-order-top-controls');
+        if (tishControls) tishControls.classList.toggle('tish-no-table', !dineIn);
+
         tableSelect.required = dineIn;
         guestCountGroup.hidden = !dineIn;
 
@@ -5171,7 +7946,40 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function syncPayment() {
+        queueMicrotask(tishCashRefresh);
+
         const arrangement = paymentArrangement.value;
+
+        const complimentary = arrangement === 'complimentary';
+
+        const complimentaryFields = document.getElementById(
+            'tishComplimentaryFields'
+        );
+
+        const complimentaryReason = document.getElementById(
+            'tishComplimentaryReason'
+        );
+
+        complimentaryFields.hidden = !complimentary;
+        complimentaryReason.disabled = !complimentary;
+        complimentaryReason.required = complimentary;
+
+        if (complimentary) {
+            splitTenderToggle.checked = false;
+            paymentMethod.value = '';
+
+            form.querySelector('[name="paid_amount"]').value = '';
+
+            if(referenceInput) referenceInput.value = '';
+            if(proofInput) proofInput.value = '';
+
+            manualReceipt.checked = false;
+
+            document.getElementById(
+                'tishComplimentaryOriginal'
+            ).textContent = money(getTotals().total);
+        }
+
         splitTenderOption.hidden = arrangement !== 'pay_now';
         const splitActive = splitMode();
         splitTenderPanel.hidden = !splitActive;
@@ -5219,7 +8027,8 @@ document.addEventListener('DOMContentLoaded', () => {
         form.querySelector('[name="paid_amount"]').disabled = false;
         const noImmediate = [
             'pay_on_pickup',
-            'on_account'
+            'on_account',
+            'complimentary'
         ].includes(arrangement);
 
         const partial = [
@@ -5294,6 +8103,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function openCheckout(action = 'bill_payment') {
+        tishResetMiniDetails();
         checkoutModal.classList.remove('rb-quick-cash');
         quickCashExpand.hidden = true;
         const printingInvoice = action === 'bill_print';
@@ -5314,12 +8124,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (printingInvoice) paymentArrangement.value = 'pay_now';
         document.getElementById('rbCheckoutTitle').textContent = printingInvoice
-            ? 'دفع كامل وطباعة فاتورة العميل' : 'تفاصيل الطلب والدفع';
+            ? 'دفع كامل وطباعة الفاتورة والمطبخ' : 'تفاصيل الطلب والدفع';
         document.getElementById('rbCheckoutHint').textContent = printingInvoice
             ? 'سيُحفظ الطلب ويُحصّل المبلغ كاملًا قبل طباعة الفاتورة. إذا أردت الدفع لاحقًا استخدم الفاتورة والدفع.'
             : 'يمكنك الدفع الآن أو اختيار الدفع عند الاستلام وفق إعدادات الفرع.';
         document.getElementById('rbCheckoutContinueBtn').textContent = printingInvoice
-            ? 'تأكيد الدفع وطباعة الفاتورة' : 'تأكيد الطلب (وطباعة الفاتورة عند الدفع الكامل)';
+            ? 'تأكيد الدفع والطباعة' : 'تأكيد الطلب (وطباعة الفاتورة عند الدفع الكامل)';
         syncPayment();
         renderSummary();
         checkoutModal.hidden = false;
@@ -5328,6 +8138,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function closeCheckout() {
+        if (tishCashReady) tishCashInput.value = '';
+        tishResetMiniDetails();
         // Restore all branch-enabled payment arrangements when modal closes.
         [...paymentArrangement.options].forEach(option => { option.disabled = false; });
         checkoutModal.hidden = true;
@@ -5364,9 +8176,36 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
 
+
+        if (paymentArrangement.value === 'complimentary') {
+
+            const reason = document.getElementById(
+                'tishComplimentaryReason'
+            );
+
+            if (reason.value.trim().length < 3) {
+                showCheckoutError(
+                    'يجب توضيح سبب الضيافة.',
+                    'complimentary_reason'
+                );
+                reason.focus();
+                return false;
+            }
+
+            if (Number(discountValue.value || 0) > 0) {
+                showCheckoutError(
+                    'أزل الخصم اليدوي قبل اعتماد الضيافة.',
+                    'discount_value'
+                );
+                return false;
+            }
+
+        }
+
         // Catch an invalid print + deferred payment combination before any
         // network request. The request validator repeats this on the server.
-        if (pendingAction === 'bill_print' && paymentArrangement.value !== 'pay_now') {
+        if (pendingAction === 'bill_print'
+            && !['pay_now','complimentary'].includes(paymentArrangement.value)) {
             showCheckoutError('طباعة فاتورة مدفوعة تتطلب اختيار الدفع الفوري الكامل.', 'payment_arrangement');
             return false;
         }
@@ -5473,6 +8312,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 customer_id: simpleField('customer_id'),
                 sales_channel_id: simpleField('sales_channel_id'),
                 payment_arrangement: paymentArrangement.value,
+                complimentary_reason:
+                    paymentArrangement.value === 'complimentary'
+                    ? document.getElementById(
+                        'tishComplimentaryReason'
+                    ).value.trim()
+                    : '',
             split_tender_enabled: splitTenderToggle.checked,
             split_payments: splitMode() ? splitMethods.map((field, i) => ({
                 payment_method_id: field.value,
@@ -5496,16 +8341,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Saving a cart locally is never a payment confirmation or a server order.
     function preserveUnfinishedCart() {
-        if (!cart.size || rbCheckoutSucceeded) return false;
-        try {
-            localStorage.setItem(draftKey, JSON.stringify(serializeDraft()));
-            return true;
-        } catch (_) {
-            return false;
-        }
+        return tishAutoSave();
     }
 
     function saveLocalDraft() {
+        if (
+            window.tishPosLocalPermissions?.['drafts.save_local'] === false
+        ) {
+            return;
+        }
+
         if (!cart.size || rbSubmitting || rbCheckoutSucceeded) return;
         if (sessionStorage.getItem(posAttemptKey)) {
             statusMessage('تحقق من نتيجة محاولة الدفع السابقة قبل حفظ مسودة جديدة.', 'error');
@@ -5539,6 +8384,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function restoreLocalDraft(draft = loadLocalDraft()) {
+        if (
+            window.tishPosLocalPermissions?.['drafts.restore_local'] === false
+        ) {
+            return;
+        }
+
+        if (draft?.tish_uncertain_token && tishRecoveryAttempt()?.token!==draft.tish_uncertain_token) {
+            statusMessage('هذه مسودة لمحاولة دفع غير محسومة من جلسة سابقة. افحص الطلبات والدفعات مع المدير قبل حذفها أو إعادة إدخال الطلب.','error');
+            return;
+        }
+
         if (cart.size) {
             statusMessage('احفظ الطلب الحالي أو افتح طلبًا جديدًا قبل استرجاع المسودة.', 'error');
             return;
@@ -5569,7 +8425,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         try {
-            localStorage.setItem(draftKey, JSON.stringify(draft));
+            tishWriteRecovery(draft,true);
             if (draft.local_id) localStorage.setItem(savedDraftsKey, JSON.stringify(savedDrafts().filter(row => row.local_id !== draft.local_id)));
         } catch (_) {
             statusMessage('تعذر استرجاع المسودة بأمان.', 'error');
@@ -5594,7 +8450,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 splitMethods[i].value = String(part.payment_method_id || '');
                 splitAmounts[i].value = part.amount || '';
                 splitReferences[i].value = part.reference_number || '';
-                splitConfirmations[i].checked = Boolean(part.payment_received_confirmed);
+                splitConfirmations[i].checked = Boolean(draft.tish_uncertain_token && part.payment_received_confirmed);
             });
         }
         syncServiceType();
@@ -5605,6 +8461,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function deleteLocalDraft() {
+        if (
+            window.tishPosLocalPermissions?.['drafts.delete_local'] === false
+        ) {
+            return;
+        }
+
         localStorage.removeItem(draftKey);
         renderLocalDraftCard();
         statusMessage('تم حذف المسودة المحلية.');
@@ -5710,7 +8572,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.style.width = '100%';
                 card.style.textAlign = 'right';
                 card.innerHTML = `<div class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>مسودة</span></div>
-                    <div class="rb-server-order-meta"><span>${escapeHtml(order.customer)}</span><span>${money(order.total)}</span></div>`;
+                    <div class="rb-server-order-meta"><span class="rb-order-customer-name">${escapeHtml(order.customer)}</span><span>${money(order.total)}</span></div>`;
                 card.addEventListener('click', () => openDraftPreview(order, 'server'));
                 serverOrdersList.appendChild(card);
             });
@@ -5729,6 +8591,556 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+
+    // TISH-DRAFT-UX-V38.3
+
+    let tishDraftRestoreBusyV383=false;
+
+    function mountDraftDetailsV383(card,draft){
+
+        if(!document.getElementById('tishDraftStyleV383')){
+
+            const style=document.createElement('style');
+
+            style.id='tishDraftStyleV383';
+
+            style.textContent=`
+                .rb-local-draft-card{
+                    transition:border-color .15s ease;
+                }
+
+                .rb-local-draft-card:has(
+                    .td383-details[open]
+                ){
+                    border-color:#d7a4b5;
+                }
+
+                .td383-details{
+                    margin:10px 0;
+                    border-top:1px solid #efe5e9;
+                }
+
+                .td383-details summary{
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    list-style:none;
+                    cursor:pointer;
+                    color:#861537;
+                    font-size:12px;
+                    font-weight:800;
+                    padding:11px 0 2px;
+                    gap:8px;
+                }
+
+                .td383-details summary::-webkit-details-marker{
+                    display:none;
+                }
+
+                .td383-chevron{
+                    width:9px;
+                    height:9px;
+                    border-right:2px solid currentColor;
+                    border-bottom:2px solid currentColor;
+                    transform:rotate(45deg);
+                    transition:transform .15s ease;
+                    margin-inline:4px;
+                }
+
+                .td383-details[open] .td383-chevron{
+                    transform:rotate(225deg);
+                }
+
+                .td383-body{
+                    padding:8px 0 0;
+                    font-size:12px;
+                    line-height:1.55;
+                }
+
+                .td383-item{
+                    display:grid;
+                    grid-template-columns:32px minmax(0,1fr) auto;
+                    gap:9px;
+                    align-items:start;
+                    padding:10px 0;
+                    border-bottom:1px solid #f0eaec;
+                }
+
+                .td383-qty{
+                    background:#f8edf1;
+                    color:#861537;
+                    border-radius:7px;
+                    text-align:center;
+                    font-size:12px;
+                    font-weight:800;
+                    padding:5px 2px;
+                }
+
+                .td383-name{
+                    font-size:13px;
+                    font-weight:800;
+                    color:var(--rb-text,#302129);
+                    overflow-wrap:anywhere;
+                }
+
+                .td383-extra{
+                    color:var(--rb-muted,#806d75);
+                    font-size:11px;
+                    margin-top:3px;
+                    overflow-wrap:anywhere;
+                }
+
+                .td383-price{
+                    color:#861537;
+                    direction:ltr;
+                    font-size:12px;
+                    font-weight:800;
+                    white-space:nowrap;
+                }
+
+                .td383-total{
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:center;
+                    gap:8px;
+                    background:#faf1f4;
+                    border-radius:8px;
+                    color:#861537;
+                    padding:11px;
+                    margin-top:10px;
+                    font-weight:800;
+                }
+
+                .td383-total strong{
+                    font-size:17px;
+                    direction:ltr;
+                }
+
+                .td383-info{
+                    margin-top:7px;
+                    color:#77636b;
+                    font-size:11px;
+                    line-height:1.5;
+                }
+
+                .td383-warning{
+                    color:#9a3412;
+                    background:#fff7ed;
+                    padding:7px;
+                    border-radius:6px;
+                    margin-top:8px;
+                    font-size:11px;
+                }
+
+                .rb-local-draft-card .rb-draft-restore{
+                    flex:1;
+                    min-height:43px;
+                    font-size:13px;
+                    font-weight:800;
+                    border-radius:9px;
+                }
+
+                .rb-local-draft-card .rb-draft-delete{
+                    min-width:55px;
+                    min-height:43px;
+                    border-radius:9px;
+                }
+
+                .rb-local-draft-card
+                .rb-local-draft-actions{
+                    display:flex;
+                    gap:8px;
+                }
+            `;
+
+            document.head.appendChild(style);
+        }
+
+        function element(tag,cls,text){
+
+            const el=document.createElement(tag);
+
+            if(cls) el.className=cls;
+
+            if(text!==undefined){
+                el.textContent=String(text);
+            }
+
+            return el;
+        }
+
+        const details=element('details','td383-details');
+        const summary=element('summary');
+
+        const label=element(
+            'span','','عرض أصناف الطلب'
+        );
+
+        const arrow=element(
+            'span','td383-chevron'
+        );
+
+        arrow.setAttribute('aria-hidden','true');
+
+        summary.append(label,arrow);
+
+        const body=element('div','td383-body');
+
+        body.setAttribute('dir','rtl');
+
+        details.append(summary,body);
+
+        const actions=card.querySelector(
+            '.rb-local-draft-actions'
+        );
+
+        if(!actions) return;
+
+        card.insertBefore(details,actions);
+
+        const items=Array.isArray(draft.items)
+            ? draft.items : [];
+
+        let loaded=false;
+        let loading=false;
+
+        async function renderDetails(){
+
+            if(loaded||loading) return;
+
+            loading=true;
+
+            body.replaceChildren(
+                element(
+                    'div',
+                    'td383-info',
+                    'جار تحميل تفاصيل الأصناف...'
+                )
+            );
+
+            let catalogFailed=false;
+
+            const ids=[...new Set(
+                items.map(item=>Number(item.id))
+                .filter(id=>Number.isInteger(id)&&id>0)
+            )];
+
+            const missing=ids.filter(
+                id=>!productCache.has(id)
+            );
+
+            if(missing.length){
+
+                try{
+
+                    for(let i=0;i<missing.length;i+=100){
+
+                        await loadProductsByIds(
+                            missing.slice(i,i+100)
+                        );
+                    }
+
+                }catch(error){
+
+                    catalogFailed=true;
+
+                    console.warn(
+                        'TISH draft preview:',
+                        error
+                    );
+                }
+            }
+
+            body.replaceChildren();
+
+            let subtotal=0;
+            let complete=true;
+
+            for(const item of items){
+
+                const product=productCache.get(
+                    Number(item.id)
+                );
+
+                const qty=Number(item.quantity);
+
+                let resolved=null;
+
+                if(product){
+
+                    try{
+
+                        resolved=makeCartItem(
+                            product,
+                            item.product_variant_id,
+                            item.modifiers||[],
+                            item.quantity,
+                            item.kitchen_notes
+                        );
+
+                    }catch(_){
+
+                        resolved=null;
+                    }
+                }
+
+                const row=element('div','td383-item');
+
+                const quantity=element(
+                    'div','td383-qty',
+                    '×'+String(item.quantity??'—')
+                );
+
+                const content=element('div');
+
+                content.appendChild(
+                    element(
+                        'div','td383-name',
+                        resolved?.name
+                            ||item.name
+                            ||product?.name_ar
+                            ||product?.name
+                            ||('منتج #'+item.id)
+                    )
+                );
+
+                if(!resolved&&item.product_variant_id){
+
+                    content.appendChild(
+                        element(
+                            'div','td383-extra',
+                            'الخيار #'+item.product_variant_id
+                        )
+                    );
+                }
+
+                const modifiers=
+                    resolved?.modifiers
+                    ||item.modifiers
+                    ||[];
+
+                for(const modifier of modifiers){
+
+                    const name=
+                        modifier.name
+                        ||('إضافة #'+modifier.modifier_id);
+
+                    content.appendChild(
+                        element(
+                            'div','td383-extra',
+                            '+ '+name
+                            +' × '+(modifier.quantity||1)
+                        )
+                    );
+                }
+
+                const note=
+                    item.kitchen_notes
+                    ||item.notes;
+
+                if(note){
+
+                    content.appendChild(
+                        element(
+                            'div','td383-extra',
+                            'ملاحظة: '+note
+                        )
+                    );
+                }
+
+                const price=element(
+                    'div','td383-price','—'
+                );
+
+                if(
+                    resolved
+                    &&Number.isFinite(qty)
+                    &&qty>0
+                    &&Number.isFinite(
+                        Number(resolved.price)
+                    )
+                ){
+
+                    const amount=
+                        Number(resolved.price)*qty;
+
+                    subtotal+=amount;
+
+                    price.textContent=money(amount);
+
+                    content.appendChild(
+                        element(
+                            'div','td383-extra',
+                            'سعر الوحدة: '+
+                            money(resolved.price)
+                        )
+                    );
+
+                }else{
+
+                    complete=false;
+
+                    content.appendChild(
+                        element(
+                            'div','td383-warning',
+                            'تعذر التحقق من السعر أو الخيارات.'
+                        )
+                    );
+                }
+
+                row.append(quantity,content,price);
+
+                body.appendChild(row);
+            }
+
+            if(!items.length){
+
+                body.appendChild(
+                    element(
+                        'div','td383-info',
+                        'لا توجد أصناف محفوظة.'
+                    )
+                );
+            }
+
+            if(complete&&items.length){
+
+                const total=element(
+                    'div','td383-total'
+                );
+
+                total.append(
+                    element(
+                        'span','',
+                        'المجموع قبل الخصومات'
+                    ),
+                    element(
+                        'strong','',
+                        money(subtotal)
+                    )
+                );
+
+                body.appendChild(total);
+
+                body.appendChild(
+                    element(
+                        'div','td383-info',
+                        'حسب الأسعار الحالية في الكاشير.'
+                    )
+                );
+
+            }else if(items.length){
+
+                body.appendChild(
+                    element(
+                        'div','td383-warning',
+                        'الإجمالي غير مكتمل. '
+                        +'لم يتم تعديل بيانات المسودة.'
+                    )
+                );
+            }
+
+            const fields=draft.fields||{};
+
+            const services={
+                dine_in:'داخل المطعم',
+                takeaway:'سفري',
+                delivery:'توصيل',
+                outdoor:'خارجي'
+            };
+
+            if(services[fields.service_type]){
+
+                body.appendChild(
+                    element(
+                        'div','td383-info',
+                        'نوع الطلب: '
+                        +services[fields.service_type]
+                    )
+                );
+            }
+
+            if(
+                fields.discount_type
+                &&fields.discount_type!=='none'
+                &&Number(fields.discount_value)>0
+            ){
+
+                const value=fields.discount_value;
+
+                const suffix=
+                    fields.discount_type==='percentage'
+                    ||fields.discount_type==='percent'
+                    ? '%' : '';
+
+                body.appendChild(
+                    element(
+                        'div','td383-info',
+                        'قيمة الخصم المحفوظة: '
+                        +value+suffix
+                    )
+                );
+            }
+
+            if(fields.notes){
+
+                body.appendChild(
+                    element(
+                        'div','td383-info',
+                        'ملاحظات الطلب: '+fields.notes
+                    )
+                );
+            }
+
+            loaded=!catalogFailed;
+
+            if(catalogFailed){
+
+                const retry=element(
+                    'button',
+                    'rb-draft-restore',
+                    'إعادة تحميل التفاصيل'
+                );
+
+                retry.type='button';
+
+                retry.addEventListener(
+                    'click',renderDetails
+                );
+
+                body.appendChild(retry);
+            }
+
+            loading=false;
+        }
+
+        details.addEventListener('toggle',()=>{
+
+            label.textContent=details.open
+                ? 'إخفاء أصناف الطلب'
+                : 'عرض أصناف الطلب';
+
+            if(details.open){
+
+                renderDetails().catch(error=>{
+
+                    loading=false;
+                    loaded=false;
+
+                    body.replaceChildren(
+                        element(
+                            'div','td383-warning',
+                            'تعذر عرض التفاصيل. '
+                            +'أغلق البطاقة وافتحها مجدداً.'
+                        )
+                    );
+
+                    console.error(error);
+                });
+            }
+        });
+    }
+
     function renderLocalDraftCard() {
         let rows = [];
         try { rows = savedDrafts(); } catch (_) {}
@@ -5741,10 +9153,104 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = 'rb-local-draft-card';
             const count = draft.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
             card.innerHTML = '<div class="rb-local-draft-top"><strong>' + (draft.local_id ? 'مسودة محفوظة' : 'مسودة استرداد') + '</strong><span>' + count + ' قطعة</span></div>'
-                + '<div class="rb-local-draft-meta">' + escapeHtml(new Date(draft.saved_at).toLocaleString('ar')) + '</div>'
+                + '<div class="rb-local-draft-meta">' + escapeHtml(new Date(draft.saved_at).toLocaleString('ar', {
+                    timeZone:'Asia/Gaza',
+                    year:'numeric',
+                    month:'2-digit',
+                    day:'2-digit',
+                    hour:'2-digit',
+                    minute:'2-digit',
+                    hour12:false
+                }) /* TISH-POS-GAZA-TIME-V12 */) + '</div>'
                 + '<div class="rb-local-draft-actions"><button type="button" class="rb-draft-restore">عرض التفاصيل</button><button type="button" class="rb-draft-delete">حذف</button></div>';
-            card.querySelector('.rb-draft-restore').onclick = () => openDraftPreview(draft, 'local');
+            mountDraftDetailsV383(card,draft);
+
+            const resumeButton=card.querySelector(
+                '.rb-draft-restore'
+            );
+
+            resumeButton.textContent='إكمال الطلب';
+
+            resumeButton.onclick=async()=>{
+
+                if(tishDraftRestoreBusyV383) return;
+
+                if(cart.size){
+
+                    statusMessage(
+                        'احفظ الطلب الحالي أولاً.',
+                        'error'
+                    );
+
+                    return;
+                }
+
+                if(rbSubmitting||rbCheckoutSucceeded){
+
+                    return;
+                }
+
+                if(sessionStorage.getItem(posAttemptKey)){
+
+                    statusMessage(
+                        'تحقق من نتيجة محاولة الدفع السابقة أولاً.',
+                        'error'
+                    );
+
+                    return;
+                }
+
+                tishDraftRestoreBusyV383=true;
+
+                const deleteButton=card.querySelector(
+                    '.rb-draft-delete'
+                );
+
+                resumeButton.disabled=true;
+
+                if(deleteButton){
+                    deleteButton.disabled=true;
+                }
+
+                resumeButton.textContent=
+                    'جار استرجاع الطلب...';
+
+                try{
+
+                    // Reuse the original restore engine.
+                    // No checkout, payment or order creation.
+
+                    await restoreLocalDraft(draft);
+
+                }catch(error){
+
+                    console.error(error);
+
+                    statusMessage(
+                        'تعذر استرجاع المسودة.',
+                        'error'
+                    );
+
+                }finally{
+
+                    tishDraftRestoreBusyV383=false;
+
+                    resumeButton.disabled=false;
+
+                    resumeButton.textContent='إكمال الطلب';
+
+                    if(deleteButton){
+                        deleteButton.disabled=false;
+                    }
+                }
+            };
             card.querySelector('.rb-draft-delete').onclick = () => {
+                if (
+                    window.tishPosLocalPermissions?.['drafts.delete_local'] === false
+                ) return;
+
+                if(draft.tish_uncertain_token && !window.confirm('هذه المسودة مرتبطة بمحاولة دفع غير محسومة. هل تحققت من الطلب والدفعة في النظام وتريد حذف النسخة المحلية فقط؟'))return;
+
                 try {
                     if (draft.local_id) localStorage.setItem(savedDraftsKey, JSON.stringify(savedDrafts().filter(row => row.local_id !== draft.local_id)));
                     else localStorage.removeItem(draftKey);
@@ -5772,31 +9278,210 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    async function loadQrOrders(page = 1) {
+    async function loadQrOrders(page = 1, silent = false) {
+
+        if (drawerMode !== 'qr') return;
+        if (silent && qrLoading) return;
+
+        qrFetchAbort?.abort();
+
+        const controller = new AbortController();
+        qrFetchAbort = controller;
+
         const request = ++qrRequest;
-        if (page === 1) serverOrdersList.innerHTML = '<div class="rb-drawer-empty">جار تحميل طلبات QR...</div>';
+        const search = drawerSearchInput.value.trim();
+
+        qrLoading = true;
+
+        if (!silent && page === 1) {
+            qrLoadedPages = 1;
+            qrLastSnapshot = '';
+
+            serverOrdersList.innerHTML =
+                '<div class="rb-drawer-empty">جار تحميل طلبات QR...</div>';
+        }
+
+        const timeout = setTimeout(
+            () => controller.abort(), 12000
+        );
         const url = new URL(qrOrdersUrl, window.location.origin);
         url.searchParams.set('location_id', locationId);
         url.searchParams.set('page', page);
-        if (drawerSearchInput.value.trim()) url.searchParams.set('q', drawerSearchInput.value.trim());
+        if (search) url.searchParams.set('q', search);
+
         try {
-            const response = await fetch(url, {headers: {Accept: 'application/json'}});
-            if (!response.ok) throw new Error('تعذر تحميل طلبات QR.');
-            const data = await response.json();
-            if (request !== qrRequest || drawerMode !== 'qr') return;
-            if (page === 1) serverOrdersList.replaceChildren();
+            const data = {
+                orders: [],
+                has_more: false
+            };
+
+            const lastPage = silent ? qrLoadedPages : page;
+
+            let fetchedPage = page;
+
+            for (let current = page; current <= lastPage; current++) {
+
+                url.searchParams.set('page', current);
+
+                const response = await fetch(url, {
+                    headers: {Accept: 'application/json'},
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+
+                if (!response.ok) {
+                    throw new Error('تعذر تحميل طلبات QR.');
+                }
+
+                const result = await response.json();
+
+                if (!Array.isArray(result.orders)) {
+                    throw new Error('Invalid QR response');
+                }
+
+                data.orders.push(...result.orders);
+                data.has_more = !!result.has_more;
+                fetchedPage = current;
+
+                if (!data.has_more) break;
+            }
+
+            if (
+                request !== qrRequest ||
+                drawerMode !== 'qr' ||
+                search !== drawerSearchInput.value.trim()
+            ) return;
+
+            data.orders = [...new Map(
+                data.orders.map(order => [
+                    String(order.id), order
+                ])
+            ).values()];
+
+            const snapshot = JSON.stringify(data);
+
+            qrLastRefresh = Date.now();
+
+            if (silent && snapshot === qrLastSnapshot) return;
+
+            const expanded = new Set(
+                [...serverOrdersList.querySelectorAll('[data-qr-order-id]')]
+                    .filter(wrapper => wrapper.querySelector('details')?.open)
+                    .map(wrapper => wrapper.dataset.qrOrderId)
+            );
+
+            if (page === 1) {
+                serverOrdersList.replaceChildren();
+                qrLastSnapshot = snapshot;
+            } else {
+                qrLastSnapshot = '';
+            }
+
+            qrLoadedPages = fetchedPage;
             serverOrdersList.querySelector('[data-qr-more]')?.remove();
             data.orders.forEach(order => {
                 const card = document.createElement('details');
                 card.className = 'rb-server-order-card';
                 const items = Array.isArray(order.items) ? order.items : [];
+
+                // TISH-QR-PAYMENT-STATUS-V275
+
+                const qrPaymentLabels = {
+                    paid: 'مدفوع',
+                    payment_pending: 'بانتظار الدفع',
+                    pending_payment_verification: 'بانتظار التحقق من الحوالة',
+                    partially_paid: 'مدفوع جزئيًا',
+                    refunded: 'مسترجع',
+                    partially_refunded: 'مسترجع جزئيًا'
+                };
+
+                const paymentState = String(order.payment_status || '');
+
+                const paymentLabel =
+                    qrPaymentLabels[paymentState]
+                    || 'حالة الدفع غير متاحة';
+
+                const paymentColor =
+                    paymentState === 'paid'
+                        ? '#16743c'
+                        : paymentState === 'pending_payment_verification'
+                            ? '#a16207'
+                            : '#64748b';
+
                 card.innerHTML = `<summary><span class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>${escapeHtml(order.status)}</span></span>
-                    <span class="rb-server-order-meta"><span>${escapeHtml(order.service)}</span><span>${escapeHtml(order.customer)}</span></span></summary>
+                    <span class="rb-server-order-meta"><span>${escapeHtml(order.service)}</span><span class="rb-order-customer-name">${escapeHtml(order.customer)}</span></span>
+                    <span style="display:block;margin-top:7px;font-size:.78rem;font-weight:800;color:${paymentColor}">
+                        ${escapeHtml(paymentLabel)}
+                    </span></summary>
                     <ul class="rb-qr-order-items">${items.length
-                        ? items.map(item => `<li>${escapeHtml(item.name || 'منتج')} × ${escapeHtml(item.quantity)}</li>`).join('')
+                        ? items.map(item => {
+    const qty = Number(item.quantity || 0);
+
+    const addons = Array.isArray(item.modifiers)
+        ? item.modifiers : [];
+
+    return `
+        <li class="tish-v7-qr-product">
+            <div class="tish-v7-qr-main">
+                <strong>${escapeHtml(item.name || 'منتج')}</strong>
+                <span>${escapeHtml(String(qty))} ×</span>
+            </div>
+
+            ${addons.map(addon => `
+                <div class="tish-v7-qr-addon">
+                    <span>
+                        + ${escapeHtml(addon.name || 'إضافة')}
+                    </span>
+
+                    <span>
+                        ${escapeHtml(String(
+                            Number(addon.quantity || 0) * qty
+                        ))}
+                    </span>
+
+                    <strong dir="ltr">
+                        ₪ ${(
+                            Number(addon.total || 0) * qty
+                        ).toFixed(2)}
+                    </strong>
+                </div>
+            `).join('')}
+        </li>
+    `;
+}).join('')
                         : '<li>لا توجد أصناف مسجلة.</li>'}</ul>
                     ${order.url ? `<a class="rb-qr-order-open" href="${escapeHtml(order.url)}">فتح الطلب</a>` : ''}`;
-                serverOrdersList.appendChild(card);
+                
+                // TISH-QR-VISIBLE-BUTTON-V5
+                const existing = [...serverOrdersList.querySelectorAll('[data-qr-order-id]')]
+                    .some(row => row.dataset.qrOrderId === String(order.id));
+
+                if (existing) return;
+
+                const wrapper = document.createElement('div');
+
+                wrapper.dataset.qrOrderId = String(order.id);
+
+                card.open = expanded.has(String(order.id));
+
+                wrapper.style.cssText = 'display:grid;gap:6px;margin-bottom:12px';
+                wrapper.appendChild(card);
+
+                if(order.id){
+                    const detailsButton=document.createElement('button');
+                    detailsButton.type='button';
+                    detailsButton.className='rb-load-more';
+                    detailsButton.dataset.tishQrDetail=String(order.id);
+                    detailsButton.textContent='عرض التفاصيل والاعتماد';
+                    detailsButton.style.cssText =
+                        'display:block;width:100%;min-height:44px;background:#881337;color:white;border:0;border-radius:9px;font-weight:800;cursor:pointer';
+
+                    wrapper.appendChild(detailsButton);
+                }
+
+                serverOrdersList.appendChild(wrapper);
+
             });
             if (!serverOrdersList.children.length) serverOrdersList.innerHTML = '<div class="rb-drawer-empty">لا توجد طلبات QR مطابقة في هذا الفرع.</div>';
             if (data.has_more) {
@@ -5809,9 +9494,41 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (error) {
             if (request !== qrRequest || drawerMode !== 'qr') return;
-            serverOrdersList.insertAdjacentHTML('beforeend', '<div class="rb-drawer-empty">تعذر تحميل طلبات QR. أعد المحاولة بالبحث.</div>');
+
+            if (!silent) {
+                serverOrdersList.insertAdjacentHTML(
+                    'beforeend',
+                    '<div class="rb-drawer-empty">تعذر تحميل طلبات QR. أعد المحاولة بالبحث.</div>'
+                );
+            }
+
+        } finally {
+            clearTimeout(timeout);
+
+            if (request === qrRequest) {
+                qrLoading = false;
+                qrFetchAbort = null;
+            }
         }
     }
+
+    document.addEventListener('tish:qr-live-refresh', () => {
+
+        if (
+            drawerMode !== 'qr' ||
+            !drawer.classList.contains('is-open') ||
+            document.hidden ||
+            qrLoading ||
+            qrSearchTimer ||
+            serverOrdersList.querySelector('[data-tish-qr-detail]:disabled')
+        ) return;
+
+        const interval = qrLoadedPages > 1 ? 10000 : 2800;
+
+        if (Date.now() - qrLastRefresh < interval) return;
+
+        loadQrOrders(1, true);
+    });
 
     async function loadReceiptSearch() {
         const request = ++receiptRequest;
@@ -5832,7 +9549,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.className = 'rb-server-order-card';
                 card.innerHTML = `<div class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>فاتورة</span></div>
                     <div class="rb-server-order-meta"><span>${escapeHtml(order.invoice_number || '')}</span><span>إعادة الطباعة</span></div>`;
-                serverOrdersList.appendChild(card);
+                const wrapper = document.createElement('div');
+                wrapper.appendChild(card);
+                for (const [url,label] of [[order.kitchen_print_url,'إعادة طباعة المطبخ'],[order.combined_print_url,'إعادة طباعة الورقتين']]) {
+                    if (!url) continue;
+                    const link = document.createElement('a');
+                    link.href=url; link.dataset.posPrint='1';
+                    link.className='rb-reprint-link'; link.textContent=label;
+                    wrapper.appendChild(link);
+                }
+                serverOrdersList.appendChild(wrapper);
             });
             if (!serverOrdersList.children.length)
                 serverOrdersList.innerHTML = '<div class="rb-drawer-empty">لا توجد فواتير مطابقة ضمن صلاحياتك في هذا الفرع.</div>';
@@ -5860,7 +9586,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (sequence !== recentRefreshSequence) return;
             recentOrdersMarkup = list.innerHTML;
             if (drawerMode === 'all') {
-                const scroller = serverOrdersList.closest('.rb-drawer-section');
+                const scroller = serverOrdersList.closest('#rbDrawerScrollV395');
                 const scrollTop = scroller?.scrollTop;
                 serverOrdersList.innerHTML = recentOrdersMarkup;
                 filterServerOrders();
@@ -5874,7 +9600,46 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.getElementById('rbRefreshRecentOrders').addEventListener('click', refreshRecentOrders);
 
+    // TISH-POS-POPUP-REFRESH-V40.3
+
+    window.addEventListener(
+        'tish:order-popup-closed',
+        function () {
+
+            if (!drawer.classList.contains('is-open')) {
+                refreshRecentOrders();
+                return;
+            }
+
+            if (drawerMode === 'qr') {
+                loadQrOrders();
+            } else if (drawerMode === 'draft') {
+                loadServerDrafts();
+            } else if (drawerMode === 'receipts') {
+                loadReceiptSearch();
+            } else {
+                refreshRecentOrders();
+            }
+        }
+    );
+
+
+
     function openDrawer(mode = 'all', query = '') {
+        if (
+            mode === 'all' &&
+            window.tishPosLocalPermissions?.['orders.recent'] === false
+        ) {
+            return;
+        }
+
+
+        clearTimeout(qrSearchTimer);
+        qrSearchTimer = null;
+
+        qrFetchAbort?.abort();
+        qrLoading = false;
+
         drawerMode = mode;
         document.getElementById('rbRefreshRecentOrders').hidden = mode !== 'all';
         drawerSearchInput.value = query || '';
@@ -5891,6 +9656,156 @@ document.addEventListener('DOMContentLoaded', () => {
             drawerTitle.textContent = 'طلبات QR';
             drawerSubtitle.textContent = 'طلبات منيو العميل في هذا الفرع';
             serverOrdersTitle.textContent = 'طلبات QR';
+
+            // TISH-QR-HISTORY-V29127391
+            const historyLink = document.createElement('a');
+
+            historyLink.href = @json(route(
+                'restaurant.pos.qr-history',
+                ['location_id'=>$location->id]
+            ));
+
+            historyLink.target = '_blank';
+            historyLink.rel = 'noopener';
+            historyLink.className = 'rb-btn rb-btn-light';
+            historyLink.textContent = 'السجل الكامل / PDF';
+
+            historyLink.style.marginInlineStart = '10px';
+            historyLink.style.fontSize = '12px';
+
+            serverOrdersTitle.append(historyLink);
+
+            // TISH-QR-EMBEDDED-V29127392
+
+            historyLink.removeAttribute('target');
+
+            historyLink.addEventListener('click', event => {
+
+                event.preventDefault();
+
+                const url = new URL(
+                    historyLink.href, window.location.href
+                );
+
+                if(url.origin !== window.location.origin) return;
+
+                url.searchParams.set('embedded','1');
+
+                let dialog = document.getElementById(
+                    'tishQrHistoryDialog'
+                );
+
+                if(!dialog){
+
+                    dialog = document.createElement('dialog');
+
+                    dialog.id = 'tishQrHistoryDialog';
+
+                    dialog.setAttribute(
+                        'aria-labelledby',
+                        'tishQrHistoryTitle'
+                    );
+
+                    Object.assign(dialog.style,{
+                        position:'fixed',
+                        inset:'0',
+                        margin:'auto',
+                        width:'min(1440px,96vw)',
+                        height:'92vh',
+                        maxWidth:'96vw',
+                        maxHeight:'92vh',
+                        padding:'0',
+                        border:'1px solid #c9b8bf',
+                        borderRadius:'14px',
+                        overflow:'hidden',
+                        background:'#faf6f7',
+                        boxShadow:'0 20px 80px #0005',
+                        zIndex:'2147483647'
+                    });
+
+                    const shell = document.createElement('div');
+
+                    Object.assign(shell.style,{
+                        display:'flex',
+                        flexDirection:'column',
+                        height:'100%',
+                        minHeight:'0'
+                    });
+
+                    const header = document.createElement('div');
+
+                    Object.assign(header.style,{
+                        display:'flex',
+                        alignItems:'center',
+                        justifyContent:'space-between',
+                        background:'#871235',
+                        color:'#fff',
+                        padding:'12px 18px',
+                        flexShrink:'0',
+                        direction:'rtl',
+                        gap:'12px'
+                    });
+
+                    const title = document.createElement('strong');
+
+                    title.id='tishQrHistoryTitle';
+                    title.textContent='سجل طلبات QR';
+
+                    const close = document.createElement('button');
+
+                    close.type='button';
+                    close.textContent='إغلاق ×';
+
+                    Object.assign(close.style,{
+                        border:'1px solid #ffffff55',
+                        borderRadius:'8px',
+                        color:'#fff',
+                        background:'#ffffff15',
+                        padding:'8px 15px',
+                        cursor:'pointer',
+                        font:'inherit'
+                    });
+
+                    const frame = document.createElement('iframe');
+
+                    frame.id='tishQrHistoryFrame';
+                    frame.title='سجل طلبات المنيو الإلكتروني';
+
+                    Object.assign(frame.style,{
+                        width:'100%',
+                        flex:'1',
+                        minHeight:'0',
+                        border:'0',
+                        background:'#faf6f7'
+                    });
+
+                    header.append(title,close);
+                    shell.append(header,frame);
+                    dialog.append(shell);
+
+                    close.addEventListener(
+                        'click',()=>dialog.close()
+                    );
+
+                    dialog.addEventListener('close',()=>{
+                        frame.src='about:blank';
+                    });
+
+                }
+
+                const parent = document.fullscreenElement
+                    || document.body;
+
+                if(dialog.open) return;
+
+                parent.append(dialog);
+
+                dialog.querySelector('iframe').src=url.href;
+
+                dialog.showModal();
+
+            });
+
             localDraftSection.hidden = true;
             loadQrOrders();
         } else if (mode === 'draft') {
@@ -5921,6 +9836,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function closeDrawer() {
+
+        if (drawerMode === 'qr') {
+            ++qrRequest;
+            qrFetchAbort?.abort();
+            qrFetchAbort = null;
+            qrLoading = false;
+            clearTimeout(qrSearchTimer);
+            qrSearchTimer = null;
+        }
+
         drawer.classList.remove('is-open');
         drawer.setAttribute('aria-hidden', 'true');
         drawerBackdrop.hidden = true;
@@ -5930,10 +9855,161 @@ document.addEventListener('DOMContentLoaded', () => {
    let rbSubmitting = false;
    let rbCheckoutSucceeded = false;
 
+    // TISH-CASHIER-POS-HISTORY-V3
+    @if(\App\Support\TishCashierMode::applies(auth()->user()))
+    (() => {
+        const key = 'tishCashierPosHistoryV3';
+        const currentUrl = window.location.href;
+        let leaving = false;
+        let refreshing = false;
+        function stateWith(position) {
+            const old = history.state;
+            return {...(old && typeof old === 'object' ? old : {}), [key]: position};
+        }
+        function arm() {
+            if (leaving || refreshing) return;
+            try {
+                if (history.state?.[key] === 'top') return;
+                history.replaceState(stateWith('base'), '', currentUrl);
+                history.pushState(stateWith('top'), '', currentUrl);
+            } catch (_) {
+                // Browser restrictions: server-side V1/V2 still protect all routes.
+            }
+        }
+        arm();
+        window.addEventListener('popstate', () => {
+            if (leaving || refreshing) return;
+            // Restore the POS entry immediately before refreshing.
+            arm();
+            // Never interrupt an in-flight sale or discard an unfinished cart.
+            if (rbSubmitting || cart.size || rbCheckoutSucceeded) {
+                if (!rbSubmitting && !rbCheckoutSucceeded) {
+                    statusMessage('أنت داخل نقطة البيع. احتفظنا بالطلب الحالي دون تحديث الصفحة.');
+                }
+                return;
+            }
+            refreshing = true;
+            window.location.reload();
+        });
+        window.addEventListener('pageshow', event => {
+            if (event.persisted && !leaving) {
+                // Revalidate a restored POS page against the existing session.
+                if (!rbSubmitting && !cart.size && !rbCheckoutSucceeded && !refreshing) {
+                    refreshing = true;
+                    window.location.reload();
+                } else {
+                    arm();
+                }
+            }
+        });
+        document.addEventListener('submit', event => {
+            if (event.target?.matches('.tish-cashier-logout')) leaving = true;
+        });
+    })();
+    @endif
+
+
+
+    // TISH-POS-AUTOSAVE-V299
+    const tishRecoveryOwner = window.crypto?.randomUUID?.() || String(Date.now())+'-'+Math.random();
+    let tishRecoverySignature = '';
+    let tishRecoveryWarning = false;
+    var tishRecoveryReady = true;
+    const tishRecoveryStatus = document.getElementById('tishRecoveryStatus');
+    const tishRecoveryOpen = document.getElementById('tishRecoveryOpen');
+    function tishRecoveryAttempt() {
+        try {return JSON.parse(sessionStorage.getItem(posAttemptKey)||'null');} catch (_) {return null;}
+    }
+    function tishRecoveryLabel(text, warning=false) {
+        if (!tishRecoveryStatus) return;
+        tishRecoveryStatus.textContent=text;
+        tishRecoveryStatus.classList.toggle('tish-recovery-warning',warning);
+    }
+    function tishArchiveRecovery(previous) {
+        if (!previous?.items?.length) return;
+        const rows=savedDrafts();
+        // Preserve prior recovery before replacing it, never silently discard it.
+        const id=window.crypto?.randomUUID?.();
+        if (!id) throw new Error('Recovery storage unavailable');
+        localStorage.setItem(savedDraftsKey,JSON.stringify([{...previous,local_id:id},...rows]));
+    }
+    function tishWriteRecovery(draft, adopt=false) {
+        const previous=loadLocalDraft();
+        const same=adopt && !draft.local_id;
+        if(previous?.items?.length && previous.tish_auto_owner!==tishRecoveryOwner && !same) {
+            tishArchiveRecovery(previous);
+        }
+        const attempt=tishRecoveryAttempt();
+        const next={...draft,local_id:null,tish_auto_owner:tishRecoveryOwner,
+            tish_uncertain_token: draft.tish_uncertain_token || attempt?.token || null};
+        localStorage.setItem(draftKey,JSON.stringify(next));
+        return next;
+    }
+    function tishAutoSave() {
+        if(!tishRecoveryReady || rbCheckoutSucceeded) return false;
+        try {
+            if(!cart.size) {
+                const previous=loadLocalDraft();
+                if(previous?.tish_auto_owner===tishRecoveryOwner && !previous.tish_uncertain_token && !tishRecoveryAttempt()) localStorage.removeItem(draftKey);
+                tishRecoverySignature='';
+                tishRecoveryLabel('');
+                tishRecoveryOpen.hidden=!loadLocalDraft()?.items?.length;
+                return false;
+            }
+            const draft=serializeDraft();
+            const attempt=tishRecoveryAttempt();
+            const signature=JSON.stringify([draft.items,draft.fields,attempt?.token||null]);
+            const previous=loadLocalDraft();
+            // Don't overwrite the original uncertain snapshot with edited cart data.
+            if(previous?.tish_auto_owner===tishRecoveryOwner && previous.tish_uncertain_token
+                && (!attempt || attempt.token!==previous.tish_uncertain_token || attempt.fingerprint!==checkoutFingerprint())) {
+                tishRecoveryLabel('محاولة دفع تحتاج تحقق — نسخة الاسترداد محفوظة',true);
+                return false;
+            }
+            if(signature!==tishRecoverySignature || previous?.tish_auto_owner!==tishRecoveryOwner) {
+                tishWriteRecovery(draft);
+                tishRecoverySignature=signature;
+            }
+            tishRecoveryWarning=false;
+            tishRecoveryOpen.hidden=true;
+            tishRecoveryLabel(attempt?.token?'محاولة الدفع محفوظة محليًا':'تم حفظ السلة تلقائيًا',!!attempt?.token);
+            return true;
+        } catch (_) {
+            tishRecoveryLabel('الحفظ المحلي غير متاح',true);
+            if(!tishRecoveryWarning) {
+                tishRecoveryWarning=true;
+                statusMessage('تعذر حفظ نسخة استرداد للسلة على هذا المتصفح. لا تغلق الصفحة قبل إتمام الطلب أو حفظ المسودة.','error');
+            }
+            return false;
+        }
+    }
+    form.addEventListener('input',()=>queueMicrotask(tishAutoSave));
+    form.addEventListener('change',()=>queueMicrotask(tishAutoSave));
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')tishAutoSave();});
+    tishRecoveryOpen.addEventListener('click',()=>{
+        if(cart.size || rbSubmitting || rbCheckoutSucceeded)return;
+        const draft=loadLocalDraft();
+        if(draft?.items?.length)openDraftPreview(draft,'local');
+    });
+
+
    // Emergency recovery when a cashier closes/reloads the tab in a rush.
    // This uses the existing cashier- and branch-scoped draft key.
    window.addEventListener('pagehide', preserveUnfinishedCart);
-   window.addEventListener('beforeunload', event => {
+   
+document.getElementById('rbRefreshPageBtn')
+    ?.addEventListener('click', () => {
+
+        if (rbSubmitting) {
+            alert('يرجى انتظار انتهاء عملية الدفع أو حفظ الطلب.');
+            return;
+        }
+
+        window.location.reload();
+    });
+
+
+window.addEventListener('beforeunload', event => {
        if (!cart.size || rbCheckoutSucceeded) return;
        preserveUnfinishedCart();
        event.preventDefault();
@@ -5953,38 +10029,165 @@ function validatePosCheckoutConfirmation(response, data) {
     }
 }
 
+// TISH-POS-DIRECT-PRINT-V30
 function openPosPrint(url, onClose = () => {}) {
-    if (!url || document.getElementById('rbInlinePrint')) return false;
-    let overlay;
+
+    if (!url || document.getElementById('rbInlinePrint')) {
+        return false;
+    }
+
+    let target;
+
     try {
-    const target = new URL(url, window.location.href);
-    if (target.origin !== window.location.origin) return false;
-    overlay = document.createElement('div');
-    overlay.id = 'rbInlinePrint';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;padding:12px;gap:8px';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.textContent = 'إغلاق المعاينة والعودة للكاشير';
-    close.className = 'rb-btn rb-btn-light';
+
+        target = new URL(url, window.location.href);
+
+        if (target.origin !== window.location.origin) {
+            return false;
+        }
+
+    } catch (_) {
+
+        return false;
+    }
+
+    // Enable the existing automatic printing mechanism.
+    target.searchParams.delete('preview');
+    target.searchParams.set('tish_direct','1');
+
+    // Keep a fully rendered document outside the visible screen.
+    // Do not use display:none; Chromium needs its print layout.
     const frame = document.createElement('iframe');
-    frame.title = 'معاينة الطباعة';
-    frame.style.cssText = 'flex:1;width:100%;border:0;min-height:0';
-    close.onclick = () => { overlay.remove(); onClose(); };
-    overlay.append(close, frame);
-    document.body.appendChild(overlay);
-    frame.src = target.href;
-    close.focus();
-    return true;
-    } catch (error) {
-        overlay?.remove();
-        console.warn('POS receipt preview unavailable:', error);
+
+    frame.id = 'rbInlinePrint';
+    frame.name = 'tish-pos-print-frame';
+    frame.title = 'POS printing';
+    frame.tabIndex = -1;
+
+    frame.setAttribute('aria-hidden','true');
+
+    frame.style.cssText = [
+        'position:fixed',
+        'left:-10000px',
+        'top:0',
+        'width:1024px',
+        'height:1000px',
+        'border:0',
+        'pointer-events:none'
+    ].join(';');
+
+    let completed = false;
+    let notice = null;
+    let timeout = null;
+
+    function finish() {
+
+        if (completed) return;
+
+        completed = true;
+
+        clearTimeout(timeout);
+
+        window.removeEventListener('message', receive);
+
+        if (notice) notice.remove();
+
+        // Keep the document alive briefly after the dialog closes.
+        setTimeout(() => {
+
+            try {
+
+                onClose();
+
+            } finally {
+
+                setTimeout(() => frame.remove(), 15000);
+            }
+
+        }, 1800);
+    }
+
+    function receive(event) {
+
+        if (event.origin !== window.location.origin) return;
+
+        if (event.source !== frame.contentWindow) return;
+
+        if (event.data?.type !== 'tish-pos-print-finished') return;
+
+        finish();
+    }
+
+    function showNotice() {
+
+        if (completed || notice) return;
+
+        notice = document.createElement('div');
+
+        notice.style.cssText = [
+            'position:fixed',
+            'bottom:20px',
+            'left:20px',
+            'right:20px',
+            'z-index:2147483647',
+            'max-width:520px',
+            'margin:auto',
+            'background:#fff',
+            'border:1px solid #861537',
+            'border-radius:12px',
+            'padding:16px',
+            'box-shadow:0 8px 30px #0002',
+            'direction:rtl'
+        ].join(';');
+
+        const text = document.createElement('p');
+
+        text.textContent =
+            'تم حفظ الطلب. إذا لم تظهر نافذة الطباعة، تحقق من الطابعة وأعد الطباعة من الطلبات دون تسجيل بيع جديد.';
+
+        const button = document.createElement('button');
+
+        button.type = 'button';
+        button.textContent = 'متابعة إلى الكاشير';
+
+        button.style.cssText =
+            'background:#861537;color:white;padding:10px 18px;border:0;border-radius:8px';
+
+        button.addEventListener('click', finish);
+
+        notice.append(text,button);
+
+        document.body.appendChild(notice);
+    }
+
+    window.addEventListener('message', receive);
+
+    frame.addEventListener('error', showNotice);
+
+    timeout = setTimeout(showNotice, 30000);
+
+    try {
+
+        frame.src = target.toString();
+
+        document.body.appendChild(frame);
+
+        return true;
+
+    } catch (_) {
+
+        clearTimeout(timeout);
+
+        window.removeEventListener('message', receive);
+
+        frame.remove();
+
         return false;
     }
 }
 
 async function submitOrder(action) {
+    tishClearCartUndo();
     if (rbSubmitting || rbCheckoutSucceeded) {
         return;
     }
@@ -6019,6 +10222,19 @@ async function submitOrder(action) {
         const saved = JSON.parse(sessionStorage.getItem(posAttemptKey) || 'null');
         hadMatchingCheckoutAttempt = saved?.fingerprint === checkoutFingerprint();
     } catch (_) {}
+    if (!hadMatchingCheckoutAttempt
+        && ['percentage', 'fixed'].includes(discountType.value)
+        && Number(discountValue.value || 0) > 0
+        && Array.from(discountReason.value.trim()).length < 8) {
+        const message = 'يجب توضيح سبب الخصم بثمانية أحرف على الأقل.';
+        if (action !== 'kot_print') {
+            openCheckout(action);
+            showCheckoutError(message, 'discount_reason');
+            discountReason.focus();
+        }
+        statusMessage(message, 'error');
+        return;
+    }
     try { checkoutRequestToken(); } catch (error) {
         statusMessage(String(error.message || error), 'error');
         return;
@@ -6128,11 +10344,24 @@ async function submitOrder(action) {
             try {
                 await checkCartAvailability();
             } catch (error) {
-                // No sale was submitted: a future attempt must check again.
-                sessionStorage.removeItem(posAttemptKey);
-                throw error;
+                // No checkout POST was sent.
+                try { sessionStorage.removeItem(posAttemptKey); } catch (_) {}
+                
+                const detail = error instanceof Error ? error.message : '';
+                const message = /^(تعذر|هذه الأصناف|مكونات غير متوفرة|الإضافات التالية)/.test(detail)
+                    ? detail
+                    : 'تعذر فحص توفر المنتجات. لم يتم تسجيل البيع أو الدفع.';
+                console.warn('POS preflight failed:', error);
+                preserveUnfinishedCart();
+                if (action !== 'kot_print') {
+                    openCheckout(action);
+                    showCheckoutError(message);
+                }
+                statusMessage(message, 'error');
+                return;
             }
         }
+        preserveUnfinishedCart(); // Save cart and attempt marker before the POST.
         const response = await fetch(
             form.action,
             {
@@ -6157,6 +10386,9 @@ async function submitOrder(action) {
             data = null;
         }
 
+        if (response.status >= 500 || response.status === 408) {
+            throw new Error('POS checkout HTTP ' + response.status);
+        }
         validatePosCheckoutConfirmation(response, data);
 
         if (!response.ok) {
@@ -6199,16 +10431,18 @@ async function submitOrder(action) {
             return;
         }
 
-        localStorage.removeItem(draftKey);
-        sessionStorage.removeItem(posAttemptKey);
         rbCheckoutSucceeded = true;
+        tishPlayUiSound('success');
+        try { localStorage.removeItem(draftKey); } catch (_) {}
+        try { sessionStorage.removeItem(posAttemptKey); } catch (_) {}
+        publishCustomerScreen({phase:'confirmed', orderNumber:String(data.order_number || data.order_id)});
 
         // Printing is a separate action from checkout: a blocked popup or
         // printer problem must NEVER misreport a committed sale as a failure.
         const printRequested = action === 'bill_print' || action === 'kot_print';
         const printUrl = action === 'bill_print'
-            ? data?.invoice_print_url
-            : (data?.kitchen_dispatched ? data?.kitchen_print_url : null);
+            ? (data?.combined_print_url || data?.invoice_print_url)
+            : (data?.kitchen_dispatched ? (data?.thermal_kitchen_print_url || data?.kitchen_print_url) : null);
         const nextOrder = () => {
             const url = new URL(cashierPosUrl, window.location.origin);
             url.searchParams.set('order_created', data.order_number || data.order_id);
@@ -6238,7 +10472,7 @@ async function submitOrder(action) {
         // signed-in cashier can restore it after reloading the terminal.
         if (cart.size) {
             try {
-                localStorage.setItem(draftKey, JSON.stringify(serializeDraft()));
+                preserveUnfinishedCart();
                 renderLocalDraftCard();
             } catch (_) { /* Storage may be blocked by the browser. */ }
         }
@@ -6355,13 +10589,83 @@ async function submitOrder(action) {
     // -----------------------------
     // Cart listeners
     // -----------------------------
+    
+    // TISH-POS-CART-UNDO-V297
+    const tishUndoBar = document.getElementById('tishCartUndo');
+    const tishUndoMessage = document.getElementById('tishCartUndoMessage');
+    const tishUndoButton = document.getElementById('tishCartUndoButton');
+    let tishUndoState = null;
+    let tishUndoTimer = null;
+    var tishUndoReady = true;
+    function tishClearCartUndo() {
+        if (!tishUndoReady) return;
+        clearTimeout(tishUndoTimer);
+        tishUndoTimer = null;
+        tishUndoState = null;
+        tishUndoBar.hidden = true;
+        tishUndoMessage.textContent = '';
+    }
+    function tishUndoAllowed() {
+        if (rbSubmitting || rbCheckoutSucceeded) return false;
+        try { return !sessionStorage.getItem(posAttemptKey); } catch (_) { return false; }
+    }
+    function tishCaptureCartUndo(key, item, action) {
+        if (!['minus','remove'].includes(action) || !tishUndoAllowed()) return null;
+        // Snapshot only the affected row, not payment or customer fields.
+        return {
+            key,
+            index: [...cart.keys()].indexOf(key),
+            row: {...item, modifiers: item.modifiers.map(m=>({...m}))},
+            action,
+        };
+    }
+    function tishCartUndoSignature() {
+        return JSON.stringify([...cart.values()].map(row=>[row.key,row.quantity,row.price,row.kitchen_notes]));
+    }
+    function tishShowCartUndo(state) {
+        if (!state || !tishUndoAllowed()) return;
+        state.signature = tishCartUndoSignature();
+        tishUndoState = state;
+        tishUndoMessage.textContent = (state.action === 'remove' || !cart.has(state.key)
+            ? 'تم حذف ' : 'تم تقليل كمية ') + state.row.name;
+        tishUndoBar.hidden = false;
+        tishUndoTimer = setTimeout(tishClearCartUndo,10000);
+    }
+    tishUndoButton.addEventListener('click',()=>{
+        const state=tishUndoState;
+        if (!state || !tishUndoAllowed() || state.signature!==tishCartUndoSignature()) {
+            tishClearCartUndo();
+            return;
+        }
+        const entries=[...cart.entries()].filter(([key])=>key!==state.key);
+        entries.splice(Math.max(0,state.index),0,[state.key,state.row]);
+        tishClearCartUndo();
+        cart.clear();
+        entries.forEach(([key,row])=>cart.set(key,row));
+        renderCart();
+        statusMessage('تم استرجاع الصنف والكمية السابقة.','success');
+    });
+
     cartItems.addEventListener('click', event => {
         const actionButton = event.target.closest('[data-cart-action]');
+
+        if (
+            actionButton &&
+            ['minus', 'remove'].includes(
+                actionButton.dataset.cartAction
+            ) &&
+            window.tishPosLocalPermissions?.['cart.remove_items'] === false
+        ) {
+            event.preventDefault();
+            return;
+        }
+
         if (actionButton) {
             const key = actionButton.dataset.id;
             const item = cart.get(key);
             if (!item) return;
 
+            const tishUndoCandidate = tishCaptureCartUndo(key,item,actionButton.dataset.cartAction);
             if (actionButton.dataset.cartAction === 'plus') {
                 item.quantity += 1;
             } else if (actionButton.dataset.cartAction === 'minus') {
@@ -6372,6 +10676,8 @@ async function submitOrder(action) {
             }
 
             renderCart();
+            if (['plus','minus','remove'].includes(actionButton.dataset.cartAction)) tishPlayUiSound(actionButton.dataset.cartAction === 'plus' ? 'add' : 'remove');
+            tishShowCartUndo(tishUndoCandidate);
             return;
         }
 
@@ -6396,8 +10702,10 @@ async function submitOrder(action) {
         const item = cart.get(key);
         if (!item) return;
 
+        tishClearCartUndo();
         item.kitchen_notes = noteInput.value.slice(0, 500);
         syncHiddenItems();
+        tishAutoSave();
     });
 
     // -----------------------------
@@ -6405,6 +10713,66 @@ async function submitOrder(action) {
     // -----------------------------
     serviceType.addEventListener('change', syncServiceType);
     paymentArrangement.addEventListener('change', syncPayment);
+
+    document.getElementById(
+        'tishV2QuickHospitality'
+    )?.addEventListener('click',()=>{
+
+        if(!cart.size){
+            statusMessage(
+                'أضف أصناف الطلب أولاً.',
+                'error'
+            );
+            return;
+        }
+
+        const checkoutButton=document.getElementById(
+            'rbBillPaymentBtn'
+        );
+
+        if(!checkoutButton
+            || checkoutButton.disabled
+            || checkoutButton.hidden
+            || getComputedStyle(checkoutButton).display==='none'){
+            return;
+        }
+
+        const option=[...paymentArrangement.options].find(
+            option=>option.value==='complimentary'
+                && !option.disabled
+                && !option.hidden
+        );
+
+        if(!option){
+            statusMessage(
+                'خيار الضيافة غير متاح لهذا المستخدم.',
+                'error'
+            );
+            return;
+        }
+
+        checkoutButton.click();
+
+        if(checkoutModal.hidden) return;
+
+        paymentArrangement.value='complimentary';
+
+        syncPayment();
+
+        const reason=document.getElementById(
+            'tishComplimentaryReason'
+        );
+
+        reason?.scrollIntoView({
+            block:'nearest',
+            behavior:'smooth'
+        });
+
+        reason?.focus();
+
+    });
+
+
     paymentMethod.addEventListener('change', syncPayment);
 
     [discountType, discountValue].forEach(element => {
@@ -6421,6 +10789,61 @@ async function submitOrder(action) {
         statusMessage('اختر الطاولة لبدء طلب صالة.');
     });
     openCheckoutBtn.addEventListener('click', () => openCheckout('bill_payment'));
+
+    // TISH-POS-MINI-DETAILS-V294
+    const tishMiniGrid = checkoutModal.querySelector('.rb-modal-grid');
+    const tishMiniClose = checkoutModal.querySelector('.rb-modal-foot [data-close-checkout]');
+    const tishMiniTitle = document.getElementById('rbCheckoutTitle');
+    const tishMiniHint = document.getElementById('rbCheckoutHint');
+    const tishMiniModes = {
+        rbCustomerSelect: { title:'اختيار العميل', hint:'ابحث بالاسم أو رقم الجوال، أو اختر عميلًا نقديًا.', fields:[customerSelect], focus:()=>document.getElementById('tishPosCustomerQuery') || customerSelect },
+        rbDiscountType: { title:'خصم الطلب', hint:'حدد الخصم وسببه. جميع صلاحيات الخصم الحالية تبقى مطبّقة.', fields:[discountType,discountValue,discountReason], focus:()=>discountType },
+        notes: { title:'ملاحظات الطلب', hint:'تُحفظ الملاحظات مع الطلب الحالي عند إتمامه.', fields:[form.querySelector('[name="notes"]')], focus:()=>form.querySelector('[name="notes"]') }
+    };
+    function tishResetMiniDetails() {
+        checkoutModal.removeAttribute('data-tish-mini');
+        if (tishMiniClose) tishMiniClose.textContent = 'إلغاء';
+        tishMiniGrid?.querySelectorAll('[data-tish-mini-field]').forEach(el=>el.removeAttribute('data-tish-mini-field'));
+    }
+    function tishOpenMiniDetails(id) {
+        const mode = tishMiniModes[id];
+        if (!mode || !tishMiniGrid || !tishMiniClose || rbSubmitting) return;
+        if (mode.fields.some(field=>!field || !field.closest('.rb-field'))) return;
+        tishResetMiniDetails();
+        checkoutModal.classList.remove('rb-quick-cash');
+        quickCashExpand.hidden = true;
+        // Do not invoke openCheckout here: this is editing the cart, not initiating payment.
+        for (const field of mode.fields) field.closest('.rb-field').setAttribute('data-tish-mini-field','');
+        checkoutModal.setAttribute('data-tish-mini',id);
+        tishMiniTitle.textContent = mode.title;
+        tishMiniHint.textContent = mode.hint;
+        tishMiniClose.textContent = 'تم';
+        clearCheckoutError();
+        syncDiscountReason();
+        renderSummary();
+        checkoutModal.hidden = false;
+        checkoutModal.setAttribute('aria-hidden','false');
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(()=>{
+            if (checkoutModal.getAttribute('data-tish-mini') === id) mode.focus()?.focus({preventScroll:true});
+        });
+    }
+    // Even an accidental keyboard submission cannot charge from a mini editor.
+    form.addEventListener('submit', event=>{
+        if (!checkoutModal.hasAttribute('data-tish-mini')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    },true);
+    checkoutContinueBtn.addEventListener('click',event=>{
+        if (!checkoutModal.hasAttribute('data-tish-mini')) return;
+        event.preventDefault();event.stopImmediatePropagation();
+    },true);
+    document.getElementById('tishCheckoutShortcuts')?.addEventListener('click', e => {
+        const button = e.target.closest('[data-tish-checkout-focus]');
+        if (!button) return;
+        tishOpenMiniDetails(button.dataset.tishCheckoutFocus);
+    });
+
     saveDraftBtn.addEventListener('click', saveLocalDraft);
     billPaymentBtn.addEventListener('click', () => openCheckout('bill_payment'));
     document.getElementById('rbMobileCartOpen').addEventListener('click', () => {
@@ -6430,6 +10853,87 @@ async function submitOrder(action) {
         if (!cart.size) return;
         openCheckout('bill_payment');
     });
+    
+    // TISH-POS-FAST-CASH-V293
+    const tishCashAction = document.getElementById('tishFastCashAction');
+    const tishCashBox = document.getElementById('tishCashCalculator');
+    const tishCashInput = document.getElementById('tishCashTendered');
+    const tishCashPresets = document.getElementById('tishCashPresets');
+    const tishCashChange = document.getElementById('tishCashChange');
+    const tishCashDue = document.getElementById('tishCashDue');
+    const tishCashHint = document.getElementById('tishCashCalcHint');
+    const tishCashLabel = document.getElementById('tishCashChangeLabel');
+    let tishPresetSignature = '';
+    var tishCashReady = true;
+    function tishCashOption() {
+        return [...paymentMethod.options].find(o => o.value && !o.disabled
+            && o.dataset.type === 'cash' && o.dataset.verification !== '1' && o.dataset.reference !== '1');
+    }
+    function tishCashActive() {
+        const selected = paymentMethod.selectedOptions[0];
+        return paymentArrangement.value === 'pay_now' && !splitMode()
+            && selected?.dataset.type === 'cash' && selected.dataset.verification !== '1'
+            && selected.dataset.reference !== '1';
+    }
+    function tishCashRefresh() {
+        if (!tishCashReady) return;
+        const due = Math.round(Number(getTotals().total) * 100);
+        const valid = Number.isSafeInteger(due) && due > 0;
+        const enabled = !!tishCashOption() && [...paymentArrangement.options].some(o => o.value === 'pay_now' && !o.disabled);
+        tishCashAction.hidden = !enabled;
+        tishCashAction.disabled = !cart.size || !valid;
+        document.getElementById('tishFastCashTotal').textContent = money(valid ? due / 100 : 0);
+        const active = tishCashActive() && valid;
+        tishCashBox.hidden = !active;
+        if (!active) { tishCashInput.value = ''; return; }
+        tishCashDue.textContent = money(due / 100);
+        const hasTender = tishCashInput.value !== '' || tishCashInput.validity.badInput;
+        const received = Math.round(Number(tishCashInput.value) * 100);
+        const insufficient = hasTender && (tishCashInput.validity.badInput || !Number.isSafeInteger(received) || received < due);
+        tishCashLabel.textContent = insufficient ? 'المبلغ الناقص' : 'الباقي للزبون';
+        tishCashChange.textContent = money(hasTender && Number.isSafeInteger(received) ? Math.abs(received - due) / 100 : 0);
+        tishCashBox.classList.toggle('tish-cash-insufficient', insufficient);
+        tishCashHint.textContent = insufficient ? 'المبلغ المستلم أقل من المستحق.' : 'المبلغ المستلم للحساب فقط؛ تسجّل الفاتورة صافي المستحق.';
+        if (String(due) !== tishPresetSignature) {
+            tishPresetSignature = String(due);
+            tishCashPresets.replaceChildren();
+            const amounts = [due, ...[20,50,100,200].map(n=>Math.ceil(due/(n*100))*n*100)];
+            for (const cents of [...new Set(amounts)].slice(0,4)) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = cents === due ? 'المبلغ بالضبط' : money(cents/100);
+                b.addEventListener('click', () => {tishCashInput.value=String(cents/100);tishCashRefresh();});
+                tishCashPresets.appendChild(b);
+            }
+        }
+    }
+    tishCashInput.addEventListener('input', tishCashRefresh);
+    tishCashInput.addEventListener('keydown', e => {if(e.key==='Enter'){e.preventDefault();e.stopPropagation();}});
+    tishCashAction.addEventListener('click', () => {
+        if (rbSubmitting || !validateOrderBasics()) return;
+        if (!tishCashOption()) return;
+        openCheckout('bill_print');
+        if (checkoutModal.hidden) return;
+        const cash = tishCashOption();
+        if (!cash) return;
+        quickCashBtn.click();
+        // Ensure the explicit shortcut uses the normal cash method, not an alternate requiring review.
+        paymentMethod.value = cash.value;
+        syncPayment();
+        tishCashRefresh();
+        if (!tishCashBox.hidden) tishCashInput.focus();
+    });
+    // Guard the ordinary explicit confirmation, never automatically post money.
+    checkoutContinueBtn.addEventListener('click', event => {
+        if (!tishCashActive() || tishCashBox.hidden || (tishCashInput.value === '' && !tishCashInput.validity.badInput)) return;
+        const received = Math.round(Number(tishCashInput.value)*100);
+        const due = Math.round(Number(getTotals().total)*100);
+        if (tishCashInput.validity.badInput || !Number.isSafeInteger(received) || received < due) {
+            event.preventDefault();event.stopImmediatePropagation();
+            tishCashRefresh();tishCashInput.focus();
+        }
+    }, true);
+
     quickCashBtn.addEventListener('click', () => {
         const payNow = [...paymentArrangement.options].find(option => option.value === 'pay_now' && !option.disabled);
         const cash = [...paymentMethod.options].find(option => option.value && option.dataset.type === 'cash' && !option.disabled);
@@ -6450,6 +10954,21 @@ async function submitOrder(action) {
         quickCashExpand.hidden = !canCompact;
         checkoutContinueBtn.focus();
     });
+    
+    // TISH-POS-PAYMENT-SHORTCUTS-V295
+    // TISH-POS-CASH-ONLY-V2951
+    const tishPayStrip = document.createElement('div');
+    tishPayStrip.id = 'tishPaymentShortcuts';
+    tishPayStrip.setAttribute('role','group');
+    tishPayStrip.setAttribute('aria-label','التحصيل النقدي السريع');
+    tishCashAction.before(tishPayStrip);
+    tishPayStrip.appendChild(tishCashAction);
+    function tishRefreshPaymentShortcuts() {
+        tishPayStrip.hidden = tishCashAction.hidden;
+        tishCashAction.disabled = tishCashAction.disabled || rbSubmitting;
+    }
+    tishRefreshPaymentShortcuts();
+
     quickCashExpand.addEventListener('click', () => {
         checkoutModal.classList.remove('rb-quick-cash');
         quickCashExpand.hidden = true;
@@ -6476,7 +10995,10 @@ async function submitOrder(action) {
              * إذا رجع 422 سيشاهد المستخدم الخطأ داخل نفس نافذة الدفع.
              */
             await submitOrder(
-                pendingAction === 'bill_payment' && paymentArrangement.value === 'pay_now' ? 'bill_print' : pendingAction
+                pendingAction === 'bill_payment'
+                    && ['pay_now','complimentary'].includes(paymentArrangement.value)
+                    ? 'bill_print'
+                    : pendingAction
             );
         }
     );
@@ -6584,6 +11106,7 @@ async function submitOrder(action) {
     });
     qrOrdersBtn.addEventListener('click', () => openDrawer('qr'));
     draftListBtn.addEventListener('click', () => openDrawer('draft'));
+    document.getElementById('rbV6OrdersBtn')?.addEventListener('click', () => openDrawer('all'));
     receiptsBtn.addEventListener('click', () => openDrawer('receipts'));
     async function searchManageAvailability() {
         if (!menuAvailabilityModal || menuAvailabilityModal.hidden) return;
@@ -6700,7 +11223,17 @@ async function submitOrder(action) {
             draftSearchTimer = setTimeout(() => loadServerDrafts(), 250);
         } else if (drawerMode === 'qr') {
             clearTimeout(qrSearchTimer);
-            qrSearchTimer = setTimeout(() => loadQrOrders(), 250);
+            qrFetchAbort?.abort();
+
+            qrSearchTimer = setTimeout(() => {
+                qrSearchTimer = null;
+
+                if (
+                    drawerMode === 'qr' &&
+                    drawer.classList.contains('is-open')
+                ) loadQrOrders();
+
+            }, 250);
         } else filterServerOrders();
     });
     serverOrdersList.addEventListener('click', async event => {
@@ -6765,11 +11298,253 @@ async function submitOrder(action) {
         }
     });
 
+
+
+    // TISH-KITCHEN-DIRECT-V37.5
+
+    let kitchenPrintBusy = false;
+
+    document.addEventListener('click', function(event) {
+
+        const link=event.target.closest(
+            'a[data-pos-print], a.rb-reprint-link'
+        );
+
+        if (!link) return;
+
+        let url;
+
+        try {
+            url=new URL(link.href,location.href);
+        } catch (_) {
+            return;
+        }
+
+        if (url.origin!==location.origin) return;
+
+        if (!/^\/restaurant\/pos\/orders\/\d+\/kitchen-print\/?$/.test(
+            url.pathname
+        )) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        if (kitchenPrintBusy) {
+            statusMessage(
+                'توجد تذكرة قيد الطباعة حالياً.',
+                'error'
+            );
+            return;
+        }
+
+        kitchenPrintBusy=true;
+
+        url.searchParams.set('format','thermal');
+
+        // Suppress automatic printing inside the template.
+        // This handler invokes print exactly once.
+        url.searchParams.set('preview','1');
+        url.searchParams.delete('tish_direct');
+
+        const frame=document.createElement('iframe');
+
+        frame.id='tishKitchenDirectFrame';
+        frame.title='Kitchen receipt printing';
+
+        frame.style.cssText=
+            'position:fixed;left:-10000px;top:0;'+
+            'width:80mm;height:100vh;'+
+            'border:0;pointer-events:none;';
+
+        let finished=false;
+        let started=false;
+        let loadTimeout;
+
+        function finish(message=null) {
+
+            if (finished) return;
+
+            finished=true;
+            kitchenPrintBusy=false;
+
+            clearTimeout(loadTimeout);
+
+            frame.remove();
+
+            if (message) {
+                statusMessage(message,'error');
+            }
+
+        }
+
+        frame.addEventListener('load',async()=>{
+
+            if (started || finished) return;
+
+            try {
+
+                const doc=frame.contentDocument;
+                const win=frame.contentWindow;
+
+                if (!doc || !win) {
+                    throw Error('Print frame unavailable');
+                }
+
+                if (win.location.href==='about:blank') {
+                    return;
+                }
+
+                if (!doc.querySelector(
+                    '[data-document="kitchen"]'
+                )) {
+                    throw Error('Kitchen document unavailable');
+                }
+
+                if (doc.querySelector(
+                    '[data-document="invoice"]'
+                )) {
+                    throw Error('Unexpected customer invoice');
+                }
+
+                started=true;
+
+                clearTimeout(loadTimeout);
+
+                // Wait for fonts and the original receipt logo.
+
+                await Promise.race([
+
+                    Promise.all([
+
+                        doc.fonts?.ready || Promise.resolve(),
+
+                        ...Array.from(doc.images).map(
+                            img=>img.decode?.().catch(()=>{}) ||
+                                Promise.resolve()
+                        )
+
+                    ]),
+
+                    new Promise(
+                        resolve=>setTimeout(resolve,2500)
+                    )
+
+                ]);
+
+                if (finished) return;
+
+                doc.body.dataset.mode='kitchen';
+
+                win.addEventListener(
+                    'afterprint',
+                    ()=>setTimeout(()=>finish(),500),
+                    {once:true}
+                );
+
+                win.focus();
+
+                // Open native printer dialog directly.
+                win.print();
+
+            } catch(error) {
+
+                console.error(
+                    'TISH kitchen direct print:',
+                    error
+                );
+
+                finish(
+                    'تعذر فتح تذكرة المطبخ للطباعة. حدّث الصفحة وأعد المحاولة.'
+                );
+
+            }
+
+        });
+
+        frame.addEventListener('error',()=>{
+
+            finish('تعذر تحميل تذكرة المطبخ.');
+
+        });
+
+        loadTimeout=setTimeout(()=>{
+
+            if (!started) {
+                finish('تعذر تحميل مستند الطباعة.');
+            }
+
+        },20000);
+
+        frame.src=url.href;
+
+        document.body.appendChild(frame);
+
+    },true);
+
     serverOrdersList.addEventListener('click', event => {
         const link = event.target.closest('a[data-pos-print], a.rb-reprint-link');
         if (!link) return;
         event.preventDefault();
-        if (!openPosPrint(link.href)) statusMessage('تعذر فتح معاينة الطباعة.', 'error');
+        
+        // TISH-POS-REPRINT-FALLBACK-V37.1
+
+        if (!openPosPrint(link.href)) {
+
+            if (document.getElementById('rbInlinePrint')) {
+
+                statusMessage(
+                    'توجد عملية طباعة مفتوحة. أغلق نافذة الطابعة أولاً.',
+                    'error'
+                );
+
+                return;
+            }
+
+            try {
+
+                const fallback = new URL(
+                    link.href,
+                    window.location.href
+                );
+
+                if (fallback.origin !== location.origin) {
+                    throw new Error('Invalid print URL');
+                }
+
+                // Open a manual preview, not a duplicate print.
+
+                fallback.searchParams.delete('tish_direct');
+                fallback.searchParams.set('preview','1');
+
+                const tab=window.open('about:blank','_blank');
+
+                if (tab) {
+
+                    tab.opener=null;
+                    tab.location.href=fallback.href;
+
+                    return;
+                }
+
+                statusMessage(
+                    'المتصفح منع فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.',
+                    'error'
+                );
+
+            } catch (error) {
+
+                console.error(
+                    'TISH invoice reprint fallback',
+                    error
+                );
+
+                statusMessage(
+                    'تعذر فتح الفاتورة للطباعة.',
+                    'error'
+                );
+            }
+        }
+
     });
 
     serverOrdersList.addEventListener('click', event => {
@@ -6923,6 +11698,10 @@ async function submitOrder(action) {
             event.preventDefault();
             billPrintBtn.click();
         }
+        if (event.key === 'F3') {
+            event.preventDefault();
+            document.getElementById('rbV6OrdersBtn')?.click();
+        }
         if (event.key === 'F2') {
             event.preventDefault();
             productSearch.focus();
@@ -7012,6 +11791,84 @@ async function submitOrder(action) {
         });
     });
 
+    
+    // TISH-POS-DARK-MENU-V2911
+    const tishThemeButton = document.getElementById('tishPosThemeToggle');
+    const tishThemeKey = 'tish_pos_theme_v1_'+cashierUserId+'_'+locationId;
+    function tishSetPosTheme(dark) {
+        rbRoot.classList.toggle('tish-pos-dark',dark);
+        tishThemeButton.setAttribute('aria-pressed',String(dark));
+        const label=dark?'الوضع النهاري':'الوضع الليلي';
+        tishThemeButton.title=label;
+        tishThemeButton.setAttribute('aria-label',label);
+        tishThemeButton.querySelector('[data-theme-moon]').toggleAttribute('hidden',dark);
+        tishThemeButton.querySelector('[data-theme-sun]').toggleAttribute('hidden',!dark);
+    }
+    try {tishSetPosTheme(localStorage.getItem(tishThemeKey)==='dark');}catch(_){tishSetPosTheme(false);}
+    tishThemeButton.addEventListener('click',()=>{
+        const dark=!rbRoot.classList.contains('tish-pos-dark');
+        tishSetPosTheme(dark);
+        try{localStorage.setItem(tishThemeKey,dark?'dark':'light');}catch(_){}
+    });
+    const menuLink=document.getElementById('tishPosMenuManage');
+    if(menuLink){
+        const dialog=document.createElement('dialog');
+        dialog.id='tishPosMenuDialog';
+        dialog.setAttribute('aria-label','إدارة منتجات المنيو');
+        const head=document.createElement('header');
+        const title=document.createElement('strong');title.textContent='إدارة منتجات المنيو';
+        const close=document.createElement('button');close.type='button';close.textContent='إغلاق والعودة للكاشير';
+        head.append(title,close);
+        const frame=document.createElement('iframe');
+        frame.title='إدارة المنيو بصلاحيات المستخدم الحالية';
+        dialog.append(head,frame);rbRoot.appendChild(dialog);
+        const url=new URL(menuLink.href,location.origin);
+        menuLink.addEventListener('click',event=>{
+            event.preventDefault();
+            if(url.origin!==location.origin || rbSubmitting || rbCheckoutSucceeded)return;
+            if(typeof dialog.showModal!=='function'){statusMessage('المتصفح لا يدعم نافذة الإدارة. حدّث المتصفح.','error');return;}
+            if(dialog.open)return;
+            frame.src=url.href;dialog.showModal();
+        });
+        // TISH-POS-MENU-SUBPAGES-V29111
+        const back=document.createElement('button');
+        back.type='button';back.textContent='العودة للمنيو';back.hidden=true;
+        head.insertBefore(back,close);
+        back.addEventListener('click',()=>{if(dialog.open)frame.src=url.href;});
+        frame.addEventListener('load',()=>{
+            if(!dialog.open)return;
+            try{
+                const current=new URL(frame.contentWindow.location.href);
+                if(current.origin!==url.origin)return;
+                const doc=frame.contentDocument;
+                if(!doc || !doc.querySelector('.dahab-content'))return;
+                const isMenu=current.pathname.replace(/\/+$/,'')===url.pathname.replace(/\/+$/,'');
+                const heading=doc.querySelector('.dahab-content h1');
+                title.textContent=isMenu?'إدارة منتجات المنيو':(heading?.textContent.trim()||'إعدادات المنيو');
+                back.hidden=isMenu;
+                if(doc.getElementById('tishEmbeddedMenuStyle'))return;
+                const style=doc.createElement('style');style.id='tishEmbeddedMenuStyle';
+                style.textContent=
+                    '.dahab-sidebar,.dahab-topbar,.sidebar-overlay{display:none!important}'+
+                    'html,body.dahab-body{margin:0!important;padding:0!important;width:100%!important;min-width:0!important}'+
+                    '.dahab-main{width:100%!important;max-width:none!important;margin:0!important;min-width:0!important;flex:1!important}'+
+                    '.dahab-content{padding:12px!important;margin:0!important;min-width:0!important;max-width:none!important}'+
+                    '.rm-page{max-width:none!important}'+
+                    '.rm-header-actions a[href*="/restaurant/pos"],.rm-header-actions a[href*="/takeaway-report"]{display:none!important}';
+                doc.head.appendChild(style);
+                // Keep original server-rendered forms, redirects and validation intact.
+                // Scope chrome removal to this embedded document, not the actual dashboard.
+            }catch(_){}
+        });
+        close.addEventListener('click',()=>dialog.close());
+        dialog.addEventListener('close',()=>{
+            frame.src='about:blank';
+            if(cart.size)statusMessage('تم إغلاق إدارة المنيو. راجع أسعار وتوفر الطلب الحالي قبل التحصيل.','info');
+            if(!rbSubmitting&&!rbCheckoutSucceeded)document.getElementById('rbRefreshCatalog')?.click();
+            menuLink.focus();
+        });
+    }
+
     document.getElementById('rbPosMoreTools')?.addEventListener('click', event => {
         if (event.target.closest('button')) event.currentTarget.open = false;
     });
@@ -7054,6 +11911,240 @@ async function submitOrder(action) {
         syncFullscreen();
     }
 
+    // TISH customer screen: paired read-only window, no payment mutation.
+    const customerScreenUrl = @json(route('restaurant.pos.customer-screen', ['location_id' => $location->id]));
+    const customerScreenScope = cashierUserId + ':' + locationId;
+    const customerScreenKey = 'tish.customer-screen.v1.' + customerScreenScope;
+    let customerScreenToken = '';
+    try { customerScreenToken = sessionStorage.getItem(customerScreenKey) || ''; } catch (_) {}
+    let customerScreenWindow = null;
+    let customerScreenConfirmed = null;
+    const customerScreenButton = document.getElementById('rbCustomerScreenBtn');
+
+    function publishCustomerScreen(confirmation = null) {
+        if (confirmation) customerScreenConfirmed = confirmation;
+        if (!customerScreenWindow || customerScreenWindow.closed || !customerScreenToken) return;
+        try {
+        const totals = getTotals();
+        const snapshot = customerScreenConfirmed || {
+            phase: cart.size ? (checkoutModal.hidden ? 'order' : 'checkout') : 'idle',
+            items: [...cart.values()].slice(0, 100).map(item => ({
+                name: String(item.name || '').slice(0, 180),
+                quantity: Number(item.quantity),
+                price: Number(item.price),
+                modifiers: item.modifiers.map(m => String(m.name || '').slice(0, 80)).slice(0, 12)
+            })),
+            subtotal: Number(totals.subtotal),
+            discount: Number(totals.discount) + Number(totals.channelDiscount),
+            total: Number(totals.total)
+        };
+            customerScreenWindow.postMessage({
+                type:'tish.pos.display.snapshot', token:customerScreenToken,
+                scope:customerScreenScope, snapshot
+            }, location.origin);
+        } catch (_) { /* Display is optional; cannot interrupt sales. */ }
+    }
+    customerScreenButton?.addEventListener('click', () => {
+        if (customerScreenWindow && !customerScreenWindow.closed) {
+            customerScreenWindow.focus(); publishCustomerScreen(); return;
+        }
+        if (!window.crypto?.randomUUID) { statusMessage('يتطلب ربط الشاشة اتصال HTTPS آمنًا.', 'error'); return; }
+        customerScreenToken = window.crypto.randomUUID();
+        try { sessionStorage.setItem(customerScreenKey, customerScreenToken); } catch (_) {}
+        const url = new URL(customerScreenUrl, location.origin);
+        url.hash = customerScreenToken;
+        customerScreenWindow = window.open(url.toString(), 'tish-display-' + customerScreenToken, 'popup,width=1200,height=760');
+        if (!customerScreenWindow) statusMessage('اسمح بالنوافذ المنبثقة لفتح شاشة الزبون.', 'error');
+    });
+    window.addEventListener('message', event => {
+        if (event.origin !== location.origin || event.data?.type !== 'tish.pos.display.hello'
+            || !customerScreenToken || event.data.token !== customerScreenToken
+            || event.data.scope !== customerScreenScope || !event.source) return;
+        if (customerScreenWindow && !customerScreenWindow.closed && event.source !== customerScreenWindow) return;
+        customerScreenWindow = event.source;
+        publishCustomerScreen();
+    });
+    window.setInterval(() => publishCustomerScreen(), 1000);
+
+
+    // TISH-LIVE-CATALOG-V18
+
+    let tishLiveCatalogEtag = '';
+    let tishLiveCatalogBusy = false;
+
+    async function tishSyncCatalog() {
+
+        let nextDelay = 3000;
+
+        try {
+
+            if (
+                document.hidden ||
+                !navigator.onLine ||
+                tishLiveCatalogBusy ||
+                catalogLoading ||
+                !completeCatalog ||
+                pendingProduct ||
+                rbSubmitting ||
+                searchTimer ||
+                activeCategory === '__popular__'
+            ) {
+                return;
+            }
+
+            tishLiveCatalogBusy = true;
+
+            const revision = catalogRequest;
+
+            const url = new URL(
+                catalogUrl, window.location.origin
+            );
+
+            url.searchParams.set(
+                'location_id', locationId
+            );
+
+            url.searchParams.set('live_sync', '1');
+
+            const headers = {
+                Accept: 'application/json'
+            };
+
+            if (tishLiveCatalogEtag) {
+                headers['If-None-Match'] =
+                    tishLiveCatalogEtag;
+            }
+
+            const abort = new AbortController();
+
+            const timeout = setTimeout(
+                () => abort.abort(), 8000
+            );
+
+            let response;
+            let data;
+
+            try {
+                response = await fetch(url, {
+                    headers,
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    signal: abort.signal
+                });
+
+                if (response.status === 304) return;
+
+                if (!response.ok) {
+                    nextDelay = 15000;
+                    return;
+                }
+
+                data = await response.json();
+
+            } finally {
+                clearTimeout(timeout);
+            }
+
+            if (
+                revision !== catalogRequest ||
+                catalogLoading ||
+                pendingProduct ||
+                rbSubmitting ||
+                searchTimer ||
+                activeCategory === '__popular__'
+            ) {
+                return;
+            }
+
+            if (
+                !Array.isArray(data.products) ||
+                data.has_more ||
+                data.products.length !== Number(data.total) ||
+                !Array.isArray(data.facets?.categories) ||
+                !Array.isArray(data.facets?.brands)
+            ) {
+                nextDelay = 15000;
+                return;
+            }
+
+            const productsChanged =
+                JSON.stringify(allProducts) !==
+                JSON.stringify(data.products);
+
+            const facetsChanged =
+                JSON.stringify(categories) !==
+                JSON.stringify(data.facets.categories) ||
+                JSON.stringify(brands) !==
+                JSON.stringify(data.facets.brands);
+
+            if (productsChanged || facetsChanged) {
+
+                allProducts = data.products.slice();
+                completeCatalog = true;
+
+                productCache.clear();
+
+                allProducts.forEach(product => {
+                    productCache.set(
+                        Number(product.id), product
+                    );
+                });
+
+                categories.splice(
+                    0, categories.length,
+                    ...data.facets.categories
+                );
+
+                brands.splice(
+                    0, brands.length,
+                    ...data.facets.brands
+                );
+
+                if (
+                    activeCategory !== '__all__' &&
+                    !categories.some(
+                        x => String(x.id) === String(activeCategory)
+                    )
+                ) {
+                    activeCategory = '__all__';
+                }
+
+                if (
+                    activeBrand !== '__all__' &&
+                    !brands.some(
+                        x => String(x.id) === String(activeBrand)
+                    )
+                ) {
+                    activeBrand = '__all__';
+                }
+
+                saveCompleteCatalog();
+
+                if (facetsChanged) renderFilters();
+
+                filterLoadedCatalog();
+            }
+
+            tishLiveCatalogEtag =
+                response.headers.get('ETag') || '';
+
+        } catch (_) {
+
+            // Keep the existing catalogue on network errors.
+            nextDelay = 15000;
+
+        } finally {
+
+            tishLiveCatalogBusy = false;
+
+            window.setTimeout(
+                tishSyncCatalog, nextDelay
+            );
+        }
+    }
+
+    window.setTimeout(tishSyncCatalog, 1000);
+
     // Initial render
     renderFilters();
     renderCart();
@@ -7079,4 +12170,2515 @@ async function submitOrder(action) {
     }
 });
 </script>
+@include('restaurant.pos.partials.live-alerts')
+{{-- TISH-POS-ORDER-PREVIEW-V289 --}}
+@include('restaurant.pos.partials.order-preview')
+
+<style>
+/* TISH-POS-TOOLBAR-CLEAN-V2895 */
+#rbPosRoot #rbNewOrderBtn,
+#rbPosRoot .rb-back-system {
+    display:none!important;
+}
+</style>
+
+
+<style>
+/* TISH-POS-FLUID-UX-V292 */
+#rbPosRoot .rb-product-card:has(.rb-product-qty-badge:not([hidden])) {
+    border-color:#15803d!important;
+    box-shadow:inset 0 0 0 1px #15803d!important;
+}
+#rbPosRoot .rb-product-card .rb-product-qty-badge:not([hidden]){
+    background:#15803d!important;
+    color:white!important;
+    font-size:13px!important;
+    min-width:28px!important;
+    height:28px!important;
+    z-index:2;
+}
+#rbPosRoot .rb-cart-empty {
+    min-height:78px!important;
+    height:auto!important;
+    padding:8px 6px!important;
+    gap:4px!important;
+}
+#rbPosRoot .rb-cart-empty[hidden]{display:none!important}
+#rbPosRoot .rb-cart-empty-icon {
+    width:32px!important;height:32px!important;margin:0!important;
+}
+#rbPosRoot .rb-cart-empty-icon svg{width:22px!important;height:22px!important}
+#rbPosRoot .rb-cart-empty strong{font-size:13px!important}
+#rbPosRoot .rb-cart-empty span{font-size:11px!important}
+#rbPosRoot .rb-cart-item-name{min-width:0;overflow-wrap:anywhere}
+#rbPosRoot .rb-cart-item-price-line{flex-wrap:wrap}
+@media(min-width:821px) and (min-height:650px){
+    #rbPosRoot .rb-order-panel {
+        display:flex!important;flex-direction:column!important;
+        min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;
+    }
+    #rbPosRoot .rb-order-top-controls{
+        flex:0 0 auto!important;padding:6px 10px!important;
+    }
+    #rbPosRoot .rb-order-title-row{flex:0 0 auto!important;padding:6px 10px!important}
+    #rbPosRoot .rb-order-card {
+        display:flex!important;flex-direction:column!important;
+        flex:1 1 auto!important;min-height:0!important;overflow:visible!important;
+    }
+    #rbPosRoot #rbCartScroll {
+        flex:1 1 0!important;min-height:112px!important;max-height:none!important;
+        overflow-y:auto!important;overscroll-behavior:contain;
+        padding:0 10px!important;
+    }
+    #rbPosRoot .rb-cart-empty:not([hidden]){min-height:100%!important}
+    #rbPosRoot .rb-more-details {
+        flex:0 0 auto!important;min-height:34px!important;
+        margin:4px 10px!important;padding:6px 9px!important;
+    }
+    #rbPosRoot .rb-summary {
+        flex:0 0 auto!important;padding:4px 10px!important;
+    }
+    #rbPosRoot .rb-summary-row{
+        padding-block:2px!important;margin:0!important;line-height:1.5!important;
+    }
+    #rbPosRoot .rb-summary-total {
+        padding:7px 10px!important;margin-top:4px!important;
+    }
+    #rbPosRoot .rb-order-actions {
+        flex:0 0 auto!important;position:static!important;
+        display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+        gap:6px!important;padding:6px 10px!important;
+    }
+    #rbPosRoot .rb-order-actions .rb-action{
+        min-height:43px!important;width:100%!important;padding:6px!important;
+    }
+}
+</style>
+
+
+<style>
+/* TISH-POS-COMPACT-V2921 */
+#rbPosRoot .rb-order-top-controls.tish-no-table #rbTableSelect,
+#rbPosRoot .rb-order-top-controls.tish-no-table #rbTableChoiceHint,
+#rbPosRoot .rb-order-top-controls.tish-no-table #rbTableSessionAccountLink,
+#rbPosRoot .rb-summary-row[data-tish-zero-discount][hidden] {display:none!important}
+#rbPosRoot .rb-order-top-controls.tish-no-table .rb-order-selects {grid-template-columns:minmax(0,1fr)!important}
+#rbPosRoot .tish-checkout-shortcuts {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:5px;margin:5px 10px;flex:0 0 auto;min-width:0;
+}
+#rbPosRoot .tish-checkout-shortcuts > button {
+    box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+    gap:4px;min-width:0;width:100%;min-height:34px!important;
+    margin:0!important;padding:5px 4px!important;border:1px solid var(--rb-border);
+    border-radius:8px;background:var(--rb-white);color:var(--rb-text);
+    font:inherit;font-size:12px;font-weight:700;cursor:pointer;line-height:1.35;
+}
+#rbPosRoot .tish-checkout-shortcuts > button:hover {border-color:var(--rb-orange);color:var(--rb-orange)}
+#rbPosRoot .tish-checkout-shortcuts > button:focus-visible {outline:2px solid var(--rb-orange);outline-offset:2px}
+#rbPosRoot .tish-checkout-shortcuts svg {width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#rbPosRoot .tish-checkout-shortcuts #rbOpenCheckoutBtn > span{display:inline-flex;align-items:center;gap:3px}
+#rbPosRoot .tish-checkout-shortcuts #rbOpenCheckoutBtn > span:last-child{display:none}
+@media(min-width:821px) and (min-height:650px){
+    #rbPosRoot .rb-order-top-controls.tish-no-table{
+        display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+        gap:6px;align-items:center;
+    }
+    #rbPosRoot .rb-order-top-controls.tish-no-table .rb-existing-search{margin:0!important;min-width:0}
+    #rbPosRoot .rb-order-top-controls.tish-no-table .rb-order-selects{min-width:0}
+    #rbPosRoot .rb-order-top-controls.tish-no-table .rb-control{min-height:38px!important}
+    #rbPosRoot .rb-order-panel{min-height:0!important;overflow-y:auto!important}
+    #rbPosRoot .rb-order-card{flex:1 0 auto!important;min-height:0!important}
+    #rbPosRoot #rbCartScroll{
+        flex:1 1 0!important;min-height:180px!important;max-height:none!important;
+        overflow-y:auto!important;
+    }
+    #rbPosRoot .rb-summary{padding:4px 10px!important}
+    #rbPosRoot .rb-summary-total{padding:6px 10px!important}
+    #rbPosRoot .rb-summary-row{line-height:1.4!important;padding-block:1px!important}
+    #rbPosRoot .rb-order-actions{flex:0 0 auto!important;gap:5px!important;padding:5px 10px!important}
+    #rbPosRoot .rb-order-actions .rb-action{min-height:42px!important}
+}
+@media(max-width:380px){#rbPosRoot .tish-checkout-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+
+<style>
+/* TISH-POS-CUSTOMER-SEARCH-V2925 */
+#rbCheckoutModal .tish-customer-search{display:grid;gap:5px;margin:0 0 7px;min-width:0}
+#rbCheckoutModal .tish-customer-search[hidden],
+#rbCheckoutModal .tish-customer-results[hidden]{display:none!important}
+#rbCheckoutModal .tish-customer-search>label{font-size:12px;font-weight:700}
+#rbCheckoutModal #tishPosCustomerQuery{width:100%;min-width:0;min-height:42px;box-sizing:border-box}
+#rbCheckoutModal #tishPosCustomerCount{font-size:11px;color:var(--rb-muted,#64748b);line-height:1.5}
+#rbCheckoutModal #tishPosCustomerCount:empty{display:none}
+#rbCheckoutModal .tish-customer-results{display:grid;gap:3px;max-height:210px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--rb-border,#e5e7eb);border-radius:9px;padding:4px}
+#rbCheckoutModal .tish-customer-result{font:inherit;font-size:13px;line-height:1.5;text-align:start;min-height:38px;padding:7px 9px;border:0;border-radius:5px;color:inherit;background:transparent;cursor:pointer;overflow-wrap:anywhere}
+#rbCheckoutModal .tish-customer-result:hover,
+#rbCheckoutModal .tish-customer-result:focus-visible{background:rgba(128,128,128,.11);outline:1px solid currentColor}
+</style>
+
+
+<style>
+/* TISH-POS-MINI-DETAILS-V294 */
+#rbCheckoutModal[data-tish-mini] .rb-modal-dialog{
+    width:min(480px,calc(100vw - 24px))!important;max-width:480px!important;
+    max-height:calc(100dvh - 32px)!important;
+}
+#rbCheckoutModal[data-tish-mini] .rb-modal-head{min-height:0!important;padding:12px 16px!important}
+#rbCheckoutModal[data-tish-mini] .rb-modal-head p{font-size:12px;line-height:1.5}
+#rbCheckoutModal[data-tish-mini] .rb-modal-body{padding:12px 16px!important}
+#rbCheckoutModal[data-tish-mini] .rb-modal-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+#rbCheckoutModal[data-tish-mini] .rb-modal-grid > :not([data-tish-mini-field]),
+#rbCheckoutModal[data-tish-mini] .rb-modal-grid > [data-tish-mini-field][hidden],
+#rbCheckoutModal[data-tish-mini] .rb-checkout-overview,
+#rbCheckoutModal[data-tish-mini] #rbQuickCashBtn,
+#rbCheckoutModal[data-tish-mini] #rbQuickCashExpand,
+#rbCheckoutModal[data-tish-mini] #rbCheckoutContinueBtn {display:none!important}
+#rbCheckoutModal[data-tish-mini] .rb-modal-grid > [data-tish-mini-field]{grid-column:1/-1;min-width:0}
+#rbCheckoutModal[data-tish-mini] .rb-modal-foot{min-height:0!important;padding:10px 16px!important;gap:12px}
+#rbCheckoutModal[data-tish-mini] .rb-modal-foot [data-close-checkout]{min-width:105px;min-height:44px;background:#16803c;color:white;border-color:#16803c;font-weight:800}
+#rbCheckoutModal[data-tish-mini="notes"] textarea[name="notes"]{min-height:120px;resize:vertical}
+</style>
+
+
+<style>
+/* TISH-POS-FAST-CASH-V293 */
+#rbPosRoot #tishFastCashAction[hidden],#rbCheckoutModal #tishCashCalculator[hidden]{display:none!important}
+#rbPosRoot #tishFastCashAction{grid-column:1/-1;order:-5;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;background:#eaf7ee;color:#176b37;border:1px solid #b7dfc3;min-height:37px!important}
+#rbPosRoot #tishFastCashAction:disabled{opacity:.48;cursor:not-allowed}
+#rbPosRoot #tishFastCashAction .tish-fast-cash-total{font-weight:800;margin-inline-start:auto;font-size:13px}
+#rbCheckoutModal #tishCashCalculator{padding:12px;border:1px solid var(--rb-border,#ddd);border-radius:10px;display:grid;gap:8px}
+#rbCheckoutModal .tish-cash-numbers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#rbCheckoutModal .tish-cash-numbers>div{background:rgba(22,128,61,.07);padding:9px;border-radius:8px;display:grid;gap:4px}
+#rbCheckoutModal .tish-cash-numbers strong{font-size:22px;font-weight:850}
+#rbCheckoutModal #tishCashChange{color:#15803d}
+#rbCheckoutModal .tish-cash-insufficient #tishCashChange{color:#b91c1c}
+#rbCheckoutModal .tish-cash-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#rbCheckoutModal .tish-cash-presets button{font:inherit;font-size:12px;font-weight:750;color:inherit;background:transparent;border:1px solid var(--rb-border,#ddd);border-radius:8px;min-height:40px;cursor:pointer}
+#rbCheckoutModal .tish-cash-presets button:hover{background:rgba(22,128,61,.09)}
+#rbCheckoutModal #tishCashCalcHint{font-size:11px;color:var(--rb-muted,#64748b)}
+</style>
+
+
+<style>
+/* TISH-POS-PAYMENT-SHORTCUTS-V295 — cash only V2951 */
+#rbPosRoot #tishPaymentShortcuts{grid-column:1/-1;order:-5;display:flex;align-items:stretch;min-width:0;max-width:100%;padding:0;overflow:visible}
+#rbPosRoot #tishPaymentShortcuts[hidden],#rbPosRoot #tishPaymentShortcuts button[hidden]{display:none!important}
+#rbPosRoot #tishPaymentShortcuts #tishFastCashAction{box-sizing:border-box;flex:1 1 0;min-width:0;width:100%;max-width:none;min-height:40px!important;padding:6px 10px!important;border-radius:8px;font-size:13px;line-height:1.3}
+#rbPosRoot #tishPaymentShortcuts #tishFastCashAction .tish-fast-cash-total{display:inline}
+#rbPosRoot #tishPaymentShortcuts #tishFastCashAction svg{width:18px;height:18px;flex:0 0 18px}
+</style>
+
+
+<style>
+/* TISH-POS-CART-UNDO-V297 */
+#rbPosRoot #tishCartUndo[hidden]{display:none!important}
+#rbPosRoot #tishCartUndo{display:flex;flex:0 0 auto;align-items:center;gap:8px;margin:3px 10px;padding:5px 8px;border:1px solid var(--rb-border,#ddd);border-radius:8px;background:rgba(128,128,128,.07);min-width:0}
+#rbPosRoot #tishCartUndoMessage{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+#rbPosRoot #tishCartUndoButton{flex:0 0 auto;min-height:32px;padding:4px 12px;border-radius:6px;border:1px solid #15803d;background:transparent;color:#15803d;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+#rbPosRoot #tishCartUndoButton:focus-visible{outline:2px solid #15803d;outline-offset:2px}
+</style>
+
+
+<style>
+/* TISH-POS-AUTOSAVE-V299 */
+#rbPosRoot .tish-recovery-line{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 10px;flex:0 0 auto;min-width:0}
+#rbPosRoot #tishRecoveryStatus{color:#15803d;font-size:10px;line-height:1.4}
+#rbPosRoot #tishRecoveryStatus.tish-recovery-warning{color:#b45309}
+#rbPosRoot #tishRecoveryOpen{font:inherit;font-size:12px;font-weight:750;min-height:34px;padding:4px 9px;border:1px solid var(--rb-border,#ddd);border-radius:7px;color:inherit;background:transparent;cursor:pointer}
+#rbPosRoot #tishRecoveryOpen[hidden],#rbPosRoot .tish-recovery-line:has(#tishRecoveryStatus:empty):has(#tishRecoveryOpen[hidden]){display:none!important}
+</style>
+
+
+<style>
+/* TISH-POS-DARK-MENU-V2911 */
+#rbPosRoot.tish-pos-dark{
+    color-scheme:dark;--rb-bg:#111316;--rb-white:#1c2025;--rb-text:#f4f4f5;--rb-muted:#a9b0bb;
+    --rb-border:#383d45;--rb-border-2:#535a65;--rb-soft:#252a31;--rb-soft-2:#22262b;
+    --rb-orange:#f04a70;--rb-orange-hover:#dc355c;--rb-orange-soft:#41242e;--rb-green:#21864a;
+    --rb-navy:#2d3748;--rb-danger:#fb7185;--rb-sidebar-bg:#191c20;--rb-sidebar-text:#f4f4f5;
+    --theme-surface:#1c2025;--theme-bg:#111316;--theme-text:#f4f4f5;--theme-text-muted:#a9b0bb;--theme-border:#383d45;
+    --rb-shadow:none;
+}
+#rbPosRoot.tish-pos-dark :is(.rb-products-panel,.rb-order-panel,.rb-order-card,.rb-modal-dialog,.rb-drawer,.rb-product-card,.rb-control,.rb-search,.rb-btn-light,.rb-category-tab:not(.active),.rb-qty-btn,.rb-more-details){background-color:var(--rb-white);color:var(--rb-text);border-color:var(--rb-border)}
+#rbPosRoot.tish-pos-dark :is(.rb-summary-total,.rb-product-price,.rb-cart-item-price-line){color:#ff8ba5}
+#rbPosRoot.tish-pos-dark .rb-summary-total{background:#38242c}
+#rbPosRoot.tish-pos-dark :is(.rb-action-draft,.rb-action-kot,.tish-checkout-shortcuts>button,.rb-menu-view-btn:not(.is-active)){background:#252a31;color:#f4f4f5;border-color:#454a54}
+#rbPosRoot .rb-products-footer #rbRefreshCatalog{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;border:1px solid var(--rb-border);border-radius:7px;background:var(--rb-soft);color:var(--rb-text);cursor:pointer;padding:0;text-decoration:none}
+#rbPosRoot .rb-products-footer #rbRefreshCatalog svg,#rbPosRoot .rb-products-footer #tishPosMenuManage svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+#rbPosRoot .rb-products-footer #tishPosMenuManage{display:inline-flex;align-items:center;gap:5px;padding:4px 6px;text-decoration:none;font-weight:700}
+#rbPosRoot #tishPosMenuDialog{position:fixed;inset:0;margin:auto;width:min(1320px,calc(100vw - 24px));height:calc(100dvh - 28px);max-width:none;max-height:none;padding:0;border:1px solid var(--rb-border);border-radius:14px;background:var(--rb-white);color:var(--rb-text);overflow:hidden}
+#rbPosRoot #tishPosMenuDialog[open]{display:flex;flex-direction:column}
+#rbPosRoot #tishPosMenuDialog::backdrop{background:rgba(0,0,0,.55)}
+#rbPosRoot #tishPosMenuDialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;direction:rtl;border-bottom:1px solid var(--rb-border)}
+#rbPosRoot #tishPosMenuDialog>header button{border:1px solid var(--rb-border);background:var(--rb-soft);color:var(--rb-text);padding:8px 12px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
+#rbPosRoot #tishPosMenuDialog iframe{flex:1;min-height:0;width:100%;border:0;background:#fff}
+</style>
+
+
+<style>
+/* TISH-POS-MENU-SUBPAGES-V29111 */
+#rbPosRoot #tishPosMenuDialog>header strong{flex:1;min-width:0}
+#rbPosRoot #tishPosMenuDialog>header button[hidden]{display:none!important}
+#rbPosRoot #tishPosMenuDialog>header button{flex:0 0 auto}
+@media(max-width:560px){#rbPosRoot #tishPosMenuDialog>header{flex-wrap:wrap;padding:8px}#rbPosRoot #tishPosMenuDialog>header strong{flex:1 1 100%}}
+</style>
+
+
+<style>
+/* TISH-POS-VISIBLE-THEME-V29112 */
+#rbPosRoot #tishPosThemeToggle{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 42px;width:42px;min-width:42px;min-height:40px;padding:6px!important;visibility:visible!important;cursor:pointer}
+#rbPosRoot #tishPosThemeToggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#rbPosRoot #tishPosThemeToggle svg[hidden]{display:none!important}
+#rbPosRoot #tishPosThemeToggle:focus-visible{outline:2px solid var(--rb-orange);outline-offset:2px}
+</style>
+
+
+<style>
+/* TISH-POS-FOLLOWUP-V29123 */
+#tishFollowupCount{font-size:11px;font-weight:800;padding:2px 6px;border-radius:10px;background:#b45309;color:#fff}
+#tishFollowupCount[hidden]{display:none!important}
+#tishFollowupDialog{margin:auto;width:min(880px,calc(100vw - 24px));max-width:none;max-height:85dvh;padding:0;border:1px solid var(--rb-border,#ddd);border-radius:12px;background:var(--rb-white,#fff);color:var(--rb-text,#222);overflow:auto;direction:rtl}
+#tishFollowupDialog::backdrop{background:rgba(0,0,0,.5)}
+#tishFollowupDialog header,#tishFollowupDialog footer{padding:12px 16px;display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px solid var(--rb-border,#ddd)}
+#tishFollowupDialog header strong{flex:1}
+#tishFollowupDialog section{padding:12px 16px}
+#tishFollowupDialog button,#tishFollowupDialog a{font:inherit;min-height:34px;display:inline-flex;align-items:center;padding:5px 9px;border:1px solid var(--rb-border,#ddd);border-radius:7px;background:var(--rb-soft,#f8f8f8);color:inherit;text-decoration:none;cursor:pointer}
+#tishFollowupDialog button[aria-pressed="true"]{border-color:#b45309;color:#b45309;font-weight:800}
+#tishFollowupDialog button:disabled{opacity:.4;cursor:default}
+#tishFollowupFilters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#tishFollowupRows article{border:1px solid var(--rb-border,#ddd);border-radius:8px;padding:10px;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#tishFollowupRows article div{flex:1;min-width:160px}
+#tishFollowupRows small{display:block;font-size:12px;line-height:1.7;color:var(--rb-muted,#666)}
+
+
+/* ====================================================
+   TISH-CART-COMPACT-V36.3
+   Current order layout only
+   ==================================================== */
+
+.rb-pos .rb-order-panel .rb-order-title-row {
+    padding:8px 12px 7px!important;
+    min-height:44px!important;
+    flex-shrink:0!important;
+}
+
+/* Give the cart the available central space. */
+
+.rb-pos .rb-order-card #rbCartScroll {
+    flex:1 1 0!important;
+    max-height:none!important;
+
+    padding:0 10px!important;
+
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#d2c5ca transparent;
+}
+
+.rb-pos #rbCartItems {
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    padding:4px 0;
+}
+
+/* Compact individual order lines. */
+
+.rb-pos #rbCartItems > .rb-cart-item {
+    display:grid!important;
+
+    grid-template-columns:minmax(0,1fr) auto!important;
+
+    direction:rtl!important;
+    align-items:center!important;
+
+    gap:6px 10px!important;
+
+    min-height:56px!important;
+
+    padding:7px 8px!important;
+    margin:0!important;
+
+    border:1px solid
+        color-mix(in srgb,var(--rb-border) 75%,transparent)!important;
+
+    border-radius:9px!important;
+
+    background:var(--rb-white);
+}
+
+.rb-pos #rbCartItems > .rb-cart-item:hover {
+    border-color:#d4b7c2!important;
+}
+
+/* Product name and price. */
+
+.rb-pos #rbCartItems .rb-cart-item-head {
+    display:flex!important;
+    align-items:center!important;
+
+    gap:7px!important;
+
+    min-width:0!important;
+    margin:0!important;
+}
+
+.rb-pos #rbCartItems .rb-cart-item-name {
+    flex:1!important;
+    min-width:0!important;
+
+    direction:rtl!important;
+    text-align:right!important;
+}
+
+.rb-pos #rbCartItems .rb-cart-item-name strong {
+    font-size:13px!important;
+    line-height:1.35!important;
+
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+
+    text-align:right!important;
+}
+
+.rb-pos #rbCartItems .rb-cart-item-price-line {
+    display:flex!important;
+    flex-wrap:wrap;
+
+    justify-content:flex-end!important;
+    align-items:center!important;
+
+    direction:ltr!important;
+
+    font-size:11px!important;
+    font-weight:800!important;
+    line-height:1.3!important;
+
+    gap:3px!important;
+    margin:3px 0 0!important;
+}
+
+/* Preserve visible modifier information. */
+
+.rb-pos #rbCartItems .rb-cart-options {
+    display:block!important;
+
+    font-size:10px!important;
+    line-height:1.5!important;
+
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+
+    margin:2px 0!important;
+    color:var(--rb-muted);
+}
+
+/* Quantity and notes. */
+
+.rb-pos #rbCartItems .rb-cart-item-foot {
+    display:flex!important;
+
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+
+    gap:3px!important;
+
+    padding:0!important;
+    margin:0!important;
+}
+
+.rb-pos #rbCartItems .rb-qty-control {
+    display:flex!important;
+    align-items:center!important;
+
+    gap:4px!important;
+
+    margin:0!important;
+}
+
+.rb-pos #rbCartItems .rb-qty-btn {
+    width:32px!important;
+    height:32px!important;
+
+    min-width:32px!important;
+    min-height:32px!important;
+
+    padding:0!important;
+    border-radius:7px!important;
+
+    font-size:16px!important;
+}
+
+.rb-pos #rbCartItems .rb-qty-value {
+    min-width:20px!important;
+
+    text-align:center!important;
+    font-size:13px!important;
+    font-weight:800!important;
+}
+
+.rb-pos #rbCartItems .rb-cart-remove {
+    width:30px!important;
+    height:30px!important;
+
+    min-width:30px!important;
+    min-height:30px!important;
+    flex:0 0 30px!important;
+
+    padding:0!important;
+
+    border-radius:7px!important;
+}
+
+.rb-pos #rbCartItems .rb-cart-remove svg {
+    width:13px!important;
+    height:13px!important;
+}
+
+.rb-pos #rbCartItems .rb-add-note {
+    min-height:23px!important;
+
+    padding:2px 5px!important;
+    margin:0!important;
+
+    font-size:10px!important;
+    line-height:1.4!important;
+
+    border-radius:6px!important;
+}
+
+.rb-pos #rbCartItems .rb-add-note svg {
+    width:11px!important;
+    height:11px!important;
+}
+
+.rb-pos #rbCartItems .rb-item-note-wrap {
+    grid-column:1/-1!important;
+    margin-top:4px!important;
+}
+
+.rb-pos #rbCartItems .rb-item-note-wrap textarea {
+    min-height:48px!important;
+    font-size:12px!important;
+}
+
+/* Preserve sufficient cart space on desktop. */
+
+@media(min-width:821px) {
+
+    .rb-pos .rb-order-panel {
+        overflow-y:auto!important;
+        scrollbar-width:thin;
+    }
+
+    .rb-pos .rb-order-card {
+        display:flex!important;
+        flex-direction:column!important;
+
+        flex:1 1 auto!important;
+        min-height:0!important;
+        overflow:visible!important;
+    }
+
+    .rb-pos .rb-order-card #rbCartScroll {
+        min-height:clamp(
+            175px,26dvh,270px
+        )!important;
+    }
+
+    .rb-pos .rb-order-card .rb-summary,
+    .rb-pos .rb-order-card .rb-order-actions {
+        flex:0 0 auto!important;
+    }
+}
+
+/* On small screens allow comfortable touch controls. */
+
+@media(max-width:820px) {
+
+    .rb-pos .rb-order-card #rbCartScroll {
+        flex:none!important;
+
+        min-height:180px!important;
+        max-height:50dvh!important;
+    }
+
+    .rb-pos #rbCartItems .rb-qty-btn {
+        min-width:36px!important;
+        min-height:36px!important;
+    }
+}
+
+@media(max-width:360px) {
+
+    .rb-pos #rbCartItems > .rb-cart-item {
+        grid-template-columns:minmax(0,1fr)!important;
+    }
+
+    .rb-pos #rbCartItems .rb-cart-item-foot {
+        flex-direction:row!important;
+        justify-content:space-between!important;
+    }
+}
+
+
+</style>
+@can('viewAny', \App\Models\Order::class)
+<dialog id="tishFollowupDialog" aria-labelledby="tishFollowupTitle">
+    <header><strong id="tishFollowupTitle">طلبات تحتاج متابعة</strong><button type="button" data-followup-refresh>تحديث</button><button type="button" data-followup-close>إغلاق</button></header>
+    <section>
+        <small>قائمة مراجعة فقط. استخدم تفاصيل الطلب والإجراءات المعتمدة للتحقق أو الإتمام أو التحصيل. الرصيد بعد الاسترجاع لا يعني بالضرورة وجود دين.</small>
+        <div id="tishFollowupFilters"></div>
+        <div id="tishFollowupState" role="status" aria-live="polite"></div>
+        <div id="tishFollowupRows"></div>
+    </section>
+    <footer><button type="button" data-followup-prev>السابق</button><span data-followup-page></span><button type="button" data-followup-next>التالي</button></footer>
+</dialog>
+<script>
+(function(){
+    'use strict';
+    const button=document.getElementById('tishFollowupBtn'),dialog=document.getElementById('tishFollowupDialog');
+    if(!button||!dialog||typeof dialog.showModal!=='function')return;
+    const labels={paid_draft:'مدفوع ولم يؤكد',verification:'بانتظار التحقق',refund_review:'مراجعة استرجاع',served_paid:'مدفوع ومُسلّم ولم يغلق',completed_balance:'مكتمل برصيد متبقٍ',rejected_draft:'مسودة بدفعات مرفوضة',qr_draft:'QR بحاجة متابعة'};
+    const count=document.getElementById('tishFollowupCount'),filters=document.getElementById('tishFollowupFilters'),rows=document.getElementById('tishFollowupRows'),state=document.getElementById('tishFollowupState');
+    const prev=dialog.querySelector('[data-followup-prev]'),next=dialog.querySelector('[data-followup-next]'),pageLabel=dialog.querySelector('[data-followup-page]');
+    let category='all',page=1,last=1,request=null,disabled=false;
+    function create(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
+    async function refresh(visible=false){
+        if(disabled||request||document.hidden&&!visible)return;
+        const controller=new AbortController();request=controller;
+        const timer=setTimeout(()=>controller.abort(),10000);
+        const requestedCategory=visible?category:'all',requestedPage=visible?page:1;
+        if(visible){state.textContent='جار تحميل الحالات...';prev.disabled=next.disabled=true;}
+        try{
+            const url=new URL(button.dataset.endpoint,location.origin);
+            if(url.origin!==location.origin)throw Error('origin');
+            url.searchParams.set('category',requestedCategory);url.searchParams.set('page',requestedPage);
+            const response=await fetch(url,{signal:controller.signal,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+            if([401,403].includes(response.status)){disabled=true;button.hidden=true;return;}
+            if(!response.ok)throw Error('http');
+            const data=await response.json();
+            if(!Number.isInteger(data.total)||!Array.isArray(data.orders))throw Error('invalid response');
+            count.textContent=String(data.total);count.hidden=!data.total;
+            button.title='طلبات تحتاج مراجعة: '+data.total;
+            if(!visible||!dialog.open||requestedCategory!==category||requestedPage!==page)return;
+            filters.replaceChildren();
+            for(const [key,label] of Object.entries({all:'الكل',...labels})){
+                const b=create('button',label+' ('+(key==='all'?data.total:(data.counts[key]||0))+')');
+                b.type='button';b.setAttribute('aria-pressed',String(key===category));
+                b.addEventListener('click',()=>{category=key;page=1;void refresh(true);});filters.append(b);
+            }
+            rows.replaceChildren();
+            for(const row of data.orders){
+                const article=create('article',''),body=create('div','');
+                body.append(create('strong',row.number+' — '+(labels[row.kind]||'مراجعة')));
+                body.append(create('small',row.source+' | '+row.status+' | '+row.payment+' | ₪'+row.total));
+                if(row.kind==='completed_balance'&&row.remaining!==null)body.append(create('small','الرصيد المسجل: ₪'+row.remaining));
+                article.append(body);
+                const link=create('a','عرض التفاصيل');
+                const target=new URL(row.url,location.origin);
+                if(target.origin===location.origin){link.href=target.href;article.append(link);}
+                rows.append(article);
+            }
+            last=data.last_page;pageLabel.textContent=page+' / '+last;
+            prev.disabled=page<=1;next.disabled=page>=last;
+            state.textContent=data.orders.length?'':'لا توجد حالات في هذه القائمة.';
+        }catch(_){button.title='تعذر تحديث حالات المتابعة';if(visible&&dialog.open)state.textContent='تعذر تحديث القائمة. اضغط تحديث للمحاولة مرة أخرى.';}
+        finally{clearTimeout(timer);request=null;if(dialog.open&&(!visible||requestedCategory!==category||requestedPage!==page))void refresh(true);}
+    }
+    button.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();page=1;category='all';void refresh(true);}});
+    dialog.querySelector('[data-followup-close]').addEventListener('click',()=>dialog.close());
+    dialog.querySelector('[data-followup-refresh]').addEventListener('click',()=>void refresh(true));
+    prev.addEventListener('click',()=>{if(page>1){page--;void refresh(true);}});
+    next.addEventListener('click',()=>{if(page<last){page++;void refresh(true);}});
+    // Existing order preview intercepts the links; a native modal can stack above this dialog.
+    document.getElementById('tishPosOrderPreview')?.addEventListener('close',()=>{if(dialog.open)void refresh(true);});
+    setInterval(()=>{if(!document.hidden)void refresh(dialog.open);},30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh(dialog.open);});
+    void refresh();
+})();
+</script>
+
+<script>
+// TISH-POS-HIDE-ADS-V37.7
+(function () {
+
+    function hideScreenAds() {
+        document.querySelectorAll('a, button').forEach(el => {
+
+            const label = el.textContent
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            if (label === 'إعلانات الشاشة') {
+                el.style.setProperty(
+                    'display', 'none', 'important'
+                );
+                el.setAttribute('aria-hidden', 'true');
+                el.tabIndex = -1;
+            }
+
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener(
+            'DOMContentLoaded', hideScreenAds,
+            {once:true}
+        );
+    } else {
+        hideScreenAds();
+    }
+
+})();
+</script>
+
+<script>
+// TISH-LOCAL-DRAFT-TIME-V38.1.1
+
+(function(){
+
+
+function tishConvertVisibleTimeV3811(value){
+
+    if(/صباح|مساء|\bAM\b|\bPM\b/i.test(value)){
+        return value;
+    }
+
+    const digits='٠١٢٣٤٥٦٧٨٩';
+    const eastern='۰۱۲۳۴۵۶۷۸۹';
+
+    value=value.replace(/[٠-٩۰-۹]/g,c=>{
+        const i=digits.indexOf(c);
+        return String(i>=0?i:eastern.indexOf(c));
+    });
+
+    value=value.replace(
+        /\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/,
+        (_,h,m,s)=>{
+            const hour=Number(h);
+
+            return String(hour%12||12)
+                +':'+m
+                +(s?':'+s:'')
+                +' '+(hour<12?'صباحًا':'مساءً');
+        }
+    );
+
+    return value.replace(
+        /\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})\b/,
+        (_,y,m,d)=>
+            d.padStart(2,'0')+'/'
+            +m.padStart(2,'0')+'/'+y
+    );
+}
+
+
+    function applyDraftTime(){
+
+        document.querySelectorAll(
+            '.rb-local-draft-meta'
+        ).forEach(el=>{
+
+            if(el.children.length) return;
+
+            const old=el.textContent;
+
+            const next=
+                tishConvertVisibleTimeV3811(old);
+
+            if(next!==old){
+                el.textContent=next;
+            }
+        });
+    }
+
+    let scheduled=false;
+
+    function schedule(){
+
+        if(scheduled)return;
+
+        scheduled=true;
+
+        requestAnimationFrame(()=>{
+
+            scheduled=false;
+            applyDraftTime();
+
+        });
+    }
+
+    function init(){
+
+        applyDraftTime();
+
+        const observer=new MutationObserver(schedule);
+
+        observer.observe(document.body,{
+            childList:true,
+            subtree:true,
+            characterData:true
+        });
+    }
+
+    if(document.readyState==='loading'){
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            init,
+            {once:true}
+        );
+
+    }else{
+
+        init();
+    }
+
+})();
+</script>
+<style>
+
+
+/* TISH-PAYMENT-CARDS-V39.1 */
+
+.rb-pc391-wide{
+    grid-column:1/-1!important;
+    width:100%;
+    min-width:0;
+}
+
+.rb-pc391-native{
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    min-height:0!important;
+    padding:0!important;
+    margin:0!important;
+    opacity:0!important;
+    overflow:hidden!important;
+    pointer-events:none!important;
+    clip-path:inset(50%)!important;
+}
+
+.rb-pc391-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+    margin:7px 0 10px;
+    direction:rtl;
+}
+
+.rb-pc391-grid[data-kind="method"]{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+}
+
+.rb-pc391-grid[data-kind="split"]{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+}
+
+.rb-pc391-card{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+
+    min-width:0;
+    min-height:66px;
+
+    padding:9px 5px;
+
+    border:1px solid #dfd4d9;
+    border-radius:10px;
+
+    background:var(--rb-surface,#fff);
+    color:var(--rb-text,#321f28);
+
+    font-family:inherit;
+    font-size:12px;
+    font-weight:800;
+    text-align:center;
+    line-height:1.4;
+
+    cursor:pointer;
+
+    transition:
+        background .15s ease,
+        border-color .15s ease,
+        transform .15s ease;
+}
+
+.rb-pc391-card svg{
+    width:21px;
+    height:21px;
+    color:#98143c;
+    flex-shrink:0;
+}
+
+.rb-pc391-card .rb-pc391-label{
+    overflow-wrap:anywhere;
+}
+
+.rb-pc391-card:not(:disabled):hover{
+    border-color:#98143c;
+    background:#fbf1f4;
+}
+
+.rb-pc391-card[aria-pressed="true"],
+.rb-pc391-card[aria-pressed="true"]:hover{
+    background:#98143c;
+    border-color:#98143c;
+    color:#fff;
+    box-shadow:0 3px 8px rgba(152,20,60,.16);
+}
+
+.rb-pc391-card[aria-pressed="true"] svg{
+    color:#fff;
+}
+
+.rb-pc391-check{
+    position:absolute;
+    top:6px;
+    inset-inline-end:7px;
+    font-size:12px;
+    font-weight:900;
+    visibility:hidden;
+}
+
+.rb-pc391-card[aria-pressed="true"]
+.rb-pc391-check{
+    visibility:visible;
+}
+
+.rb-pc391-card:disabled{
+    opacity:.38;
+    cursor:not-allowed;
+    box-shadow:none;
+}
+
+.rb-pc391-card:not(:disabled):active{
+    transform:scale(.97);
+}
+
+.rb-pc391-card:focus-visible{
+    outline:2px solid #98143c;
+    outline-offset:3px;
+}
+
+.rb-pc391-native:focus-visible
++.rb-pc391-grid{
+    outline:2px solid #98143c;
+    outline-offset:3px;
+    border-radius:10px;
+}
+
+.rb-pc391-grid[hidden]{
+    display:none!important;
+}
+
+@media(max-width:600px){
+
+    .rb-pc391-grid[data-kind="method"]{
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+
+    .rb-pc391-card{
+        min-height:62px;
+        font-size:11px;
+        padding:8px 4px;
+    }
+
+    .rb-pc391-card svg{
+        width:19px;
+        height:19px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce){
+    .rb-pc391-card{
+        transition:none;
+    }
+}
+
+
+</style>
+<script>
+
+
+// TISH-PAYMENT-CARDS-V39.1
+
+(function(){
+
+    'use strict';
+
+    const shapes={
+        pay_now:'<path d="M13 2 4 14h7l-1 8 10-12h-7z"/>',
+
+        deposit:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 10h5v5h-5z"/>',
+
+        partial_payment:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',
+
+        pay_on_pickup:'<rect x="4" y="6" width="16" height="15" rx="2"/><path d="M8 8V5a4 4 0 0 1 8 0v3M9 14l2 2 4-4"/>',
+
+        on_account:'<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8"/>',
+
+        hospitality:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C2 8 5-2 12 8c7-10 10 0 0 0"/>',
+
+        cash:'<rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M5 12h1m12 0h1"/>',
+
+        bank_transfer:'<path d="m2 8 10-5 10 5H2zM5 10v8m5-8v8m4-8v8m5-8v8M2 21h20"/>',
+
+        electronic_wallet:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M9 12h6M12 9v6m-1 4h2"/>',
+
+        card:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 15h5"/>',
+
+        default:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M16 10h5v5h-5z"/>'
+    };
+
+    function icon(option,kind){
+
+        const name=option.textContent.trim();
+
+        const key=kind==='arrangement'
+            ? (/ضيافة|hospitality|complimentary/i.test(name)
+                ? 'hospitality'
+                : option.value)
+            : option.dataset.type;
+
+        return '<svg viewBox="0 0 24 24"'
+            +' fill="none" stroke="currentColor"'
+            +' stroke-width="1.7"'
+            +' stroke-linecap="round"'
+            +' stroke-linejoin="round"'
+            +' aria-hidden="true">'
+            +(shapes[key]||shapes.default)
+            +'</svg>';
+    }
+
+    const mounted=[];
+
+    function isOptionDisabled(option){
+
+        return option.disabled
+            ||(
+                option.parentElement?.tagName==='OPTGROUP'
+                &&option.parentElement.disabled
+            );
+    }
+
+    function mount(select,kind){
+
+        if(!select||select.dataset.pc391Mounted)return;
+
+        const grid=document.createElement('div');
+
+        grid.className='rb-pc391-grid';
+        grid.dataset.kind=kind;
+
+        grid.setAttribute('role','group');
+
+        grid.setAttribute(
+            'aria-label',
+            kind==='arrangement'
+                ? 'ترتيب الدفع'
+                : 'اختيار طريقة الدفع'
+        );
+
+        select.insertAdjacentElement('afterend',grid);
+
+        let signature='';
+        let buttons=[];
+
+        function sync(){
+
+            const options=Array.from(select.options)
+                .filter(o=>o.value!==''&&!o.hidden);
+
+            const nextSignature=JSON.stringify(
+                options.map(o=>[
+                    o.value,
+                    o.textContent,
+                    o.dataset.type
+                ])
+            );
+
+            if(signature!==nextSignature){
+
+                signature=nextSignature;
+                grid.replaceChildren();
+
+                buttons=options.map(option=>{
+
+                    const button=document.createElement('button');
+
+                    // Never submit the checkout form.
+
+                    button.type='button';
+                    button.className='rb-pc391-card';
+
+                    button.dataset.value=option.value;
+
+                    button.innerHTML=icon(option,kind);
+
+                    const label=document.createElement('span');
+
+                    label.className='rb-pc391-label';
+                    label.textContent=option.textContent.trim();
+
+                    const check=document.createElement('span');
+
+                    check.className='rb-pc391-check';
+                    check.textContent='✓';
+                    check.setAttribute('aria-hidden','true');
+
+                    button.append(label,check);
+
+                    button.addEventListener('click',()=>{
+
+                        const current=Array.from(select.options)
+                            .find(o=>o.value===button.dataset.value);
+
+                        if(
+                            !current
+                            ||select.disabled
+                            ||isOptionDisabled(current)
+                            ||current.hidden
+                        )return;
+
+                        // Preserve the actual payment field.
+
+                        select.value=current.value;
+
+                        // Reuse all existing checkout handlers.
+
+                        select.dispatchEvent(
+                            new Event('input',{bubbles:true})
+                        );
+
+                        select.dispatchEvent(
+                            new Event('change',{bubbles:true})
+                        );
+
+                        refresh();
+
+                    });
+
+                    grid.appendChild(button);
+
+                    return button;
+                });
+            }
+
+            const ready=options.length>0;
+
+            grid.hidden=!ready||select.hidden;
+
+            select.classList.toggle(
+                'rb-pc391-native',
+                ready&&!select.hidden
+            );
+
+            buttons.forEach(button=>{
+
+                const option=options.find(
+                    o=>o.value===button.dataset.value
+                );
+
+                button.disabled=
+                    select.disabled
+                    ||!option
+                    ||isOptionDisabled(option);
+
+                button.setAttribute(
+                    'aria-pressed',
+                    String(select.value===button.dataset.value)
+                );
+
+            });
+        }
+
+        select.dataset.pc391Mounted='1';
+
+        if(kind!=='split'){
+
+            select.closest('.rb-field')
+                ?.classList.add('rb-pc391-wide');
+
+        }
+
+        select.addEventListener('change',sync);
+        select.addEventListener('input',sync);
+
+        // Keep native form validation available.
+        // Forward focus to the visible payment card.
+
+        select.addEventListener('focus',()=>{
+
+            if(!select.classList.contains('rb-pc391-native'))return;
+
+            const selected=buttons.find(
+                b=>b.getAttribute('aria-pressed')==='true'
+                    &&!b.disabled
+            );
+
+            const first=buttons.find(b=>!b.disabled);
+
+            (selected||first)?.focus();
+
+        });
+
+        const observer=new MutationObserver(sync);
+
+        observer.observe(select,{
+            childList:true,
+            subtree:true,
+            attributes:true,
+            attributeFilter:[
+                'disabled',
+                'hidden',
+                'selected',
+                'data-type'
+            ],
+            characterData:true
+        });
+
+        mounted.push({select,sync});
+
+        sync();
+    }
+
+    function refresh(){
+
+        mounted.forEach(entry=>entry.sync());
+
+    }
+
+    function init(){
+
+        mount(
+            document.getElementById('rbPaymentArrangement'),
+            'arrangement'
+        );
+
+        mount(
+            document.getElementById('rbPaymentMethod'),
+            'method'
+        );
+
+        document.querySelectorAll(
+            'select[data-split-method]'
+        ).forEach(select=>mount(select,'split'));
+
+        document.addEventListener(
+            'click',
+            ()=>requestAnimationFrame(refresh)
+        );
+
+        document.addEventListener(
+            'change',
+            ()=>requestAnimationFrame(refresh)
+        );
+
+        // Synchronize programmatic changes, such as
+        // quick cash and draft restoration, only
+        // while payment fields are visible.
+
+        window.setInterval(()=>{
+
+            if(mounted.some(
+                entry=>entry.select.getClientRects().length>0
+            )){
+                refresh();
+            }
+
+        },250);
+    }
+
+    if(document.readyState==='loading'){
+
+        document.addEventListener(
+            'DOMContentLoaded',init,{once:true}
+        );
+
+    }else{
+
+        init();
+    }
+
+})();
+
+
+</script>
+<script>
+
+
+// TISH-DIRECT-INVOICE-V39.3.1
+
+(function(){
+
+    'use strict';
+
+    let active=null;
+
+    function receiptUrl(href){
+
+        const url=new URL(href,location.href);
+
+        if(url.origin!==location.origin)return null;
+
+        if(!/^\/restaurant\/pos\/orders\/\d+\/invoice-print\/?$/.test(
+            url.pathname
+        ))return null;
+
+        // Combined printing keeps its existing handler.
+
+        if(url.searchParams.has('kitchen')
+            &&url.searchParams.get('kitchen')!=='0'
+            &&url.searchParams.get('kitchen')!=='false'){
+            return null;
+        }
+
+        url.searchParams.set('format','thermal');
+
+        url.searchParams.set(
+            'width',
+            url.searchParams.get('width')==='58'
+                ?'58':'80'
+        );
+
+        url.searchParams.delete('tish_direct');
+        url.searchParams.delete('kitchen');
+        url.searchParams.set('preview','1');
+
+        return url;
+    }
+
+    function clearNotice(){
+
+        document.getElementById(
+            'tishInvoiceNoticeV3931'
+        )?.remove();
+    }
+
+    function notify(message,url=null,error=false){
+
+        clearNotice();
+
+        const panel=document.createElement('div');
+
+        panel.id='tishInvoiceNoticeV3931';
+
+        panel.setAttribute(
+            'role',
+            error?'alert':'status'
+        );
+
+        panel.dir='rtl';
+
+        panel.style.cssText=`
+            position:fixed;
+            bottom:24px;
+            left:50%;
+            transform:translateX(-50%);
+            z-index:2147483647;
+            width:max-content;
+            max-width:90vw;
+            padding:13px 16px;
+            background:#fff;
+            color:#41232e;
+            border:1px solid #e0ced5;
+            border-radius:12px;
+            box-shadow:0 6px 26px rgba(0,0,0,.18);
+            font:inherit;
+            font-size:13px;
+        `;
+
+        const label=document.createElement('div');
+
+        label.textContent=message;
+
+        panel.appendChild(label);
+
+        if(url&&error){
+
+            const link=document.createElement('a');
+
+            link.href=url.href;
+            link.target='_blank';
+            link.rel='noopener';
+
+            link.textContent='فتح الفاتورة للطباعة يدويًا';
+
+            link.style.cssText=`
+                display:block;
+                margin-top:10px;
+                color:#98143c;
+                font-weight:800;
+            `;
+
+            panel.appendChild(link);
+        }
+
+        const close=document.createElement('button');
+
+        close.type='button';
+        close.textContent='إغلاق';
+
+        close.style.cssText=`
+            margin-top:8px;
+            padding:5px 10px;
+            border:1px solid #ded2d7;
+            border-radius:6px;
+            background:#fff;
+            cursor:pointer;
+        `;
+
+        close.onclick=()=>panel.remove();
+
+        panel.appendChild(close);
+        document.body.appendChild(panel);
+    }
+
+    function finish(job){
+
+        if(active!==job)return;
+
+        clearTimeout(job.timer);
+
+        job.frame?.remove();
+
+        active=null;
+
+        clearNotice();
+    }
+
+    function fail(job,message,error){
+
+        console.error(
+            'TISH INVOICE PRINT V39.3.1',
+            error||message
+        );
+
+        finish(job);
+
+        notify(message,job.url,true);
+    }
+
+    async function loadReceipt(url){
+
+        const controller=new AbortController();
+
+        const timer=setTimeout(
+            ()=>controller.abort(),
+            20000
+        );
+
+        try{
+
+            const response=await fetch(
+                url.href,
+                {
+                    credentials:'same-origin',
+                    cache:'no-store',
+                    redirect:'error',
+                    signal:controller.signal,
+                    headers:{
+                        'Accept':'text/html'
+                    }
+                }
+            );
+
+            if(!response.ok){
+
+                throw new Error(
+                    'HTTP '+response.status
+                );
+            }
+
+            const html=await response.text();
+
+            const doc=new DOMParser().parseFromString(
+                html,
+                'text/html'
+            );
+
+            const receipt=doc.querySelector(
+                '[data-document="invoice"]'
+            );
+
+            if(!receipt){
+
+                throw new Error(
+                    'THERMAL_INVOICE_NOT_FOUND'
+                );
+            }
+
+            // Disable every previous auto-print script.
+            // Only the new parent handler invokes print().
+
+            doc.querySelectorAll(
+                'script,iframe,object,embed'
+            ).forEach(el=>el.remove());
+
+            doc.querySelectorAll(
+                'meta[http-equiv="refresh"]'
+            ).forEach(el=>el.remove());
+
+            doc.querySelectorAll(
+                '[data-document="kitchen"],.toolbar,.no-print'
+            ).forEach(el=>el.remove());
+
+            doc.querySelectorAll('base')
+                .forEach(el=>el.remove());
+
+            const base=doc.createElement('base');
+
+            base.href=url.href;
+
+            doc.head.prepend(base);
+
+            doc.body.dataset.mode='customer';
+
+            return '<!DOCTYPE html>'
+                +doc.documentElement.outerHTML;
+
+        }finally{
+
+            clearTimeout(timer);
+        }
+    }
+
+    async function printInvoice(url){
+
+        if(active){
+
+            notify('هناك محاولة طباعة جارية بالفعل.');
+
+            return;
+        }
+
+        const job={
+            url,
+            frame:null,
+            timer:null,
+            invoked:false
+        };
+
+        active=job;
+
+        notify('جار تجهيز فاتورة الكاشير...');
+
+        let html;
+
+        try{
+
+            html=await loadReceipt(url);
+
+        }catch(error){
+
+            fail(
+                job,
+                'تعذر تحميل الفاتورة الحرارية. تحقق من الاتصال وصلاحية الطباعة.',
+                error
+            );
+
+            return;
+        }
+
+        if(active!==job)return;
+
+        const frame=document.createElement('iframe');
+
+        job.frame=frame;
+
+        frame.title='طباعة فاتورة الكاشير';
+
+        frame.setAttribute('aria-hidden','true');
+
+        // Allow printing without running the
+        // original document's scripts.
+
+        frame.setAttribute(
+            'sandbox',
+            'allow-same-origin allow-modals'
+        );
+
+        frame.style.cssText=`
+            position:fixed;
+            left:-12000px;
+            top:0;
+            width:${url.searchParams.get('width')}mm;
+            height:1000px;
+            border:0;
+            pointer-events:none;
+            background:#fff;
+        `;
+
+        job.timer=setTimeout(()=>{
+
+            if(!job.invoked){
+
+                fail(
+                    job,
+                    'استغرق تجهيز الفاتورة وقتًا طويلًا. يمكنك فتحها يدويًا.'
+                );
+            }
+
+        },30000);
+
+        frame.addEventListener('load',async()=>{
+
+            if(active!==job||job.invoked)return;
+
+            try{
+
+                const win=frame.contentWindow;
+                const doc=frame.contentDocument;
+
+                if(!win||!doc){
+
+                    throw new Error(
+                        'PRINT_FRAME_UNAVAILABLE'
+                    );
+                }
+
+                if(!doc.querySelector(
+                    '[data-document="invoice"]'
+                )){
+
+                    throw new Error(
+                        'PRINT_DOCUMENT_NOT_READY'
+                    );
+                }
+
+                await(doc.fonts?.ready||Promise.resolve());
+
+                await Promise.all(
+                    Array.from(doc.images).map(img=>
+
+                        img.decode
+                            ?img.decode().catch(()=>{})
+                            :Promise.resolve()
+
+                    )
+                );
+
+                if(active!==job||job.invoked)return;
+
+                clearTimeout(job.timer);
+
+                job.invoked=true;
+
+                win.addEventListener(
+                    'afterprint',
+                    ()=>finish(job),
+                    {once:true}
+                );
+
+                clearNotice();
+
+                // One print invocation only.
+
+                win.focus();
+                win.print();
+
+                // Never report a successful physical print:
+                // afterprint also fires when the user cancels.
+
+                if(active===job){
+
+                    job.timer=setTimeout(()=>{
+
+                        if(active===job){
+
+                            fail(
+                                job,
+                                'لم يصل تأكيد انتهاء نافذة الطباعة. تحقق منها قبل إعادة المحاولة.'
+                            );
+                        }
+
+                    },120000);
+                }
+
+            }catch(error){
+
+                fail(
+                    job,
+                    'تعذر تشغيل نافذة الطباعة. يمكنك طباعة الفاتورة يدويًا.',
+                    error
+                );
+            }
+
+        },{once:true});
+
+        frame.srcdoc=html;
+
+        document.body.appendChild(frame);
+    }
+
+    // Intercept only customer invoice reprints.
+    // Do not intercept checkout, kitchen or table printing.
+
+    window.addEventListener('click',event=>{
+
+        if(event.button!==0
+            ||event.ctrlKey
+            ||event.shiftKey
+            ||event.altKey
+            ||event.metaKey)return;
+
+        const link=event.target.closest(
+            'a.rb-reprint-link, a[data-pos-print]'
+        );
+
+        if(!link)return;
+
+        let url;
+
+        try{
+
+            url=receiptUrl(link.href);
+
+        }catch(error){
+
+            return;
+        }
+
+        if(!url)return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        printInvoice(url);
+
+    },true);
+
+})();
+
+
+</script>
+
+
+
+
+@endcan
+
+
+
+{{-- TISH-POS-ORDER-POPUP-V40.3 --}}
+
+<style>
+
+#tishPosOrderPopupV403 {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(1120px, 94vw);
+    height: min(850px, 92dvh);
+    max-width: 94vw;
+    max-height: 92dvh;
+    padding: 0;
+    border: 1px solid #eadce2;
+    border-radius: 18px;
+    background: #fff;
+    color: #38232c;
+    box-shadow: 0 24px 85px #27101955;
+    overflow: hidden;
+    direction: rtl;
+    font-family: inherit;
+}
+
+#tishPosOrderPopupV403:not([open]) {
+    display: none;
+}
+
+#tishPosOrderPopupV403[open] {
+    display: flex;
+    flex-direction: column;
+    animation: tishOrderPopupEnter403 .18s ease-out;
+}
+
+#tishPosOrderPopupV403::backdrop {
+    background: rgba(37,12,23,.58);
+    backdrop-filter: blur(3px);
+}
+
+@keyframes tishOrderPopupEnter403 {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(.985);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+#tishPosOrderPopupV403 .t403-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px;
+    background: #98143c;
+    color: white;
+}
+
+#tishPosOrderPopupV403 .t403-header h2 {
+    margin: 0;
+    color: white;
+    font-size: 18px;
+    font-weight: 850;
+}
+
+#tishPosOrderPopupV403 .t403-header small {
+    display: block;
+    margin-top: 3px;
+    color: #ffe6ed;
+    font-size: 11px;
+}
+
+#tishPosOrderPopupV403 .t403-tools {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+#tishPosOrderPopupV403 .t403-header button {
+    min-height: 38px;
+    padding: 7px 12px;
+    border: 1px solid #ffffff55;
+    background: #ffffff14;
+    color: #fff;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#tishPosOrderPopupV403 .t403-close {
+    width: 38px;
+    font-size: 22px !important;
+    padding: 0 !important;
+}
+
+#tishPosOrderPopupV403 .t403-body {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #f8f4f5;
+}
+
+#tishPosOrderPopupV403 iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #f8f4f5;
+}
+
+#tishPosOrderPopupV403 .t403-status {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    padding: 24px;
+    background: #fff;
+    color: #98143c;
+    font-weight: 750;
+}
+
+#tishPosOrderPopupV403 .t403-status[hidden] {
+    display: none;
+}
+
+#tishPosOrderPopupV403 .t403-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 15px;
+    border-top: 1px solid #eadce2;
+    background: #fff;
+    color: #85737b;
+    font-size: 11px;
+}
+
+@media(max-width:700px) {
+
+    #tishPosOrderPopupV403 {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: 0;
+    }
+
+    #tishPosOrderPopupV403 .t403-header {
+        padding: 12px;
+    }
+
+    #tishPosOrderPopupV403 .t403-header h2 {
+        font-size: 16px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    #tishPosOrderPopupV403[open] {
+        animation: none;
+    }
+}
+
+@media print {
+    #tishPosOrderPopupV403 {
+        display: none !important;
+    }
+}
+
+</style>
+
+<script>
+
+(function () {
+
+    'use strict';
+
+    const id = 'tishPosOrderPopupV403';
+
+    function boot() {
+
+        if (document.getElementById(id)) return;
+
+        // Create a single native modal in the browser's
+        // top layer, above the existing orders drawer.
+
+        const dialog = document.createElement('dialog');
+
+        dialog.id = id;
+
+        dialog.setAttribute(
+            'aria-labelledby',
+            'tishPosOrderPopupTitleV403'
+        );
+
+        dialog.innerHTML = `
+            <div class="t403-header">
+
+                <div>
+                    <h2 id="tishPosOrderPopupTitleV403">
+                        إدارة الطلب
+                    </h2>
+
+                    <small>
+                        TISH — نقطة البيع
+                    </small>
+                </div>
+
+                <div class="t403-tools">
+
+                    <button type="button" data-t403-home>
+                        بداية النافذة
+                    </button>
+
+                    <button type="button"
+                            class="t403-close"
+                            data-t403-close
+                            aria-label="إغلاق">×</button>
+
+                </div>
+            </div>
+
+            <div class="t403-body">
+
+                <div class="t403-status" role="status">
+                    جاري تحميل بيانات الطلب...
+                </div>
+
+                <iframe
+                    title="إدارة الطلب"
+                    sandbox="allow-same-origin allow-scripts allow-forms allow-modals allow-downloads"
+                    referrerpolicy="same-origin">
+                </iframe>
+
+            </div>
+
+            <div class="t403-footer">
+
+                <span>
+                    تبقى سلة الكاشير والمسودات محفوظة.
+                </span>
+
+                <span>
+                    TISH POS
+                </span>
+
+            </div>
+        `;
+
+        document.body.appendChild(dialog);
+
+        const frame = dialog.querySelector('iframe');
+
+        const status = dialog.querySelector(
+            '.t403-status'
+        );
+
+        const title = dialog.querySelector(
+            'h2'
+        );
+
+        let originalUrl = null;
+        let opener = null;
+        let dirty = false;
+        let submitting = false;
+        let loadingTimer = null;
+
+        function safeUrl(raw, base) {
+
+            try {
+
+                const url = new URL(
+                    raw, base || location.href
+                );
+
+                return url.origin === location.origin
+                    ? url
+                    : null;
+
+            } catch (_) {
+
+                return null;
+            }
+        }
+
+        // TISH-TABLE-POPUP-V40.3.1
+
+        function isTableAccount(url) {
+
+            if (!url) return false;
+
+            return /^\/restaurant\/pos\/(?:tables|dining-groups)\/\d+\/account(?:\/print)?\/?$/
+                .test(url.pathname)
+                || /^\/restaurant\/tables\/\d+\/account(?:\/print)?\/?$/
+                    .test(url.pathname)
+                || /^\/restaurant\/tables\/groups\/\d+(?:\/print)?\/?$/
+                    .test(url.pathname);
+        }
+
+        function isOrderPage(url) {
+
+            if (!url) return false;
+
+            return isTableAccount(url)
+                || /^\/orders\/\d+(?:\/(?:edit|delivery-correction))?\/?$/
+                    .test(url.pathname);
+        }
+
+        function isCashier(url) {
+
+            return url
+                && /^\/restaurant\/pos\/?$/
+                    .test(url.pathname);
+        }
+
+        function isRelatedPage(url) {
+
+            if (!url) return false;
+
+            return isOrderPage(url)
+                || /^\/orders\/?$/.test(url.pathname)
+                || /^\/(?:finance\/)?invoices\/\d+(?:\/[^/]+)?\/?$/
+                    .test(url.pathname)
+                || /^\/(?:finance\/)?payments(?:\/.*)?$/
+                    .test(url.pathname)
+                || /^\/kitchen\/tickets(?:\/.*)?$/
+                    .test(url.pathname)
+                || /^\/restaurant\/pos\/orders\/\d+\/(?:invoice-print|kitchen-print)\/?$/
+                    .test(url.pathname);
+        }
+
+        function clearTimer() {
+
+            if (loadingTimer) {
+
+                clearTimeout(loadingTimer);
+
+                loadingTimer = null;
+            }
+        }
+
+        function showStatus(message) {
+
+            status.textContent = message;
+
+            status.hidden = false;
+        }
+
+        function startLoading() {
+
+            clearTimer();
+
+            showStatus(
+                'جاري تحميل بيانات الطلب...'
+            );
+
+            loadingTimer = setTimeout(function () {
+
+                showStatus(
+                    'تعذر إكمال تحميل النافذة. يمكنك إغلاقها والعودة للكاشير.'
+                );
+
+            }, 30000);
+        }
+
+        function canLeave() {
+
+            if (submitting) {
+
+                return window.confirm(
+                    'عملية الحفظ قد تكون قيد التنفيذ. هل تريد إغلاق النافذة؟ تحقق من الطلب قبل إعادة المحاولة.'
+                );
+            }
+
+            if (dirty) {
+
+                return window.confirm(
+                    'هناك تعديلات قد تكون غير محفوظة. هل تريد المتابعة؟'
+                );
+            }
+
+            return true;
+        }
+
+        function closePopup() {
+
+            if (!dialog.open) return;
+
+            if (!canLeave()) return;
+
+            dialog.close();
+        }
+
+        function openPopup(url, source) {
+
+            // TISH-FAST-TABLE-ROUTER-V40.3.3
+
+            if (
+                typeof window.tishOpenTableAccountV4033 === 'function'
+                && window.tishOpenTableAccountV4033(url, source)
+            ) {
+                return;
+            }
+
+
+
+            originalUrl = url.href;
+            opener = source || null;
+
+            dirty = false;
+            submitting = false;
+
+            title.textContent = isTableAccount(url)
+                ? 'كشف حساب الطاولة'
+                : url.pathname.includes('delivery-correction')
+                    ? 'تعديل ومتابعة الطلب'
+                    : 'إدارة الطلب';
+
+            startLoading();
+
+            frame.src = url.href;
+
+            if (!dialog.open) {
+                dialog.showModal();
+            }
+        }
+
+        // Capture only order-management links.
+        // Printing, append, transfer and payment
+        // buttons already using native POS modals
+        // retain their existing handlers.
+
+        window.addEventListener(
+            'click',
+            function (event) {
+
+                if (!(event.target instanceof Element)) {
+                    return;
+                }
+
+                const link = event.target.closest('a[href]');
+
+                if (!link) return;
+
+                if (
+                    link.matches(
+                        '[data-pos-print], .rb-reprint-link'
+                    )
+                ) return;
+
+                const url = safeUrl(link.href);
+
+                if (!isOrderPage(url)) return;
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                openPopup(url,link);
+            },
+            true
+        );
+
+        // Close controls.
+
+        dialog.querySelector('[data-t403-close]')
+            .addEventListener('click',closePopup);
+
+        dialog.addEventListener(
+            'cancel',
+            function (event) {
+
+                event.preventDefault();
+
+                closePopup();
+            }
+        );
+
+        dialog.querySelector('[data-t403-home]')
+            .addEventListener('click',function () {
+
+                if (!originalUrl || !canLeave()) return;
+
+                dirty = false;
+                submitting = false;
+
+                startLoading();
+
+                frame.src = originalUrl;
+            });
+
+        // Adapt the actual existing order pages
+        // to a compact embedded layout.
+
+        frame.addEventListener('load',function () {
+
+            if (!dialog.open) return;
+
+            clearTimer();
+
+            try {
+
+                const doc = frame.contentDocument;
+
+                if (!doc || !doc.body) {
+
+                    showStatus(
+                        'المتصفح منع عرض الصفحة داخل النافذة.'
+                    );
+
+                    return;
+                }
+
+                const current = safeUrl(
+                    frame.contentWindow.location.href
+                );
+
+                if (!current) {
+
+                    showStatus(
+                        'تعذر فتح هذه الصفحة داخل الكاشير.'
+                    );
+
+                    return;
+                }
+
+                if (isCashier(current)) {
+
+                    dirty = false;
+                    submitting = false;
+
+                    dialog.close();
+
+                    return;
+                }
+
+                if (
+                    /^\/login(?:\/|$)/.test(
+                        current.pathname
+                    )
+                ) {
+
+                    showStatus(
+                        'انتهت جلسة تسجيل الدخول. أغلق النافذة وتحقق من تسجيل الدخول.'
+                    );
+
+                    return;
+                }
+
+                if (!isRelatedPage(current)) {
+
+                    showStatus(
+                        'هذه الصفحة ليست ضمن إدارة الطلب.'
+                    );
+
+                    return;
+                }
+
+                status.hidden = true;
+
+                submitting = false;
+                dirty = false;
+
+                // Only hide administrative chrome
+                // inside this iframe, not the main POS.
+
+                const style = doc.createElement('style');
+
+                style.id = 't403-embedded-layout';
+
+                style.textContent = `
+                    @media screen {
+
+                        .dahab-sidebar,
+                        .dahab-topbar,
+                        .sidebar-overlay {
+                            display: none !important;
+                        }
+
+                        .dahab-main {
+                            margin: 0 !important;
+                            margin-inline: 0 !important;
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            min-width: 0 !important;
+                        }
+
+                        .dahab-content {
+                            padding: 14px !important;
+                        }
+
+                        html,body {
+                            min-width: 0 !important;
+                            overflow-x: hidden !important;
+                        }
+
+                        body > .wrap {
+                            max-width: 900px !important;
+                        }
+                    }
+
+                    @media(max-width:600px) {
+                        body {
+                            padding: 8px !important;
+                        }
+                    }
+                `;
+
+                doc.head.appendChild(style);
+
+                doc.addEventListener(
+                    'input',
+                    function (event) {
+
+                        if (
+                            event.target.closest('form')
+                        ) {
+                            dirty = true;
+                        }
+                    },
+                    true
+                );
+
+                doc.addEventListener(
+                    'change',
+                    function (event) {
+
+                        if (
+                            event.target.closest('form')
+                        ) {
+                            dirty = true;
+                        }
+                    },
+                    true
+                );
+
+                // Keep supported internal navigation
+                // in this same modal.
+
+                doc.addEventListener(
+                    'click',
+                    function (event) {
+
+                        const link = event.target.closest?.(
+                            'a[href]'
+                        );
+
+                        if (!link) return;
+
+                        const url = safeUrl(
+                            link.href,
+                            current.href
+                        );
+
+                        if (
+                            isCashier(url)
+                            || (url && /^\/restaurant\/tables\/?$/.test(url.pathname))
+                        ) {
+
+                            event.preventDefault();
+                            event.stopImmediatePropagation();
+
+                            closePopup();
+
+                            return;
+                        }
+
+                        if (!isRelatedPage(url)) {
+
+                            event.preventDefault();
+
+                            if (
+                                link.getAttribute('href')
+                                    ?.startsWith('#')
+                            ) {
+
+                                try {
+
+                                    const node =
+                                        doc.getElementById(
+                                            link.hash.slice(1)
+                                        );
+
+                                    node?.scrollIntoView();
+
+                                } catch (_) {}
+
+                                return;
+                            }
+
+                            frame.contentWindow.alert(
+                                'هذه الوظيفة خارج إدارة الطلب الحالية.'
+                            );
+
+                            return;
+                        }
+
+                        if (
+                            dirty
+                            && !canLeave()
+                        ) {
+
+                            event.preventDefault();
+
+                            return;
+                        }
+
+                        // Preserve links and native form
+                        // navigation within this frame.
+
+                        link.target = '_self';
+                    },
+                    true
+                );
+
+                doc.addEventListener(
+                    'submit',
+                    function (event) {
+
+                        const form = event.target;
+
+                        form.target = '_self';
+
+                        // Check after existing submit
+                        // handlers have had a chance to
+                        // cancel the submission.
+
+                        queueMicrotask(function () {
+
+                            if (!event.defaultPrevented) {
+                                submitting = true;
+                            }
+                        });
+                    },
+                    true
+                );
+
+            } catch (error) {
+
+                console.warn(
+                    'TISH embedded order page',
+                    error
+                );
+
+                showStatus(
+                    'تعذر عرض الصفحة داخل النافذة. أغلقها وتحقق من الاتصال.'
+                );
+            }
+        });
+
+        dialog.addEventListener(
+            'close',
+            function () {
+
+                clearTimer();
+
+                originalUrl = null;
+                dirty = false;
+                submitting = false;
+
+                frame.src = 'about:blank';
+
+                const previous = opener;
+
+                opener = null;
+
+                if (previous?.isConnected) {
+
+                    previous.focus({
+                        preventScroll:true
+                    });
+                }
+
+                window.dispatchEvent(
+                    new CustomEvent(
+                        'tish:order-popup-closed'
+                    )
+                );
+            }
+        );
+
+    }
+
+    if (document.readyState === 'loading') {
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            boot,
+            {once:true}
+        );
+
+    } else {
+
+        boot();
+    }
+
+})();
+
+</script>
+
+@include('restaurant.pos.partials.table-center-v4032')
 @endsection
+
+
+

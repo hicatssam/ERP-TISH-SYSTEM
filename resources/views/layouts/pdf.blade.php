@@ -351,7 +351,7 @@
                         · {{ $printTheme['footer_text'] }}
                     @endif
                 </td>
-                <td style="text-align:left" dir="ltr">{{ now()->format('d/m/Y H:i') }}</td>
+                <td style="text-align:left" dir="ltr">{{ now(\App\Support\ArabicDate::timezone())->format('d/m/Y H:i') }}</td>
             </tr>
         </table>
     @endif

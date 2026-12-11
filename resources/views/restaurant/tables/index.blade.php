@@ -64,14 +64,59 @@
 @endphp
 
 @php
-    $allTables = $sections->flatMap(fn($section) => $section['tables']);
-    $occupiedCount = $allTables->filter(fn($table) => $table->activeSession !== null)->count();
-    $disabledCount = $allTables->where('is_active', false)->count();
-    $freeCount = $allTables->count() - $occupiedCount - $disabledCount;
+
+    // TISH-TABLE-ARCHIVE-V40.3.1
+
+    $allTables = $sections->flatMap(
+        fn($section) => $section['tables']
+    );
+
+    $activeTablesV4031 = $allTables->filter(
+        fn($table) => $table->is_active
+    );
+
+    $archivedTablesV4031 = $allTables->filter(
+        fn($table) => !$table->is_active
+    );
+
+    $occupiedCount = $activeTablesV4031->filter(
+        fn($table) => $table->activeSession !== null
+    )->count();
+
+    $disabledCount = $archivedTablesV4031->count();
+
+    $freeCount = $activeTablesV4031->count()
+        - $occupiedCount;
+
+    $sections = $sections->map(function($section) {
+
+        $section['tables'] = $section['tables']
+            ->filter(fn($table) => $table->is_active)
+            ->sortBy([
+                ['sort_order','asc'],
+                ['id','asc'],
+            ])
+            ->values();
+
+        return $section;
+
+    })->filter(
+        fn($section) => $section['tables']->isNotEmpty()
+    )->values();
+
+    if ($archivedTablesV4031->isNotEmpty()) {
+
+        $sections->push([
+            'title'=>'الطاولات القديمة والمعطلة',
+            'tables'=>$archivedTablesV4031->values(),
+            'archive_v4031'=>true,
+        ]);
+    }
+
 @endphp
 
 <div class="table-live-summary" aria-label="ملخص حالة الطاولات">
-    <div class="table-live-stat total"><span>إجمالي الطاولات</span><strong>{{ $allTables->count() }}</strong><small>طاولة</small></div>
+    <div class="table-live-stat total"><span>الطاولات التشغيلية</span><strong id="t4031-active-count">{{ $activeTablesV4031->count() }}</strong><small>طاولة</small></div>
     <div class="table-live-stat occupied"><span>مشغولة الآن</span><strong id="occupied-count">{{ $occupiedCount }}</strong><small>قيد الخدمة</small></div>
     <div class="table-live-stat free"><span>متاحة الآن</span><strong id="free-count">{{ $freeCount }}</strong><small>جاهزة للاستقبال</small></div>
     <div class="table-live-stat disabled"><span>معطلة</span><strong id="disabled-count">{{ $disabledCount }}</strong><small>خارج الخدمة</small></div>
@@ -176,6 +221,24 @@
 @endcan
 
 @forelse($sections as $section)
+
+    @if($section['archive_v4031'] ?? false)
+
+        <details class="t4031-archived-tables">
+
+            <summary>
+                الطاولات القديمة والمعطلة
+                ({{ $section['tables']->count() }})
+            </summary>
+
+            <p class="t4031-archive-note">
+                سجلات غير تشغيلية محفوظة للمراجعة
+                دون حذف الجلسات والفواتير السابقة.
+            </p>
+
+    @endif
+
+
     <div class="card table-area-card">
         <div class="card-header table-area-header">
             <span class="card-title"><span class="area-icon">▦</span>{{ $section['title'] }}</span>
@@ -222,15 +285,238 @@
                                     <a class="session-chip" href="{{ route('restaurant.tables.groups.show', ['restaurantDiningGroup' => $session->diningGroup, 'location_id' => $location->id]) }}">مجموعة: {{ $session->diningGroup->name }}</a>
                                 @endif
                                 <span class="session-chip open-orders">{{ $openOrders }} طلب مفتوح</span>
-                                <span class="session-duration" data-opened-at="{{ $session->opened_at?->toIso8601String() }}">منذ {{ $session->opened_at?->format('H:i') }}</span>
+                                <span class="session-duration" data-opened-at="{{ $session->opened_at?->toIso8601String() }}">منذ {{ $session->opened_at?->copy()?->timezone(\App\Support\BusinessTime::timezone())?->format('H:i') }}</span>
                             </div>
                         @else
                             <div class="table-session-info muted">
-                                الطاولة جاهزة لاستقبال الضيوف
+                                {{ $table->is_active ? 'الطاولة جاهزة لاستقبال الضيوف' : 'الطاولة خارج الخدمة' }}
                             </div>
                         @endif
 
-                        <div class="table-card-actions">
+                        
+
+                            @error('table_delete')
+                                @once
+                                    <div role="alert"
+                                         style="grid-column:1/-1;padding:10px;border:1px solid #e6b5bd;background:#fff5f6;color:#b42338;border-radius:8px;font-size:12px">
+                                        {{ $message }}
+                                    </div>
+                                @endonce
+                            @enderror
+
+<div class="table-card-actions">
+
+                            {{-- TISH-TABLE-DELETE-V39.4 --}}
+
+                            @can('restaurant_tables.manage')
+
+                                <form method="POST"
+                                      action="{{ route('restaurant.tables.destroy', $table) }}"
+                                      class="t394-delete-form"
+                                      onsubmit="return confirm('هل أنت متأكد من حذف هذه الطاولة نهائيًا؟ لا يمكن التراجع عن الحذف.')">
+
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <input type="hidden"
+                                           name="location_id"
+                                           value="{{ $location->id }}">
+
+                                    <input type="hidden"
+                                           name="confirm_delete"
+                                           value="1">
+
+                                    <button type="submit"
+                                            class="t394-delete-button"
+                                            @disabled($table->isOccupied())
+                                            title="{{ $table->isOccupied() ? 'أغلق الجلسة قبل الحذف' : 'حذف الطاولة نهائيًا' }}">
+
+                                        <svg width="16"
+                                             height="16"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+
+                                            <path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>
+
+                                        </svg>
+
+                                        حذف نهائي
+
+                                    </button>
+
+                                </form>
+
+                            @endcan
+
+
+
+                            {{-- TISH-TABLE-EDIT-V39 --}}
+
+                            @can('restaurant_tables.manage')
+
+                                @php
+                                    $editingThisTable =
+                                        (string) old('_table_edit_id')
+                                        === (string) $table->id;
+                                @endphp
+
+                                <details
+                                    class="t39-table-edit"
+                                    @if($errors->any() && $editingThisTable)
+                                        open
+                                    @endif
+                                >
+
+                                    <summary class="btn btn-outline btn-sm">
+                                        <svg width="17" height="17"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.8"
+                                             aria-hidden="true">
+                                            <path d="M12 20h9"/>
+                                            <path d="M16 4l4 4L8 20H4v-4z"/>
+                                        </svg>
+                                        تعديل الطاولة
+                                    </summary>
+
+                                    <form method="POST"
+                                        action="{{ route('restaurant.tables.update', $table) }}"
+                                        class="t39-table-edit-form">
+
+                                        @csrf
+                                        @method('PUT')
+
+                                        <input type="hidden"
+                                            name="location_id"
+                                            value="{{ $location->id }}">
+
+                                        <input type="hidden"
+                                            name="_table_edit_id"
+                                            value="{{ $table->id }}">
+
+                                        <strong class="t39-edit-title">
+                                            معلومات الطاولة
+                                        </strong>
+
+                                        <label class="t39-field t39-full">
+                                            اسم الطاولة
+
+                                            <input
+                                                class="form-input"
+                                                name="name"
+                                                maxlength="120"
+                                                value="{{ $editingThisTable ? old('name') : $table->name }}"
+                                                placeholder="مثال: طاولة العائلة"
+                                            >
+                                        </label>
+
+                                        <label class="t39-field">
+                                            كود الطاولة
+
+                                            <input
+                                                class="form-input"
+                                                name="code"
+                                                maxlength="50"
+                                                required
+                                                value="{{ $editingThisTable ? old('code') : $table->code }}"
+                                            >
+                                        </label>
+
+                                        <label class="t39-field">
+                                            عدد المقاعد
+
+                                            <input
+                                                class="form-input"
+                                                type="number"
+                                                name="capacity"
+                                                min="1"
+                                                max="100"
+                                                required
+                                                value="{{ $editingThisTable ? old('capacity') : $table->capacity }}"
+                                            >
+                                        </label>
+
+                                        <label class="t39-field t39-full">
+                                            المنطقة
+
+                                            <select
+                                                name="area_id"
+                                                class="form-select"
+                                            >
+
+                                                <option value="">
+                                                    بدون منطقة
+                                                </option>
+
+                                                @foreach($areas as $editArea)
+
+                                                    <option
+                                                        value="{{ $editArea->id }}"
+                                                        @selected(
+                                                            (string) (
+                                                                $editingThisTable
+                                                                    ? old('area_id')
+                                                                    : $table->area_id
+                                                            ) === (string) $editArea->id
+                                                        )
+                                                    >
+                                                        {{ $editArea->name }}
+                                                    </option>
+
+                                                @endforeach
+
+                                            </select>
+
+                                        </label>
+
+                                        <label class="t39-field t39-full">
+                                            ترتيب العرض
+
+                                            <input
+                                                type="number"
+                                                name="sort_order"
+                                                class="form-input"
+                                                min="0"
+                                                max="999999"
+                                                required
+                                                value="{{ $editingThisTable ? old('sort_order') : ($table->sort_order ?? 0) }}"
+                                            >
+                                        </label>
+
+                                        <label class="t39-field t39-full">
+                                            ملاحظات الطاولة
+
+                                            <textarea
+                                                name="notes"
+                                                class="form-input"
+                                                rows="2"
+                                                maxlength="1000"
+                                            >{{ $editingThisTable ? old('notes') : $table->notes }}</textarea>
+                                        </label>
+
+                                        <div class="t39-edit-hint">
+                                            لن تتغير جلسات الطاولة أو
+                                            الطلبات المرتبطة بها أو رمز QR.
+                                        </div>
+
+                                        <button type="submit"
+                                            class="btn btn-gold t39-full">
+                                            حفظ التعديلات
+                                        </button>
+
+                                    </form>
+
+                                </details>
+
+                            @endcan
+
+
                             {{-- TABLE-QR-PRINT-V1 --}}
                             @can('restaurant_tables.manage')
                                 <a class="btn btn-outline btn-sm"
@@ -285,6 +571,11 @@
             </div>
         </div>
     </div>
+
+    @if($section['archive_v4031'] ?? false)
+        </details>
+    @endif
+
 @empty
     <div class="card">
         <div class="card-body">
@@ -489,6 +780,135 @@
     }
 }
 
+
+
+/* TISH-TABLE-EDIT-STYLE-V39 */
+
+.t39-table-edit{
+    grid-column:1/-1;
+    width:100%;
+    min-width:0;
+}
+
+.t39-table-edit summary{
+    list-style:none;
+    cursor:pointer;
+    gap:7px;
+    color:#98143c!important;
+    background:var(--surface,#fff);
+}
+
+.t39-table-edit summary::-webkit-details-marker{
+    display:none;
+}
+
+.t39-table-edit[open] summary{
+    background:rgba(152,20,60,.06);
+}
+
+.t39-table-edit-form{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:11px;
+    padding:13px;
+    margin-top:9px;
+    border:1px solid var(--border,#ded3d8);
+    background:var(--surface,#fff);
+    border-radius:12px;
+}
+
+.t39-edit-title{
+    grid-column:1/-1;
+    font-size:14px;
+    font-weight:900;
+    padding-bottom:6px;
+    border-bottom:1px solid var(--border,#eee);
+}
+
+.t39-field{
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    font-size:12px;
+    font-weight:800;
+}
+
+.t39-full{
+    grid-column:1/-1;
+}
+
+.t39-field input,
+.t39-field textarea,
+.t39-field select{
+    width:100%;
+    min-width:0;
+    min-height:40px;
+    box-sizing:border-box;
+    border-radius:8px;
+    font-size:13px;
+}
+
+.t39-field textarea{
+    resize:vertical;
+}
+
+.t39-edit-hint{
+    grid-column:1/-1;
+    color:var(--text-muted,#796b71);
+    font-size:11px;
+    line-height:1.6;
+}
+
+@media(max-width:420px){
+    .t39-table-edit-form{
+        grid-template-columns:minmax(0,1fr);
+    }
+}
+
+
+
+/* TISH-TABLE-DELETE-STYLE-V39.4 */
+
+.t394-delete-form{
+    margin:0;
+    display:flex;
+    min-width:0;
+}
+
+.t394-delete-button{
+    display:inline-flex;
+    justify-content:center;
+    align-items:center;
+    gap:6px;
+    min-height:34px;
+    padding:7px 11px;
+    border:1px solid #e6b5bd;
+    border-radius:8px;
+    background:#fff5f6;
+    color:#b42338;
+    font:inherit;
+    font-size:12px;
+    font-weight:800;
+    cursor:pointer;
+}
+
+.t394-delete-button:not(:disabled):hover{
+    background:#b42338;
+    color:#fff;
+    border-color:#b42338;
+}
+
+.t394-delete-button:disabled{
+    opacity:.42;
+    cursor:not-allowed;
+}
+
+.t394-delete-button:focus-visible{
+    outline:2px solid #b42338;
+    outline-offset:2px;
+}
+
 </style>
 
 <script>
@@ -518,7 +938,7 @@ document.addEventListener('DOMContentLoaded', function () {
             let disabled = 0;
 
             for (const table of data.tables) {
-                if (table.occupied) occupied++;
+                if (table.active && table.occupied) occupied++;
                 if (!table.active) disabled++;
 
                 const card = document.querySelector('[data-table-id="' + table.id + '"]');
@@ -539,7 +959,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (duration) duration.textContent = durationLabel(table.opened_at);
             }
 
-            const free = data.tables.length - occupied - disabled;
+            const active = data.tables.filter(t => t.active).length;
+            const free = active - occupied;
+            document.getElementById('t4031-active-count').textContent = active;
             document.getElementById('occupied-count').textContent = occupied;
             document.getElementById('free-count').textContent = Math.max(0, free);
             document.getElementById('disabled-count').textContent = disabled;
@@ -553,4 +975,69 @@ document.addEventListener('DOMContentLoaded', function () {
     window.setInterval(refreshTables, 10000);
 });
 </script>
+
+<style>
+
+.t4031-archived-tables {
+    margin: 18px 0;
+    border: 1px solid var(--border,#ddd);
+    background: var(--surface,#fff);
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.t4031-archived-tables > summary {
+    cursor: pointer;
+    font-weight: 800;
+    padding: 8px;
+    color: var(--text-muted,#777);
+}
+
+.t4031-archive-note {
+    margin: 8px;
+    font-size: 13px;
+    color: var(--text-muted,#777);
+}
+
+.restaurant-tables-grid {
+    grid-template-columns:
+        repeat(4,minmax(0,1fr)) !important;
+    gap: 12px !important;
+}
+
+.restaurant-tables-grid > .restaurant-table-card {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+}
+
+.restaurant-table-card .table-card-actions {
+    flex-wrap: wrap;
+}
+
+@media(max-width:1150px) {
+
+    .restaurant-tables-grid {
+        grid-template-columns:
+            repeat(3,minmax(0,1fr)) !important;
+    }
+}
+
+@media(max-width:850px) {
+
+    .restaurant-tables-grid {
+        grid-template-columns:
+            repeat(2,minmax(0,1fr)) !important;
+    }
+}
+
+@media(max-width:480px) {
+
+    .restaurant-tables-grid {
+        grid-template-columns:
+            minmax(0,1fr) !important;
+    }
+}
+
+</style>
 @endsection

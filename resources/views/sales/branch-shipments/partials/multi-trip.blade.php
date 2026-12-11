@@ -94,7 +94,7 @@
                     <span class="badge {{ $trip->status === 'received' ? 'badge-active' : 'badge-warning' }}">{{ $trip->status === 'received' ? 'استلمها الفرع' : 'بانتظار استلام الفرع' }}</span>
                 </div>
                 <p class="form-help" style="margin:.3rem 0 .8rem">
-                    حملها: {{ $trip->loadedBy?->display_name ?? '—' }} · {{ $trip->loaded_at?->format('Y-m-d H:i') }}
+                    حملها: {{ $trip->loadedBy?->display_name ?? '—' }} · {{ $trip->loaded_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}
                     @if($trip->received_at) · استلمها: {{ $trip->receivedBy?->display_name ?? '—' }} · {{ $trip->received_at->format('Y-m-d H:i') }} @endif
                 </p>
                 @if($trip->notes)<p class="form-help">ملاحظات التحميل: {{ $trip->notes }}</p>@endif
@@ -169,7 +169,7 @@
 @if($closedShort)
 <div class="alert alert-warning" style="margin-bottom:1rem">
     <strong>أُغلقت الطلبية مع نقص</strong> — {{ $shipment->closure_reason }}
-    <div>أغلقها: {{ $shipment->closedBy?->display_name ?? '—' }} · {{ $shipment->closed_at?->format('Y-m-d H:i') ?? '—' }}</div>
+    <div>أغلقها: {{ $shipment->closedBy?->display_name ?? '—' }} · {{ $shipment->closed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') ?? '—' }}</div>
     <div>المتبقي غير المسلم: {{ number_format($progress['remaining'], 3) }}</div>
 </div>
 @elseif($complete)

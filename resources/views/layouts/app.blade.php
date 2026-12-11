@@ -963,9 +963,42 @@ a.app-page-btn:hover {
     @include('layouts.partials.dynamic-theme')
   
 
+<style id="tish-cashier-only-v1">
+html body.tish-cashier-only #sidebar,html body.tish-cashier-only #sidebarOverlay,
+html body.tish-cashier-only .dahab-topbar,html body.tish-cashier-only #sidebarToggle{display:none!important}
+html body.tish-cashier-only .dahab-main{margin:0!important;width:100%!important;max-width:none!important;min-width:0!important}
+html body.tish-cashier-only .dahab-content{margin:0!important;padding:0!important;width:100%!important;max-width:none!important}
+html body.tish-cashier-only .rb-pos a.rb-back-system,
+html body.tish-cashier-only .rb-pos a[href*="/restaurant/menu"],
+html body.tish-cashier-only .rb-pos a[href*="/payment-methods"],
+html body.tish-cashier-only #rbDraftPreviewOpen{display:none!important}
+html body.tish-cashier-only a.rb-server-order-card{pointer-events:none!important;cursor:default!important}
+html body.tish-cashier-only .tish-cashier-logout{display:inline-flex;margin:0;flex:0 0 auto}
+</style>
+<script id="tish-cashier-nav-v1">
+document.addEventListener('DOMContentLoaded',function(){
+ if(!document.body.classList.contains('tish-cashier-only'))return;
+ function restrictLinks(root){
+  root.querySelectorAll('a[href]').forEach(function(a){
+   let u;try{u=new URL(a.href,location.href)}catch(e){return}
+   if(u.origin!==location.origin)return;
+   if(/^\/orders\/[^/]+\/?$/.test(u.pathname)||a.matches('.rb-back-system')){
+    a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.tabIndex=-1;
+   }
+  });
+ }
+ restrictLinks(document);
+ const root=document.getElementById('rbPosRoot');
+ if(root)new MutationObserver(function(records){
+  records.forEach(function(r){r.addedNodes.forEach(function(n){
+   if(n.nodeType===1){if(n.matches('a[href]'))restrictLinks(n.parentElement||root);else restrictLinks(n);}
+  });});
+ }).observe(root,{childList:true,subtree:true});
+});
+</script>
 </head>
 
-<body class="dahab-body">
+<body class="dahab-body{{ \App\Support\TishCashierMode::applies(auth()->user()) ? " tish-cashier-only" : "" }}">
 
     @php
 
@@ -1248,7 +1281,7 @@ a.app-page-btn:hover {
 
                     </a>
 
-                    <a href="{{ route('products.index') }}" class="nav-item {{ request()->routeIs('products.*') ? 'active' : '' }}">
+                    <a href="{{ route('products.index') }}" class="nav-item {{ (request()->routeIs('products.*') && !request()->routeIs('products.addons.*')) ? 'active' : '' }}">
 
                         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 
@@ -1263,6 +1296,12 @@ a.app-page-btn:hover {
                         <span>المنتجات</span>
 
                     </a>
+@can('products.update')
+@if(auth()->user()?->isAdmin())
+<a href="{{ route('products.addons.index') }}" class="nav-item {{ request()->routeIs('products.addons.*') ? 'active' : '' }}"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg><span>إدارة الإضافات</span></a>
+@endif
+@endcan
+
 
                     @can('products.update')
 
@@ -1316,12 +1355,6 @@ a.app-page-btn:hover {
 
                 'branch_shipments.manage',
                 'branch_shipments.view',
-                'showroom_cake_requests.view',
-                'showroom_cake_requests.create',
-                'showroom_sweets_requests.view',
-                'showroom_sweets_requests.receive',
-                'cake_orders.receive',
-
             ])
 
                 <div class="nav-section">
@@ -1414,24 +1447,7 @@ a.app-page-btn:hover {
                     @endcan
 
                     @canany(['inventory.view', 'inventory.count', 'reports.view'])
-                        @if($moduleEnabled('bakery') && \Illuminate\Support\Facades\Route::has('showroom-daily-reports.index'))
-                            <a
-                                href="{{ route('showroom-daily-reports.index') }}"
-                                class="nav-item {{ request()->routeIs('showroom-daily-reports.*') ? 'active' : '' }}"
-                            >
-                                <svg
-                                    class="nav-icon"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                >
-                                    <path d="M4 3h16v18H4z" />
-                                    <path d="M8 7h8M8 11h8M8 15h5" />
-                                </svg>
-                                <span>تقرير المعرض اليومي</span>
-                            </a>
-                        @endif
+                        
                     @endcanany
 
                     @canany(['stock_requests.view', 'stock_requests.create', 'stock_requests.review'])
@@ -1454,22 +1470,6 @@ a.app-page-btn:hover {
 
                         </a>
 
-                    @endcanany
-
-                    @canany([
-                        'branch_shipments.view', 'branch_shipments.manage', 'branch_shipments.close_short',
-                        'inventory.view', 'showroom_cake_requests.view', 'showroom_cake_requests.create',
-                        'showroom_sweets_requests.view', 'showroom_sweets_requests.receive',
-                        'showroom_sweets_requests.dispatch', 'showroom_cake_requests.update_status',
-                        'cake_orders.receive'
-                    ])
-                        <a href="{{ route('branch-shipments.index') }}" class="nav-item {{ request()->routeIs('branch-shipments.*') ? 'active' : '' }}">
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="2" y="7" width="20" height="14" rx="2"/>
-                                <path d="M2 11h20M7 7V3h10v4M7 15h4M15 15h3"/>
-                            </svg>
-                            <span>نقلات الفروع</span>
-                        </a>
                     @endcanany
 
                     @canany(['stock_transfers.view', 'stock_transfers.dispatch', 'stock_transfers.receive'])
@@ -1502,19 +1502,13 @@ a.app-page-btn:hover {
 
             @include('layouts.partials.procurement-navigation')
            
-            @if($moduleEnabled('sales') || $moduleEnabled('cake_orders') || $moduleEnabled('bakery'))
+            @if($moduleEnabled('sales'))
 
             @canany([
 
                 'customers.view',
 
                 'orders.view',
-
-                'cake_orders.view',
-
-                'showroom_cake_requests.view',
-
-                'showroom_sweets_requests.view',
 
             ])
 
@@ -1566,75 +1560,11 @@ a.app-page-btn:hover {
 
                     @endif
 
-                    @if($moduleEnabled('cake_orders'))
+                    
 
-                    @can('cake_orders.view')
+                    
 
-                        <a href="{{ route('cake-orders.index') }}" class="nav-item {{ request()->routeIs('cake-orders.*') ? 'active' : '' }}">
-
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-                                <path d="M20 10c0-5.523-8-10-8-10S4 4.477 4 10a4 4 0 0 0 8 0 4 4 0 0 0 8 0z" />
-
-                                <path d="M4 10v4a8 8 0 0 0 16 0v-4" />
-
-                            </svg>
-
-                            <span>طلبات الكيك الخاصة</span>
-
-                        </a>
-
-                    @endcan
-
-                    @endif
-
-                    @if($moduleEnabled('cake_orders'))
-
-                    @can('showroom_cake_requests.view')
-
-                        <a href="{{ route('showroom-cake-requests.index') }}" class="nav-item {{ request()->routeIs('showroom-cake-requests.*') ? 'active' : '' }}">
-
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-
-                                <polyline points="9 22 9 12 15 12 15 22" />
-
-                            </svg>
-
-                            <span>طلبات كيك الفروع</span>
-
-                        </a>
-
-                    @endcan
-
-                    @endif
-
-                    @if($moduleEnabled('bakery'))
-
-                    @can('showroom_sweets_requests.view')
-
-                        <a href="{{ route('showroom-sweets-requests.index') }}" class="nav-item {{ request()->routeIs('showroom-sweets-requests.*') ? 'active' : '' }}">
-
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-                                <path d="M3 8h18" />
-
-                                <path d="M5 8l1 11h12l1-11" />
-
-                                <path d="M8 12h8" />
-
-                                <path d="M9 4h6l2 4H7l2-4z" />
-
-                            </svg>
-
-                            <span>طلبات حلويات الفروع</span>
-
-                        </a>
-
-                    @endcan
-
-                    @endif
+                    
 
                 </div>
 
@@ -2277,39 +2207,11 @@ a.app-page-btn:hover {
 
                     </a>
 
-                    @if($moduleEnabled('bakery') && \Illuminate\Support\Facades\Route::has('showroom-daily-reports.index'))
-                        <a
-                            href="{{ route('showroom-daily-reports.index') }}"
-                            class="nav-item {{ request()->routeIs('showroom-daily-reports.*') ? 'active' : '' }}"
-                        >
-                            <svg
-                                class="nav-icon"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                            >
-                                <path d="M4 3h16v18H4z" />
-                                <path d="M8 7h8M8 11h8M8 15h5" />
-                            </svg>
-
-                            <span>تقرير المعرض اليومي</span>
-                        </a>
-                    @endif
+                    
 
                     @can('showroom_cake_daily_reports.view')
                         @if(\Illuminate\Support\Facades\Route::has('showroom-cake-daily-reports.index'))
-                            <a
-                                href="{{ route('showroom-cake-daily-reports.index') }}"
-                                class="nav-item {{ request()->routeIs('showroom-cake-daily-reports.*') ? 'active' : '' }}"
-                            >
-                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M4 10h16v10H4z" />
-                                    <path d="M6 10c0-3 2.5-5 6-5s6 2 6 5" />
-                                    <path d="M8 15h8" />
-                                </svg>
-                                <span>تقرير قسم الكيك</span>
-                            </a>
+                            
                         @endif
                     @endcan
 
@@ -2329,16 +2231,7 @@ a.app-page-btn:hover {
 
 
                     @if($moduleEnabled('bakery') && \Illuminate\Support\Facades\Route::has('reports.showroom-sweets-requests.index'))
-                        <a
-                            href="{{ route('reports.showroom-sweets-requests.index') }}"
-                            class="nav-item {{ request()->routeIs('reports.showroom-sweets-requests.*') ? 'active' : '' }}"
-                        >
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M4 4h16v16H4z" />
-                                <path d="M8 8h8M8 12h8M8 16h5" />
-                            </svg>
-                            <span>تقرير طلبات حلويات الفروع</span>
-                        </a>
+                        
                     @endif
 
                     @can('reports.export')
@@ -2644,7 +2537,7 @@ a.app-page-btn:hover {
 
                 @endif
 
-                <a href="{{ route('orders-app.index') }}" class="notif-btn" aria-label="فتح تطبيق طلبات دهب" title="طلبات دهب" style="position:relative;margin-inline:6px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">
+                <a href="{{ route('orders-app.index') }}" class="notif-btn" aria-label="فتح تطبيق طلبات TISH" title="طلبات TISH" style="position:relative;margin-inline:6px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h6"/></svg>
                 </a>
                 <div class="notif-wrapper" id="notifWrapper">
@@ -2845,6 +2738,7 @@ a.app-page-btn:hover {
 
         <main class="dahab-content">
 
+            @include('layouts.partials.tish-raw-material-images-v1')
             @yield('content')
 
         </main>
@@ -3761,6 +3655,522 @@ a.app-page-btn:hover {
     </script>
 
     @stack('scripts')
+
+
+<!-- TISH-GLOBAL-SEARCH-V2912716 -->
+
+<style>
+#tishGlobalSearchTrigger,
+#tishGlobalSearchDialog {
+    --gs-accent: var(--theme-sidebar-active, #a51840);
+    --gs-bg: var(--theme-header-bg, #fff);
+    --gs-text: var(--theme-header-text, #302129);
+    font-family: inherit;
+}
+
+#tishGlobalSearchTrigger {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:10px;
+    width:min(340px, 30vw);
+    min-height:40px;
+    padding:8px 13px;
+    margin-inline:12px;
+    background:color-mix(in srgb, var(--gs-bg) 95%, var(--gs-text));
+    color:var(--gs-text);
+    border:1px solid color-mix(in srgb, var(--gs-text) 14%, transparent);
+    border-radius:10px;
+    cursor:pointer;
+    transition:background .18s, border-color .18s;
+}
+
+#tishGlobalSearchTrigger:hover {
+    border-color:var(--gs-accent);
+}
+
+#tishGlobalSearchTrigger svg {
+    flex-shrink:0;
+    width:19px;
+    height:19px;
+}
+
+#tishGlobalSearchTrigger .gs-label {
+    flex:1;
+    text-align:start;
+    font-size:13px;
+    opacity:.8;
+    white-space:nowrap;
+}
+
+#tishGlobalSearchTrigger kbd {
+    border:1px solid #8884;
+    padding:3px 6px;
+    border-radius:5px;
+    font-size:10px;
+    white-space:nowrap;
+    direction:ltr;
+}
+
+#tishGlobalSearchDialog {
+    position:fixed;
+    inset:0;
+    margin:min(14vh, 110px) auto auto;
+    width:min(560px, calc(100vw - 24px));
+    max-height:76dvh;
+    padding:0;
+    border:1px solid #8883;
+    border-radius:16px;
+    background:var(--gs-bg);
+    color:var(--gs-text);
+    box-shadow:0 24px 80px #0003;
+    overflow:hidden;
+    box-sizing:border-box;
+}
+
+#tishGlobalSearchDialog[open] {
+    display:flex;
+    flex-direction:column;
+    animation:tishGsEnter .18s ease-out;
+}
+
+#tishGlobalSearchDialog::backdrop {
+    background:rgba(24,16,20,.35);
+    backdrop-filter:blur(3px);
+}
+
+@keyframes tishGsEnter {
+    from {opacity:0; transform:translateY(-8px) scale(.985)}
+    to {opacity:1; transform:none}
+}
+
+#tishGlobalSearchDialog .gs-input-row {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:18px;
+    border-bottom:1px solid #8882;
+}
+
+#tishGlobalSearchDialog .gs-input-row svg {
+    width:22px;
+    height:22px;
+    color:var(--gs-accent);
+    flex-shrink:0;
+}
+
+#tishGlobalSearchInput {
+    flex:1;
+    width:100%;
+    min-width:0;
+    padding:5px 0;
+    background:transparent;
+    color:inherit;
+    font:inherit;
+    font-size:16px;
+    border:0;
+    outline:none;
+    box-shadow:none;
+}
+
+#tishGlobalSearchClose {
+    background:transparent;
+    color:inherit;
+    border:1px solid #8883;
+    border-radius:6px;
+    padding:5px 9px;
+    cursor:pointer;
+}
+
+#tishGlobalSearchCaption {
+    padding:12px 18px 6px;
+    font-size:12px;
+    opacity:.7;
+}
+
+#tishGlobalSearchResults {
+    padding:5px 10px 12px;
+    overflow:auto;
+    min-height:0;
+    overscroll-behavior:contain;
+}
+
+#tishGlobalSearchResults .gs-result {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    width:100%;
+    padding:12px;
+    text-decoration:none;
+    color:inherit;
+    border:1px solid transparent;
+    border-radius:9px;
+    box-sizing:border-box;
+}
+
+#tishGlobalSearchResults .gs-result:hover,
+#tishGlobalSearchResults .gs-result.gs-active {
+    background:color-mix(in srgb, var(--gs-accent) 10%, var(--gs-bg));
+    border-color:color-mix(in srgb, var(--gs-accent) 24%, transparent);
+}
+
+#tishGlobalSearchResults .gs-icon {
+    width:36px;
+    height:36px;
+    flex-shrink:0;
+    display:grid;
+    place-items:center;
+    border-radius:9px;
+    color:var(--gs-accent);
+    background:color-mix(in srgb, var(--gs-accent) 12%, var(--gs-bg));
+}
+
+#tishGlobalSearchResults .gs-icon svg {
+    width:18px;
+    height:18px;
+}
+
+#tishGlobalSearchResults .gs-copy {
+    display:flex;
+    flex:1;
+    min-width:0;
+    flex-direction:column;
+    gap:4px;
+}
+
+#tishGlobalSearchResults .gs-name {
+    font-size:14px;
+    font-weight:700;
+    overflow-wrap:anywhere;
+}
+
+#tishGlobalSearchResults .gs-group {
+    font-size:11px;
+    opacity:.7;
+}
+
+#tishGlobalSearchResults .gs-arrow {
+    font-size:15px;
+    opacity:.5;
+}
+
+#tishGlobalSearchResults .gs-empty {
+    text-align:center;
+    padding:30px 15px;
+    opacity:.7;
+}
+
+#tishGlobalSearchDialog .gs-footer {
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    padding:12px 18px;
+    border-top:1px solid #8882;
+    font-size:11px;
+    opacity:.8;
+}
+
+@media(max-width:767px) {
+    #tishGlobalSearchTrigger {
+        width:38px;
+        min-width:38px;
+        min-height:38px;
+        padding:8px;
+        margin-inline:4px;
+        justify-content:center;
+    }
+
+    #tishGlobalSearchTrigger .gs-label,
+    #tishGlobalSearchTrigger kbd {
+        display:none;
+    }
+
+    #tishGlobalSearchDialog {
+        margin:7vh auto auto;
+        max-height:80dvh;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    #tishGlobalSearchDialog,
+    #tishGlobalSearchTrigger {
+        animation:none!important;
+        transition:none!important;
+    }
+}
+</style>
+
+<script>
+(function () {
+    'use strict';
+
+    function initGlobalSearch() {
+        const topbar = document.querySelector('.dahab-topbar');
+        const sidebar = document.querySelector('.dahab-sidebar');
+
+        if (!topbar || !sidebar ||
+            document.getElementById('tishGlobalSearchTrigger')) return;
+
+        const searchIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>';
+
+        const pageIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>';
+
+        const trigger = document.createElement('button');
+        trigger.id = 'tishGlobalSearchTrigger';
+        trigger.type = 'button';
+        trigger.setAttribute('aria-label', 'البحث في النظام');
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.innerHTML = searchIcon +
+            '<span class="gs-label">ابحث في النظام...</span>' +
+            '<kbd>Ctrl K</kbd>';
+
+        if (topbar.children.length >= 2) {
+            topbar.insertBefore(trigger, topbar.lastElementChild);
+        } else {
+            topbar.appendChild(trigger);
+        }
+
+        const dialog = document.createElement('dialog');
+        dialog.id = 'tishGlobalSearchDialog';
+        dialog.dir = document.documentElement.dir || 'rtl';
+        dialog.setAttribute('aria-label', 'البحث في صفحات النظام');
+
+        dialog.innerHTML =
+            '<div class="gs-input-row">' + searchIcon +
+            '<input id="tishGlobalSearchInput" type="search" autocomplete="off" placeholder="ابحث عن صفحة أو قسم..." aria-label="البحث في صفحات النظام">' +
+            '<button type="button" id="tishGlobalSearchClose" aria-label="إغلاق البحث">ESC</button>' +
+            '</div>' +
+            '<div id="tishGlobalSearchCaption" aria-live="polite"></div>' +
+            '<div id="tishGlobalSearchResults"></div>' +
+            '<div class="gs-footer"><span>↑ ↓ للتنقل</span><span>Enter لفتح الصفحة</span><span>ESC للإغلاق</span></div>';
+
+        document.body.appendChild(dialog);
+
+        const input = document.getElementById('tishGlobalSearchInput');
+        const results = document.getElementById('tishGlobalSearchResults');
+        const caption = document.getElementById('tishGlobalSearchCaption');
+
+        let pages = [];
+        let shown = [];
+        let selected = 0;
+
+        function normalize(value) {
+            return String(value || '')
+                .toLowerCase()
+                .replace(/[\u064b-\u065f\u0670]/g, '')
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ى/g, 'ي')
+                .replace(/ة/g, 'ه')
+                .replace(/ـ/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        const aliases = [
+            [/نقطه البيع|\/pos\b/, 'POS كاشير cashier'],
+            [/المطبخ|kitchen|kds/, 'KDS kitchen مطبخ'],
+            [/طلبات|orders/, 'orders طلب تشغيل'],
+            [/المخزون|inventory|stock/, 'inventory stock مستودع'],
+            [/المنتجات|products/, 'products اصناف'],
+            [/الفواتير|invoices/, 'invoice فاتوره'],
+            [/المنيو|menu/, 'menu قائمه الطعام'],
+            [/اعلانات|banners/, 'banner بانر عروض'],
+            [/اعدادات|settings/, 'settings ضبط'],
+            [/الموظفون|employees/, 'employees staff HR موظف'],
+            [/المشتريات|purchases/, 'purchases شراء'],
+            [/الموردون|suppliers/, 'suppliers مورد'],
+            [/التقارير|reports/, 'reports تقرير'],
+            [/المحاسبه|finance|accounting/, 'finance accounting ماليه']
+        ];
+
+        function collectPages() {
+            const unique = new Map();
+
+            sidebar.querySelectorAll('a[href]').forEach(link => {
+                const raw = link.getAttribute('href') || '';
+
+                if (!raw || raw.startsWith('#') ||
+                    link.hasAttribute('download') ||
+                    link.getAttribute('aria-disabled') === 'true') return;
+
+                let url;
+
+                try {
+                    url = new URL(raw, location.origin);
+                } catch (_) { return; }
+
+                if (url.origin !== location.origin ||
+                    !['http:', 'https:'].includes(url.protocol) ||
+                    /\/(logout|delete|destroy)(\/|$)/i.test(url.pathname)) return;
+
+                const name = link.textContent.replace(/\s+/g, ' ').trim();
+
+                if (!name || unique.has(url.href)) return;
+
+                const section = link.closest('.nav-section');
+                const heading = section?.querySelector('.nav-section-title');
+
+                const group = heading
+                    ? heading.textContent.replace(/\s+/g, ' ').trim()
+                    : 'النظام';
+
+                const base = normalize(name + ' ' + group + ' ' + url.pathname);
+                const extra = aliases
+                    .filter(([pattern]) => pattern.test(base))
+                    .map(([, words]) => words)
+                    .join(' ');
+
+                unique.set(url.href, {
+                    name,
+                    group,
+                    url: url.href,
+                    search: normalize(base + ' ' + extra)
+                });
+            });
+
+            return Array.from(unique.values());
+        }
+
+        const recentKey = 'tish_dashboard_recent_search_v1';
+
+        function recent() {
+            try {
+                const value = JSON.parse(sessionStorage.getItem(recentKey) || '[]');
+                return Array.isArray(value) ? value : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function remember(url) {
+            try {
+                const list = [url, ...recent().filter(x => x !== url)].slice(0, 8);
+                sessionStorage.setItem(recentKey, JSON.stringify(list));
+            } catch (_) {}
+        }
+
+        function highlight(index) {
+            if (!shown.length) return;
+
+            selected = (index + shown.length) % shown.length;
+
+            results.querySelectorAll('.gs-result').forEach((el, i) => {
+                el.classList.toggle('gs-active', i === selected);
+            });
+
+            results.children[selected]?.scrollIntoView({block:'nearest'});
+        }
+
+        function render() {
+            const q = normalize(input.value);
+            const words = q.split(' ').filter(Boolean);
+
+            if (q) {
+                shown = pages
+                    .filter(page => words.every(word => page.search.includes(word)))
+                    .sort((a,b) => {
+                        const rank = p =>
+                            normalize(p.name) === q ? 0 :
+                            normalize(p.name).startsWith(q) ? 1 :
+                            normalize(p.name).includes(q) ? 2 : 3;
+                        return rank(a) - rank(b);
+                    })
+                    .slice(0, 12);
+
+                caption.textContent = 'نتائج البحث';
+            } else {
+                const saved = recent()
+                    .map(url => pages.find(page => page.url === url))
+                    .filter(Boolean);
+
+                shown = saved.length ? saved : pages.slice(0, 8);
+                caption.textContent = saved.length ? 'آخر الصفحات' : 'الوصول السريع';
+            }
+
+            selected = 0;
+            results.replaceChildren();
+
+            if (!shown.length) {
+                const empty = document.createElement('div');
+                empty.className = 'gs-empty';
+                empty.textContent = 'لا توجد صفحات مطابقة لبحثك';
+                results.appendChild(empty);
+                return;
+            }
+
+            shown.forEach((page, i) => {
+                const anchor = document.createElement('a');
+
+                anchor.className = 'gs-result' + (i === 0 ? ' gs-active' : '');
+                anchor.href = page.url;
+                anchor.innerHTML =
+                    '<span class="gs-icon">' + pageIcon + '</span>' +
+                    '<span class="gs-copy"><span class="gs-name"></span><span class="gs-group"></span></span>' +
+                    '<span class="gs-arrow" aria-hidden="true">↖</span>';
+
+                anchor.querySelector('.gs-name').textContent = page.name;
+                anchor.querySelector('.gs-group').textContent = page.group;
+
+                anchor.addEventListener('click', () => remember(page.url));
+
+                results.appendChild(anchor);
+            });
+        }
+
+        function openSearch() {
+            if (dialog.open) return;
+            pages = collectPages();
+            input.value = '';
+            render();
+            dialog.showModal();
+            input.focus();
+        }
+
+        trigger.addEventListener('click', openSearch);
+
+        document.getElementById('tishGlobalSearchClose')
+            .addEventListener('click', () => dialog.close());
+
+        input.addEventListener('input', render);
+
+        dialog.addEventListener('click', event => {
+            if (event.target === dialog) dialog.close();
+        });
+
+        dialog.addEventListener('close', () => trigger.focus());
+
+        input.addEventListener('keydown', event => {
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                highlight(selected + 1);
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                highlight(selected - 1);
+            } else if (event.key === 'Enter' && shown[selected]) {
+                event.preventDefault();
+                remember(shown[selected].url);
+                location.assign(shown[selected].url);
+            }
+        });
+
+        document.addEventListener('keydown', event => {
+            if ((event.ctrlKey || event.metaKey) &&
+                event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                openSearch();
+            }
+        });
+
+        console.info('TISH GLOBAL SEARCH V29.12.7.16 ACTIVE');
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGlobalSearch);
+    } else {
+        initGlobalSearch();
+    }
+})();
+</script>
 
 </body>
 

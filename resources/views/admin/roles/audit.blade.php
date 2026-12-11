@@ -94,20 +94,16 @@
                     @endforelse
                 </div>
             </div>
+            
             <div>
-                <strong>أدوار تجمع صلاحيات نوعَي الكيك: {{ $cakeCrossModuleRoles->count() }}</strong>
-                <div style="color:var(--text-muted)">
-                    @forelse($cakeCrossModuleRoles as $entry)
-                        {{ \App\Support\PermissionUi::roleLabel($entry['role']->name) }}
-                        <small dir="ltr">({{ $entry['role']->name }})</small>
-                        @unless($loop->last)، @endunless
-                    @empty
-                        لا توجد أدوار غير إدارية تجمع النوعين.
-                    @endforelse
-                </div>
-                <small style="color:var(--text-muted)">التداخل قد يكون مقصودًا لمدير المصنع؛ يتطلب مراجعة فقط ولا يلغيه التقرير.</small>
-            </div>
-            <div>
+                @php
+                    $notGrantedToRoles = $notGrantedToRoles->reject(
+                        fn ($permission) =>
+                            \App\Support\ActivityModules::retiredPermission(
+                                $permission->name
+                            )
+                    );
+                @endphp
                 <strong>صلاحيات غير مضافة لأي دور: {{ $notGrantedToRoles->count() }}</strong>
                 <p style="color:var(--text-muted);margin:.25rem 0">قد تكون جديدة أو ممنوحة لمستخدمين بشكل مباشر. لا يتم حذفها.</p>
                 @if($notGrantedToRoles->isNotEmpty())

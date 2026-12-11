@@ -32,8 +32,14 @@ class RestaurantMenuController extends Controller
 
         $locations = $this->context->selectableLocations($request->user());
 
+        $missingProductCount = RestaurantMenuItem::query()
+            ->forLocation($location->id)
+            ->whereDoesntHave('product')
+            ->count();
+
         $query = RestaurantMenuItem::query()
             ->forLocation($location->id)
+            ->whereHas('product')
             ->with([
                 'product.category:id,name,name_ar',
                 'product.locationProducts' => fn ($locationProducts) =>
@@ -104,6 +110,7 @@ class RestaurantMenuController extends Controller
 
         $availableProducts = Product::query()
             ->active()
+            ->where('is_raw_material', false)
             ->whereHas('locationProducts', fn (Builder $locationProducts) =>
                 $locationProducts->where('location_id', $location->id)
             )
@@ -130,6 +137,7 @@ class RestaurantMenuController extends Controller
             'location',
             'locations',
             'menuItems',
+            'missingProductCount',
             'categories',
             'availableProducts',
         ));
@@ -146,6 +154,7 @@ class RestaurantMenuController extends Controller
 
         $product = Product::query()
             ->active()
+            ->where('is_raw_material', false)
             ->whereKey($data['product_id'])
             ->whereHas('locationProducts', fn (Builder $locationProducts) =>
                 $locationProducts->where('location_id', $location->id)
@@ -174,6 +183,10 @@ class RestaurantMenuController extends Controller
                 'show_in_delivery' => $request->boolean('show_in_delivery', true),
                 'is_takeaway_item' => $request->boolean('is_takeaway_item'),
                 'inventory_mode' => $data['inventory_mode'] ?? 'auto',
+                // TISH-MENU-PREPARATION-V29127321
+                ...($request->has('requires_kitchen') ? [
+                    'requires_kitchen' => $request->boolean('requires_kitchen'),
+                ] : []),
             ]);
 
             if ($request->hasFile('image')) {
@@ -187,7 +200,10 @@ class RestaurantMenuController extends Controller
                 ->where('product_id', $product->id)
                 ->firstOrFail();
 
-            $locationProduct->local_selling_price = $data['selling_price'];
+            // Blank restores inheritance; an omitted field preserves the existing override.
+            if (array_key_exists('selling_price', $data)) {
+                $locationProduct->local_selling_price = $data['selling_price'];
+            }
             $locationProduct->is_available = $request->boolean('is_available', true);
             $locationProduct->save();
         });
@@ -219,6 +235,10 @@ class RestaurantMenuController extends Controller
                 'show_in_delivery' => $request->boolean('show_in_delivery'),
                 'is_takeaway_item' => $request->boolean('is_takeaway_item'),
                 'inventory_mode' => $data['inventory_mode'] ?? 'auto',
+                // TISH-MENU-PREPARATION-V29127321
+                ...($request->has('requires_kitchen') ? [
+                    'requires_kitchen' => $request->boolean('requires_kitchen'),
+                ] : []),
             ]);
 
             if ($request->hasFile('image')) {
@@ -236,7 +256,10 @@ class RestaurantMenuController extends Controller
                 ->where('product_id', $menuItem->product_id)
                 ->firstOrFail();
 
-            $locationProduct->local_selling_price = $data['selling_price'];
+            // Blank restores inheritance; an omitted field preserves the existing override.
+            if (array_key_exists('selling_price', $data)) {
+                $locationProduct->local_selling_price = $data['selling_price'];
+            }
             $locationProduct->is_available = $request->boolean('is_available');
             $locationProduct->save();
         });

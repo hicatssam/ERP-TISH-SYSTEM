@@ -546,7 +546,72 @@
         </div>
         @include('reports.partials.cake-production-groups', ['cakeRows' => $data, 'cakeMode' => $cakeMode, 'cakePrint' => false])
     @else
-    <div class="table-wrap" style="border:none;border-radius:0">
+    @if($type === 'invoices')
+    <style>
+        .tish-invoice-report {width:100%;overflow-x:auto}
+        .tish-invoice-report table {width:100%;min-width:1100px}
+        .tish-invoice-report th {white-space:nowrap}
+        .tish-invoice-report td {vertical-align:middle;line-height:1.8}
+        .tish-invoice-report td:nth-child(7),
+        .tish-invoice-report td:nth-child(8),
+        .tish-invoice-report td:nth-child(9) {
+            white-space:pre-line;
+            min-width:130px;
+            overflow-wrap:anywhere;
+        }
+    </style>
+    <div style="padding:10px 16px;font-size:.8rem;color:var(--text-muted)">
+        تفاصيل الدفعات حتى وقت استخراج التقرير.
+        الحساب غير محدد: لم يسجل حساب الاستلام أو تعذر التحقق منه.
+    </div>
+
+    <style>
+        /* TISH-INVOICE-REPORT-POLISH-V29127231 */
+        .tish-invoice-report table {
+            min-width: 1180px;
+        }
+
+        .tish-invoice-report th,
+        .tish-invoice-report td {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tish-invoice-report td:nth-child(7),
+        .tish-invoice-report td:nth-child(8),
+        .tish-invoice-report td:nth-child(9) {
+            font-size: .93rem;
+            line-height: 1.9;
+            padding-top: 14px;
+            padding-bottom: 14px;
+        }
+
+        .tish-invoice-report td:nth-child(7) {
+            min-width: 130px;
+            font-weight: 600;
+        }
+
+        .tish-invoice-report td:nth-child(8) {
+            min-width: 170px;
+            color: #5c4c4c;
+        }
+
+        .tish-invoice-report td:nth-child(9) {
+            min-width: 220px;
+            color: #4a3e3e;
+        }
+
+        .tish-invoice-report td:nth-child(2),
+        .tish-invoice-report td:nth-child(3) {
+            font-weight: 600;
+        }
+
+        .tish-invoice-report tr:hover td {
+            background: rgba(165, 24, 64, 0.03);
+        }
+    </style>
+    @endif
+    <div class="table-wrap {{ $type === 'invoices' ? 'tish-invoice-report' : '' }}" style="border:none;border-radius:0">
 
         <table class="data-table">
 

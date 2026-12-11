@@ -105,10 +105,10 @@
                         <tr>
                             <td><strong>{{ $row['label'] }}</strong></td>
                             <td>{{ $row['unit'] }}</td>
-                            <td class="prep-qty">{{ number_format($row['to_prepare'], 3) }}</td>
-                            <td>{{ number_format($row['ready'], 3) }}</td>
-                            <td><strong>{{ number_format($row['quantity'], 3) }}</strong></td>
-                            <td>{{ number_format($row['reserved'], 3) }}</td>
+                            <td class="prep-qty">{{ \App\Support\SmartNumber::format($row['to_prepare'], 3) }}</td>
+                            <td>{{ \App\Support\SmartNumber::format($row['ready'], 3) }}</td>
+                            <td><strong>{{ \App\Support\SmartNumber::format($row['quantity'], 3) }}</strong></td>
+                            <td>{{ \App\Support\SmartNumber::format($row['reserved'], 3) }}</td>
                             <td>
                                 <div class="prep-branch-pills">
                                     @foreach($row['branches'] as $branch)
@@ -145,7 +145,7 @@
                         <td>{{ $line['branch'] }}</td>
                         <td>{{ $line['label'] }}</td>
                         <td>{{ number_format($line['quantity'], 3) }} {{ $line['unit'] }}</td>
-                        <td>{{ number_format($line['reserved'], 3) }}</td>
+                        <td>{{ \App\Support\SmartNumber::format($line['reserved'], 3) }}</td>
                         <td>{{ $line['status'] }}</td>
                         <td>{{ $line['notes'] ?: ($line['request_notes'] ?: '—') }}</td>
                     </tr>
@@ -178,7 +178,7 @@
                                         @unless($loop->last) · @endunless
                                     @endforeach
                                 </td>
-                                <td>{{ $request->created_at?->format('Y-m-d H:i') }}</td></tr>
+                                <td>{{ $request->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}</td></tr>
                         @endforeach
                     @endforeach
                     </tbody>

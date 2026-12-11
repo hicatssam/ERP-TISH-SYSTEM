@@ -36,7 +36,7 @@ class EmployeeSelfAttendanceService
                     ->where('employee_id', $employee->id)
                     ->where('status', 'pending')
                     ->whereNull('check_out_at')
-                    ->whereDate('work_date', '>=', $now->copy()->subDay()->toDateString())
+                    ->whereDate('work_date', '>=', \App\Support\BusinessTime::localDate($now->copy()->subDay()))
                     ->latest('work_date')->lockForUpdate()->first();
 
                 if (! $request || $request->check_in_at->gt($now)
@@ -63,7 +63,7 @@ class EmployeeSelfAttendanceService
                 throw ValidationException::withMessages(['action' => 'إجراء الدوام غير معروف.']);
             }
 
-            $day = $now->toDateString();
+            $day = \App\Support\BusinessTime::localDate($now);
             $this->assertPayrollOpen($employee, $day);
             if (EmployeeSelfAttendanceRequest::query()->where('employee_id', $employee->id)
                 ->where('status', 'pending')->whereNull('check_out_at')

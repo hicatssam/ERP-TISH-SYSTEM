@@ -93,6 +93,7 @@
                     $money($row->total_amount ?? 0),
                     $money($row->paid_amount ?? 0),
                     $money($row->remaining_amount ?? 0),
+                    ...\App\Support\InvoiceReportPayments::columns($row),
                     ((string) ($enumValue($row->status ?? '') ?? '')) === 'active'
                         ? 'نشطة'
                         : $enumLabel($row->status ?? null),

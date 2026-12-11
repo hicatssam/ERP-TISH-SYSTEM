@@ -1,0 +1,756 @@
+
+/* TISH RED PAPER V1 */
+
+body.tish-paper .tish-circle-card .tish-circle-paper {
+    background-image:
+        url('../../tish-paper/paper/product-disc.webp') !important;
+
+    filter:
+        grayscale(1)
+        brightness(.65)
+        sepia(1)
+        saturate(12)
+        hue-rotate(325deg)
+        brightness(.85)
+        contrast(1.18)
+        drop-shadow(0 5px 3px rgba(64,18,12,.25))
+        !important;
+}
+
+/* Cream typography on red paper */
+
+body.tish-paper .tish-circle-card .tish-circle-name {
+    color:#fff0d8 !important;
+    text-shadow:0 1px 2px #48050080 !important;
+}
+
+body.tish-paper .tish-circle-card .tish-circle-category {
+    color:#f0d3b7 !important;
+}
+
+/* Ivory paper price ticket */
+
+body.tish-paper .tish-circle-card .tish-circle-price {
+    color:#a21c16 !important;
+    background-color:transparent !important;
+
+    background-image:
+        url('../../tish-paper/paper/category-ivory.webp')
+        !important;
+
+    background-position:center !important;
+    background-size:100% 100% !important;
+    background-repeat:no-repeat !important;
+    background-blend-mode:normal !important;
+    text-shadow:none !important;
+}
+
+/* Preserve original paper cart action */
+
+body.tish-paper .tish-circle-card .tish-circle-add {
+    color:#a21c16 !important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-add.is-added {
+    color:#18743a !important;
+}
+
+/* Keep source photos natural */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image img.tish-photo-source {
+    mix-blend-mode:normal !important;
+}
+
+/* Product shadow */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image img.tish-photo-cutout {
+    filter:drop-shadow(0 6px 4px #38040065)
+        !important;
+}
+
+/* Accessible favorite button */
+
+body.tish-paper .tish-circle-card
+.tish-circle-favorite {
+    color:#a21c16 !important;
+}
+
+body.tish-paper .tish-circle-card
+:is(button,a):focus-visible {
+    outline-color:#fff0d8 !important;
+}
+
+/* RED PAPER END */
+
+/* TISH-RED-COLOR-V2 */
+
+body.tish-paper .tish-circle-card .tish-circle-paper {
+    filter:
+        grayscale(1)
+        brightness(.48)
+        sepia(1)
+        saturate(35)
+        hue-rotate(325deg)
+        brightness(.72)
+        contrast(1.08)
+        drop-shadow(0 5px 3px #49050045)
+        !important;
+}
+
+/* TISH-RED-EXACT-V3 */
+
+body.tish-paper .tish-circle-card .tish-circle-paper {
+    background-color:#9A170F !important;
+
+    background-image:
+        url('../../tish-paper/paper/background.webp')
+        !important;
+
+    background-size:350px auto !important;
+    background-blend-mode:multiply !important;
+
+    -webkit-mask:
+        url('../../tish-paper/paper/product-disc.webp')
+        center/100% 100% no-repeat !important;
+
+    mask:
+        url('../../tish-paper/paper/product-disc.webp')
+        center/100% 100% no-repeat !important;
+
+    filter:none !important;
+}
+
+body.tish-paper .tish-circle-card {
+    filter:drop-shadow(0 4px 3px #49050025);
+}
+
+
+/* TISH-PAPER-POLISH-V4 */
+
+/* Original torn paper texture */
+
+body.tish-paper .tish-circle-card .tish-circle-paper {
+    background-color:#9a170f !important;
+
+    background-image:
+        url('../../tish-paper/paper/product-disc.webp')
+        !important;
+
+    background-size:100% 100% !important;
+    background-position:center !important;
+    background-repeat:no-repeat !important;
+    background-blend-mode:multiply !important;
+
+    filter:none !important;
+}
+
+/* Natural paper depth */
+
+body.tish-paper .tish-circle-card {
+    filter:drop-shadow(0 4px 3px rgba(45,22,12,.18));
+}
+
+/* Warm ivory typography */
+
+body.tish-paper .tish-circle-card .tish-circle-name {
+    color:#fff0d8 !important;
+    text-shadow:0 1px 2px #46050060 !important;
+}
+
+body.tish-paper .tish-circle-card .tish-circle-category {
+    color:#f1d8bb !important;
+}
+
+/* Popular badge: original charcoal paper */
+
+body.tish-paper .tish-circle-card
+.tish-circle-badge--popular {
+    background-color:#252322 !important;
+
+    background-image:
+        url('../../tish-paper/paper/nav-charcoal.webp')
+        !important;
+
+    background-size:100% 100% !important;
+    color:#fff0d8 !important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-badge--popular i {
+    color:#f5e4cd !important;
+}
+
+/* Consistent ivory paper tickets */
+
+body.tish-paper .tish-circle-card
+:is(.tish-circle-price,.tish-circle-add) {
+    color:#9a170f !important;
+
+    background-image:
+        url('../../tish-paper/paper/category-ivory.webp')
+        !important;
+
+    background-size:100% 100% !important;
+    font-weight:900 !important;
+}
+
+/* Keep cart confirmation distinct */
+
+body.tish-paper .tish-circle-card
+.tish-circle-add.is-added {
+    color:#18743a !important;
+}
+
+/* Product depth without recoloring food */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image img.tish-photo-cutout {
+    filter:
+        drop-shadow(0 3px 1px #f5e4cd30)
+        drop-shadow(0 5px 4px #26050065)
+        !important;
+}
+
+/* Favorite paper */
+
+body.tish-paper .tish-circle-card
+.tish-circle-favorite {
+    color:#9a170f !important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-favorite.active {
+    color:#9a170f !important;
+}
+
+/* TISH-PAPER-POLISH-V4 END */
+
+/* TISH-CATEGORY-PAPER-V5 */
+
+html body.tish-paper
+#categories.tish-round-reference .cat.active .cat-visual {
+    background-color:#9a170f !important;
+    background-blend-mode:multiply !important;
+}
+
+html body.tish-paper
+#categories.tish-round-reference .cat.active>b {
+    color:#9a170f !important;
+}
+
+html body.tish-paper
+#categories.tish-round-reference .cat.active .cat-visual i {
+    color:#fff0d8 !important;
+}
+
+/* TISH-CATEGORY-PAPER-V5 END */
+
+/* TISH-REALISTIC-SHADOW-V6 */
+
+body.tish-paper .tish-circle-card {
+    --studio-shadow-width:74%;
+    --studio-contact-width:58%;
+    --studio-shadow-bottom:3%;
+}
+
+/* Product image stage */
+
+body.tish-paper .tish-circle-card .tish-circle-image {
+    isolation:isolate;
+}
+
+/* Soft ambient ground shadow */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image:has(img.tish-photo-cutout)::before {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    z-index:0;
+    left:50%;
+    bottom:var(--studio-shadow-bottom);
+    width:var(--studio-shadow-width);
+    height:13%;
+    transform:translateX(-50%);
+    background:radial-gradient(
+        ellipse at center,
+        rgba(30,0,0,.68) 0%,
+        rgba(43,0,0,.38) 36%,
+        rgba(43,0,0,.12) 65%,
+        transparent 76%
+    );
+    filter:blur(2px);
+}
+
+/* Dark contact shadow directly below food */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image:has(img.tish-photo-cutout)::after {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    z-index:1;
+    left:50%;
+    bottom:calc(var(--studio-shadow-bottom) + 2%);
+    width:var(--studio-contact-width);
+    height:5%;
+    transform:translateX(-50%);
+    background:radial-gradient(
+        ellipse at center,
+        rgba(19,0,0,.88) 0%,
+        rgba(30,0,0,.65) 32%,
+        transparent 76%
+    );
+    filter:blur(.8px);
+}
+
+/* Preserve the original product photography */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image img.tish-circle-photo {
+    z-index:2 !important;
+    object-position:center bottom !important;
+    transform:none !important;
+    filter:none !important;
+}
+
+/* Narrow drink containers */
+
+body.tish-paper .tish-circle-card:is(
+    [data-id="167"],
+    [data-id="172"],
+    [data-id="173"],
+    [data-id="174"],
+    [data-id="175"],
+    [data-id="176"],
+    [data-id="178"]
+) {
+    --studio-shadow-width:35%;
+    --studio-contact-width:25%;
+}
+
+/* Wide sandwiches and baguettes */
+
+body.tish-paper .tish-circle-card:is(
+    [data-id="152"],
+    [data-id="154"],
+    [data-id="156"],
+    [data-id="158"],
+    [data-id="159"],
+    [data-id="177"]
+) {
+    --studio-shadow-width:85%;
+    --studio-contact-width:72%;
+}
+
+/* Keep the red paper unchanged */
+
+/* TISH-REALISTIC-SHADOW-V6 END */
+
+/* TISH-SMART-SHADOW-V7 */
+
+body.tish-paper .tish-circle-card .tish-circle-image {
+    top:12%!important;
+    left:7%!important;
+    width:86%!important;
+    height:49%!important;
+    isolation:isolate;
+    overflow:hidden!important;
+}
+
+/* Disable fixed shadows from V6 */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image:has(img.tish-photo-cutout)::before,
+body.tish-paper .tish-circle-card
+.tish-circle-image:has(img.tish-photo-cutout)::after {
+    opacity:0!important;
+}
+
+/* Enable calculated shadows */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image[data-shadow-ready="1"]::before,
+body.tish-paper .tish-circle-card
+.tish-circle-image[data-shadow-ready="1"]::after {
+    opacity:1!important;
+    left:var(--contact-x,50%)!important;
+    bottom:auto!important;
+    top:var(--contact-y,92%)!important;
+    transform:translate(-50%,-50%)!important;
+    pointer-events:none!important;
+}
+
+/* Soft ground shadow */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image[data-shadow-ready="1"]::before {
+    width:var(--ambient-width,55%)!important;
+    height:9%!important;
+    background:radial-gradient(
+        ellipse,
+        #21000085 0%,
+        #21000045 38%,
+        transparent 75%
+    )!important;
+    filter:blur(1.6px)!important;
+}
+
+/* Contact shadow */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image[data-shadow-ready="1"]::after {
+    width:var(--contact-width,40%)!important;
+    height:3.5%!important;
+    background:radial-gradient(
+        ellipse,
+        #180000d9 0%,
+        #21000080 40%,
+        transparent 76%
+    )!important;
+    filter:blur(.55px)!important;
+}
+
+/* Original food colors */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image img.tish-circle-photo {
+    filter:none!important;
+    transform:none!important;
+    object-fit:contain!important;
+    object-position:center bottom!important;
+    z-index:2!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-name {
+    color:#fff0d8!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-category {
+    color:#f1d8bb!important;
+}
+
+/* TISH-SMART-SHADOW-V7 END */
+
+/* TISH-PAPER-STUDIO-V8 */
+
+body.tish-paper .tish-circle-card[data-studio="original"]
+.tish-circle-image {
+    top:8%!important;
+    left:9%!important;
+    width:82%!important;
+    height:55%!important;
+    overflow:hidden!important;
+}
+
+body.tish-paper .tish-circle-card[data-studio="original"]
+.tish-circle-image::before,
+body.tish-paper .tish-circle-card[data-studio="original"]
+.tish-circle-image::after {
+    display:none!important;
+    content:none!important;
+}
+
+body.tish-paper .tish-circle-card[data-studio="original"]
+.tish-circle-image img {
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    object-position:center!important;
+    filter:none!important;
+    transform:none!important;
+    mix-blend-mode:normal!important;
+
+    -webkit-mask-image:radial-gradient(
+        ellipse 70% 75% at 50% 50%,
+        #000 50%,
+        transparent 98%
+    )!important;
+
+    mask-image:radial-gradient(
+        ellipse 70% 75% at 50% 50%,
+        #000 50%,
+        transparent 98%
+    )!important;
+}
+
+/* TISH-PAPER-STUDIO-V8 END */
+
+/* TISH-STUDIO-BLEND-V81 */
+
+body.tish-paper .tish-circle-card[data-studio="original"]
+.tish-circle-image {
+    top:8%!important;
+    left:14%!important;
+    width:72%!important;
+    height:54%!important;
+}
+
+body.tish-paper .tish-circle-card[data-studio="original"]
+.tish-circle-image img {
+
+    object-fit:cover!important;
+    object-position:50% 52%!important;
+    transform:none!important;
+
+    -webkit-mask-image:
+        linear-gradient(to right,
+            transparent 0%,
+            #000 19%,
+            #000 81%,
+            transparent 100%),
+        linear-gradient(to bottom,
+            transparent 0%,
+            #000 15%,
+            #000 84%,
+            transparent 100%)!important;
+
+    mask-image:
+        linear-gradient(to right,
+            transparent 0%,
+            #000 19%,
+            #000 81%,
+            transparent 100%),
+        linear-gradient(to bottom,
+            transparent 0%,
+            #000 15%,
+            #000 84%,
+            transparent 100%)!important;
+
+    -webkit-mask-composite:source-in!important;
+    mask-composite:intersect!important;
+
+    mix-blend-mode:normal!important;
+    filter:none!important;
+}
+
+/* TISH-STUDIO-BLEND-V81 END */
+
+
+/* TISH-ORIGINAL-PAPER-V10 */
+
+body.tish-paper .tish-circle-card .tish-circle-image {
+    top:0!important;
+    left:0!important;
+    width:100%!important;
+    height:100%!important;
+    overflow:hidden!important;
+
+    -webkit-mask-image:url('/assets/tish-paper/paper/product-disc.webp');
+    mask-image:url('/assets/tish-paper/paper/product-disc.webp');
+
+    -webkit-mask-size:100% 100%;
+    mask-size:100% 100%;
+
+    -webkit-mask-repeat:no-repeat;
+    mask-repeat:no-repeat;
+
+    mask-mode:alpha;
+
+    isolation:isolate;
+    z-index:1!important;
+
+    background:transparent!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-image::before,
+
+body.tish-paper .tish-circle-card
+.tish-circle-image::after {
+    display:none!important;
+    content:none!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-image img {
+    position:absolute!important;
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    max-width:none!important;
+    max-height:none!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    transform:none!important;
+    filter:none!important;
+    opacity:1!important;
+
+    mix-blend-mode:normal!important;
+
+    -webkit-mask:none!important;
+    mask:none!important;
+
+    border-radius:0!important;
+}
+
+/* Preserve card controls */
+
+body.tish-paper .tish-circle-card .tish-circle-info,
+body.tish-paper .tish-circle-card .tish-circle-price {
+    z-index:4!important;
+}
+
+body.tish-paper .tish-circle-card .tish-circle-favorite,
+body.tish-paper .tish-circle-card .tish-circle-badge,
+body.tish-paper .tish-circle-card .tish-circle-add {
+    z-index:6!important;
+}
+
+/* TISH-ORIGINAL-PAPER-V10 END */
+
+
+
+/* TISH-ORIGINAL-PAPER-V101 */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image,
+
+body.tish-paper .tish-circle-card[data-studio]
+.tish-circle-image {
+
+    position:absolute!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+
+    overflow:hidden!important;
+
+    background:transparent!important;
+
+    -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp')
+        center/100% 100% no-repeat!important;
+
+    mask:url('/assets/tish-paper/paper/product-disc.webp')
+        center/100% 100% no-repeat!important;
+
+    mask-mode:alpha!important;
+
+    z-index:1!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-image img,
+
+body.tish-paper .tish-circle-card[data-studio]
+.tish-circle-image img {
+
+    position:absolute!important;
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    max-width:none!important;
+    max-height:none!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    transform:none!important;
+    filter:none!important;
+    opacity:1!important;
+
+    border-radius:0!important;
+
+    -webkit-mask:none!important;
+    mask:none!important;
+
+    mix-blend-mode:normal!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-image::before,
+
+body.tish-paper .tish-circle-card
+.tish-circle-image::after {
+
+    display:none!important;
+    content:none!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-info,
+
+body.tish-paper .tish-circle-card
+.tish-circle-price {
+
+    z-index:4!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-favorite,
+
+body.tish-paper .tish-circle-card
+.tish-circle-badge,
+
+body.tish-paper .tish-circle-card
+.tish-circle-add {
+
+    z-index:6!important;
+}
+
+/* TISH-ORIGINAL-PAPER-V101 END */
+
+
+
+/* TISH-PAPER-POSITION-V102 */
+
+body.tish-paper .tish-circle-card
+.tish-circle-image {
+
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+
+    background:#aa100b!important;
+    overflow:hidden!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-image img {
+
+    inset:auto!important;
+    top:-19%!important;
+    left:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    transform:none!important;
+    filter:none!important;
+
+    -webkit-mask-image:linear-gradient(
+        to bottom,
+        #000 0%,
+        #000 88%,
+        transparent 100%
+    )!important;
+
+    mask-image:linear-gradient(
+        to bottom,
+        #000 0%,
+        #000 88%,
+        transparent 100%
+    )!important;
+}
+
+body.tish-paper .tish-circle-card
+.tish-circle-info {
+    z-index:4!important;
+}
+
+/* TISH-PAPER-POSITION-V102 END */
+

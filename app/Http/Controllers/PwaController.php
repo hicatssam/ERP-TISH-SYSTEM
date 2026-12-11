@@ -25,8 +25,8 @@ class PwaController extends Controller
 
         return response()->json([
             'id' => '/staff-app',
-            'name' => $name,
-            'short_name' => mb_substr($name, 0, 12),
+            'name' => 'TISH ERP',
+            'short_name' => 'TISH ERP',
             'description' => 'نظام الإدارة والتشغيل',
             'lang' => 'ar',
             'dir' => 'rtl',
@@ -38,16 +38,16 @@ class PwaController extends Controller
             'background_color' => $backgroundColor,
             'icons' => [
                 [
-                    'src' => route('pwa.cashier-icon', ['size' => 192, 'v' => 'round1'], false),
+                    'src' => '/assets/tish-paper/pwa/icon-192.png?v=staff2',
                     'sizes' => '192x192',
                     'type' => 'image/png',
                     'purpose' => 'any',
                 ],
                 [
-                    'src' => route('pwa.cashier-icon', ['size' => 512, 'v' => 'round1'], false),
+                    'src' => '/assets/tish-paper/pwa/icon-512.png?v=staff2',
                     'sizes' => '512x512',
                     'type' => 'image/png',
-                    'purpose' => 'any maskable',
+                    'purpose' => 'any',
                 ],
             ],
         ], 200, [
@@ -78,13 +78,13 @@ class PwaController extends Controller
             'theme_color' => '#8B1238',
             'icons' => [
                 [
-                    'src' => route('pwa.cashier-icon', ['size' => 192, 'v' => 'round1'], false),
+                    'src' => '/assets/tish-paper/pwa/icon-192.png?v=staff2',
                     'sizes' => '192x192',
                     'type' => 'image/png',
                     'purpose' => 'any',
                 ],
                 [
-                    'src' => route('pwa.cashier-icon', ['size' => 512, 'v' => 'round1'], false),
+                    'src' => '/assets/tish-paper/pwa/icon-512.png?v=staff2',
                     'sizes' => '512x512',
                     'type' => 'image/png',
                     'purpose' => 'any',

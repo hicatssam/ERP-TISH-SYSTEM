@@ -15,7 +15,7 @@
         <div><strong>الطرف:</strong> {{ $voucher->party_name }}</div><div><strong>المبلغ:</strong> {{ number_format((float) $voucher->amount, 2) }} {{ $voucher->currency?->code }}</div>
         <div><strong>طريقة الدفع:</strong> {{ $voucher->paymentMethod?->name_ar ?: $voucher->paymentMethod?->name }}</div><div><strong>المرجع الخارجي:</strong> {{ $voucher->external_reference }}</div>
         <div><strong>حساب الخزينة:</strong> {{ $voucher->treasuryAccount?->code }} · {{ $voucher->treasuryAccount?->name }}</div><div><strong>الحساب المقابل:</strong> {{ $voucher->counterAccount?->code }} · {{ $voucher->counterAccount?->name }}</div>
-        <div><strong>أنشأه:</strong> {{ $voucher->creator?->display_name ?? '—' }}</div><div><strong>رحّله:</strong> {{ $voucher->poster?->display_name ?? '—' }} {{ $voucher->posted_at?->format('Y-m-d H:i') }}</div>
+        <div><strong>أنشأه:</strong> {{ $voucher->creator?->display_name ?? '—' }}</div><div><strong>رحّله:</strong> {{ $voucher->poster?->display_name ?? '—' }} {{ $voucher->posted_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}</div>
     </div>
     <p style="margin-top:1rem"><strong>البيان:</strong> {{ $voucher->description }}</p>
     @if($voucher->payment_proof)<p><a href="{{ route('accounting.books.vouchers.proof', $voucher) }}">تحميل إثبات الدفع الخاص</a></p>@endif

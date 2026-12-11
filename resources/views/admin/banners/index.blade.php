@@ -83,7 +83,8 @@
                     <span class="bn-kicker">{{ $banner->kicker }}</span>
                 @endif
 
-                <h3 class="bn-title">{{ $banner->title }}</h3>
+                {{-- TISH-BANNER-OPTIONAL-TITLE-V2922 --}}
+                <h3 class="bn-title">{{ filled($banner->title) ? $banner->title : "بدون عنوان" }}</h3>
 
                 @if($banner->subtitle)
                     <p class="bn-subtitle">{{ $banner->subtitle }}</p>
