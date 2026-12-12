@@ -64,10 +64,11 @@ final class TishLinkedProductsV5087
             'price'=>(string)$p->base_selling_price,'eligible'=>self::eligible($p),
             'variant'=>$p->isVariantProduct()
         ])->values();
-        $links=DB::table(self::TABLE)->orderBy('source_product_id')->orderBy('parent_product_id')
-            ->get(['source_product_id','parent_product_id','state'])->groupBy('source_product_id')
-            ->map(fn($rows)=>$rows->map(fn($r)=>['parent'=>(int)$r->parent_product_id,'state'=>$r->state])->values())->all();
-        return ['ready'=>true,'products'=>$ps,'links'=>$links];
+        $rows=DB::table(self::TABLE)->orderBy('source_product_id')->orderBy('parent_product_id')
+            ->get(['source_product_id','parent_product_id','state'])->groupBy('source_product_id');
+        $links=$rows->map(fn($rs)=>$rs->map(fn($r)=>['parent'=>(int)$r->parent_product_id,'state'=>$r->state])->values())->all();
+        $snapshots=$rows->map(fn($rs)=>self::snapshot($rs))->all();
+        return ['ready'=>true,'products'=>$ps,'links'=>$links,'snapshots'=>$snapshots];
     }
     public static function menu(): array {
         if(!self::ready())return ['managed'=>[],'active'=>[]];
@@ -177,7 +178,7 @@ UI=r"""
 {{-- TISH-LINKED-PRODUCTS-V5087 --}}
 @php
  $linked5087=\App\Support\TishLinkedProductsV5087::admin(auth()->user());
- $linkedSnapshots5087=\App\Support\TishLinkedProductsV5087::adminSnapshots(auth()->user());
+ $linkedSnapshots5087=$linked5087['snapshots']??[];
  $linkedOld5087=old('operation')==='linked_product_save';
 @endphp
 @if($linked5087['ready'])
