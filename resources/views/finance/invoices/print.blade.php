@@ -44,14 +44,14 @@
         ? 'data:image/png;base64,' . base64_encode(file_get_contents($sealFilePath))
         : null;
 
-    $invoiceLines = $invoice->items->map(fn ($item) => [
+    $invoiceLines = \App\Support\CustomerReceiptOrder::sort($invoice->items)->map(fn ($item) => [
         'name' => $item->description ?: ($item->product?->name_ar ?: $item->product?->name ?: 'صنف'),
         'quantity' => (float) $item->quantity, 'unit' => (float) $item->unit_price,
         'total' => (float) $item->line_total,
     ]);
     if ($invoiceLines->isEmpty() && $sourceOrder) {
         $sourceOrder->loadMissing('items');
-        $invoiceLines = $sourceOrder->items->map(fn ($item) => [
+        $invoiceLines = \App\Support\CustomerReceiptOrder::sort($sourceOrder->items)->map(fn ($item) => [
             'name' => $item->product_name ?: 'صنف', 'quantity' => (float) $item->quantity,
             'unit' => (float) $item->unit_price, 'total' => (float) $item->line_total,
         ]);
