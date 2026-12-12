@@ -15,8 +15,18 @@
         return new Promise(function (resolve) {
             const image = new Image();
             image.crossOrigin = 'anonymous';
-            image.onload = function () { resolve(image); };
-            image.onerror = function () { resolve(null); };
+            // Artwork is optional; a slow or blocked asset must not stall saving.
+            let settled = false;
+            const finish = function (value) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeout);
+                image.onload = image.onerror = null;
+                resolve(value);
+            };
+            const timeout = setTimeout(function () { finish(null); }, 4000);
+            image.onload = function () { finish(image); };
+            image.onerror = function () { finish(null); };
             image.src = url;
         });
     }
@@ -114,7 +124,17 @@
         if (!ctx) throw new Error('Canvas 2D unavailable');
 
         if (document.fonts && document.fonts.ready) {
-            await document.fonts.ready;
+            // Do not wait forever for a font on a weak connection.
+            await new Promise(function (resolve) {
+                const timeout = setTimeout(resolve, 2500);
+                Promise.resolve(document.fonts.ready).then(function () {
+                    clearTimeout(timeout);
+                    resolve();
+                }, function () {
+                    clearTimeout(timeout);
+                    resolve();
+                });
+            });
         }
 
         const rows = receipt.items.map(function (item) {
@@ -124,10 +144,11 @@
         const rowsHeight = rows.reduce(function (sum, row) { return sum + row.height; }, 0);
         const summaryTop = 435 + rowsHeight + 29;
         const height = Math.max(1005, summaryTop + 335);
-        const scale = 2;
+        // Respect mobile canvas memory limits on long receipts.
+        const scale = Math.min(2, 4096 / height, Math.sqrt(8000000 / (WIDTH * height)));
 
-        canvas.width = WIDTH * scale;
-        canvas.height = height * scale;
+        canvas.width = Math.max(1, Math.floor(WIDTH * scale));
+        canvas.height = Math.max(1, Math.floor(height * scale));
         ctx.scale(scale, scale);
 
         const art = await Promise.all([
@@ -255,10 +276,18 @@
         drawText(ctx, 'شكراً لاختياركم ' + String(receipt.brand || 'Tish'), WIDTH - 113, footY, 22, 600, SOFT, 'right', 'rtl');
 
         return new Promise(function (resolve, reject) {
-            canvas.toBlob(function (blob) {
-                if (blob) resolve(blob);
-                else reject(new Error('Could not encode TISH invoice PNG'));
-            }, 'image/png');
+            try {
+                if (typeof canvas.toBlob === 'function') {
+                    canvas.toBlob(function (blob) {
+                        if (blob && blob.size) resolve(blob);
+                        else reject(new Error('Could not encode TISH invoice PNG'));
+                    }, 'image/png');
+                } else {
+                    const binary = atob(canvas.toDataURL('image/png').split(',')[1]);
+                    const bytes = Uint8Array.from(binary, function (char) { return char.charCodeAt(0); });
+                    resolve(new Blob([bytes], {type: 'image/png'}));
+                }
+            } catch (error) { reject(error); }
         });
     }
 
