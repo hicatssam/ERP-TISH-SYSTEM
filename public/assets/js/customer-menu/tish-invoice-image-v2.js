@@ -15,8 +15,18 @@
         return new Promise(function (resolve) {
             const image = new Image();
             image.crossOrigin = 'anonymous';
-            image.onload = function () { resolve(image); };
-            image.onerror = function () { resolve(null); };
+            // Artwork is optional; a slow or blocked asset must not stall saving.
+            let settled = false;
+            const finish = function (value) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeout);
+                image.onload = image.onerror = null;
+                resolve(value);
+            };
+            const timeout = setTimeout(function () { finish(null); }, 4000);
+            image.onload = function () { finish(image); };
+            image.onerror = function () { finish(null); };
             image.src = url;
         });
     }
@@ -114,7 +124,17 @@
         if (!ctx) throw new Error('Canvas 2D unavailable');
 
         if (document.fonts && document.fonts.ready) {
-            await document.fonts.ready;
+            // Do not wait forever for a font on a weak connection.
+            await new Promise(function (resolve) {
+                const timeout = setTimeout(resolve, 2500);
+                Promise.resolve(document.fonts.ready).then(function () {
+                    clearTimeout(timeout);
+                    resolve();
+                }, function () {
+                    clearTimeout(timeout);
+                    resolve();
+                });
+            });
         }
 
         const rows = receipt.items.map(function (item) {
@@ -124,10 +144,11 @@
         const rowsHeight = rows.reduce(function (sum, row) { return sum + row.height; }, 0);
         const summaryTop = 435 + rowsHeight + 29;
         const height = Math.max(1005, summaryTop + 335);
-        const scale = 2;
+        // Respect mobile canvas memory limits on long receipts.
+        const scale = Math.min(2, 4096 / height, Math.sqrt(8000000 / (WIDTH * height)));
 
-        canvas.width = WIDTH * scale;
-        canvas.height = height * scale;
+        canvas.width = Math.max(1, Math.floor(WIDTH * scale));
+        canvas.height = Math.max(1, Math.floor(height * scale));
         ctx.scale(scale, scale);
 
         const art = await Promise.all([
@@ -255,12 +276,101 @@
         drawText(ctx, 'شكراً لاختياركم ' + String(receipt.brand || 'Tish'), WIDTH - 113, footY, 22, 600, SOFT, 'right', 'rtl');
 
         return new Promise(function (resolve, reject) {
-            canvas.toBlob(function (blob) {
-                if (blob) resolve(blob);
-                else reject(new Error('Could not encode TISH invoice PNG'));
-            }, 'image/png');
+            try {
+                if (typeof canvas.toBlob === 'function') {
+                    canvas.toBlob(function (blob) {
+                        if (blob && blob.size) resolve(blob);
+                        else reject(new Error('Could not encode TISH invoice PNG'));
+                    }, 'image/png');
+                } else {
+                    const binary = atob(canvas.toDataURL('image/png').split(',')[1]);
+                    const bytes = Uint8Array.from(binary, function (char) { return char.charCodeAt(0); });
+                    resolve(new Blob([bytes], {type: 'image/png'}));
+                }
+            } catch (error) { reject(error); }
         });
     }
 
-    window.TishPaperInvoiceImage = { create: create };
+    // Keep a real download link alive for a fresh user gesture on mobile/PWA.
+    // Share is invoked directly in its own click handler, never after rendering.
+    function bindSaveControls(controls, receipt, assets, english, render) {
+        const {prepare, download, open, share, feedback} = controls;
+        if (!prepare || !download || !open || !share || !feedback) return;
+        const say = (ar, en) => { feedback.textContent = english ? en : ar; };
+        const reveal = element => {
+            element.hidden = false;
+            element.style.removeProperty('display');
+        };
+        const filename = 'Tish-Invoice-' + String(receipt.number || 'receipt').replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
+        let imageUrl = null;
+        let file = null;
+        let busy = false;
+
+        share.addEventListener('click', function () {
+            if (!file || typeof navigator.share !== 'function') return;
+            try {
+                // Preserve transient user activation: call share synchronously.
+                Promise.resolve(navigator.share({files: [file], title: filename})).catch(function (error) {
+                    if (error.name !== 'AbortError') {
+                        say('استخدم تنزيل الصورة أو افتحها للحفظ.', 'Use Download PNG or Open image instead.');
+                    }
+                });
+            } catch (error) {
+                say('استخدم تنزيل الصورة أو افتحها للحفظ.', 'Use Download PNG or Open image instead.');
+            }
+        });
+
+        prepare.addEventListener('click', async function () {
+            if (busy) return;
+            if (imageUrl) {
+                download.click();
+                return;
+            }
+            busy = true;
+            prepare.disabled = true;
+            const label = prepare.innerHTML;
+            prepare.textContent = english ? 'Preparing invoice image…' : 'جارٍ تجهيز صورة الفاتورة...';
+            let timeout;
+            try {
+                const blob = await Promise.race([
+                    (render || create)(receipt, assets),
+                    new Promise(function (_, reject) {
+                        timeout = setTimeout(function () { reject(new Error('Invoice image timed out')); }, 20000);
+                    }),
+                ]);
+                if (!blob || !blob.size) throw new Error('Empty invoice image');
+                imageUrl = URL.createObjectURL(blob);
+                download.href = imageUrl;
+                download.download = filename;
+                open.href = imageUrl;
+                reveal(download);
+                reveal(open);
+                try {
+                    if (typeof File === 'function' && typeof navigator.share === 'function') {
+                        file = new File([blob], filename, {type: 'image/png'});
+                        if (typeof navigator.canShare !== 'function' || navigator.canShare({files: [file]})) reveal(share);
+                    }
+                } catch (error) { file = null; }
+                say('الصورة جاهزة. إذا لم يبدأ التنزيل، اضغط تنزيل الصورة أو افتحها للحفظ.',
+                    'Image ready. If download did not start, tap Download PNG or Open image.');
+                // Desktop browsers usually permit this; the persistent links
+                // remain available if mobile blocks an asynchronous download.
+                try { download.click(); } catch (error) { /* Explicit link remains usable. */ }
+            } catch (error) {
+                console.error('Invoice image export failed:', error);
+                say('تعذر تجهيز الصورة. أعد المحاولة أو افتح الفاتورة للطباعة.',
+                    'Could not prepare the image. Retry or open the invoice to print.');
+            } finally {
+                clearTimeout(timeout);
+                busy = false;
+                prepare.disabled = false;
+                prepare.innerHTML = label;
+            }
+        });
+        window.addEventListener('pagehide', function (event) {
+            if (!event.persisted && imageUrl) URL.revokeObjectURL(imageUrl);
+        });
+    }
+
+    window.TishPaperInvoiceImage = { create: create, bindSaveControls: bindSaveControls };
 })();
