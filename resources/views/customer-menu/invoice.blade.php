@@ -12,7 +12,7 @@
     $logo = asset('assets/tish-paper/brand/logo-disc.webp');
     $branchName = $invoice->location?->name ?? $order->location?->name ?? '—';
 
-    $lines = $invoice->items->map(fn ($row) => [
+    $lines = \App\Support\CustomerReceiptOrder::sort($invoice->items)->map(fn ($row) => [
         'description' => $english
             ? \App\Support\CustomerMenuLanguage::englishName($row->product?->name, $row->description, $row->product?->name_ar)
             : ($row->description ?: ($row->product?->name_ar ?: $row->product?->name ?: 'صنف')), 
@@ -22,7 +22,7 @@
     ]);
 
     if ($lines->isEmpty()) {
-        $lines = $order->items->map(fn ($row) => [
+        $lines = \App\Support\CustomerReceiptOrder::sort($order->items)->map(fn ($row) => [
             'description' => $row->product_name ?: 'صنف',
             'quantity' => (float) $row->quantity,
             'unit_price' => (float) $row->unit_price,

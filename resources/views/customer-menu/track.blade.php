@@ -1,5 +1,6 @@
 @php
     $location = $order->location;
+    $displayOrderItems = \App\Support\CustomerReceiptOrder::sort($order->items);
     $menuCurrencySymbol = app(\App\Services\PrintThemeService::class)->settings()['currency_symbol'];
 @endphp
 <!doctype html>
@@ -601,7 +602,7 @@
                 <span class="live">التحديث تلقائيًا</span>
             </div>
             <div class="items">
-                @foreach($order->items as $item)
+                @foreach($displayOrderItems as $item)
                     <div class="item">
                         <span>
                             {{ $item->product ? \App\Support\CustomerMenuLanguage::name($item->product->name, $item->product->name_ar) : $item->product_name }}
@@ -638,7 +639,7 @@
             <h2 id="tishPopupTitle">حالة طلبك</h2>
             <p id="tishPopupDescription"></p>
             <div class="tish-status-items">
-                @foreach($order->items as $item)
+                @foreach($displayOrderItems as $item)
                     <span>{{ $item->quantity }} × {{ $item->product ? \App\Support\CustomerMenuLanguage::name($item->product->name, $item->product->name_ar) : $item->product_name }}</span>
                 @endforeach
             </div>
@@ -1071,13 +1072,13 @@
             // Blade's directive parser cannot safely balance nested callbacks.
             $receiptInvoice = $order->invoice;
             $receiptLines = $receiptInvoice->items->isNotEmpty()
-                ? $receiptInvoice->items->map(fn ($item) => [
+                ? \App\Support\CustomerReceiptOrder::sort($receiptInvoice->items)->map(fn ($item) => [
                     'name' => $item->description ?: ($item->product?->name_ar ?? $item->product?->name ?? 'صنف'),
                     'quantity' => (string) $item->quantity,
                     'unit_price' => number_format((float) $item->unit_price, 2),
                     'total' => number_format((float) $item->line_total, 2),
                 ])->values()->all()
-                : $order->items->map(fn ($item) => [
+                : $displayOrderItems->map(fn ($item) => [
                     'name' => $item->product_name ?: 'صنف',
                     'quantity' => (string) $item->quantity,
                     'unit_price' => number_format((float) $item->unit_price, 2),

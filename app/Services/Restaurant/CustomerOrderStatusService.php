@@ -42,9 +42,9 @@ class CustomerOrderStatusService
             ->with('area:id,name')
             ->first();
 
-        $items = $order->items()
+        $items = \App\Support\CustomerReceiptOrder::sort($order->items()
             ->orderBy('id')
-            ->get(['id', 'product_name', 'quantity', 'line_total'])
+            ->get(['id', 'product_id', 'product_name', 'quantity', 'line_total']))
             ->map(fn ($item): array => [
                 'name' => (string) $item->product_name,
                 'quantity' => (float) $item->quantity,
