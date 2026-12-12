@@ -622,6 +622,10 @@
                 <a class="action secondary" href="{{ route('customer-menu.my-orders',$order->location->code) }}">كل طلباتي</a>
                 @if($order->invoice)
                     <button class="action secondary" id="saveInvoiceImage" type="button"><i class="fa-solid fa-image"></i> حفظ الفاتورة كصورة</button>
+                    <a class="action secondary" id="invoiceImageDownload" hidden style="display:none">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Download PNG' : 'تنزيل الصورة PNG' }}</a>
+                    <a class="action secondary" id="invoiceImageOpen" hidden style="display:none" target="_blank" rel="noopener">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Open image' : 'فتح الصورة للحفظ' }}</a>
+                    <button class="action secondary" id="invoiceImageShare" hidden style="display:none" type="button">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Share image' : 'مشاركة الصورة' }}</button>
+                    <span id="invoiceImageFeedback" role="status" aria-live="polite"></span>
                     <a class="action secondary" href="{{ route('customer-menu.invoice', ['token' => $order->public_token]) }}">
                         عرض الفاتورة
                     </a>
@@ -657,7 +661,7 @@
     @include('customer-menu.partials.nav-badge-sync')
     @include('customer-menu.partials.pwa-install')
     @if($order->invoice)
-        <script src="{{ asset('assets/js/customer-menu/tish-invoice-image-v2.js') }}?v=3"></script>
+        <script src="{{ asset('assets/js/customer-menu/tish-invoice-image-v2.js') }}?v=4"></script>
     @endif
 
     <script>
@@ -1063,6 +1067,20 @@
             }
         }
 
+
+
+        if (initialStatus) {
+            updateTracking(initialStatus);
+        }
+
+        poll();
+        setInterval(poll, 5000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) poll();
+        });
+        window.addEventListener('pageshow', poll);
+    </script>
+    <script>
         // Export an actual PNG receipt locally, without screenshot permissions,
         // cross-origin libraries or server-side file storage.
         @if($order->invoice)
@@ -1113,49 +1131,21 @@
         @endphp
         const receipt = {{ \Illuminate\Support\Js::from($receiptData) }};
         const receiptArtAssets = {{ \Illuminate\Support\Js::from($receiptArtAssets) }};
-        saveInvoiceButton?.addEventListener('click', async () => {
-            saveInvoiceButton.disabled = true;
-            const oldLabel = saveInvoiceButton.innerHTML;
-            saveInvoiceButton.textContent = 'جارٍ تجهيز صورة الفاتورة...';
-            try {
-                if (!window.TishPaperInvoiceImage?.create) {
-                    throw new Error('TISH invoice image exporter is unavailable');
-                }
-                const blob = await window.TishPaperInvoiceImage.create(receipt, receiptArtAssets);
-                const filename = 'Tish-Invoice-' + receipt.number.replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
-                const file = new File([blob], filename, {type:'image/png'});
-                // Mobile Share can save to Photos/Files; fallback downloads PNG.
-                if (navigator.canShare?.({files:[file]}) && navigator.share) {
-                    try { await navigator.share({files:[file], title:'فاتورة ' + receipt.number}); return; }
-                    catch (error) { if (error.name === 'AbortError') return; }
-                }
-                const href = URL.createObjectURL(blob);
-                const anchor = document.createElement('a');
-                anchor.href = href; anchor.download = filename;
-                document.body.appendChild(anchor);
-                anchor.click(); anchor.remove();
-                setTimeout(() => URL.revokeObjectURL(href), 30000);
-            } catch (error) {
-                console.error('Invoice image export failed:', error);
-                alert('تعذر إنشاء صورة الفاتورة. يمكنك استخدام زر عرض الفاتورة.');
-            } finally {
-                saveInvoiceButton.disabled = false;
-                saveInvoiceButton.innerHTML = oldLabel;
-            }
-        });
-
-        @endif
-
-        if (initialStatus) {
-            updateTracking(initialStatus);
+        window.TishPaperInvoiceImage?.bindSaveControls({
+            prepare: saveInvoiceButton,
+            download: document.getElementById('invoiceImageDownload'),
+            open: document.getElementById('invoiceImageOpen'),
+            share: document.getElementById('invoiceImageShare'),
+            feedback: document.getElementById('invoiceImageFeedback'),
+        }, receipt, receiptArtAssets, @json(\App\Support\CustomerMenuLanguage::isEnglish()));
+        if (!window.TishPaperInvoiceImage?.bindSaveControls) {
+            saveInvoiceButton?.addEventListener('click', () => {
+                document.getElementById('invoiceImageFeedback').textContent =
+                    'تعذر تحميل أداة الحفظ. حدّث الصفحة أو استخدم عرض الفاتورة.';
+            });
         }
 
-        poll();
-        setInterval(poll, 5000);
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) poll();
-        });
-        window.addEventListener('pageshow', poll);
+        @endif
     </script>
 </body>
 </html>
