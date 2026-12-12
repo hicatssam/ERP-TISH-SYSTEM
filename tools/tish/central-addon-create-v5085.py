@@ -86,9 +86,9 @@ METHOD=r"""
             }
             $count=DB::transaction(function()use($request,$v,$ids,$norm,$name,$ar,$path){
                 // Match central operation lock order, including disjoint create requests.
-                $initial=self::createProductsV5085();
-                $lockIds=$initial->keys()->map(fn($id)=>(int)$id)->all();
-                Product::query()->whereIn('id',$lockIds)->orderBy('id')->lockForUpdate()->get();
+                // Lock existing candidate rows before the first consistent read.
+                $lockIds=Product::query()->where('is_raw_material',false)->where('is_active',true)
+                    ->orderBy('id')->lockForUpdate()->pluck('id')->map(fn($id)=>(int)$id)->all();
                 $products=self::createProductsV5085();
                 foreach($ids as $pid) if (!$products->has($pid)||!in_array($pid,$lockIds,true))
                     self::fail('أحد المنتجات غير مؤهل أو تغيرت بياناته. حدّث الصفحة.');
