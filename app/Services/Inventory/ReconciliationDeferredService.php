@@ -35,17 +35,27 @@ class ReconciliationDeferredService
             return [];
         }
 
-        $settled = DB::table(
+        $settlementQuery = DB::table(
             'inventory_reconciliation_deferred_settlements'
         )
             ->where('location_id', $locationId)
             ->where('product_id', $productId)
-            ->whereIn('consumption_id', $rows->pluck('id'))
-            ->selectRaw(
-                'consumption_id, SUM(settled_quantity) AS total'
-            )
-            ->groupBy('consumption_id')
-            ->pluck('total', 'consumption_id');
+            ->whereIn('consumption_id', $rows->pluck('id'));
+
+        // A locking read avoids an older MySQL repeatable-read snapshot.
+        if ($lock) {
+            $settlementQuery->orderBy('id')->lockForUpdate();
+        }
+
+        $settled = [];
+        foreach ($settlementQuery->get() as $settlement) {
+            $id = $settlement->consumption_id;
+            $settled[$id] = bcadd(
+                $settled[$id] ?? '0',
+                (string)$settlement->settled_quantity,
+                3
+            );
+        }
 
         $result = [];
 
@@ -381,6 +391,7 @@ class ReconciliationDeferredService
 
                 $result[$id] = [
                     'revision' => (int)$row['revision'],
+                    'wasted_at' => $row['wasted_at'] ?? null,
                     'quantity' => bcadd(
                         (string)$row['consumed_quantity'],
                         '0',
