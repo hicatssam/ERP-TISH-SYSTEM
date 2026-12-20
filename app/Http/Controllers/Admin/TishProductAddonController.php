@@ -46,6 +46,45 @@ final class TishProductAddonController extends Controller
             && $links->first()->product_variant_id===null;
     }
 
+
+    // TISH-ADDON-REVISION-INTEGRITY-V5082
+    // Include reverse revision pointers even if the successor was soft deleted.
+    // Do not confuse a disabled current option with a superseded option.
+    public static function historicalIdsFromRows(iterable $rows): array
+    {
+        $ids=[];
+        foreach ($rows as $m) {
+            $cfg=$m->configuration??[];
+            if (!empty($cfg['tish_replaced_by'])) $ids[(int)$m->id]=true;
+            foreach (['tish_revision_of','tish_unit_fix_from'] as $key) {
+                $previous=(int)($cfg[$key]??0);
+                if ($previous>0) $ids[$previous]=true;
+            }
+        }
+        return array_keys($ids);
+    }
+
+    public static function historicalIds(ModifierGroup $group): array
+    {
+        return self::historicalIdsFromRows(
+            $group->modifiers()->withTrashed()->get(['id','configuration'])
+        );
+    }
+
+    public static function currentItems(ModifierGroup $group): \Illuminate\Support\Collection
+    {
+        $history=array_fill_keys(self::historicalIds($group),true);
+        return $group->modifiers()->with('ingredientAdjustments')->get()
+            ->reject(fn($m)=>isset($history[(int)$m->id]))->values();
+    }
+
+    private static function normalizedAddonName($name): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/u',' ',
+            str_replace(['أ','إ','آ'],'ا',
+            preg_replace('/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u','',(string)$name)))));
+    }
+
     public static function panel(Product $product): array
     {
         $group=ModifierGroup::query()
@@ -63,9 +102,7 @@ final class TishProductAddonController extends Controller
 
         return [
             'items'=>$group
-                ? $group->modifiers()
-                    ->with('ingredientAdjustments')->get()
-                : collect(),
+                ? self::currentItems($group): collect(),
 
             'raw'=>Product::query()
                 ->where('is_raw_material',true)
@@ -151,7 +188,7 @@ final class TishProductAddonController extends Controller
 
             $items=[];
 
-            foreach ($group->modifiers as $item) {
+            foreach (self::currentItems($group) as $item) {
 
                 if ($item->ingredientAdjustments->count()!==1) {
                     continue;
@@ -205,6 +242,9 @@ final class TishProductAddonController extends Controller
                 ->firstOrFail();
 
             $sourceGroup=$source->group()->firstOrFail();
+            if (in_array((int)$source->id,self::historicalIds($sourceGroup),true)) {
+                self::reject('هذه نسخة تاريخية. اختر الإضافة الحالية من المكتبة.');
+            }
 
             $links=ProductModifierGroup::query()
                 ->where('modifier_group_id',$sourceGroup->id)
@@ -284,6 +324,9 @@ final class TishProductAddonController extends Controller
                 'tish_copied_from'=>(int)$source->id,
                 'tish_published'=>false,
             ];
+            // TISH-ADDON-CONSISTENCY-V5081
+            $category=$source->configuration['tish_addon_category']??null;
+            if (in_array($category,['addon','sauce'],true)) $config['tish_addon_category']=$category;
 
             $layer=$source->configuration['tish_builder_layer']
                 ?? null;
@@ -363,7 +406,7 @@ final class TishProductAddonController extends Controller
                 self::exclusive($group,$target),409
             );
 
-            $existing=$group->modifiers()->get();
+            $existing=self::currentItems($group);
 
             if ($existing->count()>=50) {
 
@@ -373,12 +416,12 @@ final class TishProductAddonController extends Controller
             }
 
             if ($existing->contains(fn($item)=>
-                (int)($item->configuration['tish_copied_from'] ?? 0)
-                    ===(int)$source->id
+                self::normalizedAddonName($item->name_ar ?: $item->name)
+                ===self::normalizedAddonName($source->name_ar ?: $source->name)
             )) {
 
                 self::reject(
-                    'تم نسخ هذه الإضافة لهذا المنتج مسبقًا.'
+                    'توجد نسخة حالية من هذه الإضافة لهذا المنتج؛ عدّلها أو فعّلها بدل إنشاء نسخة أخرى.'
                 );
             }
 
@@ -502,8 +545,7 @@ final class TishProductAddonController extends Controller
                         ->lockForUpdate()
                         ->firstOrFail();
 
-                if ($item && (!empty($item->configuration['tish_replaced_by']) ||
-                    $group->modifiers()->withTrashed()->where('configuration->tish_revision_of', $item->id)->exists())) {
+                if ($item && in_array((int)$item->id,self::historicalIds($group),true)) {
                     self::reject('هذه نسخة قديمة من الإضافة. حدّث الصفحة واستخدم النسخة الحالية.');
                 }
 
@@ -527,7 +569,7 @@ final class TishProductAddonController extends Controller
 
                     if (
                         !$item
-                        && $group->modifiers()->count()>=50
+                        && self::currentItems($group)->count()>=50
                     ) {
                         self::reject('الحد الأقصى 50 إضافة.');
                     }
@@ -586,13 +628,20 @@ final class TishProductAddonController extends Controller
                         || DB::table('order_item_modifiers')->where('modifier_id',$item->id)->exists()
                     );
                     $previous = $revision ? $item : null;
+                    $candidateName=self::normalizedAddonName($v['name_ar'] ?: $v['name']);
+                    $existingName=$item ? self::normalizedAddonName($item->name_ar ?: $item->name) : null;
+                    if ((!$item || $candidateName!==$existingName)
+                        && self::currentItems($group)->contains(fn($other)=>
+                            (int)$other->id!==(int)($item?->id??0)
+                            && self::normalizedAddonName($other->name_ar ?: $other->name)===$candidateName)) {
+                        self::reject('توجد نسخة حالية بنفس الاسم لهذا المنتج؛ استخدم النسخة الحالية أو اختر اسمًا مختلفًا.');
+                    }
+
                     if ($revision && $previous->is_active && !$product->is_active) {
                         self::reject('المنتج الأساسي غير نشط.');
                     }
 
-                    if ($revision && $group->modifiers()->count() >= 50) {
-                        self::reject('وصلت المجموعة إلى حد الإضافات. راجع المسؤول.');
-                    }
+                    // A revision does not consume an additional current addon slot.
                     $config=$item?->configuration ?? [];
                     if ($revision) {
                         $config['tish_revision_of'] = $previous->id;
@@ -746,6 +795,11 @@ final class TishProductAddonController extends Controller
                             self::reject('الحد الأقصى 20 إضافة مفعلة.');
                         }
 
+                        $normalizeAddonName=static fn($name)=>mb_strtolower(trim(preg_replace('/\s+/u',' ',str_replace(['أ','إ','آ'],'ا',preg_replace('/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u','',(string)$name)))));
+                        $candidateName=$normalizeAddonName($item->name_ar ?: $item->name);
+                        if ($group->modifiers()->where('is_active',true)->where('id','!=',$item->id)->get()->contains(fn($other)=>$normalizeAddonName($other->name_ar ?: $other->name)===$candidateName)) {
+                            self::reject('توجد إضافة مفعلة بنفس الاسم لهذا المنتج. استخدم النسخة الحالية أو عدّل الاسم.');
+                        }
                         $config=$item->configuration ?? [];
                         $config['tish_published']=true;
 

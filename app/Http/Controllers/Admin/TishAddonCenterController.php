@@ -14,12 +14,12 @@ class TishAddonCenterController extends Controller {
   if (!empty($v['q'])) { $term=$v['q']; $q->where(fn($s)=>$s->where('name','like',"%{$term}%")->orWhere('name_ar','like',"%{$term}%")->orWhereHas('group.productLinks.product',fn($p)=>$p->where(fn($p)=>$p->where('name','like',"%{$term}%")->orWhere('name_ar','like',"%{$term}%")))); }
   if (!empty($v['status'])) $q->where('is_active',$v['status']==='active');
   // Hide only demonstrably superseded versions, never all disabled options.
-  $previousIds=Modifier::withTrashed()->get(['id','configuration'])->flatMap(fn($m)=>[
-      (int)($m->configuration['tish_revision_of']??0),
-      (int)($m->configuration['tish_unit_fix_from']??0)
-  ])->filter()->unique()->values();
+  // TISH-ADDON-REVISION-INTEGRITY-V5082
+   $previousIds=TishProductAddonController::historicalIdsFromRows(Modifier::withTrashed()->get(['id','configuration']));
   $q->where(fn($query)=>$query->where('is_active',true)->orWhereNotIn('id',$previousIds));
-  $addons=$q->orderBy('modifier_group_id')->orderBy('sort_order')->orderBy('id')->paginate(30)->withQueryString();
+  // TISH-ADDON-CONSISTENCY-V5081: never split addon families at page boundaries.
+  $records=$q->orderBy('modifier_group_id')->orderBy('sort_order')->orderBy('id')->get();
+  $addons=(new \Illuminate\Pagination\LengthAwarePaginator($records,$records->count(),max(1,$records->count()),1,['path'=>$request->url()]))->withQueryString();
   $locations=collect(); $location=null; $estimates=[];
   if ($request->user()->can('recipes.cost.view')) {
    $locations=$context->selectableLocations($request->user());

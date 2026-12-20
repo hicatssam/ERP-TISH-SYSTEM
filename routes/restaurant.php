@@ -88,6 +88,30 @@ Route::middleware([
                 )
                     ->name('toggle-status')
                     ->middleware('can:restaurant_menu.manage');
+
+                // TISH-MENU-CENTER-V51051
+                Route::post(
+                    '/{menuItem}/manage-visibility',
+                    [RestaurantMenuController::class,'manageVisibility']
+                )->name('manage-visibility')
+                 ->middleware('can:restaurant_menu.manage');
+
+                // TISH-MENU-LIFECYCLE-V51052
+                Route::post(
+                    '/{menuItem}/manage-lifecycle',
+                    [RestaurantMenuController::class,'manageLifecycle']
+                )->name('manage-lifecycle')
+                 ->middleware('can:restaurant_menu.manage');
+
+                // TISH-MENU-BULK-V51053
+                Route::post(
+                    '/bulk-manage',
+                    [RestaurantMenuController::class,'bulkManage']
+                )->name('bulk-manage')
+                 ->middleware('can:restaurant_menu.manage');
+
+
+
             });
 
         Route::middleware('can:restaurant_menu.view')
@@ -170,6 +194,19 @@ Route::middleware([
 
             Route::get('/pos/tables/{restaurantTable}/account', [RestaurantPosController::class, 'tableAccount'])
                 ->name('pos.tables.account');
+
+
+            // TISH-TABLE-SETTLEMENT-V510570
+
+            Route::get(
+                '/pos/table-settlement/{order}',
+                [\App\Http\Controllers\Restaurant\TishTableSettlementController::class,'show']
+            )->name('pos.tables.settlement.show');
+
+            Route::post(
+                '/pos/table-settlement/{order}',
+                [\App\Http\Controllers\Restaurant\TishTableSettlementController::class,'store']
+            )->name('pos.tables.settlement.store');
 
             // TISH-TABLE-CENTER-V40.3.2
 

@@ -727,6 +727,211 @@ class InventoryService
         });
     }
 
+
+    // TISH V392 REVALUATION
+    //
+    // Internal engine only.
+    // No HTTP route or automatic posting.
+
+    public function revalueReconciledInventory(
+        int $documentId,
+        int $itemId,
+        int $userId
+    ): Inventory {
+        if (DB::transactionLevel() < 1) {
+            throw new \LogicException(
+                'Revaluation requires an outer posting transaction.'
+            );
+        }
+
+        $document = DB::table('inventory_reconciliations')
+            ->where('id', $documentId)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $item = DB::table('inventory_reconciliation_items')
+            ->where('id', $itemId)
+            ->where('reconciliation_id', $documentId)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $fail = static function (string $message): never {
+            throw ValidationException::withMessages([
+                'revaluation' => $message,
+            ]);
+        };
+
+        $actor = \App\Models\User::query()->findOrFail($userId);
+
+        if (!$actor->isAdmin() || !$actor->can('inventory.count')) {
+            $fail('لا تملك صلاحية إعادة تقييم المخزون.');
+        }
+
+        if (
+            (int) $document->location_id !== 1 ||
+            $document->status !== 'draft' ||
+            $item->status !== 'counted' ||
+            $item->actual_quantity === null ||
+            $item->movement_watermark === null ||
+            $item->counted_at === null
+        ) {
+            $fail('المادة ليست جاهزة لإعادة التقييم.');
+        }
+
+        $locationId = (int) $document->location_id;
+        $productId = (int) $item->product_id;
+
+        $product = Product::query()
+            ->whereKey($productId)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ($product->tracks_batch || $product->tracks_expiry) {
+            $fail('المواد المرتبطة بالدفعات تحتاج محرك تقييم الدفعات.');
+        }
+
+        $inventory = $this->lockInventory(
+            $locationId,
+            $productId
+        );
+
+        $quantity = (string) $inventory->quantity;
+
+        if (
+            bccomp($quantity, '0', 3) < 0 ||
+            bccomp($quantity, (string) $item->actual_quantity, 3) !== 0
+        ) {
+            $fail('الرصيد الحالي لا يطابق كمية الجرد.');
+        }
+
+        foreach ([
+            'reserved_quantity',
+            'damaged_quantity',
+            'in_transit_quantity',
+        ] as $field) {
+            if (bccomp((string) $inventory->$field, '0', 3) !== 0) {
+                $fail('توجد كميات محجوزة أو تالفة أو قيد النقل.');
+            }
+        }
+
+        $existingBatch = DB::table('inventory_batches')
+            ->where('location_id', $locationId)
+            ->where('product_id', $productId)
+            ->where('available_quantity', '>', 0)
+            ->lockForUpdate()
+            ->first();
+
+        if ($existingBatch) {
+            $fail('توجد دفعات مخزنية تحتاج مراجعة.');
+        }
+
+        $oldCost = bcadd(
+            (string) $inventory->unit_cost,
+            '0',
+            4
+        );
+
+        // Preserve the last unit cost when stock is zero,
+        // unless an explicit positive verified cost exists.
+
+        if ($item->verified_unit_cost === null) {
+            if (bccomp($quantity, '0', 3) > 0) {
+                $fail('يجب إدخال التكلفة الفعلية المعتمدة.');
+            }
+
+            $newCost = $oldCost;
+        } else {
+            $newCost = bcadd(
+                (string) $item->verified_unit_cost,
+                '0',
+                4
+            );
+        }
+
+        if (
+            bccomp($newCost, '0', 4) < 0 ||
+            (
+                bccomp($quantity, '0', 3) > 0 &&
+                bccomp($newCost, '0', 4) <= 0
+            )
+        ) {
+            $fail('تكلفة المخزون غير صالحة.');
+        }
+
+        $key = "ir:{$documentId}:{$itemId}:valuation";
+
+        $previous = DB::table(
+            'inventory_reconciliation_valuations'
+        )->where('reconciliation_item_id', $itemId)
+         ->lockForUpdate()
+         ->first();
+
+        if ($previous) {
+            if (
+                $previous->idempotency_key !== $key ||
+                bccomp((string) $previous->quantity, $quantity, 3) !== 0 ||
+                bccomp((string) $previous->new_unit_cost, $newCost, 4) !== 0 ||
+                bccomp($oldCost, $newCost, 4) !== 0
+            ) {
+                $fail('تعارض مع إعادة تقييم سابقة.');
+            }
+
+            return $inventory;
+        }
+
+        $oldValue = bcmul($quantity, $oldCost, 4);
+        $newValue = bcmul($quantity, $newCost, 4);
+        $difference = bcsub($newValue, $oldValue, 4);
+
+        DB::table('inventory_reconciliation_valuations')
+            ->insert([
+                'reconciliation_id' => $documentId,
+                'reconciliation_item_id' => $itemId,
+                'location_id' => $locationId,
+                'product_id' => $productId,
+                'created_by' => $userId,
+                'quantity' => $quantity,
+                'old_unit_cost' => $oldCost,
+                'new_unit_cost' => $newCost,
+                'old_value' => $oldValue,
+                'new_value' => $newValue,
+                'value_difference' => $difference,
+                'idempotency_key' => $key,
+                'notes' => $item->notes,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        if (bccomp($oldCost, $newCost, 4) !== 0) {
+            $inventory->update([
+                'unit_cost' => $newCost,
+            ]);
+
+            ActivityLogger::log(
+                userId: $userId,
+                action: 'inventory.revalued',
+                module: 'inventory',
+                recordType: 'inventories',
+                recordId: $inventory->id,
+                oldValues: [
+                    'unit_cost' => $oldCost,
+                    'inventory_value' => $oldValue,
+                ],
+                newValues: [
+                    'unit_cost' => $newCost,
+                    'inventory_value' => $newValue,
+                ],
+                metadata: [
+                    'reconciliation_id' => $documentId,
+                    'reconciliation_item_id' => $itemId,
+                    'value_difference' => $difference,
+                ],
+            );
+        }
+
+        return $inventory->fresh();
+    }
+
     private function lockInventory(int $locationId, int $productId): Inventory
     {
         Inventory::query()->firstOrCreate(

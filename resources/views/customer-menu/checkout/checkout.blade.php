@@ -262,6 +262,15 @@ body.tish-checkout-page .checkout-install {
     </div>
     <label>الاسم<input name="name" autocomplete="name" required maxlength="120"></label>
     <label>رقم الجوال<input name="phone" type="tel" autocomplete="tel" required maxlength="20" inputmode="tel" dir="ltr"></label>
+    {{-- TISH-QR-CONTEXT-V5072 --}}
+    @if($selectedTable ?? null)
+    <div class="full" style="margin-block:8px;padding:10px;border:1px solid #d5bd98;border-radius:8px">
+        <strong>{{ \App\Support\CustomerMenuLanguage::current() === 'en' ? 'Your table: ' : 'طاولتك: ' }}{{ $selectedTable['name'] }}</strong>
+        <a href="{{ route('customer-menu.show', ['location' => $location->code, 'leave_table' => 1]) }}" style="display:block;margin-top:6px;text-decoration:underline">
+            {{ \App\Support\CustomerMenuLanguage::current() === 'en' ? 'Leave table mode' : 'الخروج من وضع الطاولة' }}
+        </a>
+    </div>
+    @endif
     <div id="tableField" class="full" role="group" aria-labelledby="checkoutTableTitle" hidden>
      {{-- TISH-QR-CHECKOUT-LOCK-V2 --}}
       <span id="checkoutTableTitle">
@@ -407,7 +416,7 @@ body.tish-checkout-page .checkout-install {
             <input type="radio"
                 name="payment_evidence_mode"
                 value="manual" disabled>
-            <span>لا أستطيع إرفاق إشعار التحويل</span>
+            <span>ليس لدي إشعار تحويل</span>
         </label>
 
         <p class="tish-payment-note" id="tishEvidenceNote">
@@ -1238,74 +1247,23 @@ function tishApplyEvidenceMode(method) {
     const last4 = document.getElementById('tishSenderLast4');
     const transferTime = document.getElementById('tishTransferTime');
 
-    // TISH-EVIDENCE-FIELDS-V2
-
-    const showManualMetadata =
-        showSender && mode === 'manual';
-
+    // TISH-MANUAL-NAME-ONLY-V50711
     for (const input of [last4, transferTime]) {
-
-        input.disabled = !showManualMetadata;
+        input.disabled = true;
         input.required = false;
-
+        input.value = '';
+        input.oninput = null;
+        input.setCustomValidity('');
         const label = input.closest('label');
-
         if (label) {
-            label.hidden = !showManualMetadata;
-
-            label.style.setProperty(
-                'display',
-                showManualMetadata ? 'grid' : 'none',
-                'important'
-            );
-        }
-
-        if (!showManualMetadata) {
-            input.value = '';
-            input.setCustomValidity('');
+            label.hidden = true;
+            label.style.setProperty('display', 'none', 'important');
         }
     }
-
-    const timeNote =
-        document.getElementById('tishTransferTimeNote');
-
+    const timeNote = document.getElementById('tishTransferTimeNote');
     if (timeNote) {
-        timeNote.hidden = !showManualMetadata;
-
-        timeNote.style.setProperty(
-            'display',
-            showManualMetadata ? 'block' : 'none',
-            'important'
-        );
-    }
-
-    if (showManualMetadata) {
-
-        const validateManual = () => {
-
-            if (last4.disabled || transferTime.disabled) {
-                last4.setCustomValidity('');
-                return;
-            }
-
-            last4.setCustomValidity(
-                last4.value.trim() || transferTime.value
-                    ? ''
-                    : document.documentElement.lang
-                        .startsWith('en')
-                        ? 'Enter the last four digits or transfer time.'
-                        : 'أدخل آخر أربعة أرقام أو وقت التحويل.'
-            );
-        };
-
-        last4.oninput = validateManual;
-        transferTime.oninput = validateManual;
-
-        validateManual();
-    } else {
-        last4.oninput = null;
-        transferTime.oninput = null;
-        last4.setCustomValidity('');
+        timeNote.hidden = true;
+        timeNote.style.setProperty('display', 'none', 'important');
     }
 
     if (!showReference) reference.value = '';
@@ -1324,7 +1282,7 @@ function tishApplyEvidenceMode(method) {
     const labels = {
         upload: ['إرفاق إشعار التحويل','Upload transfer receipt'],
         reference: ['لدي رقم مرجع العملية','Enter transaction reference'],
-        manual: ['لا أستطيع إرفاق إشعار التحويل',"I can't upload a receipt"]
+        manual: ['ليس لدي إشعار تحويل',"I do not have a transfer receipt"]
     };
 
     radios.forEach(r => {

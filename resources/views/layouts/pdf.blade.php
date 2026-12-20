@@ -248,6 +248,56 @@
     </style>
 
     @stack('print_styles')
+
+    {{-- TISH-COMPACT-REPORTS-V3 --}}
+    @if(trim($__env->yieldContent('compact_report', '0')) === '1')
+    <style>
+        @page { margin: 8mm; }
+
+        body { line-height: 1.25; }
+
+        .pdf-header { margin-bottom: 5px; }
+        .pdf-header td { padding-bottom: 4px; }
+
+        .print-logo {
+            width: 85px;
+            max-height: 45px;
+        }
+
+        .pdf-document-title {
+            font-size: 13pt;
+            margin-top: 2px;
+        }
+
+        .pdf-subtitle { margin-top: 2px; }
+
+        .print-business-info,
+        .pdf-meta-row,
+        .pdf-subtitle {
+            line-height: 1.25;
+        }
+
+        .print-section {
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+
+        .print-table th,
+        .print-table td {
+            padding: 3px 3px;
+        }
+
+        .pdf-signatures { margin-top: 8px; }
+        .pdf-signature-space { height: 28px; }
+
+        .pdf-footer { margin-top: 5px; }
+        .pdf-footer td { padding-top: 3px; }
+
+        .print-table thead {
+            display: table-header-group;
+        }
+    </style>
+    @endif
 </head>
 <body>
     <table class="pdf-header" cellpadding="0" cellspacing="0">

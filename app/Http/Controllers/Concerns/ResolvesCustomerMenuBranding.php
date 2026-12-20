@@ -285,6 +285,8 @@ trait ResolvesCustomerMenuBranding
                             'modifiers' => $group->modifiers
                                 ->map(fn ($modifier): array => [
                                     'id' => (int) $modifier->id,
+                                    // TISH-ADDON-CONSISTENCY-V5081
+                                    'addon_category' => in_array($modifier->configuration['tish_addon_category']??null,['addon','sauce'],true) ? $modifier->configuration['tish_addon_category'] : null,
                                     'name' => CustomerMenuLanguage::name($modifier->name, $modifier->name_ar),
                                     'price_delta' => (float) $modifier->price_delta,
                                     // TISH-MENU-ADDON-IMAGES-V26

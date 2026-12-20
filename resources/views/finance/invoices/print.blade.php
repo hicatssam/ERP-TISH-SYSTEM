@@ -83,14 +83,14 @@
         ? 'data:image/png;base64,' . base64_encode(file_get_contents($sealFilePath))
         : null;
 
-    $invoiceLines = $invoice->items->map(fn ($item) => [
+    $invoiceLines = \App\Support\CustomerReceiptOrder::sort($invoice->items)->map(fn ($item) => [
         'name' => $item->description ?: ($item->product?->name_ar ?: $item->product?->name ?: 'صنف'),
         'quantity' => (float) $item->quantity, 'unit' => (float) $item->unit_price,
         'total' => (float) $item->line_total,
     ]);
     if ($invoiceLines->isEmpty() && $sourceOrder) {
         $sourceOrder->loadMissing('items');
-        $invoiceLines = $sourceOrder->items->map(fn ($item) => [
+        $invoiceLines = \App\Support\CustomerReceiptOrder::sort($sourceOrder->items)->map(fn ($item) => [
             'name' => $item->product_name ?: 'صنف', 'quantity' => (float) $item->quantity,
             'unit' => (float) $item->unit_price, 'total' => (float) $item->line_total,
         ]);
@@ -336,7 +336,15 @@
         <td class="ci-side ci-side-right">
             <strong>{{ $businessName }}</strong>
             @if($theme['business_tagline'] ?? false)<div>{{ $theme['business_tagline'] }}</div>@endif
-            @if($businessAddress)<div>{{ $businessAddress }}</div>@endif
+
+            {{-- TISH-INVOICE-BRANDING-V510579 --}}
+            <div style="font-weight:900;font-size:12pt">
+                مطعم تش
+            </div>
+            <div style="font-size:9pt;line-height:1.6">
+                غزة - الميناء - شارع المؤسسات
+            </div>
+
         </td>
         <td class="ci-brand">
             @if($theme['logo_src'] ?? false)
@@ -346,7 +354,25 @@
             @if($businessNameEn)<div class="ci-brand-en">{{ $businessNameEn }}</div>@endif
         </td>
         <td class="ci-side ci-side-left">
-            @if($businessPhone)<div class="ci-contact-line">{{ $businessPhone }} <b>☎</b></div>@endif
+
+            <div class="ci-contact-line">
+                <b>☎</b>
+                <span dir="ltr">+972595060888</span>
+            </div>
+            <div class="ci-contact-line">
+                <a dir="ltr"
+                   style="color:inherit;text-decoration:none"
+                   href="https://www.letstish.com/menu">
+                    www.letstish.com
+                </a>
+            </div>
+            <div class="ci-contact-line" dir="ltr">
+                <a style="color:inherit;text-decoration:none"
+                   href="https://www.instagram.com/lets.tish/">
+                    &#64;lets.tish
+                </a>
+            </div>
+
             @if($theme['business_email'] ?? false)<div class="ci-contact-line">{{ $theme['business_email'] }} <b>✉</b></div>@endif
             <div class="ci-contact-line">{{ $invoice->location?->name ?? $businessName }}</div>
         </td>
@@ -462,7 +488,7 @@
         <div class="ci-footer-skyline" aria-hidden="true">♜ ───────── ♜ ───────── ♜</div>
         <div class="ci-footer-brand">{{ $businessName }}</div>
         @if($businessNameEn)<div class="ci-footer-en">{{ $businessNameEn }}</div>@endif
-        @if($businessPhone)<div>{{ $businessPhone }}</div>@endif
+        <div dir="ltr">+972595060888</div>
         <div>شكرًا لزيارتكم</div>
     </div>
 </div>

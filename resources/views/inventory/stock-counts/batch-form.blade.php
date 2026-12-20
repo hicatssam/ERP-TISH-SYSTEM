@@ -19,7 +19,7 @@
     }
 @endphp
 
-<form method="POST"
+<form data-tqc-batch-unit="{{ $product->unit }}" method="POST"
       action="{{ route('stock-counts.update', $stockCount) }}"
       style="margin-top:16px">
 
@@ -185,3 +185,6 @@
     </p>
 
 </form>
+
+{{-- TISH-QUANTITY-CALCULATOR-V1 --}}
+<script defer src="{{ asset('assets/js/tish-quantity-calculator-v12-20261220-174345.js') }}"></script>

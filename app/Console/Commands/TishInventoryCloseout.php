@@ -531,6 +531,44 @@ class TishInventoryCloseout extends Command
                     )
                     ->orderBy('c.id')->get();
 
+
+                // TISH V492: outstanding consumption, not historical totals.
+                $covered = DB::table(
+                    'inventory_reconciliation_deferred_settlements'
+                )
+                    ->where('location_id',$location)
+                    ->selectRaw(
+                        'consumption_id, SUM(settled_quantity) AS qty'
+                    )
+                    ->groupBy('consumption_id')
+                    ->pluck('qty','consumption_id');
+
+                $special = $special->map(function($c) use($covered){
+
+                    $c->settled_quantity = bcadd(
+                        (string)$covered->get($c->id,0),'0',3
+                    );
+
+                    $c->pending_quantity =
+                        $c->inventory_mode === 'pos_deferred'
+                        ? bcsub(
+                            (string)$c->consumed_quantity,
+                            $c->settled_quantity,
+                            3
+                        )
+                        : '0.000';
+
+                    if (bccomp($c->pending_quantity,'0',3)<0) {
+                        $c->pending_quantity = '0.000';
+                    }
+
+                    return $c;
+
+                })->filter(fn($c)=>
+                    $c->inventory_mode !== 'pos_deferred'
+                    || bccomp($c->pending_quantity,'0',3)>0
+                )->values();
+
                 $report['pending_consumption']=$special
                     ->map(function($c)use($name){
                         $data=(array)$c;
@@ -544,7 +582,7 @@ class TishInventoryCloseout extends Command
                     ->map(fn($rows,$id)=>[
                         'material_id'=>(int)$id,
                         'material'=>$name($id),
-                        'quantity'=>$rows->sum('consumed_quantity'),
+                        'quantity'=>$rows->sum('pending_quantity'),
                         'records'=>$rows->count(),
                         'consumption_ids'=>$rows->pluck('id')->all(),
                         'settlement'=>'REQUIRES_PHYSICAL_COUNT_RECONCILIATION',

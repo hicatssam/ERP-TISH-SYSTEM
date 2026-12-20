@@ -78,6 +78,13 @@ Route::middleware([
             ->name('archive')
             ->middleware('can:recipes.approve');
 
+          Route::delete(
+              '/{recipe}',
+              [RecipeController::class, 'destroy']
+          )
+              ->name('destroy')
+              ->middleware('can:recipes.manage');
+
         Route::get(
             '/{recipe}/cost',
             [RecipeController::class, 'cost']

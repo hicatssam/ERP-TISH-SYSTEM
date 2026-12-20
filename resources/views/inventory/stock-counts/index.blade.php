@@ -4,6 +4,19 @@
 @section('page-title', 'جرد المخزون')
 
 @section('content')
+
+@if(auth()->user()->isAdmin() &&
+    auth()->user()->can('inventory.count'))
+<div style="margin-bottom:14px">
+    <a href="{{ route('inventory.reconciliation.index') }}"
+       style="display:inline-block;background:#851337;
+       color:white;padding:10px 16px;border-radius:8px;
+       text-decoration:none;font-weight:600">
+       الجرد والتسوية التأسيسية
+    </a>
+</div>
+@endif
+
 <div class="page-header">
     <div class="page-header-text">
         <h1 class="page-heading">جلسات جرد المخزون</h1>

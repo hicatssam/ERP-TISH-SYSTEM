@@ -2378,4 +2378,521 @@ class PosCashierShiftSimulationTest extends TestCase
         $this->assertDatabaseCount('payments',0);
     }
 
+
+
+    // TISH-BATCH-TESTS-V73
+
+    private function batchAppendFixture(): array
+    {
+        $f = $this->fixture();
+
+        $this->kitchenFixture($f);
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate('orders.update', 'web')
+        );
+
+        config([
+            'restaurant.pos_batch_append_enabled' => true
+        ]);
+
+        $table = RestaurantTable::query()->create([
+            'location_id' => $f['branch']->id,
+            'code' => 'BATCH-01',
+            'name' => 'Batch test table',
+            'capacity' => 4,
+            'is_active' => true,
+        ]);
+
+        $payload = $this->orderPayload($f, [
+            [
+                'product_id' => $f['products'][0]->id,
+                'quantity' => 1,
+            ],
+        ]);
+
+        $payload['pos_action'] = 'kot_print';
+        $payload['service_type'] = 'dine_in';
+        $payload['restaurant_table_id'] = $table->id;
+        $payload['guest_count'] = 2;
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $payload
+            )
+            ->assertCreated();
+
+        $order = Order::query()->sole();
+
+        $this->assertSame(
+            'confirmed', $order->statusValue()
+        );
+
+        $this->assertEquals(10, $order->total_amount);
+        $this->assertNotNull($order->invoice);
+
+        $batch = [
+            'batch_token' => (string) Str::uuid(),
+            'expected_total' => 10,
+            'items' => [
+                [
+                    'product_id' => $f['products'][1]->id,
+                    'quantity' => 2,
+                ],
+                [
+                    'product_id' => $f['products'][2]->id,
+                    'quantity' => 1,
+                ],
+            ],
+        ];
+
+        return [$f, $order, $batch];
+    }
+
+    #[Test]
+    public function pos_batch_success_and_replay(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $invoiceId = $order->invoice->id;
+        $url = route(
+            'restaurant.pos.orders.append-item', $order
+        );
+
+        $this->postJson($url, $batch)
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->postJson($url, $batch)
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $order = $order->fresh();
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertSame($invoiceId, $order->invoice->id);
+        $this->assertEquals(60, $order->total_amount);
+        $this->assertEquals(60, $order->invoice->total_amount);
+        $this->assertSame(3, $order->items()->count());
+
+        foreach ([39, 38, 39] as $i => $expected) {
+            $this->assertEquals(
+                $expected,
+                Inventory::query()
+                    ->where(
+                        'product_id', $f['products'][$i]->id
+                    )->sole()->quantity
+            );
+        }
+
+        $this->assertSame(
+            1, $order->kitchenTickets()->count()
+        );
+
+        $this->assertSame(
+            3,
+            $order->kitchenTickets()->first()
+                ->items()->count()
+        );
+
+        $batch['items'][0]['quantity'] = 3;
+
+        $this->postJson($url, $batch)
+            ->assertUnprocessable();
+
+        $this->assertEquals(
+            60, $order->fresh()->total_amount
+        );
+    }
+
+    #[Test]
+    public function pos_batch_failure_rolls_back_all_lines(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $batch['items'][1]['product_id'] = 999999999;
+
+        $this->postJson(
+            route('restaurant.pos.orders.append-item', $order),
+            $batch
+        )->assertNotFound();
+
+        $order = $order->fresh();
+
+        $this->assertEquals(10, $order->total_amount);
+        $this->assertEquals(10, $order->invoice->total_amount);
+        $this->assertSame(1, $order->items()->count());
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        foreach ([39, 40, 40] as $i => $expected) {
+            $this->assertEquals(
+                $expected,
+                Inventory::query()
+                    ->where(
+                        'product_id', $f['products'][$i]->id
+                    )->sole()->quantity
+            );
+        }
+
+        $this->assertSame(
+            1,
+            $order->kitchenTickets()->first()
+                ->items()->count()
+        );
+    }
+
+    #[Test]
+    public function pos_batch_rejects_stale_total(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $batch['expected_total'] = 5;
+
+        $this->postJson(
+            route('restaurant.pos.orders.append-item', $order),
+            $batch
+        )->assertUnprocessable();
+
+        $this->assertEquals(
+            10, $order->fresh()->total_amount
+        );
+
+        $this->assertSame(
+            1, $order->items()->count()
+        );
+    }
+
+    #[Test]
+    public function pos_batch_requires_update_permission(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $f['cashier']->revokePermissionTo('orders.update');
+
+        $this->actingAs($f['cashier']->fresh())
+            ->postJson(
+                route('restaurant.pos.orders.append-item', $order),
+                $batch
+            )->assertForbidden();
+
+        $this->assertEquals(
+            10, $order->fresh()->total_amount
+        );
+
+        $this->assertSame(
+            1, $order->items()->count()
+        );
+    }
+
+
+
+    #[Test]
+    public function pos_batch_preserves_partial_payment(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $f['method']->update(['type' => 'cash']);
+
+        // TISH-BATCH-PAYMENT-V78
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate(
+                'payments.record', 'web'
+            )
+        );
+
+        $f['cashier']->refresh();
+
+
+        $payment = app(
+            \App\Services\Payments\PaymentService::class
+        )->recordPayment([
+            'order_type' => 'order',
+            'order_id' => $order->id,
+            'payment_method_id' => $f['method']->id,
+            'amount' => 4,
+        ], $f['cashier']);
+
+        $order = $order->fresh();
+
+        $this->assertEquals(
+            4, $order->invoice->paid_amount
+        );
+
+        $invoiceId = $order->invoice->id;
+
+        $url = route(
+            'restaurant.pos.orders.append-item',
+            $order
+        );
+
+        $this->postJson($url, $batch)
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->postJson($url, $batch)
+            ->assertOk();
+
+        $order = $order->fresh();
+
+        $this->assertSame(
+            $invoiceId, $order->invoice->id
+        );
+
+        $this->assertEquals(60, $order->total_amount);
+        $this->assertEquals(60, $order->invoice->total_amount);
+        $this->assertEquals(4, $order->invoice->paid_amount);
+        $this->assertEquals(56, $order->invoice->remaining_amount);
+
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('orders', 1);
+
+        $this->assertEquals(
+            4, $payment->fresh()->amount
+        );
+
+        $this->assertSame(
+            3, $order->items()->count()
+        );
+
+        $this->assertSame(
+            'partially_paid',
+            $order->payment_status?->value
+                ?? (string) $order->payment_status
+        );
+    }
+
+    #[Test]
+    public function pos_batch_preserves_full_payment(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $f['method']->update(['type' => 'cash']);
+
+        // TISH-BATCH-PAYMENT-V78
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate(
+                'payments.record', 'web'
+            )
+        );
+
+        $f['cashier']->refresh();
+
+
+        $payment = app(
+            \App\Services\Payments\PaymentService::class
+        )->recordPayment([
+            'order_type' => 'order',
+            'order_id' => $order->id,
+            'payment_method_id' => $f['method']->id,
+            'amount' => 10,
+        ], $f['cashier']);
+
+        $order = $order->fresh();
+
+        $this->assertEquals(
+            10, $order->invoice->paid_amount
+        );
+
+        $this->assertEquals(
+            0, $order->invoice->remaining_amount
+        );
+
+        $this->assertEquals(
+            10, $order->invoice->total_amount
+        );
+
+        $this->assertSame(
+            'paid',
+            $order->payment_status?->value
+                ?? (string) $order->payment_status
+        );
+
+        $invoiceId = $order->invoice->id;
+
+        $url = route(
+            'restaurant.pos.orders.append-item',
+            $order
+        );
+
+        $this->postJson($url, $batch)
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->postJson($url, $batch)
+            ->assertOk();
+
+        $order = $order->fresh();
+
+        $this->assertSame(
+            $invoiceId, $order->invoice->id
+        );
+
+        $this->assertEquals(60, $order->total_amount);
+        $this->assertEquals(60, $order->invoice->total_amount);
+        $this->assertEquals(10, $order->invoice->paid_amount);
+        $this->assertEquals(50, $order->invoice->remaining_amount);
+
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('orders', 1);
+
+        $this->assertEquals(
+            10, $payment->fresh()->amount
+        );
+
+        $this->assertSame(
+            3, $order->items()->count()
+        );
+
+        $this->assertSame(
+            'partially_paid',
+            $order->payment_status?->value
+                ?? (string) $order->payment_status
+        );
+    }
+
+
+
+
+    // TISH-RECOVERY-TESTS-V95
+
+    #[Test]
+    public function pos_batch_recovery_committed(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $url = route(
+            'restaurant.pos.orders.append-item', $order
+        );
+
+        $statusUrl = $url . '?' . http_build_query([
+            'batch_recovery' => 'status',
+            'batch_token' => $batch['batch_token'],
+        ]);
+
+        $this->getJson($statusUrl)
+            ->assertOk()
+            ->assertJsonPath('state', 'unknown');
+
+        $this->postJson($url, $batch)
+            ->assertOk();
+
+        $this->getJson($statusUrl)
+            ->assertOk()
+            ->assertJsonPath('state', 'committed');
+
+        $this->postJson($url, [
+            'batch_recovery' => 'cancel',
+            'batch_token' => $batch['batch_token'],
+        ])->assertOk()
+            ->assertJsonPath('state', 'committed');
+
+        $this->postJson($url, $batch)
+            ->assertOk();
+
+        $order = $order->fresh();
+
+        $this->assertEquals(60, $order->total_amount);
+        $this->assertEquals(60, $order->invoice->total_amount);
+        $this->assertSame(3, $order->items()->count());
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        foreach ([39, 38, 39] as $i => $expected) {
+            $this->assertEquals(
+                $expected,
+                Inventory::query()
+                    ->where(
+                        'product_id', $f['products'][$i]->id
+                    )->sole()->quantity
+            );
+        }
+
+        $this->assertSame(
+            3,
+            $order->kitchenTickets()->first()
+                ->items()->count()
+        );
+    }
+
+    #[Test]
+    public function pos_batch_recovery_cancel_blocks_late_request(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $url = route(
+            'restaurant.pos.orders.append-item', $order
+        );
+
+        $cancel = [
+            'batch_recovery' => 'cancel',
+            'batch_token' => $batch['batch_token'],
+        ];
+
+        $this->postJson($url, $cancel)
+            ->assertOk()
+            ->assertJsonPath('state', 'cancelled');
+
+        $this->postJson($url, $cancel)
+            ->assertOk()
+            ->assertJsonPath('state', 'cancelled');
+
+        $this->getJson(
+            $url . '?' . http_build_query([
+                'batch_recovery' => 'status',
+                'batch_token' => $batch['batch_token'],
+            ])
+        )->assertOk()
+            ->assertJsonPath('state', 'cancelled');
+
+        $this->postJson($url, $batch)
+            ->assertUnprocessable();
+
+        $order = $order->fresh();
+
+        $this->assertEquals(10, $order->total_amount);
+        $this->assertEquals(10, $order->invoice->total_amount);
+        $this->assertSame(1, $order->items()->count());
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        foreach ([39, 40, 40] as $i => $expected) {
+            $this->assertEquals(
+                $expected,
+                Inventory::query()
+                    ->where(
+                        'product_id', $f['products'][$i]->id
+                    )->sole()->quantity
+            );
+        }
+
+        $this->assertSame(
+            1,
+            $order->kitchenTickets()->first()
+                ->items()->count()
+        );
+    }
+
 }

@@ -1,3 +1,51 @@
+
+{{-- TISH-REPORT-CURRENCY-V1 --}}
+@php
+    $tishCurrencyTheme = app(\App\Services\PrintThemeService::class)->settings();
+
+    $tishCurrencySymbol = trim((string) (
+        $tishCurrencyTheme['currency_symbol']
+        ?? $tishCurrencyTheme['currency_code']
+        ?? ''
+    ));
+
+    $tishMoneyColumns = match ($type ?? '') {
+        'orders' => [3],
+        'invoices' => [3, 4, 5],
+        'payments' => [3],
+        'collections' => [2],
+        'daily-sales' => [2, 3, 4, 5],
+        'monthly-sales' => [2, 3, 4, 5],
+        'branch-sales' => [2, 3, 4, 5],
+        'product-sales' => [2],
+        'cash-sessions' => [2, 3, 4, 5],
+        'outstanding' => [2, 3, 4],
+        'payment-method-sales' => [2],
+        'sales-channel-sales' => [2, 3, 4, 5, 6, 7],
+        default => [],
+    };
+
+    $tishDisplayMoney = static function ($value, $index)
+        use ($tishMoneyColumns, $tishCurrencySymbol) {
+
+        if (
+            !in_array($index, $tishMoneyColumns, true)
+            || $tishCurrencySymbol === ''
+            || !is_scalar($value)
+        ) {
+            return $value;
+        }
+
+        $text = trim((string) $value);
+
+        if (!is_numeric(str_replace(',', '', $text))) {
+            return $value;
+        }
+
+        return $text . ' ' . $tishCurrencySymbol;
+    };
+@endphp
+
 @php
     $reportPrintTheme = app(\App\Services\PrintThemeService::class)->settings();
     $summaryRows = collect($summary ?? []);
@@ -12,7 +60,7 @@
 
 @extends('layouts.pdf')
 
-@section('paper_orientation', 'landscape')
+@section('paper_orientation', 'portrait')
 @section('document_title', $title ?? 'تقرير')
 @section('document_number', '')
 @section('document_date', \App\Support\ArabicDate::dateTime(now(), false))
@@ -27,7 +75,7 @@
         && in_array('الحساب المستلم', $columns ?? [], true)
         && in_array('تفاصيل التحصيل', $columns ?? [], true);
 
-    $tishInvoiceWidths = [4,12,11,7,7,7,10,16,14,5,7];
+    $tishInvoiceWidths = [4,10,9,7,7,7,9,14,13,6,14];
 
     $tishMethodColors = [
         'بنك فلسطين' => ['#1d4ed8', '#edf3ff'],
@@ -91,15 +139,15 @@
         font-weight:bold;
         background-color:#861238;
         color:#ffffff;
-        padding:9px 4px;
+        padding:4px 2px;
         border:1px solid #701030;
         text-align:center;
     }
 
     .tish-invoice-pdf td {
         font-size:8.5pt;
-        line-height:1.5;
-        padding:8px 4px;
+        line-height:1.2;
+        padding:3px 2px;
         border:1px solid #ded9dc;
         vertical-align:middle;
         text-align:center;
@@ -114,7 +162,7 @@
     }
 
     .report-summary-table td {
-        padding:11px 8px;
+        padding:5px 4px;
     }
 
     .report-summary-label {
@@ -170,7 +218,7 @@
                             @foreach($columns as $column)
                                 @if($tishInvoicePdf)
                                     <th width="{{ $tishInvoiceWidths[$loop->index] ?? 9 }}%"
-                                        style="background-color:#861238;color:#ffffff;font-size:8.5pt;padding:9px 4px;text-align:center">
+                                        style="background-color:#861238;color:#ffffff;font-size:8.5pt;padding:4px 2px;text-align:center">
                                         {{ $column }}
                                     </th>
                                 @else
@@ -250,11 +298,11 @@
                                         }
                                     @endphp
 
-                                    <td style="background-color:{{ $bg }};color:{{ $color }};font-weight:{{ $weight }};font-size:8.5pt;padding:8px 4px;text-align:center">
+                                    <td style="background-color:{{ $bg }};color:{{ $color }};font-weight:{{ $weight }};font-size:8.5pt;padding:3px 2px;text-align:center">
                                         {!! nl2br(e($txt)) !!}
                                     </td>
                                 @else
-                                    <td>{{ $value }}</td>
+                                    <td>{{ $tishDisplayMoney($value, $loop->index) }}</td>
                                 @endif
                             @endforeach
                         </tr>
@@ -279,3 +327,56 @@
 
 
 @endsection
+
+
+{{-- TISH-COMPACT-REPORTS-V2 --}}
+@push('print_styles')
+<style>
+
+.print-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.print-table th,
+.print-table td {
+    padding: 3px 3px;
+    line-height: 1.2;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.print-table thead {
+    display: table-header-group;
+}
+
+.print-table tr {
+    page-break-inside: avoid;
+}
+
+.report-summary-table {
+    margin-bottom: 4px;
+}
+
+.report-summary-table td {
+    padding: 4px 3px;
+}
+
+.report-summary-value {
+    margin-top: 1px;
+}
+
+.report-warning {
+    margin-top: 4px;
+    padding: 4px;
+}
+
+.print-section {
+    margin-bottom: 5px;
+}
+
+</style>
+@endpush
+
+@section('compact_report', '1')

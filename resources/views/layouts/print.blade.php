@@ -670,6 +670,87 @@
             }
         }
     </style>
+
+    {{-- TISH-COMPACT-REPORTS-V3 --}}
+    @if(trim($__env->yieldContent('compact_report', '0')) === '1')
+    <style>
+        body { line-height: 1.25; }
+
+        .print-paper { padding: 8mm; }
+
+        .print-header-table {
+            margin-bottom: 5px;
+        }
+
+        .print-header-table td {
+            padding-bottom: 4px;
+        }
+
+        .print-logo {
+            max-width: 90px;
+            max-height: 45px;
+        }
+
+        .print-document-title {
+            font-size: 13pt;
+        }
+
+        .print-business-name {
+            font-size: 11pt;
+        }
+
+        .print-business-info,
+        .print-meta-row,
+        .print-document-subtitle {
+            line-height: 1.25;
+        }
+
+        .print-section {
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+
+        .print-table th,
+        .print-table td {
+            padding: 3px 3px;
+            line-height: 1.25;
+            white-space: normal;
+            overflow-wrap: break-word;
+        }
+
+        .print-signature-table {
+            margin-top: 8px;
+        }
+
+        .print-signature-table td {
+            padding-top: 4px;
+        }
+
+        .print-footer { margin-top: 5px; }
+
+        .print-footer td {
+            padding-top: 3px;
+        }
+
+        @media print {
+            @page {
+                margin: 8mm !important;
+            }
+
+            .print-paper {
+                padding: 0 !important;
+            }
+
+            .print-table thead {
+                display: table-header-group;
+            }
+
+            .print-table tr {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+    @endif
 </head>
 
 <body>

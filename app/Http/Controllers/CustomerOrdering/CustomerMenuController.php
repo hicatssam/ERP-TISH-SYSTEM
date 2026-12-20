@@ -85,7 +85,14 @@ class CustomerMenuController extends Controller
 
 
         // TISH-QR-CONTEXT-V1
-        $qrToken = (string) $request->query('qr', '');
+        // TISH-QR-CONTEXT-V5072
+        $qrContextKey = 'tish_table_qr_' . $location->id;
+        if ($request->boolean('leave_table') && ! $request->query->has('qr')) {
+            $request->session()->forget($qrContextKey);
+        }
+        $qrToken = (string) $request->query(
+            'qr', $request->session()->get($qrContextKey, '')
+        );
         $qrTable = null;
 
         if (preg_match('/^[A-Za-z0-9]{48}$/D', $qrToken)) {
@@ -96,6 +103,8 @@ class CustomerMenuController extends Controller
                 ->first();
         }
 
+        // An explicit invalid QR must not silently switch to takeaway.
+        abort_if($qrToken !== '' && ! $qrTable, 422, 'رمز الطاولة غير صالح؛ يرجى مسح رمز الطاولة مجدداً.');
         $sessionKey = 'tish_table_qr_' . $location->id;
         if ($qrTable) {
             $request->session()->put($sessionKey, $qrToken);
@@ -627,7 +636,7 @@ class CustomerMenuController extends Controller
         if (request()->boolean('json')) {
             $english = \App\Support\CustomerMenuLanguage::isEnglish();
 
-            $lines = $invoice->items->map(fn ($item) => [
+            $lines = \App\Support\CustomerReceiptOrder::sort($invoice->items)->map(fn ($item) => [
                 'name' => $english
                     ? \App\Support\CustomerMenuLanguage::englishName(
                         $item->product?->name,
@@ -641,7 +650,7 @@ class CustomerMenuController extends Controller
             ])->values();
 
             if ($lines->isEmpty()) {
-                $lines = $order->items->map(fn ($item) => [
+                $lines = \App\Support\CustomerReceiptOrder::sort($order->items)->map(fn ($item) => [
                     'name' => $item->product_name,
                     'quantity' => (string) $item->quantity,
                     'unit_price' => number_format((float) $item->unit_price, 2),

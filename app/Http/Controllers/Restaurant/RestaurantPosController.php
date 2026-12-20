@@ -1710,6 +1710,48 @@ if (!$actor->isAdmin() &&
             403
         );
 
+
+        // TISH-RECOVERY-ENDPOINT-V94
+
+        if ($request->has('batch_recovery')) {
+
+            $recovery = $request->validate([
+                'batch_recovery' => [
+                    'required',
+                    'in:status,cancel'
+                ],
+                'batch_token' => [
+                    'required',
+                    'uuid'
+                ],
+            ]);
+
+            $cancel =
+                $recovery['batch_recovery'] === 'cancel';
+
+            abort_unless(
+                $cancel
+                    ? $request->isMethod('post')
+                    : $request->isMethod('get'),
+                405
+            );
+
+            $result = app(
+                \App\Services\Orders\PosBatchAppendService::class
+            )->recovery(
+                $order,
+                $recovery['batch_token'],
+                $user,
+                $cancel
+            );
+
+            return response()->json($result)
+                ->header(
+                    'Cache-Control',
+                    'private, no-store'
+                );
+        }
+
         abort_unless(
             $order->statusValue()==='confirmed',
             422,
@@ -1739,8 +1781,101 @@ if (!$actor->isAdmin() &&
             return response()->json([
                 'order_number'=>$order->order_number,
                 'balance'=>$this->posTransferBalance($order),
-                'products'=>$products
+                'batch_append_enabled' => (bool) config('restaurant.pos_batch_append_enabled', false),
+                'products' =>$products
             ])->header('Cache-Control','private, no-store');
+        }
+
+
+        // TISH-POS-BATCH-APPEND-V61
+
+        if ($request->has('batch_token') || $request->has('items')) {
+
+            $data = $request->validate([
+                'batch_token' => ['required', 'uuid'],
+                'expected_total' => ['required', 'numeric', 'min:0'],
+
+                'items' => ['required', 'array', 'list', 'min:1', 'max:30'],
+
+                'items.*' => [
+                    'required',
+                    'array:product_id,product_variant_id,quantity,kitchen_notes,modifiers'
+                ],
+
+                'items.*.product_id' => [
+                    'required', 'integer', 'min:1'
+                ],
+
+                'items.*.product_variant_id' => [
+                    'nullable', 'integer', 'min:1'
+                ],
+
+                'items.*.quantity' => [
+                    'required', 'numeric', 'min:0.001', 'max:10000'
+                ],
+
+                'items.*.kitchen_notes' => [
+                    'nullable', 'string', 'max:500'
+                ],
+
+                'items.*.modifiers' => [
+                    'sometimes', 'array', 'list', 'max:50'
+                ],
+
+                'items.*.modifiers.*' => [
+                    'required', 'array:modifier_id,quantity'
+                ],
+
+                'items.*.modifiers.*.modifier_id' => [
+                    'required', 'integer', 'min:1'
+                ],
+
+                'items.*.modifiers.*.quantity' => [
+                    'required', 'integer', 'min:1', 'max:100'
+                ],
+            ]);
+
+            foreach ($data['items'] as $index => $line) {
+
+                $ids = array_map(
+                    'intval',
+                    array_column(
+                        $line['modifiers'] ?? [],
+                        'modifier_id'
+                    )
+                );
+
+                if (count($ids) !== count(array_unique($ids))) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        "items.$index.modifiers" =>
+                            'لا يمكن تكرار الإضافة داخل الصنف نفسه.'
+                    ]);
+                }
+            }
+
+            // Keep batch mode disabled until integration tests pass.
+            abort_unless(
+                config('restaurant.pos_batch_append_enabled', false),
+                503,
+                'الحفظ الجماعي غير مفعل حالياً.'
+            );
+
+            $updated = app(
+                \App\Services\Orders\PosBatchAppendService::class
+            )->append($order, $data, $user);
+
+            return response()->json([
+                'ok' => true,
+                'order_id' => $updated->id,
+                'order_number' => $updated->order_number,
+                'invoice_number' => $updated->invoice?->invoice_number,
+                'balance' => $this->posTransferBalance($updated),
+                'invoice_print_url' => route(
+                    'restaurant.pos.orders.invoice-print',
+                    $updated
+                ),
+                'message' => 'تم حفظ جميع الإضافات في الفاتورة نفسها.'
+            ]);
         }
 
         $data=$request->validate([

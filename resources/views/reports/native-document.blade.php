@@ -1,5 +1,5 @@
 @extends(($pdfMode ?? false) ? 'layouts.pdf' : 'layouts.print')
-@section('paper_orientation', 'landscape')
+@section('paper_orientation', 'portrait')
 @section('document_title', $title)
 @section('document_date', \App\Support\ArabicDate::dateTime(now(), false))
 @section('document_subtitle', 'تقرير حسب الفلاتر المختارة')
@@ -23,3 +23,56 @@
 </div>
 @endforeach
 @endsection
+
+
+{{-- TISH-COMPACT-REPORTS-V2 --}}
+@push('print_styles')
+<style>
+
+.print-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.print-table th,
+.print-table td {
+    padding: 3px 3px;
+    line-height: 1.2;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.print-table thead {
+    display: table-header-group;
+}
+
+.print-table tr {
+    page-break-inside: avoid;
+}
+
+.report-summary-table {
+    margin-bottom: 4px;
+}
+
+.report-summary-table td {
+    padding: 4px 3px;
+}
+
+.report-summary-value {
+    margin-top: 1px;
+}
+
+.report-warning {
+    margin-top: 4px;
+    padding: 4px;
+}
+
+.print-section {
+    margin-bottom: 5px;
+}
+
+</style>
+@endpush
+
+@section('compact_report', '1')

@@ -24,6 +24,49 @@ class OrderUpdateInventoryGuardTest extends TestCase
 
     // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+
+    // TISH V40 FINANCIAL TEST FIXTURE
+    private function prepareFinancialPeriod(User $user): void
+    {
+        $this->assertSame('testing', app()->environment());
+
+        $this->assertSame(
+            'sqlite',
+            \Illuminate\Support\Facades\DB::connection()->getDriverName()
+        );
+
+        $this->assertSame(
+            ':memory:',
+            \Illuminate\Support\Facades\DB::connection()->getDatabaseName()
+        );
+
+        \App\Models\Currency::query()->firstOrCreate(
+            ['code' => 'ILS'],
+            [
+                'name' => 'Shekel',
+                'is_base' => true,
+                'is_active' => true,
+            ]
+        );
+
+        $date = now();
+
+        \App\Models\FinancialPeriod::query()->firstOrCreate(
+            [
+                'year' => $date->year,
+                'month' => $date->month,
+            ],
+            [
+                'name' => $date->format('F Y'),
+                'start_date' => $date->copy()->startOfMonth()->toDateString(),
+                'end_date' => $date->copy()->endOfMonth()->toDateString(),
+                'status' => 'open',
+                'opened_by' => $user->id,
+                'opened_at' => now(),
+            ]
+        );
+    }
+
     private function makeLocation(): Location
     {
         return Location::create([
@@ -371,6 +414,7 @@ class OrderUpdateInventoryGuardTest extends TestCase
     {
         $location = $this->makeLocation();
         $user = $this->makeUserWithUpdatePermission($location);
+        $this->prepareFinancialPeriod($user);
         $user->givePermissionTo('orders.confirm');
         $product = $this->makeProduct();
         $order = $this->makeDraftOrder($location, $user);
@@ -435,6 +479,7 @@ class OrderUpdateInventoryGuardTest extends TestCase
     {
         $location = $this->makeLocation();
         $user     = $this->makeUserWithUpdatePermission($location);
+        $this->prepareFinancialPeriod($user);
         $product  = $this->makeProduct();
         $order    = $this->makeConfirmedOrder($location, $user);
         $item     = $this->addItem($order, $product, 5.0);

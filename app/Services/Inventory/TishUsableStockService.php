@@ -96,14 +96,7 @@ class TishUsableStockService
         // Outstanding consumption reduces sellable stock
         // without changing the physical batch balances.
 
-        $pendingPos = (float) DB::table(
-            'order_inventory_consumptions'
-        )
-            ->where('location_id',$locationId)
-            ->where('stock_product_id',$productId)
-            ->where('inventory_mode','pos_deferred')
-            ->whereNull('restored_at')
-            ->sum('consumed_quantity');
+        $pendingPos = (float) /* TISH V39341 */ app(\App\Services\Inventory\ReconciliationDeferredService::class)->pendingQuantity((int)$locationId, (int)$productId);
 
         $available = max(
             0,

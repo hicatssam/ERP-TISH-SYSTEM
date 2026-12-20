@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-circle-v5.css') }}?v=5">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-featured-showcase-v6.css') }}?v=6">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-circle-card-v8.css') }}?v=9">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css?v=152') }}?v=12">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css') }}?v=51031">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-motion-v10.css') }}?v=12">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-polish-v13.css') }}?v=17">
 @include('customer-menu.partials.pwa-head')
@@ -1501,6 +1501,115 @@ html body.tish-paper.reference-home
 
 
 
+
+
+<style id="tish-full-disc-cards-v51038">
+
+/* TISH-FULL-DISC-CARDS-V51038 */
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image,
+
+html body.tish-paper
+.tish-circle-card[data-id][data-studio]
+.tish-circle-image {
+
+    position:absolute!important;
+
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    overflow:hidden!important;
+
+    background:transparent!important;
+
+    -webkit-mask:
+        url('/assets/tish-paper/paper/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+
+    mask:
+        url('/assets/tish-paper/paper/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+}
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image img.tish-circle-photo,
+
+html body.tish-paper
+.tish-circle-card[data-id][data-studio]
+.tish-circle-image img.tish-circle-photo {
+
+    position:absolute!important;
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    min-width:0!important;
+    min-height:0!important;
+
+    max-width:none!important;
+    max-height:none!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    transform-origin:center center!important;
+
+    transform:
+        translateY(-13%)
+        scale(1.02)!important;
+
+    background:transparent!important;
+
+    -webkit-mask:none!important;
+    mask:none!important;
+
+    mix-blend-mode:normal!important;
+
+    margin:0!important;
+    padding:0!important;
+
+    border:0!important;
+    border-radius:0!important;
+
+    filter:none!important;
+}
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image::before,
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image::after {
+
+    display:none!important;
+    content:none!important;
+}
+
+/* Preserve transparent cutout images. */
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image img.tish-photo-cutout {
+
+    object-fit:contain!important;
+
+    width:80%!important;
+    height:49%!important;
+
+    inset:12% 10% auto 10%!important;
+
+    transform:none!important;
+}
+
+</style>
+
 </head>
 <body class="crisp-customer-menu reference-home tish-paper">
 @php
@@ -1733,7 +1842,7 @@ html body.tish-paper.reference-home
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'home'])
 @include('customer-menu.partials.cart-engine')
 <script src="{{ asset('assets/js/customer-menu/tish-menu-cinematic.js') }}?v=2"></script>
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129b"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51033"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 <script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=3"></script>
 

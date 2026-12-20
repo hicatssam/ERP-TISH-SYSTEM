@@ -1312,7 +1312,8 @@
 
 
 
-                <form
+                <span id="tish50960-cancel-target"></span>
+<form
 
                     action="{{ route('orders.cancel', $order) }}"
 
@@ -1447,6 +1448,70 @@
                     </div>
 
                 </form>
+
+
+{{-- TISH-POS-CANCEL-V50950 --}}
+{{-- TISH-DIRECT-CANCEL-V50965 --}}
+<script>
+(() => {
+
+    if (
+        new URLSearchParams(location.search)
+            .get('pos_cancel') !== '1'
+    ) return;
+
+    function openCancellationV50965() {
+
+        const modal = document.getElementById(
+            'cancelOrderModal'
+        );
+
+        if (!modal) return;
+
+        if (
+            typeof window.openOrderActionModal
+            === 'function'
+        ) {
+
+            window.openOrderActionModal(
+                'cancelOrderModal'
+            );
+
+        } else {
+
+            modal.classList.add('is-open');
+
+            modal.setAttribute(
+                'aria-hidden','false'
+            );
+        }
+
+        const reason = modal.querySelector(
+            '[name="cancellation_reason"]'
+        );
+
+        if (reason) {
+            reason.focus({preventScroll:true});
+        }
+    }
+
+    if (document.readyState === 'complete') {
+
+        openCancellationV50965();
+
+    } else {
+
+        window.addEventListener(
+            'load',
+            openCancellationV50965,
+            {once:true}
+        );
+    }
+
+})();
+</script>
+
+
 
             </div>
 

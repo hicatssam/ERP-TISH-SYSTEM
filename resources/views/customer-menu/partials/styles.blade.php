@@ -951,3 +951,67 @@ body.tish-paper #toast.toast.show
     box-shadow: none !important;
 }
 </style>
+
+<style id="tish-paper-badge-v510550">
+
+/* TISH-PAPER-BADGE-V510550 */
+
+html body.tish-paper .tish-circle-badge--available,
+html body.tish-paper .tish-circle-badge--soldout {
+
+    border: 0 !important;
+    border-radius: 0 !important;
+
+    background-image:
+        url('/assets/tish-paper/paper/background.webp') !important;
+
+    background-blend-mode: multiply !important;
+    background-size: 120px 120px !important;
+
+    color: #fff4dc !important;
+    -webkit-text-fill-color: #fff4dc !important;
+
+    font-weight: 800 !important;
+    text-shadow: none !important;
+
+    clip-path: polygon(
+        2% 4%,
+        13% 2%,
+        25% 5%,
+        39% 1%,
+        54% 4%,
+        69% 2%,
+        85% 5%,
+        98% 1%,
+        97% 23%,
+        100% 40%,
+        97% 62%,
+        99% 81%,
+        96% 98%,
+        81% 96%,
+        64% 100%,
+        49% 97%,
+        33% 100%,
+        16% 96%,
+        1% 98%,
+        4% 77%,
+        1% 56%,
+        3% 34%
+    );
+
+    box-shadow: none !important;
+}
+
+html body.tish-paper .tish-circle-badge--available {
+    background-color: #326247 !important;
+}
+
+html body.tish-paper .tish-circle-badge--soldout {
+    background-color: #a32524 !important;
+}
+
+html body.tish-paper .tish-circle-availability-dot {
+    display: none !important;
+}
+
+</style>

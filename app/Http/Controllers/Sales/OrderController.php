@@ -59,6 +59,74 @@ class OrderController extends Controller
             $query->where('location_id', $locationId);
         }
 
+
+        // TISH-ORDER-SEARCH-V510561
+
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:150'],
+        ]);
+
+        $search = trim((string) $request->input('q', ''));
+
+        if ($search !== '') {
+
+            $terms = preg_split(
+                '/\s+/u',
+                $search,
+                -1,
+                PREG_SPLIT_NO_EMPTY
+            );
+
+            foreach ($terms as $term) {
+
+                $pattern = '%' . str_replace(
+                    ['!', '%', '_'],
+                    ['!!', '!%', '!_'],
+                    $term
+                ) . '%';
+
+                $query->where(function ($searchQuery) use ($pattern) {
+
+                    $searchQuery
+                        ->whereRaw(
+                            "orders.order_number LIKE ? ESCAPE '!'",
+                            [$pattern]
+                        )
+                        ->orWhereRaw(
+                            "orders.guest_name LIKE ? ESCAPE '!'",
+                            [$pattern]
+                        )
+                        ->orWhereRaw(
+                            "orders.guest_phone LIKE ? ESCAPE '!'",
+                            [$pattern]
+                        )
+                        ->orWhereHas(
+                            'customer',
+                            function ($customerQuery) use ($pattern) {
+
+                                $customerQuery
+                                    ->where(function ($fields) use ($pattern) {
+
+                                        $fields
+                                            ->whereRaw(
+                                                "customers.name LIKE ? ESCAPE '!'",
+                                                [$pattern]
+                                            )
+                                            ->orWhereRaw(
+                                                "customers.phone LIKE ? ESCAPE '!'",
+                                                [$pattern]
+                                            )
+                                            ->orWhereRaw(
+                                                "customers.secondary_phone LIKE ? ESCAPE '!'",
+                                                [$pattern]
+                                            );
+                                    });
+                            }
+                        );
+                });
+            }
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
         }
@@ -673,6 +741,16 @@ class OrderController extends Controller
             $updatedOrder,
             $request->user()
         );
+
+        // TISH-V130-INLINE-CANCEL
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'order_id' => (int) $updatedOrder->id,
+                'status' => $updatedOrder->statusValue(),
+                'message' => 'تم إلغاء الطلب.',
+            ]);
+        }
 
         return back()->with(
             'success',

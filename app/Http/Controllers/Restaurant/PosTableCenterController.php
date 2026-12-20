@@ -95,13 +95,20 @@ final class PosTableCenterController extends Controller
                 ];
 
             $openOrders = $session
-                ? $session->orders->filter(
-                    fn($o)=>!in_array(
-                        $o->statusValue(),
-                        ['completed','cancelled'],
-                        true
-                    )
-                )->count()
+                ? $session->orders->filter(function ($o): bool {
+                    $status = $o->statusValue();
+                    if (in_array($status, ['completed','cancelled'], true)) {
+                        return false;
+                    }
+                    $tickets = $o->relationLoaded('kitchenTickets') ? $o->kitchenTickets : $o->kitchenTickets()->get();
+                    if ($tickets->isEmpty()) {
+                        return true;
+                    }
+                    return $tickets->contains(function ($ticket): bool {
+                        $tStatus = $ticket->status instanceof \BackedEnum ? $ticket->status->value : (string) $ticket->status;
+                        return ! in_array($tStatus, ['served','completed','cancelled'], true);
+                    });
+                })->count()
                 : 0;
 
             $pending = $session
@@ -172,11 +179,45 @@ final class PosTableCenterController extends Controller
                         'source'=>$order->order_source,
 
                         
+                        // TISH-V128-CANCEL
+                        'cancel_details_url'=>(
+                            $includeItems
+                            && $actor->can('view',$order)
+                            && $actor->can('cancel',$order)
+                            && $order->isRestaurantOrder()
+                            && in_array($status,['draft','confirmed'],true)
+                            && (int)$row['paid_cents'] === 0
+                            && !$order->payments()->exists()
+                        ) ? route('orders.show',$order) : null,
+
+                        'can_cancel_line'=>(
+                            $includeItems
+                            && $actor->can('view',$order)
+                            && $actor->can('cancel',$order)
+                            && $status==='confirmed'
+                            && (int)$row['paid_cents'] === 0
+                            && !$order->payments()->exists()
+                        ),
+
+                        'append_url'=>(
+                            $includeItems
+                            && $actor->can('update',$order)
+                            && $actor->can('orders.create')
+                            && $status==='confirmed'
+                            && $order->order_source==='restaurant_pos'
+                            && $row['invoice']
+                            && $row['invoice']->isActive()
+                            && \App\Support\TishPosNegativeStock::order($order,$actor)
+                        )
+                            ? route('restaurant.pos.orders.append-item',$order)
+                            : null,
+
                         'items'=>$includeItems
                             && ($actor->can('view',$order) || $canAmend)
                             ? $order->items
                                 ->filter(fn($item)=>(float)$item->quantity>0)
                                 ->map(fn($item)=>[
+                                    'product_id'=>$item->product_id === null ? null : (int)$item->product_id,
                                     'name'=>$item->product_name,
                                     'quantity'=>(float)$item->quantity,
                                     'total_cents'=>(int)round(
@@ -190,6 +231,49 @@ final class PosTableCenterController extends Controller
                         'paid_cents'=>(int)$row['paid_cents'],
 
                         'due_cents'=>(int)$row['outstanding_cents'],
+                        'approved_credit_cents'=>
+                            (int)($row['approved_credit_cents'] ?? 0),
+                        'unsettled_cents'=>
+                            (int)($row['unsettled_cents']
+                                ?? $row['outstanding_cents']),
+
+                        // TISH-TABLE-SETTLEMENT-V510570
+
+                        'settlement_url'=>
+                            TishTableSettlementController::enabled()
+                            && TishTableSettlementController::allowed($actor)
+                            && $actor->can('view',$order)
+                            && $order->order_source === 'restaurant_pos'
+                            && $order->statusValue() === 'completed'
+                            && $order->customer_id === null
+                            && $order->getRawOriginal('payment_arrangement') === 'pay_on_pickup'
+                            && $row['invoice']
+                            && $row['invoice']->customer_id === null
+                            && (int)$row['paid_cents'] === 0
+                            && (int)$row['outstanding_cents'] > 0
+                            ? route('restaurant.pos.tables.settlement.show',[
+                                'order'=>$order->id,
+                                'location_id'=>$location->id,
+                            ])
+                            : null,
+
+
+                        // TISH-V126-READONLY-METADATA
+                        'cashier_name'=>$actor->can('view',$order)
+                            ? $order->creator?->name
+                            : null,
+
+                        'kitchen_statuses'=>$actor->can('view',$order)
+                            ? $order->kitchenTickets()
+                                ->pluck('status')
+                                ->map(fn($status) =>
+                                    $status instanceof \BackedEnum
+                                        ? $status->value
+                                        : (string)$status
+                                )
+                                ->unique()
+                                ->values()
+                            : [],
 
                         'details_url'=>$actor->can('view',$order)
                             ? route('orders.show',$order)
@@ -219,7 +303,17 @@ final class PosTableCenterController extends Controller
                 $session
                 && $actor->can('restaurant_tables.close_session')
                 && $openOrders === 0
-                && (int)$account['outstanding_cents'] === 0
+                && (
+                    (int)$account['outstanding_cents'] === 0
+                    || (
+                        app(
+                            \App\Services\Restaurant\TishTableSettlementService::class
+                        )->enabled()
+                        && $session->restaurant_dining_group_id === null
+                        && (int)($account['unsettled_cents']
+                            ?? $account['outstanding_cents']) === 0
+                    )
+                )
                 && !$account['requires_review']
                 && !$pending;
 
@@ -247,6 +341,18 @@ final class PosTableCenterController extends Controller
                 'paid_cents'=>(int)$account['paid_cents'],
 
                 'due_cents'=>(int)$account['outstanding_cents'],
+
+                // TISH-TABLE-SETTLEMENT-V510568R2
+                'settlement_enabled'=>app(
+                    \App\Services\Restaurant\TishTableSettlementService::class
+                )->enabled(),
+
+                'approved_credit_cents'=>
+                    (int)($account['approved_credit_cents'] ?? 0),
+
+                'unsettled_cents'=>
+                    (int)($account['unsettled_cents']
+                        ?? $account['outstanding_cents']),
 
                 'requires_review'=>(bool)$account['requires_review'],
 
@@ -489,6 +595,9 @@ final class PosTableCenterController extends Controller
 
         $bill=[
             'table'=>$table->displayName(),
+            'issued_by'=>trim((string)$actor->employee?->full_name)
+                ?: trim((string)$actor->username)
+                ?: $actor->displayName(),
             'lines'=>array_values($lines),
             'groups'=>$groups,
             'subtotal'=>$subtotal,

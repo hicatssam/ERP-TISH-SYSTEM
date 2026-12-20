@@ -15,6 +15,40 @@ class StoreCustomerMenuOrderRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // TISH-QR-CONTEXT-V5072
+        $location = $this->route('location');
+        if ($location instanceof \App\Models\Location) {
+            $storedQr = $this->hasSession()
+                ? $this->session()->get('tish_table_qr_' . $location->id, '')
+                : '';
+            $postedQr = $this->input('qr_token');
+            if (filled($storedQr) || filled($postedQr)) {
+                if ((filled($postedQr) && ! is_string($postedQr))
+                    || (filled($storedQr) && ! is_string($storedQr))
+                    || (filled($storedQr) && filled($postedQr)
+                        && ! hash_equals($storedQr, $postedQr))) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'qr_token' => 'تغيرت الطاولة. أعد مسح رمز QR الخاص بطاولتك.',
+                    ]);
+                }
+                $qr = filled($storedQr) ? $storedQr : $postedQr;
+                $table = app(\App\Services\Restaurant\RestaurantTableQrResolver::class)
+                    ->resolve($location, $qr);
+                $postedTable = $this->input('restaurant_table_id');
+                if (filled($postedTable)
+                    && (! is_scalar($postedTable) || (string) $postedTable !== (string) $table->id)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'restaurant_table_id' => 'الطاولة لا تطابق رمز QR.',
+                    ]);
+                }
+                $this->merge([
+                    'service_type' => RestaurantServiceType::DineIn->value,
+                    'restaurant_table_id' => (int) $table->id,
+                    'qr_token' => $qr,
+                ]);
+            }
+        }
+
         $phone = preg_replace('/[^\d+]/', '', trim((string) $this->input('phone', '')));
 
         $this->merge([
@@ -60,14 +94,15 @@ class StoreCustomerMenuOrderRequest extends FormRequest
             // Payment IDs are re-validated against the route location inside CustomerOrderingService.
             'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
             'payment_account_id' => ['nullable', 'integer', 'exists:location_payment_accounts,id'],
-            'payment_reference' => ['nullable', 'string', 'max:150'],
+            'payment_reference' => ['exclude_if:payment_evidence_mode,manual', 'nullable', 'string', 'max:150'],
+            // TISH-MANUAL-NAME-ONLY-V50711
             'payment_evidence_mode' => ['nullable', 'string', 'in:upload,reference,manual'],
             'sender_name' => ['nullable', 'string', 'max:150'],
             'sender_account_last4' => [
-                'nullable', 'string', 'regex:/\A[0-9]{4}\z/',
+                'exclude_if:payment_evidence_mode,manual', 'nullable', 'string', 'regex:/\A[0-9]{4}\z/',
             ],
             'claimed_transfer_at' => [
-                'nullable', 'string', 'date_format:Y-m-d\TH:i',
+                'exclude_if:payment_evidence_mode,manual', 'nullable', 'string', 'date_format:Y-m-d\TH:i',
             ],
             'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'additional_payment_proofs' => ['nullable', 'array', 'max:4'],

@@ -1,0 +1,10 @@
+PHPUnit 11.5.56 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.27
+Configuration: /root/tish-v5-development-20261220-223801/phpunit.xml
+
+...............................................                   47 / 47 (100%)
+
+Time: 00:04.050, Memory: 30.00 MB
+
+OK (47 tests, 377 assertions)

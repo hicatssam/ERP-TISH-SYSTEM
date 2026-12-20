@@ -2252,3 +2252,45 @@
     })();
 
 </script>
+
+
+<div id="optional-po-invoice-card" dir="rtl" style="margin-top:20px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;overflow:hidden;">
+    <div style="padding:12px 16px;background:#f9fafb;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <label for="attach_invoice" style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-weight:600;">
+            <input type="checkbox" id="attach_invoice" name="attach_invoice" value="1"
+                   @checked(old('attach_invoice', false) || old('invoice_number') || old('invoice_date'))>
+            <span>إرفاق فاتورة مورد مع أمر الشراء (اختياري)</span>
+        </label>
+        <small style="color:#6b7280;">تواريخ الإنتاج والانتهاء اختيارية أيضاً عند الاستلام</small>
+    </div>
+    <div id="optional-po-invoice-fields" style="padding:16px;display:none;">
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(200px,1fr));gap:14px;align-items:start;">
+            <div>
+                <label class="form-label" style="display:block;margin-bottom:6px;">رقم فاتورة المورد</label>
+                <input type="text" name="invoice_number" class="form-input" style="width:100%;" value="{{ old('invoice_number') }}">
+            </div>
+            <div>
+                <label class="form-label" style="display:block;margin-bottom:6px;">تاريخ الفاتورة</label>
+                <input type="date" name="invoice_date" class="form-input" style="width:100%;" value="{{ old('invoice_date', now()->toDateString()) }}">
+            </div>
+            <div>
+                <label class="form-label" style="display:block;margin-bottom:6px;">تاريخ الاستحقاق</label>
+                <input type="date" name="invoice_due_date" class="form-input" style="width:100%;" value="{{ old('invoice_due_date') }}">
+            </div>
+            <div style="grid-column:1 / -1;">
+                <label class="form-label" style="display:block;margin-bottom:6px;">ملاحظات الفاتورة</label>
+                <textarea name="invoice_notes" rows="2" class="form-input" style="width:100%;">{{ old('invoice_notes') }}</textarea>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const toggle = document.getElementById('attach_invoice');
+    const box = document.getElementById('optional-po-invoice-fields');
+    if (!toggle || !box) return;
+    const sync = () => { box.style.display = toggle.checked ? 'block' : 'none'; };
+    toggle.addEventListener('change', sync);
+    sync();
+});
+</script>

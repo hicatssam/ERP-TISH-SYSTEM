@@ -16,33 +16,17 @@ use App\Services\ModuleService;
 class AssistantAccessService
 {
     public const TOPICS = [
-        'cake_due' => [
-            'label' => 'طلبات الكيك القادمة',
-            'description' => 'الطلبات المطلوبة اليوم أو غدًا وأقرب مواعيد التسليم.',
-        ],
-        'cake_top_branch' => [
-            'label' => 'مقارنة طلبات الكيك بين الفروع',
-            'description' => 'ترتيب الفروع حسب عدد طلبات الكيك خلال الأسبوع.',
-        ],
-        'branch_cakes' => [
-            'label' => 'كيك الفروع',
-            'description' => 'طلبات كيك الفروع وحالاتها ومواعيدها.',
-        ],
-        'branch_sweets' => [
-            'label' => 'حلويات الفروع',
-            'description' => 'طلبات حلويات الفروع وحالاتها ومواعيدها.',
-        ],
         'low_stock' => [
             'label' => 'المخزون والنواقص',
             'description' => 'المنتجات التي وصلت للحد الأدنى أو أقل.',
         ],
         'orders' => [
-            'label' => 'الطلبات العادية',
+            'label' => 'طلبات المطعم',
             'description' => 'ملخص الطلبات وروابط فتح الطلبات المتاحة.',
         ],
         'sales_compare' => [
-            'label' => 'المبيعات والتحصيلات',
-            'description' => 'مقارنة المبيعات والتحصيلات اليومية حسب الفروع المتاحة.',
+            'label' => 'المبيعات اليومية',
+            'description' => 'مقارنة مبيعات اليوم والأمس حسب الفروع المتاحة.',
         ],
         'payments' => [
             'label' => 'الدفعات والتحصيلات',
@@ -57,7 +41,7 @@ class AssistantAccessService
             'description' => 'الحوالات الواردة التي تنتظر التحقق.',
         ],
         'attendance' => [
-            'label' => 'الحضور',
+            'label' => 'الحضور والدوام',
             'description' => 'ملخص الحضور والتأخير للموظفين المتاحين.',
         ],
         'payroll' => [
@@ -157,7 +141,7 @@ class AssistantAccessService
     private function baseAllowed(User $user, string $intent): bool
     {
         if ($intent === 'priorities') {
-            return collect(['cake_due', 'low_stock', 'transfers', 'branch_cakes', 'branch_sweets'])
+            return collect(['low_stock', 'transfers'])
                 ->contains(fn (string $part): bool => $this->baseAllowed($user, $part));
         }
 

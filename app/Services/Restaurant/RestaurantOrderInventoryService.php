@@ -209,6 +209,8 @@ class RestaurantOrderInventoryService
             return;
         }
 
+        $this->lockDeferredOrderStock($order);
+
         $consumptions = OrderInventoryConsumption::query()
             ->where('order_id', $order->id)
             ->whereNull('restored_at')
@@ -374,6 +376,8 @@ class RestaurantOrderInventoryService
      */
     public function restoreForCancellation(Order $order, User $user, ?array $itemIds = null): void
     {
+        $this->lockDeferredOrderStock($order);
+
         $consumptions = OrderInventoryConsumption::query()
             ->where('order_id', $order->id)
             ->whereNull('restored_at')
@@ -1337,4 +1341,74 @@ class RestaurantOrderInventoryService
     {
         return round((float) ($value ?? 0), 3);
     }
+
+
+    /**
+     * TISH V491
+     * Serialize deferred order mutations against physical reconciliation.
+     */
+    private function lockDeferredOrderStock(Order $order): void
+    {
+        $db = \Illuminate\Support\Facades\DB::class;
+
+        $products = $db::table('order_inventory_consumptions')
+            ->where('order_id', $order->id)
+            ->where('inventory_mode', 'pos_deferred')
+            ->whereNull('restored_at')
+            ->distinct()
+            ->orderBy('stock_product_id')
+            ->pluck('stock_product_id');
+
+        if ($products->isEmpty()) {
+            return;
+        }
+
+        if ($db::transactionLevel() < 1) {
+            throw new \RuntimeException(
+                'Deferred stock mutation requires a transaction.'
+            );
+        }
+
+        foreach ($products as $productId) {
+
+            $stock = Inventory::query()
+                ->where('location_id', $order->location_id)
+                ->where('product_id', (int)$productId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$stock) {
+                throw ValidationException::withMessages([
+                    'items' => 'سجل المخزون المؤجل غير موجود.',
+                ]);
+            }
+        }
+
+        $rows = $db::table('order_inventory_consumptions')
+            ->where('order_id', $order->id)
+            ->where('inventory_mode', 'pos_deferred')
+            ->whereNull('restored_at')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($rows as $row) {
+
+            $settlement = $db::table(
+                'inventory_reconciliation_deferred_settlements'
+            )->where('consumption_id', $row->id)
+             ->lockForUpdate()
+             ->first();
+
+            if ($settlement) {
+                throw ValidationException::withMessages([
+                    'items' =>
+                        'تمت تسوية استهلاك هذا الطلب بالجرد. '
+                        .'أي تعديل لاحق يحتاج معالجة مخزنية موثقة.',
+                ]);
+            }
+        }
+    }
+
+
 }

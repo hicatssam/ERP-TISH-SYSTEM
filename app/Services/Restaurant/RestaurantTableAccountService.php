@@ -32,7 +32,20 @@ class RestaurantTableAccountService
                 ? max(0, (int) round(((float) $invoice->remaining_amount) * 100))
                 : max(0, $totalCents);
 
+            // TISH-TABLE-SETTLEMENT-V510568R2
+            $approvedCredit = app(
+                TishTableSettlementService::class
+            )->approvedCreditCents(
+                $order,
+                $validInvoice ? $invoice : null,
+                $outstandingCents
+            );
+
             return [
+                'approved_credit_cents' => $approvedCredit,
+                'unsettled_cents' => max(
+                    0, $outstandingCents - $approvedCredit
+                ),
                 'order' => $order,
                 'invoice' => $validInvoice ? $invoice : null,
                 'total_cents' => $totalCents,
@@ -47,6 +60,8 @@ class RestaurantTableAccountService
             'total_cents' => $rows->sum('total_cents'),
             'paid_cents' => $rows->sum('paid_cents'),
             'outstanding_cents' => $rows->sum('outstanding_cents'),
+            'approved_credit_cents' => $rows->sum('approved_credit_cents'),
+            'unsettled_cents' => $rows->sum('unsettled_cents'),
             'requires_review' => $rows->contains('requires_review', true),
         ];
     }

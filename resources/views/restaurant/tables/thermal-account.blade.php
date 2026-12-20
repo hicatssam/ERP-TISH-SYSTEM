@@ -98,6 +98,23 @@ small{font-size:9px}
     @if($logo)
         <img class="logo" src="{{ $logo }}" alt="TISH">
     @endif
+    {{-- TISH-INVOICE-BRANDING-V510579 --}}
+    <div style="text-align:center;font-size:10px;
+                line-height:1.5;margin:4px 0;
+                break-inside:avoid">
+
+        <strong>مطعم تش</strong>
+
+        <div>غزة - الميناء - شارع المؤسسات</div>
+
+        <div dir="ltr">+972595060888</div>
+
+        <div dir="ltr">www.letstish.com</div>
+
+        <div dir="ltr">&#64;lets.tish</div>
+
+    </div>
+
 
     <h1 class="center">TISH</h1>
     <h2 class="center">

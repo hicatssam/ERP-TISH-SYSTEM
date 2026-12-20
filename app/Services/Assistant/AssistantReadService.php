@@ -32,10 +32,6 @@ class AssistantReadService
     public function suggestions(User $user): array
     {
         return collect([
-            ['cake_due', 'كم طلب كيك لازم نجهز اليوم؟'],
-            ['cake_top_branch', 'أي فرع طلب أكثر كيك هذا الأسبوع؟'],
-            ['branch_cakes', 'ما طلبات كيك الفروع اليوم؟'],
-            ['branch_sweets', 'ما طلبات حلويات الفروع اليوم؟'],
             ['low_stock', 'شو المنتجات اللي قربت تخلص؟'],
             ['sales_compare', 'مبيعات اليوم مقارنة بالأمس'],
             ['transfers', 'كم حوالة تنتظر التحقق؟'],
@@ -49,7 +45,7 @@ class AssistantReadService
     {
         $intent = $plan['intent'] ?? 'unknown';
         if ($intent === 'unknown' || ! in_array($intent, AssistantPlanner::INTENTS, true)) {
-            return $this->result('حاليًا أقدر أقرأ وأحلل بيانات النظام فقط. اسألني عن الطلبات، الكيك، المخزون، المبيعات، الرواتب أو التقارير. أي تعديل يحتاج مرحلة إجراءات منفصلة.');
+            return $this->result('حاليًا أقدر أقرأ وأحلل بيانات النظام فقط. اسألني عن طلبات المطعم، المخزون، المبيعات، الرواتب أو التقارير. أي تعديل يحتاج مرحلة إجراءات منفصلة.');
         }
 
         abort_unless($this->allowed($user, $intent), 403, 'لا تملك صلاحية الاطلاع على هذه البيانات.');
@@ -65,10 +61,6 @@ class AssistantReadService
             : null;
 
         return match ($intent) {
-            'cake_due' => $this->cakeDue($user, $period, $focus, $hour),
-            'cake_top_branch' => $this->cakeTopBranch($user),
-            'branch_cakes' => $this->branchRequests($user, $period, true),
-            'branch_sweets' => $this->branchRequests($user, $period, false),
             'low_stock' => $this->lowStock($user),
             'orders' => $this->orders($user, $period),
             'sales_compare' => $this->salesCompare($user),

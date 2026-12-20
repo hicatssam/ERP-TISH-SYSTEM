@@ -13,6 +13,13 @@ use Illuminate\Validation\Rule;
 class SettingsController extends Controller
 {
     private const VALUE_KEYS = [
+        'customer_menu_notice_enabled',
+        'customer_menu_notice_title_ar',
+        'customer_menu_notice_title_en',
+        'customer_menu_notice_body_ar',
+        'customer_menu_notice_body_en',
+        'customer_menu_notice_products',
+
         'system_name','timezone','invoice_footer_ar','invoice_footer_en','deposit_policy_enabled','deposit_type',
         'minimum_deposit_percentage','minimum_deposit_amount','factory_can_accept_unpaid_cake_orders','special_cake_auto_approval',
         'require_active_cash_session_for_cash_payment','block_financial_period_close_with_open_cash_sessions',
@@ -109,6 +116,8 @@ class SettingsController extends Controller
     ];
 
     private const FILE_KEYS = [
+        'customer_menu_notice_image',
+
         'brand_logo','brand_logo_small','brand_favicon','brand_report_logo','brand_stamp','brand_signature',
         'brand_login_background','chat_background_image',
 
@@ -418,6 +427,16 @@ class SettingsController extends Controller
             'customer_menu_columns' => ['nullable', 'integer', 'min:2', 'max:5'],
             'customer_menu_hero_height' => ['nullable', 'integer', 'min:220', 'max:720'],
             'customer_menu_show_hero' => ['nullable', 'boolean'],
+
+            // TISH-PRODUCT-NOTICE-V50990
+            'customer_menu_notice_enabled' => ['nullable','boolean'],
+            'customer_menu_notice_title_ar' => ['nullable','string','max:100'],
+            'customer_menu_notice_title_en' => ['nullable','string','max:100'],
+            'customer_menu_notice_body_ar' => ['nullable','string','max:180'],
+            'customer_menu_notice_body_en' => ['nullable','string','max:180'],
+            'customer_menu_notice_products' => ['nullable','string','max:8000','regex:/^(?:[1-9][0-9]*(?:,[1-9][0-9]*)*)?$/'],
+            'customer_menu_notice_image' => ['nullable','image','mimes:png,jpg,jpeg,webp','max:2048'],
+
             'customer_menu_use_client_colors' => ['nullable', 'boolean'],
             'customer_menu_header_height' => ['nullable', 'integer', 'min:240', 'max:600'],
             'customer_menu_header_overlay' => ['nullable', 'integer', 'min:0', 'max:85'],

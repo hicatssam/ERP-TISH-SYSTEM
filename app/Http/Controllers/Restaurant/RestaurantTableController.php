@@ -83,11 +83,20 @@ class RestaurantTableController extends Controller
             ->map(function (RestaurantTable $table): array {
                 $session = $table->activeSession;
                 $openOrders = $session
-                    ? $session->orders->filter(fn ($order): bool => ! in_array(
-                        $order->status instanceof \BackedEnum ? $order->status->value : (string) $order->status,
-                        ['completed', 'cancelled'],
-                        true
-                    ))->count()
+                    ? $session->orders->filter(function ($order): bool {
+                        $status = $order->status instanceof \BackedEnum ? $order->status->value : (string) $order->status;
+                        if (in_array($status, ['completed', 'cancelled'], true)) {
+                            return false;
+                        }
+                        $tickets = $order->relationLoaded('kitchenTickets') ? $order->kitchenTickets : $order->kitchenTickets()->get();
+                        if ($tickets->isEmpty()) {
+                            return true;
+                        }
+                        return $tickets->contains(function ($ticket): bool {
+                            $tStatus = $ticket->status instanceof \BackedEnum ? $ticket->status->value : (string) $ticket->status;
+                            return ! in_array($tStatus, ['served', 'completed', 'cancelled'], true);
+                        });
+                    })->count()
                     : 0;
 
                 return [

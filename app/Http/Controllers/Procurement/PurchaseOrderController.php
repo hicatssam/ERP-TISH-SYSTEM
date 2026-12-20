@@ -11,6 +11,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Services\Procurement\PurchaseOrderService;
+use App\Services\Procurement\SupplierInvoiceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,7 +21,8 @@ class PurchaseOrderController extends Controller
     use ScopesProcurementLocations;
 
     public function __construct(
-        private readonly PurchaseOrderService $orders
+        private readonly PurchaseOrderService $orders,
+        private readonly SupplierInvoiceService $invoices,
     ) {
     }
 
@@ -128,10 +130,41 @@ class PurchaseOrderController extends Controller
             $request->integer('location_id')
         );
 
+        $validated = $request->validated();
         $order = $this->orders->create(
-            $request->validated(),
+            $validated,
             $request->user()
         );
+
+        $invoiceNumber = trim((string) ($validated["invoice_number"] ?? ""));
+        $invoiceDate = $validated["invoice_date"] ?? null;
+        if (!empty($validated["attach_invoice"]) || ($invoiceNumber !== "" && $invoiceDate)) {
+            if ($invoiceNumber !== "" && $invoiceDate) {
+                try {
+                    $this->invoices->create([
+                        "invoice_number" => $invoiceNumber,
+                        "supplier_id" => $order->supplier_id,
+                        "purchase_order_id" => $order->id,
+                        "location_id" => $order->location_id,
+                        "currency_id" => $order->currency_id,
+                        "exchange_rate" => $order->exchange_rate,
+                        "invoice_date" => $invoiceDate,
+                        "due_date" => $validated["invoice_due_date"] ?? null,
+                        "notes" => $validated["invoice_notes"] ?? null,
+                        "items" => $order->items->map(fn ($item) => [
+                            "purchase_order_item_id" => $item->id,
+                            "product_id" => $item->product_id,
+                            "quantity" => $item->ordered_quantity,
+                            "unit_price" => $item->unit_price,
+                            "discount_amount" => $item->discount_amount ?? 0,
+                            "tax_amount" => $item->tax_amount ?? 0,
+                        ])->all(),
+                    ], $request->user());
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        }
 
         return redirect()
             ->route(

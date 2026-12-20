@@ -62,6 +62,10 @@ window.CustomerMenu = (function () {
     const REQUEST_KEY = 'dahab_checkout_request_' + LOCATION_CODE;
     const TABLE_KEY = 'dahab_menu_table_' + LOCATION_CODE;
     const INITIAL_TABLE = @json($selectedTable ?? null);
+    // TISH-QR-CONTEXT-V5072
+    if (@json(request()->boolean('leave_table') && !request()->query->has('qr'))) {
+        try { sessionStorage.removeItem(TABLE_KEY); } catch (e) {}
+    }
     try {
         if (INITIAL_TABLE?.id) sessionStorage.setItem(TABLE_KEY, JSON.stringify(INITIAL_TABLE));
     } catch (e) {}
@@ -128,6 +132,45 @@ window.CustomerMenu = (function () {
         setInterval(refreshMealWindows, 30000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMealWindows(); });
     }
+
+    // TISH-MEAL-SAFE-V51033
+
+    function mealSignatureV51033() {
+        return PRODUCTS.filter(p=>p.mealPeriod)
+            .map(p=>String(p.id)+':'+mealState(p))
+            .join('|');
+    }
+
+    let previousMealV51033 = mealSignatureV51033();
+
+    function updateMealUIV51033() {
+        const next = mealSignatureV51033();
+        if(next === previousMealV51033) return;
+
+        previousMealV51033 = next;
+
+        document.dispatchEvent(
+            new CustomEvent('tish:meal-window-changed')
+        );
+
+        document.dispatchEvent(
+            new CustomEvent('tish:availability-changed')
+        );
+    }
+
+    if(PRODUCTS.some(p=>p.mealPeriod)){
+        setInterval(()=>{
+            if(!document.hidden) updateMealUIV51033();
+        },1000);
+
+        document.addEventListener(
+            'visibilitychange',
+            ()=>{
+                if(!document.hidden) updateMealUIV51033();
+            }
+        );
+    }
+
     function normalizeCart(savedCart) {
         const normalized = {};
 

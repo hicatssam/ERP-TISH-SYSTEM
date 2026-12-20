@@ -55,7 +55,7 @@ class InventoryStockVisibilityTest extends TestCase
             ->assertOk()->assertSee('الوحدة')->assertSee('قطعة');
 
         $this->actingAs($user)->get(route('inventory.index', ['stock' => 'out']))
-            ->assertOk()->assertSee('منتجات نافدة')->assertSee('Empty')
+            ->assertOk()->assertSee('مواد غير متوفرة')->assertSee('Empty')
             ->assertSee('Missing')->assertSee('Draft Burger')->assertDontSee('Foreign')
             ->assertDontSee('Finished Cake');
     }

@@ -37,7 +37,7 @@ final class TomorrowPreparationController extends Controller
             $payload,
             'tomorrow-preparation-'.$payload['date'].'.pdf',
             'خطة تجهيز طلبات الفروع',
-            'landscape',
+            'portrait',
         );
     }
 

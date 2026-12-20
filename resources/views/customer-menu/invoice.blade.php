@@ -12,7 +12,7 @@
     $logo = asset('assets/tish-paper/brand/logo-disc.webp');
     $branchName = $invoice->location?->name ?? $order->location?->name ?? '—';
 
-    $lines = $invoice->items->map(fn ($row) => [
+    $lines = \App\Support\CustomerReceiptOrder::sort($invoice->items)->map(fn ($row) => [
         'description' => $english
             ? \App\Support\CustomerMenuLanguage::englishName($row->product?->name, $row->description, $row->product?->name_ar)
             : ($row->description ?: ($row->product?->name_ar ?: $row->product?->name ?: 'صنف')), 
@@ -22,7 +22,7 @@
     ]);
 
     if ($lines->isEmpty()) {
-        $lines = $order->items->map(fn ($row) => [
+        $lines = \App\Support\CustomerReceiptOrder::sort($order->items)->map(fn ($row) => [
             'description' => $row->product_name ?: 'صنف',
             'quantity' => (float) $row->quantity,
             'unit_price' => (float) $row->unit_price,
@@ -126,6 +126,26 @@
 }
 </style>
 
+
+<style id="tish-paid-paper-v50883">
+/* TISH-CUSTOMER-PAID-PAPER-V50883 */
+html body.tish-customer-invoice .tish-invoice-payment[data-payment-state="paid"] strong{
+    display:inline-flex;align-items:center;justify-content:center;
+    background:transparent url('{{ asset('assets/tish-paper/paper/availability-green.webp') }}') center/100% 100% no-repeat!important;
+    background-blend-mode:normal!important;
+    color:#fff!important;font-weight:900!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;
+    clip-path:none!important;-webkit-mask:none!important;mask:none!important;
+    min-width:74px;padding:8px 16px!important;line-height:1.4;text-align:center;
+    text-shadow:0 1px 2px #163e2290;
+}
+@media print{
+    html body.tish-customer-invoice .tish-invoice-payment[data-payment-state="paid"] strong{
+        -webkit-print-color-adjust:exact;print-color-adjust:exact;
+    }
+}
+</style>
+
 </head>
 <body class="tish-customer-invoice">
 <div class="tish-invoice-toolbar" aria-label="{{ $english ? 'Invoice actions' : 'إجراءات الفاتورة' }}">
@@ -162,7 +182,41 @@
    @if($payOnPickup)<small>{{ $english ? 'Pay on pickup — not collected yet' : 'الدفع عند الاستلام — لم يتم التحصيل بعد' }}</small>@endif
   </div>
   <p class="tish-invoice-order-reference">{{ $english ? 'Order number:' : 'رقم الطلب:' }} <bdi dir="ltr">{{ $order->order_number }}</bdi></p>
+
+  {{-- TISH-INVOICE-BRANDING-V510579 --}}
+  <div style="width:100%;text-align:center;
+              padding:8px 4px;line-height:1.6;
+              font-size:12px;overflow-wrap:anywhere">
+
+      <strong>مطعم تش</strong>
+
+      <div>غزة - الميناء - شارع المؤسسات</div>
+
+      <div>
+          <a href="tel:+972595060888"
+             dir="ltr"
+             style="color:inherit">
+              +972595060888
+          </a>
+      </div>
+
+      <div>
+          <a href="https://www.letstish.com/menu"
+             style="color:inherit">
+              www.letstish.com
+          </a>
+      </div>
+
+      <div>
+          <a href="https://www.instagram.com/lets.tish/"
+             style="color:inherit" dir="ltr">
+              &#64;lets.tish
+          </a>
+      </div>
+
+  </div>
  </header>
+
 
  
   {{-- TISH-INVOICE-CUSTOMER-V3 --}}
