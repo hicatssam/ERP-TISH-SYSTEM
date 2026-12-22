@@ -509,18 +509,74 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_06_insufficient_inventory_rolls_back_order_payment_and_invoice(): void
+    public function pos_06_reserved_inventory_is_preserved_during_deferred_sale(): void
     {
         $f = $this->fixture(1);
         $p = $f['products'][0];
+
+        $inventory = Inventory::query()
+            ->where('location_id', $f['branch']->id)
+            ->where('product_id', $p->id)
+            ->sole();
+
+        $inventory->update([
+            'reserved_quantity' => 1,
+        ]);
+
         $this->actingAs($f['cashier'])->postJson(
             route('restaurant.pos.orders.store'),
-            $this->orderPayload($f, [['product_id' => $p->id, 'quantity' => 4]])
-        )->assertUnprocessable();
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseCount('payments', 0);
-        $this->assertDatabaseCount('invoices', 0);
-        $this->assertEquals(1, Inventory::query()->where('product_id', $p->id)->sole()->quantity);
+            $this->orderPayload($f, [
+                [
+                    'product_id' => $p->id,
+                    'quantity' => 4,
+                ],
+            ])
+        )->assertCreated();
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 1);
+
+        $inventory->refresh();
+
+        // Physical stock and existing reservations must remain intact.
+        $this->assertEquals(1, $inventory->quantity);
+        $this->assertEquals(1, $inventory->reserved_quantity);
+        $this->assertEquals(0, $inventory->available_quantity);
+
+        $order = Order::query()->sole();
+
+        $consumption = \App\Models\OrderInventoryConsumption::query()
+            ->where('order_id', $order->id)
+            ->where('stock_product_id', $p->id)
+            ->sole();
+
+        $this->assertSame(
+            'pos_deferred',
+            $consumption->inventory_mode
+        );
+
+        $this->assertEquals(
+            4,
+            $consumption->consumed_quantity
+        );
+
+        $this->assertEquals(
+            0,
+            $consumption->unit_cost_snapshot
+        );
+
+        $this->assertEquals(
+            0,
+            $consumption->total_cost_snapshot
+        );
+
+        $this->assertNull($consumption->restored_at);
+
+        $this->assertEquals(40, $order->total_amount);
+        $this->assertEquals(40, $order->invoice->total_amount);
+        $this->assertEquals(40, $order->invoice->paid_amount);
+        $this->assertEquals(0, $order->invoice->remaining_amount);
     }
 
     #[Test]
@@ -748,6 +804,21 @@ class PosCashierShiftSimulationTest extends TestCase
         foreach (['restaurant.view', 'restaurant_pos.use', 'restaurant_menu.view', 'orders.create'] as $ability) {
             $second->givePermissionTo(Permission::findOrCreate($ability, 'web'));
         }
+        
+        $this->grantPosTestPermissions($second);
+
+        $this->assertTrue(
+            \App\Support\PosPermissions::allows(
+                $second, 'orders.create'
+            )
+        );
+
+        $this->assertTrue(
+            \App\Support\PosPermissions::allows(
+                $second, 'payments.electronic'
+            )
+        );
+
         $this->actingAs($second)->postJson(route('restaurant.pos.orders.store'), $payload)
             ->assertUnprocessable()->assertJsonValidationErrors('pos_request_token');
         $this->assertDatabaseCount('orders', 1);
@@ -837,34 +908,57 @@ class PosCashierShiftSimulationTest extends TestCase
             ['product_id' => $f['products'][0]->id, 'quantity' => 1],
         ]);
         $payload['payment_arrangement'] = 'pending_verification';
-        // POS collects the transfer reference only; it does not require
-        // uploading a receipt or falsely mark the transfer as settled.
-        $this->actingAs($f['cashier'])->post(route('restaurant.pos.orders.store'), $payload, [
-            'Accept' => 'application/json',
-        ])->assertCreated()->assertJsonPath('status', 'draft');
 
-        $order = Order::query()->sole();
-        $this->assertNull($order->invoice);
-        $this->assertEquals(20, Inventory::query()->where('product_id', $f['products'][0]->id)->sole()->quantity);
-        $this->assertSame('pending_verification', $order->payments()->sole()->statusValue());
-        $this->assertNull($order->payments()->sole()->payment_proof);
-        $this->assertNotEmpty($order->payments()->sole()->reference_number);
+        // The legacy pending-verification checkout is no longer
+        // accepted by the current cashier workflow.
+
+        $this->actingAs($f['cashier'])->postJson(
+            route('restaurant.pos.orders.store'),
+            $payload
+        )->assertUnprocessable()
+            ->assertJsonValidationErrors('payment_arrangement');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('invoices', 0);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertEquals(
+            20,
+            Inventory::query()
+                ->where('location_id', $f['branch']->id)
+                ->where('product_id', $f['products'][0]->id)
+                ->sole()->quantity
+        );
     }
 
     #[Test]
     public function pos_drafts_endpoint_lists_only_current_branch_drafts_with_details(): void
     {
         $f = $this->fixture(20);
-        $f['method']->update(['requires_verification' => true]);
-        $payload = $this->orderPayload($f, [
-            ['product_id' => $f['products'][0]->id, 'quantity' => 1],
-        ]);
-        $payload['payment_arrangement'] = 'pending_verification';
-        $payload['payment_proof'] = \Illuminate\Http\UploadedFile::fake()->image('pending.png');
 
-        $this->actingAs($f['cashier'])->post(route('restaurant.pos.orders.store'), $payload, [
-            'Accept' => 'application/json',
-        ])->assertCreated()->assertJsonPath('status', 'draft');
+        // TISH-POS-DRAFT-FIXTURE-V19
+        $draft = Order::query()->create([
+            'order_number' => 'DRAFT-FEED-'.Str::random(8),
+            'location_id' => $f['branch']->id,
+            'created_by' => $f['cashier']->id,
+            'status' => 'draft',
+            'payment_status' => 'payment_pending',
+            'payment_arrangement' => 'pay_on_pickup',
+            'restaurant_service_type' => 'takeaway',
+            'subtotal' => 10,
+            'total_amount' => 10,
+        ]);
+
+        $draft->items()->create([
+            'product_id' => $f['products'][0]->id,
+            'product_name' => $f['products'][0]->name,
+            'unit_price' => 10,
+            'quantity' => 1,
+            'line_total' => 10,
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('invoices', 0);
 
         $draft = Order::query()->sole();
         $this->actingAs($f['cashier'])->getJson(route('restaurant.pos.drafts', [
@@ -1267,6 +1361,18 @@ class PosCashierShiftSimulationTest extends TestCase
     {
         $f = $this->fixture();
         $f['cashier']->givePermissionTo(Permission::findOrCreate('payments.refund', 'web'));
+
+        $sourceAccount = \App\Models\LocationPaymentAccount::query()->create([
+            'location_id' => $f['branch']->id,
+            'payment_method_id' => $f['method']->id,
+            'name' => 'Simulation refund account',
+            'account_holder_name' => 'Test restaurant',
+            'account_number' => 'TEST-REFUND-ACCOUNT',
+            'is_active' => true,
+            'can_disburse' => true,
+            'is_customer_visible' => false,
+        ]);
+
         $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'),
             $this->orderPayload($f, [['product_id' => $f['products'][0]->id, 'quantity' => 1]])
         )->assertCreated();
@@ -1276,8 +1382,9 @@ class PosCashierShiftSimulationTest extends TestCase
         $this->actingAs($f['cashier'])->post(route('payments.refund', $payment), [
             'amount' => 4,
             'payment_method_id' => $f['method']->id,
+            'source_payment_account_id' => $sourceAccount->id,
             'reason' => 'Partial refund for test',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertEquals(10, $payment->fresh()->amount);
         $this->assertEquals(4, $payment->refunds()->sum('amount'));
@@ -1290,6 +1397,18 @@ class PosCashierShiftSimulationTest extends TestCase
     {
         $f = $this->fixture();
         $f['cashier']->givePermissionTo(Permission::findOrCreate('payments.refund', 'web'));
+
+        $sourceAccount = \App\Models\LocationPaymentAccount::query()->create([
+            'location_id' => $f['branch']->id,
+            'payment_method_id' => $f['method']->id,
+            'name' => 'Simulation refund account',
+            'account_holder_name' => 'Test restaurant',
+            'account_number' => 'TEST-REFUND-ACCOUNT',
+            'is_active' => true,
+            'can_disburse' => true,
+            'is_customer_visible' => false,
+        ]);
+
         $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'),
             $this->orderPayload($f, [['product_id' => $f['products'][0]->id, 'quantity' => 1]])
         )->assertCreated();
@@ -1298,11 +1417,13 @@ class PosCashierShiftSimulationTest extends TestCase
         $this->actingAs($f['cashier'])->post(route('payments.refund', $payment), [
             'amount' => 6,
             'payment_method_id' => $f['method']->id,
+            'source_payment_account_id' => $sourceAccount->id,
             'reason' => 'First partial refund',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($f['cashier'])->post(route('payments.refund', $payment), [
             'amount' => 5,
             'payment_method_id' => $f['method']->id,
+            'source_payment_account_id' => $sourceAccount->id,
             'reason' => 'Invalid overrefund attempt',
         ])->assertSessionHasErrors('amount');
 
@@ -1315,6 +1436,18 @@ class PosCashierShiftSimulationTest extends TestCase
     {
         $f = $this->fixture(5);
         $f['cashier']->givePermissionTo(Permission::findOrCreate('payments.refund', 'web'));
+
+        $sourceAccount = \App\Models\LocationPaymentAccount::query()->create([
+            'location_id' => $f['branch']->id,
+            'payment_method_id' => $f['method']->id,
+            'name' => 'Simulation refund account',
+            'account_holder_name' => 'Test restaurant',
+            'account_number' => 'TEST-REFUND-ACCOUNT',
+            'is_active' => true,
+            'can_disburse' => true,
+            'is_customer_visible' => false,
+        ]);
+
         $p = $f['products'][0];
         $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'),
             $this->orderPayload($f, [['product_id' => $p->id, 'quantity' => 1]])
@@ -1325,8 +1458,9 @@ class PosCashierShiftSimulationTest extends TestCase
         $this->actingAs($f['cashier'])->post(route('payments.refund', $payment), [
             'amount' => 10,
             'payment_method_id' => $f['method']->id,
+            'source_payment_account_id' => $sourceAccount->id,
             'reason' => 'Full refund before cancellation',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('refunded', $payment->fresh()->statusValue());
 
         app(\App\Services\Orders\OrderService::class)
@@ -1746,6 +1880,11 @@ class PosCashierShiftSimulationTest extends TestCase
         // This proves split settlement through PaymentService, not that the
         // current single-method POS checkout UI supports mixed tender.
         $f = $this->fixture();
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate('payments.record', 'web')
+        );
+
         $this->kitchenFixture($f);
         $f['method']->update(['type' => 'cash']);
         $card = PaymentMethod::query()->create([
@@ -2376,6 +2515,2490 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $this->assertDatabaseCount('orders',1);
         $this->assertDatabaseCount('payments',0);
+    }
+
+
+
+    // TISH-BATCH-TESTS-V73
+
+    private function batchAppendFixture(): array
+    {
+        $f = $this->fixture();
+
+        $this->kitchenFixture($f);
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate('orders.update', 'web')
+        );
+
+        config([
+            'restaurant.pos_batch_append_enabled' => true
+        ]);
+
+        $table = RestaurantTable::query()->create([
+            'location_id' => $f['branch']->id,
+            'code' => 'BATCH-01',
+            'name' => 'Batch test table',
+            'capacity' => 4,
+            'is_active' => true,
+        ]);
+
+        $payload = $this->orderPayload($f, [
+            [
+                'product_id' => $f['products'][0]->id,
+                'quantity' => 1,
+            ],
+        ]);
+
+        $payload['pos_action'] = 'kot_print';
+        $payload['service_type'] = 'dine_in';
+        $payload['restaurant_table_id'] = $table->id;
+        $payload['guest_count'] = 2;
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $payload
+            )
+            ->assertCreated();
+
+        $order = Order::query()->sole();
+
+        $this->assertSame(
+            'confirmed', $order->statusValue()
+        );
+
+        $this->assertEquals(10, $order->total_amount);
+        $this->assertNotNull($order->invoice);
+
+        $batch = [
+            'batch_token' => (string) Str::uuid(),
+            'expected_total' => 10,
+            'items' => [
+                [
+                    'product_id' => $f['products'][1]->id,
+                    'quantity' => 2,
+                ],
+                [
+                    'product_id' => $f['products'][2]->id,
+                    'quantity' => 1,
+                ],
+            ],
+        ];
+
+        return [$f, $order, $batch];
+    }
+
+    #[Test]
+    public function pos_batch_success_and_replay(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $invoiceId = $order->invoice->id;
+        $url = route(
+            'restaurant.pos.orders.append-item', $order
+        );
+
+        $this->postJson($url, $batch)
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->postJson($url, $batch)
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $order = $order->fresh();
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertSame($invoiceId, $order->invoice->id);
+        $this->assertEquals(60, $order->total_amount);
+        $this->assertEquals(60, $order->invoice->total_amount);
+        $this->assertSame(3, $order->items()->count());
+
+        foreach ([39, 38, 39] as $i => $expected) {
+            $this->assertEquals(
+                $expected,
+                Inventory::query()
+                    ->where(
+                        'product_id', $f['products'][$i]->id
+                    )->sole()->quantity
+            );
+        }
+
+        $this->assertSame(
+            1, $order->kitchenTickets()->count()
+        );
+
+        $this->assertSame(
+            3,
+            $order->kitchenTickets()->first()
+                ->items()->count()
+        );
+
+        $batch['items'][0]['quantity'] = 3;
+
+        $this->postJson($url, $batch)
+            ->assertUnprocessable();
+
+        $this->assertEquals(
+            60, $order->fresh()->total_amount
+        );
+    }
+
+    #[Test]
+    public function pos_batch_failure_rolls_back_all_lines(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $batch['items'][1]['product_id'] = 999999999;
+
+        $this->postJson(
+            route('restaurant.pos.orders.append-item', $order),
+            $batch
+        )->assertNotFound();
+
+        $order = $order->fresh();
+
+        $this->assertEquals(10, $order->total_amount);
+        $this->assertEquals(10, $order->invoice->total_amount);
+        $this->assertSame(1, $order->items()->count());
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        foreach ([39, 40, 40] as $i => $expected) {
+            $this->assertEquals(
+                $expected,
+                Inventory::query()
+                    ->where(
+                        'product_id', $f['products'][$i]->id
+                    )->sole()->quantity
+            );
+        }
+
+        $this->assertSame(
+            1,
+            $order->kitchenTickets()->first()
+                ->items()->count()
+        );
+    }
+
+    #[Test]
+    public function pos_batch_rejects_stale_total(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $batch['expected_total'] = 5;
+
+        $this->postJson(
+            route('restaurant.pos.orders.append-item', $order),
+            $batch
+        )->assertUnprocessable();
+
+        $this->assertEquals(
+            10, $order->fresh()->total_amount
+        );
+
+        $this->assertSame(
+            1, $order->items()->count()
+        );
+    }
+
+    #[Test]
+    public function pos_batch_requires_update_permission(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $f['cashier']->revokePermissionTo('orders.update');
+
+        $this->actingAs($f['cashier']->fresh())
+            ->postJson(
+                route('restaurant.pos.orders.append-item', $order),
+                $batch
+            )->assertForbidden();
+
+        $this->assertEquals(
+            10, $order->fresh()->total_amount
+        );
+
+        $this->assertSame(
+            1, $order->items()->count()
+        );
+    }
+
+
+
+    #[Test]
+    public function pos_batch_preserves_partial_payment(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $f['method']->update(['type' => 'cash']);
+
+        // TISH-BATCH-PAYMENT-V78
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate(
+                'payments.record', 'web'
+            )
+        );
+
+        $f['cashier']->refresh();
+
+
+        $payment = app(
+            \App\Services\Payments\PaymentService::class
+        )->recordPayment([
+            'order_type' => 'order',
+            'order_id' => $order->id,
+            'payment_method_id' => $f['method']->id,
+            'amount' => 4,
+        ], $f['cashier']);
+
+        $order = $order->fresh();
+
+        $this->assertEquals(
+            4, $order->invoice->paid_amount
+        );
+
+        $invoiceId = $order->invoice->id;
+
+        $url = route(
+            'restaurant.pos.orders.append-item',
+            $order
+        );
+
+        $this->postJson($url, $batch)
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->postJson($url, $batch)
+            ->assertOk();
+
+        $order = $order->fresh();
+
+        $this->assertSame(
+            $invoiceId, $order->invoice->id
+        );
+
+        $this->assertEquals(60, $order->total_amount);
+        $this->assertEquals(60, $order->invoice->total_amount);
+        $this->assertEquals(4, $order->invoice->paid_amount);
+        $this->assertEquals(56, $order->invoice->remaining_amount);
+
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('orders', 1);
+
+        $this->assertEquals(
+            4, $payment->fresh()->amount
+        );
+
+        $this->assertSame(
+            3, $order->items()->count()
+        );
+
+        $this->assertSame(
+            'partially_paid',
+            $order->payment_status?->value
+                ?? (string) $order->payment_status
+        );
+    }
+
+    #[Test]
+    public function pos_batch_preserves_full_payment(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $f['method']->update(['type' => 'cash']);
+
+        // TISH-BATCH-PAYMENT-V78
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate(
+                'payments.record', 'web'
+            )
+        );
+
+        $f['cashier']->refresh();
+
+
+        $payment = app(
+            \App\Services\Payments\PaymentService::class
+        )->recordPayment([
+            'order_type' => 'order',
+            'order_id' => $order->id,
+            'payment_method_id' => $f['method']->id,
+            'amount' => 10,
+        ], $f['cashier']);
+
+        $order = $order->fresh();
+
+        $this->assertEquals(
+            10, $order->invoice->paid_amount
+        );
+
+        $this->assertEquals(
+            0, $order->invoice->remaining_amount
+        );
+
+        $this->assertEquals(
+            10, $order->invoice->total_amount
+        );
+
+        $this->assertSame(
+            'paid',
+            $order->payment_status?->value
+                ?? (string) $order->payment_status
+        );
+
+        $invoiceId = $order->invoice->id;
+
+        $url = route(
+            'restaurant.pos.orders.append-item',
+            $order
+        );
+
+        $this->postJson($url, $batch)
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->postJson($url, $batch)
+            ->assertOk();
+
+        $order = $order->fresh();
+
+        $this->assertSame(
+            $invoiceId, $order->invoice->id
+        );
+
+        $this->assertEquals(60, $order->total_amount);
+        $this->assertEquals(60, $order->invoice->total_amount);
+        $this->assertEquals(10, $order->invoice->paid_amount);
+        $this->assertEquals(50, $order->invoice->remaining_amount);
+
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('orders', 1);
+
+        $this->assertEquals(
+            10, $payment->fresh()->amount
+        );
+
+        $this->assertSame(
+            3, $order->items()->count()
+        );
+
+        $this->assertSame(
+            'partially_paid',
+            $order->payment_status?->value
+                ?? (string) $order->payment_status
+        );
+    }
+
+
+
+
+    // TISH-RECOVERY-TESTS-V95
+
+    #[Test]
+    public function pos_batch_recovery_committed(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $url = route(
+            'restaurant.pos.orders.append-item', $order
+        );
+
+        $statusUrl = $url . '?' . http_build_query([
+            'batch_recovery' => 'status',
+            'batch_token' => $batch['batch_token'],
+        ]);
+
+        $this->getJson($statusUrl)
+            ->assertOk()
+            ->assertJsonPath('state', 'unknown');
+
+        $this->postJson($url, $batch)
+            ->assertOk();
+
+        $this->getJson($statusUrl)
+            ->assertOk()
+            ->assertJsonPath('state', 'committed');
+
+        $this->postJson($url, [
+            'batch_recovery' => 'cancel',
+            'batch_token' => $batch['batch_token'],
+        ])->assertOk()
+            ->assertJsonPath('state', 'committed');
+
+        $this->postJson($url, $batch)
+            ->assertOk();
+
+        $order = $order->fresh();
+
+        $this->assertEquals(60, $order->total_amount);
+        $this->assertEquals(60, $order->invoice->total_amount);
+        $this->assertSame(3, $order->items()->count());
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        foreach ([39, 38, 39] as $i => $expected) {
+            $this->assertEquals(
+                $expected,
+                Inventory::query()
+                    ->where(
+                        'product_id', $f['products'][$i]->id
+                    )->sole()->quantity
+            );
+        }
+
+        $this->assertSame(
+            3,
+            $order->kitchenTickets()->first()
+                ->items()->count()
+        );
+    }
+
+    #[Test]
+    public function pos_batch_recovery_cancel_blocks_late_request(): void
+    {
+        [$f, $order, $batch] =
+            $this->batchAppendFixture();
+
+        $url = route(
+            'restaurant.pos.orders.append-item', $order
+        );
+
+        $cancel = [
+            'batch_recovery' => 'cancel',
+            'batch_token' => $batch['batch_token'],
+        ];
+
+        $this->postJson($url, $cancel)
+            ->assertOk()
+            ->assertJsonPath('state', 'cancelled');
+
+        $this->postJson($url, $cancel)
+            ->assertOk()
+            ->assertJsonPath('state', 'cancelled');
+
+        $this->getJson(
+            $url . '?' . http_build_query([
+                'batch_recovery' => 'status',
+                'batch_token' => $batch['batch_token'],
+            ])
+        )->assertOk()
+            ->assertJsonPath('state', 'cancelled');
+
+        $this->postJson($url, $batch)
+            ->assertUnprocessable();
+
+        $order = $order->fresh();
+
+        $this->assertEquals(10, $order->total_amount);
+        $this->assertEquals(10, $order->invoice->total_amount);
+        $this->assertSame(1, $order->items()->count());
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        foreach ([39, 40, 40] as $i => $expected) {
+            $this->assertEquals(
+                $expected,
+                Inventory::query()
+                    ->where(
+                        'product_id', $f['products'][$i]->id
+                    )->sole()->quantity
+            );
+        }
+
+        $this->assertSame(
+            1,
+            $order->kitchenTickets()->first()
+                ->items()->count()
+        );
+    }
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_existing_order_conversion_is_atomic(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+
+        $actor = $f['cashier'];
+
+        $actor->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create', 'web'
+            )
+        );
+
+        $invoice = $order->invoice;
+        $orderId = $order->id;
+        $invoiceId = $invoice->id;
+        $tableId = $order->restaurant_table_id;
+        $sessionId = $order->restaurant_table_session_id;
+        $invoiceNumber = $invoice->invoice_number;
+        $orderNumber = $order->order_number;
+
+        $this->assertEquals(0, $invoice->paid_amount);
+        $this->assertEquals(10, $invoice->total_amount);
+        $this->assertDatabaseCount('payments', 0);
+
+        $stockBefore = \App\Models\Inventory::query()
+            ->orderBy('id')->get()->toArray();
+
+        $itemsBefore = $order->items()
+            ->orderBy('id')->get();
+
+        $token = (string) \Illuminate\Support\Str::uuid();
+
+        $service = app(
+            \App\Services\Restaurant\Hospitality\FullOrderHospitalityService::class
+        );
+
+        $event = $service->convert(
+            $order,
+            $actor,
+            $token,
+            'Approved hospitality integration test',
+            1000
+        );
+
+        $order->refresh();
+        $invoice->refresh();
+
+        $this->assertSame($orderId, $order->id);
+        $this->assertSame($invoiceId, $order->invoice->id);
+        $this->assertSame($tableId, $order->restaurant_table_id);
+        $this->assertSame($sessionId, $order->restaurant_table_session_id);
+        $this->assertSame($orderNumber, $order->order_number);
+        $this->assertSame($invoiceNumber, $invoice->invoice_number);
+
+        $this->assertEquals(10, $order->subtotal);
+        $this->assertEquals(10, $order->discount_amount);
+        $this->assertEquals(0, $order->total_amount);
+
+        $this->assertEquals(0, $invoice->total_amount);
+        $this->assertEquals(0, $invoice->paid_amount);
+        $this->assertEquals(0, $invoice->remaining_amount);
+
+        $this->assertSame(
+            'complimentary',
+            $order->getRawOriginal('payment_arrangement')
+        );
+
+        $this->assertSame(
+            'paid',
+            $order->getRawOriginal('payment_status')
+        );
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertSame(
+            $stockBefore,
+            \App\Models\Inventory::query()
+                ->orderBy('id')->get()->toArray()
+        );
+
+        $itemsAfter = $order->items()
+            ->orderBy('id')->get();
+
+        $this->assertCount($itemsBefore->count(), $itemsAfter);
+
+        foreach ($itemsBefore as $index => $item) {
+            $this->assertSame(
+                $item->id,
+                $itemsAfter[$index]->id
+            );
+
+            $this->assertEquals(
+                $item->quantity,
+                $itemsAfter[$index]->quantity
+            );
+
+            $this->assertEquals(
+                $item->unit_price,
+                $itemsAfter[$index]->unit_price
+            );
+        }
+
+        $this->assertDatabaseHas('pos_hospitality_events', [
+            'operation_token' => $token,
+            'order_id' => $orderId,
+            'invoice_id' => $invoiceId,
+            'mode' => 'convert_order',
+            'gross_before_cents' => 1000,
+            'gross_after_cents' => 1000,
+            'hospitality_after_cents' => 1000,
+            'net_before_cents' => 1000,
+            'net_after_cents' => 0,
+        ]);
+
+        $replay = $service->convert(
+            $order,
+            $actor,
+            $token,
+            'Approved hospitality integration test',
+            1000
+        );
+
+        $this->assertSame($event->id, $replay->id);
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 1
+        );
+
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_existing_order_rejects_stale_total(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+
+        $actor = $f['cashier'];
+
+        $actor->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create', 'web'
+            )
+        );
+
+        try {
+            app(
+                \App\Services\Restaurant\Hospitality\FullOrderHospitalityService::class
+            )->convert(
+                $order,
+                $actor,
+                (string) \Illuminate\Support\Str::uuid(),
+                'Stale total integration test',
+                999
+            );
+
+            $this->fail('Stale total must be rejected.');
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+
+            $this->assertArrayHasKey(
+                'hospitality',
+                $e->errors()
+            );
+        }
+
+        $this->assertEquals(
+            10, $order->fresh()->total_amount
+        );
+
+        $this->assertEquals(
+            10, $order->fresh()->invoice->total_amount
+        );
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 0
+        );
+
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_item_conversion_is_atomic(): void
+    {
+        [$f, $order, $batch] = $this->batchAppendFixture();
+
+        $actor = $f['cashier'];
+
+        $actor->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create', 'web'
+            )
+        );
+
+        app(\App\Services\Orders\OrderService::class)
+            ->appendPosLine($order, [
+                'product_id' => $f['products'][1]->id,
+                'quantity' => 1,
+                'expected_total' => 10,
+                'append_token' =>
+                    (string) \Illuminate\Support\Str::uuid(),
+            ], $actor);
+
+        $order->refresh();
+
+        $this->assertEquals(25, $order->total_amount);
+
+        $invoice = $order->invoice;
+
+        $item = $order->items()
+            ->where('product_id', $f['products'][1]->id)
+            ->sole();
+
+        $originalItem = $item->getAttributes();
+
+        $stockBefore = \App\Models\Inventory::query()
+            ->orderBy('id')->get()->toArray();
+
+        $ticketsBefore = \Illuminate\Support\Facades\DB
+            ::table('kitchen_tickets')
+            ->orderBy('id')->get()->toArray();
+
+        $ticketItemsBefore = \Illuminate\Support\Facades\DB
+            ::table('kitchen_ticket_items')
+            ->orderBy('id')->get()->toArray();
+
+        $invoiceId = $invoice->id;
+        $tableId = $order->restaurant_table_id;
+        $sessionId = $order->restaurant_table_session_id;
+
+        $token = (string) \Illuminate\Support\Str::uuid();
+
+        $service = app(
+            \App\Services\Restaurant\Hospitality\ItemHospitalityService::class
+        );
+
+        $event = $service->convert(
+            $order,
+            $actor,
+            $item->id,
+            $token,
+            'Approved item hospitality test',
+            2500
+        );
+
+        $order->refresh();
+        $invoice->refresh();
+        $item->refresh();
+
+        $this->assertTrue($item->is_complimentary);
+
+        $this->assertEquals(15, $item->unit_price);
+        $this->assertEquals(15, $item->discount_amount);
+        $this->assertEquals(0, $item->line_total);
+        $this->assertEquals(1, $item->quantity);
+
+        $this->assertEquals(10, $order->total_amount);
+        $this->assertEquals(10, $invoice->total_amount);
+        $this->assertEquals(10, $invoice->remaining_amount);
+        $this->assertEquals(0, $invoice->paid_amount);
+
+        $this->assertSame($invoiceId, $order->invoice->id);
+        $this->assertSame($tableId, $order->restaurant_table_id);
+        $this->assertSame(
+            $sessionId,
+            $order->restaurant_table_session_id
+        );
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertDatabaseHas('invoice_items', [
+            'invoice_id' => $invoiceId,
+            'order_item_id' => $item->id,
+            'is_complimentary' => true,
+            'discount_amount' => 15,
+            'line_total' => 0,
+        ]);
+
+        $this->assertSame(
+            $stockBefore,
+            \App\Models\Inventory::query()
+                ->orderBy('id')->get()->toArray()
+        );
+
+        $this->assertEquals(
+            $ticketsBefore,
+            \Illuminate\Support\Facades\DB
+                ::table('kitchen_tickets')
+                ->orderBy('id')->get()->toArray()
+        );
+
+        $this->assertEquals(
+            $ticketItemsBefore,
+            \Illuminate\Support\Facades\DB
+                ::table('kitchen_ticket_items')
+                ->orderBy('id')->get()->toArray()
+        );
+
+        $this->assertEquals(
+            $originalItem['cost_total_snapshot'] ?? null,
+            $item->cost_total_snapshot
+        );
+
+        if ($item->cost_snapshotted_at) {
+            $this->assertEquals(
+                0,
+                $item->net_revenue_snapshot
+            );
+
+            $this->assertEquals(
+                -(float) $item->cost_total_snapshot,
+                $item->gross_profit_snapshot
+            );
+        }
+
+        $this->assertDatabaseHas('pos_hospitality_events', [
+            'operation_token' => $token,
+            'order_id' => $order->id,
+            'invoice_id' => $invoiceId,
+            'order_item_id' => $item->id,
+            'mode' => 'convert_item',
+            'gross_before_cents' => 2500,
+            'gross_after_cents' => 2500,
+            'hospitality_after_cents' => 1500,
+            'net_before_cents' => 2500,
+            'net_after_cents' => 1000,
+        ]);
+
+        $this->assertDatabaseHas('sales_ledger_entries', [
+            'invoice_id' => $invoiceId,
+            'entry_type' => 'sale_cancellation',
+            'amount' => 15,
+        ]);
+
+        $ledgerCount = \App\Models\SalesLedgerEntry::query()
+            ->where('invoice_id', $invoiceId)->count();
+
+        $replay = $service->convert(
+            $order,
+            $actor,
+            $item->id,
+            $token,
+            'Approved item hospitality test',
+            2500
+        );
+
+        $this->assertSame($event->id, $replay->id);
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 1
+        );
+
+        $this->assertEquals(
+            $ledgerCount,
+            \App\Models\SalesLedgerEntry::query()
+                ->where('invoice_id', $invoiceId)->count()
+        );
+
+        $this->assertEquals(
+            10,
+            $order->fresh()->total_amount
+        );
+    }
+
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_append_item_is_atomic(): void
+    {
+
+        \App\Models\Module::query()->updateOrCreate(
+            ['code' => 'costing'],
+            [
+                'name' => 'Costing',
+                'type' => 'optional',
+                'is_active' => true,
+            ]
+        );
+
+        app(\App\Services\ModuleService::class)
+            ->invalidate();
+
+        $this->assertTrue(
+            app(\App\Services\Finance\CostingService::class)
+                ->enabled(),
+            'Costing must be enabled for this integration test.'
+        );
+
+        [$f, $order, $batch] = $this->batchAppendFixture();
+
+
+        $this->assertTrue(
+            app(\App\Services\Finance\CostingService::class)
+                ->enabled(),
+            'Costing must remain enabled after fixture creation.'
+        );
+
+        $actor = $f['cashier'];
+
+        $actor->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create', 'web'
+            )
+        );
+
+        $invoiceId = $order->invoice->id;
+        $orderId = $order->id;
+        $tableId = $order->restaurant_table_id;
+        $sessionId = $order->restaurant_table_session_id;
+
+        $this->assertEquals(10, $order->total_amount);
+        $this->assertEquals(1, $order->items()->count());
+
+        $line = [
+            'product_id' => $f['products'][1]->id,
+            'quantity' => 1,
+        ];
+
+        $token = (string) \Illuminate\Support\Str::uuid();
+
+        $service = app(
+            \App\Services\Restaurant\Hospitality\AppendHospitalityService::class
+        );
+
+        $event = $service->append(
+            $order,
+            $actor,
+            $line,
+            $token,
+            'Approved complimentary append test',
+            1000
+        );
+
+        $order->refresh();
+        $invoice = $order->invoice;
+
+        $item = $order->items()
+            ->where('product_id', $line['product_id'])
+            ->sole();
+
+        $this->assertEquals(2, $order->items()->count());
+
+        $this->assertTrue($item->is_complimentary);
+        $this->assertEquals(15, $item->unit_price);
+        $this->assertEquals(15, $item->discount_amount);
+        $this->assertEquals(0, $item->line_total);
+        $this->assertEquals(1, $item->quantity);
+
+        $this->assertEquals(10, $order->total_amount);
+        $this->assertEquals(10, $invoice->total_amount);
+        $this->assertEquals(10, $invoice->remaining_amount);
+        $this->assertEquals(0, $invoice->paid_amount);
+
+        $this->assertSame($orderId, $order->id);
+        $this->assertSame($invoiceId, $invoice->id);
+        $this->assertSame($tableId, $order->restaurant_table_id);
+        $this->assertSame(
+            $sessionId,
+            $order->restaurant_table_session_id
+        );
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertDatabaseHas('invoice_items', [
+            'invoice_id' => $invoiceId,
+            'order_item_id' => $item->id,
+            'is_complimentary' => true,
+            'discount_amount' => 15,
+            'line_total' => 0,
+        ]);
+
+        $this->assertDatabaseHas('kitchen_ticket_items', [
+            'order_item_id' => $item->id,
+            'quantity' => 1,
+        ]);
+
+        $this->assertEquals(
+            1,
+            \Illuminate\Support\Facades\DB
+                ::table('kitchen_ticket_items')
+                ->where('order_item_id', $item->id)
+                ->count()
+        );
+
+
+        $this->assertNotNull($item->cost_snapshotted_at);
+
+        $this->assertEquals(
+            4,
+            $item->unit_cost_snapshot
+        );
+
+        $this->assertEquals(
+            4,
+            $item->cost_total_snapshot
+        );
+
+        $this->assertSame(
+            'inventory_consumption',
+            $item->cost_source
+        );
+
+        $this->assertEquals(
+            -4,
+            $item->gross_profit_snapshot
+        );
+
+        $this->assertEquals(
+            39,
+            \App\Models\Inventory::query()
+                ->where('location_id', $order->location_id)
+                ->where('product_id', $item->product_id)
+                ->sole()->quantity
+        );
+
+
+
+        $this->assertGreaterThan(
+            0,
+            (float) $item->cost_total_snapshot
+        );
+
+        $this->assertEquals(
+            0,
+            $item->net_revenue_snapshot
+        );
+
+        $this->assertEquals(
+            -(float) $item->cost_total_snapshot,
+            $item->gross_profit_snapshot
+        );
+
+        $this->assertDatabaseHas('pos_hospitality_events', [
+            'operation_token' => $token,
+            'order_id' => $orderId,
+            'invoice_id' => $invoiceId,
+            'order_item_id' => $item->id,
+            'mode' => 'append_item',
+            'gross_before_cents' => 1000,
+            'gross_after_cents' => 2500,
+            'hospitality_before_cents' => 0,
+            'hospitality_after_cents' => 1500,
+            'net_before_cents' => 1000,
+            'net_after_cents' => 1000,
+        ]);
+
+        $ledger = \App\Models\SalesLedgerEntry::query()
+            ->where('invoice_id', $invoiceId);
+
+        $sales = (float) (clone $ledger)
+            ->where('entry_type', 'sale')
+            ->sum('amount');
+
+        $cancellations = (float) (clone $ledger)
+            ->where('entry_type', 'sale_cancellation')
+            ->sum('amount');
+
+        $this->assertEquals(
+            10,
+            $sales - $cancellations
+        );
+
+        $stockAfter = \App\Models\Inventory::query()
+            ->orderBy('id')->get()->toArray();
+
+        $ledgerCount = (clone $ledger)->count();
+
+        $replay = $service->append(
+            $order,
+            $actor,
+            $line,
+            $token,
+            'Approved complimentary append test',
+            1000
+        );
+
+        $this->assertSame($event->id, $replay->id);
+
+        $this->assertEquals(
+            2,
+            $order->items()->count()
+        );
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 1
+        );
+
+        $this->assertSame(
+            $stockAfter,
+            \App\Models\Inventory::query()
+                ->orderBy('id')->get()->toArray()
+        );
+
+        $this->assertEquals(
+            $ledgerCount,
+            (clone $ledger)->count()
+        );
+
+        $this->assertEquals(
+            1,
+            \Illuminate\Support\Facades\DB
+                ::table('kitchen_ticket_items')
+                ->where('order_item_id', $item->id)
+                ->count()
+        );
+
+        $this->assertEquals(
+            10,
+            $order->fresh()->total_amount
+        );
+    }
+
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_append_security_and_rollback(): void
+    {
+        [$f, $order, $batch] = $this->batchAppendFixture();
+
+        $actor = $f['cashier'];
+
+        $service = app(
+            \App\Services\Restaurant\Hospitality\AppendHospitalityService::class
+        );
+
+        $permission =
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create',
+                'web'
+            );
+
+        $actor->revokePermissionTo($permission);
+
+        $actor->refresh();
+
+        $this->assertFalse(
+            $actor->can('restaurant_pos.complimentary.create')
+        );
+
+        $line = [
+            'product_id' => $f['products'][1]->id,
+            'quantity' => 1,
+        ];
+
+        $snapshot = function () use ($order): array {
+            $db = \Illuminate\Support\Facades\DB::class;
+
+            $result = [];
+
+            foreach ([
+                'orders',
+                'order_items',
+                'invoices',
+                'invoice_items',
+                'inventories',
+                'order_inventory_consumptions',
+                'kitchen_tickets',
+                'kitchen_ticket_items',
+                'payments',
+                'sales_ledger_entries',
+                'pos_hospitality_events',
+            ] as $table) {
+                $result[$table] = $db::table($table)
+                    ->orderBy('id')
+                    ->get()
+                    ->map(fn ($row) => (array) $row)
+                    ->all();
+            }
+
+            return $result;
+        };
+
+        $before = $snapshot();
+
+        // Unauthorized actor.
+        try {
+            $service->append(
+                $order,
+                $actor,
+                $line,
+                (string) \Illuminate\Support\Str::uuid(),
+                'Unauthorized hospitality attempt',
+                1000
+            );
+
+            $this->fail('Unauthorized hospitality accepted.');
+
+        } catch (
+            \Illuminate\Validation\ValidationException |
+            \Illuminate\Auth\Access\AuthorizationException $e
+        ) {
+            $this->assertTrue(true);
+        }
+
+        $this->assertSame($before, $snapshot());
+
+        $actor->givePermissionTo($permission);
+        $actor->refresh();
+
+        // Stale invoice total.
+        try {
+            $service->append(
+                $order,
+                $actor,
+                $line,
+                (string) \Illuminate\Support\Str::uuid(),
+                'Stale invoice test',
+                999
+            );
+
+            $this->fail('Stale invoice accepted.');
+
+        } catch (
+            \Illuminate\Validation\ValidationException $e
+        ) {
+            $this->assertTrue(true);
+        }
+
+        $this->assertSame($before, $snapshot());
+
+
+        // Force a late failure after stock, kitchen and
+        // invoice mutations, but before hospitality commit.
+
+        $dispatcher = \App\Models\PosHospitalityEvent
+            ::getEventDispatcher();
+
+        $isolatedDispatcher = clone $dispatcher;
+
+        $failureReached = false;
+
+        $isolatedDispatcher->listen(
+            'eloquent.creating: '
+                . \App\Models\PosHospitalityEvent::class,
+            function () use (&$failureReached) {
+                $failureReached = true;
+
+                throw new \RuntimeException(
+                    'HOSPITALITY_FORCED_ROLLBACK'
+                );
+            }
+        );
+
+        \App\Models\PosHospitalityEvent
+            ::setEventDispatcher($isolatedDispatcher);
+
+        $rollbackToken =
+            (string) \Illuminate\Support\Str::uuid();
+
+        try {
+            $service->append(
+                $order,
+                $actor,
+                $line,
+                $rollbackToken,
+                'Forced late rollback test',
+                1000
+            );
+
+            $this->fail(
+                'Forced rollback did not occur.'
+            );
+
+        } catch (\RuntimeException $e) {
+            $this->assertSame(
+                'HOSPITALITY_FORCED_ROLLBACK',
+                $e->getMessage()
+            );
+        } finally {
+            \App\Models\PosHospitalityEvent
+                ::setEventDispatcher($dispatcher);
+        }
+
+        $this->assertTrue($failureReached);
+
+        $this->assertSame(
+            $before,
+            $snapshot(),
+            'Late failure must roll back all database mutations.'
+        );
+
+        $this->assertDatabaseMissing(
+            'pos_hospitality_events',
+            ['operation_token' => $rollbackToken]
+        );
+
+        $order->refresh();
+
+        // Valid operation.
+        $token = (string) \Illuminate\Support\Str::uuid();
+
+        $event = $service->append(
+            $order,
+            $actor,
+            $line,
+            $token,
+            'Approved hospitality security test',
+            1000
+        );
+
+        $this->assertNotNull($event->id);
+
+        $after = $snapshot();
+
+        // Reuse token with different quantity.
+        try {
+            $service->append(
+                $order->fresh(),
+                $actor,
+                [
+                    'product_id' => $line['product_id'],
+                    'quantity' => 2,
+                ],
+                $token,
+                'Approved hospitality security test',
+                1000
+            );
+
+            $this->fail('Modified replay accepted.');
+
+        } catch (
+            \Illuminate\Validation\ValidationException $e
+        ) {
+            $this->assertTrue(true);
+        }
+
+        $this->assertSame($after, $snapshot());
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 1
+        );
+
+        $this->assertEquals(
+            10,
+            $order->fresh()->total_amount
+        );
+    }
+
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_http_endpoint_is_secure(): void
+    {
+        [$f, $order, $batch] = $this->batchAppendFixture();
+
+        $actor = $f['cashier'];
+
+        $permission =
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create', 'web'
+            );
+
+        $actor->revokePermissionTo($permission);
+        $actor->refresh();
+
+        $url = route(
+            'restaurant.pos.orders.hospitality',
+            $order
+        );
+
+        $payload = [
+            'mode' => 'append_item',
+            'operation_token' =>
+                (string) \Illuminate\Support\Str::uuid(),
+            'reason' => 'Approved HTTP hospitality test',
+            'expected_total_cents' => 1000,
+            'item' => [
+                'product_id' => $f['products'][1]->id,
+                'quantity' => 1,
+            ],
+        ];
+
+        $this->actingAs($actor)
+            ->postJson($url, $payload)
+            ->assertForbidden();
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 0
+        );
+
+        $actor->givePermissionTo($permission);
+        $actor->refresh();
+
+        $this->actingAs($actor)
+            ->postJson($url, array_replace(
+                $payload,
+                ['expected_total_cents' => 999]
+            ))
+            ->assertUnprocessable();
+
+        $this->postJson($url, array_replace(
+            $payload,
+            ['reason' => '']
+        ))->assertUnprocessable();
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 0
+        );
+
+        $response = $this->postJson($url, $payload)
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('mode', 'append_item')
+            ->assertJsonPath('order_id', $order->id)
+            ->assertJsonPath('invoice_id', $order->invoice->id)
+            ->assertJsonPath('total_cents', 1000)
+            ->assertJsonPath('due_cents', 1000)
+            ->assertJsonPath('paid_cents', 0)
+            ->assertJsonPath('hospitality_cents', 1500);
+
+        $eventId = $response->json('event_id');
+
+        $this->postJson($url, $payload)
+            ->assertOk()
+            ->assertJsonPath('event_id', $eventId);
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 1
+        );
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertSame(
+            2,
+            $order->items()->count()
+        );
+
+        $this->assertSame(
+            1,
+            $order->items()
+                ->where('is_complimentary', true)
+                ->count()
+        );
+    }
+
+
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_mixed_order_conversion_is_atomic(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+
+        $actor = $f['cashier'];
+
+        $actor->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create',
+                'web'
+            )
+        );
+
+        $invoiceId = $order->invoice->id;
+        $tableId = $order->restaurant_table_id;
+        $sessionId = $order->restaurant_table_session_id;
+
+        $append = app(
+            \App\Services\Restaurant\Hospitality\AppendHospitalityService::class
+        );
+
+        $first = $append->append(
+            $order,
+            $actor,
+            [
+                'product_id' => $f['products'][1]->id,
+                'quantity' => 1,
+                'modifiers' => [],
+            ],
+            (string) \Illuminate\Support\Str::uuid(),
+            'Approved complimentary product',
+            1000
+        );
+
+        $order->refresh();
+
+        $this->assertEquals(10, $order->total_amount);
+
+        $this->assertEquals(
+            1500,
+            $first->hospitality_after_cents
+        );
+
+        $stockBefore = \App\Models\Inventory::query()
+            ->orderBy('id')->get()->toArray();
+
+        $itemsBefore = $order->items()
+            ->orderBy('id')->get()->toArray();
+
+        $kitchenBefore = \Illuminate\Support\Facades\DB::table(
+            'kitchen_ticket_items'
+        )->orderBy('id')->get()->toArray();
+
+        $service = app(
+            \App\Services\Restaurant\Hospitality\FullOrderHospitalityService::class
+        );
+
+        $token = (string) \Illuminate\Support\Str::uuid();
+
+        $event = $service->convert(
+            $order,
+            $actor,
+            $token,
+            'Approved complete hospitality',
+            1000
+        );
+
+        $order->refresh();
+        $invoice = $order->invoice;
+
+        $this->assertEquals(2500, $event->gross_before_cents);
+        $this->assertEquals(2500, $event->gross_after_cents);
+        $this->assertEquals(1500, $event->hospitality_before_cents);
+        $this->assertEquals(2500, $event->hospitality_after_cents);
+        $this->assertEquals(1000, $event->net_before_cents);
+        $this->assertEquals(0, $event->net_after_cents);
+
+        $this->assertEquals(10, $order->subtotal);
+        $this->assertEquals(10, $order->discount_amount);
+        $this->assertEquals(0, $order->total_amount);
+
+        $this->assertEquals(0, $invoice->total_amount);
+        $this->assertEquals(0, $invoice->paid_amount);
+        $this->assertEquals(0, $invoice->remaining_amount);
+
+        $this->assertSame($invoiceId, $invoice->id);
+        $this->assertSame($tableId, $order->restaurant_table_id);
+        $this->assertSame($sessionId, $order->restaurant_table_session_id);
+
+        $this->assertSame(
+            'complimentary',
+            $order->getRawOriginal('payment_arrangement')
+        );
+
+        $this->assertSame(
+            'paid',
+            $order->getRawOriginal('payment_status')
+        );
+
+        $this->assertEquals(
+            $itemsBefore,
+            $order->items()->orderBy('id')->get()->toArray()
+        );
+
+        $this->assertEquals(
+            $stockBefore,
+            \App\Models\Inventory::query()
+                ->orderBy('id')->get()->toArray()
+        );
+
+        $this->assertEquals(
+            $kitchenBefore,
+            \Illuminate\Support\Facades\DB::table(
+                'kitchen_ticket_items'
+            )->orderBy('id')->get()->toArray()
+        );
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('pos_hospitality_events', 2);
+
+        $replay = $service->convert(
+            $order,
+            $actor,
+            $token,
+            'Approved complete hospitality',
+            1000
+        );
+
+        $this->assertSame($event->id, $replay->id);
+
+        $this->assertDatabaseCount('pos_hospitality_events', 2);
+    }
+
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_reports_and_receipts_are_consistent(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+
+        $actor = $f['cashier'];
+
+        foreach ([
+            'restaurant_pos.complimentary.create',
+            'restaurant_pos.orders.recent',
+            'restaurant_pos.orders.details',
+            'restaurant_pos.invoice.print',
+            'orders.view',
+        ] as $permission) {
+            $actor->givePermissionTo(
+                \Spatie\Permission\Models\Permission::findOrCreate(
+                    $permission, 'web'
+                )
+            );
+        }
+
+        $this->actingAs($actor);
+
+        $invoiceId = $order->invoice->id;
+
+        $params = [
+            'location_id' => $f['branch']->id,
+            'from' => \Carbon\CarbonImmutable::now(
+                'Asia/Gaza'
+            )->toDateString(),
+            'to' => \Carbon\CarbonImmutable::now(
+                'Asia/Gaza'
+            )->toDateString(),
+        ];
+
+        $reportUrl = route(
+            'restaurant.pos.report-center',
+            $params
+        );
+
+        $historyUrl = static function (string $mode)
+            use ($params): string {
+
+            return route(
+                'restaurant.pos.order-center',
+                $params + ['hospitality' => $mode]
+            );
+        };
+
+        $printUrl = route(
+            'restaurant.pos.orders.invoice-print',
+            $order
+        );
+
+        // Baseline: ordinary unpaid account.
+
+        $baseline = $this->get($reportUrl)
+            ->assertOk()
+            ->viewData('summary');
+
+        $this->assertEquals(10, $baseline['order_value']);
+        $this->assertEquals(0, $baseline['hospitality_value']);
+        $this->assertEquals(0, $baseline['hospitality_count']);
+
+        // Append one complimentary product.
+
+        app(
+            \App\Services\Restaurant\Hospitality\AppendHospitalityService::class
+        )->append(
+            $order,
+            $actor,
+            [
+                'product_id' => $f['products'][1]->id,
+                'quantity' => 1,
+                'modifiers' => [],
+            ],
+            (string) \Illuminate\Support\Str::uuid(),
+            'Approved complimentary product',
+            1000
+        );
+
+        $order->refresh();
+
+        $partial = $this->get($reportUrl)
+            ->assertOk()
+            ->viewData('summary');
+
+        $this->assertEquals(1, $partial['approved_count']);
+        $this->assertEquals(10, $partial['order_value']);
+        $this->assertEquals(15, $partial['hospitality_value']);
+        $this->assertEquals(1, $partial['hospitality_count']);
+        $this->assertEquals(1, $partial['partial_hospitality_count']);
+        $this->assertEquals(15, $partial['partial_hospitality_value']);
+        $this->assertEquals(0, $partial['full_hospitality_count']);
+        $this->assertEquals(0, $partial['full_hospitality_value']);
+        $this->assertEquals(0, $partial['ordinary_discounts']);
+
+        $partialHistory = $this->get($historyUrl('partial'))
+            ->assertOk()
+            ->viewData('orders');
+
+        $this->assertEquals(1, $partialHistory->total());
+
+        $this->assertEquals(
+            $order->id,
+            $partialHistory->first()->id
+        );
+
+        $this->assertEquals(
+            15,
+            $partialHistory->first()->hospitality_line_value
+        );
+
+        $this->assertEquals(
+            0,
+            $this->get($historyUrl('full'))
+                ->assertOk()
+                ->viewData('orders')
+                ->total()
+        );
+
+        $this->assertEquals(
+            1,
+            $this->get($historyUrl('any'))
+                ->assertOk()
+                ->viewData('orders')
+                ->total()
+        );
+
+        $this->get($printUrl)
+            ->assertOk()
+            ->assertSee('ضيافة / Complimentary')
+            ->assertSee('قيمة الضيافة')
+            ->assertSee('15.00');
+
+        $this->assertEquals(
+            10,
+            $order->invoice->remaining_amount
+        );
+
+        $this->assertDatabaseCount('payments', 0);
+
+        // Convert the mixed account to full hospitality.
+
+        app(
+            \App\Services\Restaurant\Hospitality\FullOrderHospitalityService::class
+        )->convert(
+            $order,
+            $actor,
+            (string) \Illuminate\Support\Str::uuid(),
+            'Approved complete hospitality',
+            1000
+        );
+
+        $order->refresh();
+
+        $full = $this->get($reportUrl)
+            ->assertOk()
+            ->viewData('summary');
+
+        $this->assertEquals(1, $full['approved_count']);
+        $this->assertEquals(0, $full['order_value']);
+        $this->assertEquals(25, $full['hospitality_value']);
+        $this->assertEquals(1, $full['hospitality_count']);
+        $this->assertEquals(1, $full['full_hospitality_count']);
+        $this->assertEquals(25, $full['full_hospitality_value']);
+        $this->assertEquals(0, $full['partial_hospitality_count']);
+        $this->assertEquals(0, $full['partial_hospitality_value']);
+        $this->assertEquals(0, $full['ordinary_discounts']);
+
+        foreach ([
+            'any' => 1,
+            'full' => 1,
+            'partial' => 0,
+        ] as $mode => $count) {
+
+            $history = $this->get($historyUrl($mode))
+                ->assertOk()
+                ->viewData('orders');
+
+            $this->assertEquals(
+                $count,
+                $history->total()
+            );
+        }
+
+        $this->get($printUrl)
+            ->assertOk()
+            ->assertSee('ضيافة / Complimentary')
+            ->assertSee('قيمة الضيافة')
+            ->assertSee('25.00')
+            ->assertSee('المبلغ المحصل');
+
+        $this->assertEquals(
+            $invoiceId,
+            $order->invoice->id
+        );
+
+        $this->assertEquals(0, $order->invoice->total_amount);
+        $this->assertEquals(0, $order->invoice->paid_amount);
+        $this->assertEquals(0, $order->invoice->remaining_amount);
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('pos_hospitality_events', 2);
+    }
+
+
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_stale_order_update_is_rejected(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+
+        $actor = $f['cashier'];
+
+        $actor->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create',
+                'web'
+            )
+        );
+
+        $staleOrder = \App\Models\Order::query()
+            ->findOrFail($order->id);
+
+        $originalArrangement =
+            $staleOrder->getRawOriginal('payment_arrangement');
+
+        $originalInvoiceId = $order->invoice->id;
+
+        $originalItems = $staleOrder->items()
+            ->orderBy('id')->get()->toArray();
+
+        app(
+            \App\Services\Restaurant\Hospitality\FullOrderHospitalityService::class
+        )->convert(
+            $order,
+            $actor,
+            (string) \Illuminate\Support\Str::uuid(),
+            'Approved full hospitality',
+            1000
+        );
+
+        $this->assertSame(
+            'complimentary',
+            $order->fresh()->getRawOriginal('payment_arrangement')
+        );
+
+        $this->assertSame(
+            $originalArrangement,
+            $staleOrder->getRawOriginal('payment_arrangement')
+        );
+
+        try {
+
+            app(
+                \App\Services\Orders\OrderService::class
+            )->updateOrder(
+                $staleOrder,
+                [
+                    'customer_id' => $staleOrder->customer_id,
+                    'payment_arrangement' => $originalArrangement,
+                    'notes' => 'Stale cashier update',
+                    'items' => [],
+                ],
+                $actor
+            );
+
+            $this->fail(
+                'A stale update modified a complimentary order.'
+            );
+
+        } catch (
+            \Illuminate\Validation\ValidationException $e
+        ) {
+
+            $this->assertArrayHasKey(
+                'payment_arrangement',
+                $e->errors()
+            );
+        }
+
+        $order->refresh();
+
+        $this->assertSame(
+            'complimentary',
+            $order->getRawOriginal('payment_arrangement')
+        );
+
+        $this->assertEquals(0, $order->total_amount);
+
+        $this->assertEquals(
+            $originalInvoiceId,
+            $order->invoice->id
+        );
+
+        $this->assertEquals(0, $order->invoice->total_amount);
+        $this->assertEquals(0, $order->invoice->paid_amount);
+        $this->assertEquals(0, $order->invoice->remaining_amount);
+
+        $this->assertEquals(
+            $originalItems,
+            $order->items()->orderBy('id')->get()->toArray()
+        );
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('pos_hospitality_events', 1);
+    }
+
+
+
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function hospitality_recovery_is_atomic(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+
+        $actor = $f['cashier'];
+
+        $permission =
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.complimentary.create',
+                'web'
+            );
+
+        $actor->revokePermissionTo($permission);
+        $actor->refresh();
+
+        $url = route(
+            'restaurant.pos.orders.hospitality-recovery',
+            $order
+        );
+
+        $apply = route(
+            'restaurant.pos.orders.hospitality',
+            $order
+        );
+
+        $token = (string) \Illuminate\Support\Str::uuid();
+
+        $payload = [
+            'mode' => 'append_item',
+            'operation_token' => $token,
+            'reason' => 'Hospitality recovery test',
+            'expected_total_cents' => 1000,
+            'item' => [
+                'product_id' => $f['products'][1]->id,
+                'quantity' => 1,
+            ],
+        ];
+
+        $statusUrl = $url . '?' . http_build_query([
+            'operation_token' => $token,
+            'action' => 'status',
+        ]);
+
+        $this->actingAs($actor)
+            ->getJson($statusUrl)
+            ->assertForbidden();
+
+        $this->postJson($url, [
+            'operation_token' => $token,
+            'action' => 'cancel',
+        ])->assertForbidden();
+
+        $actor->givePermissionTo($permission);
+        $actor->refresh();
+
+        $this->actingAs($actor)
+            ->getJson($statusUrl)
+            ->assertOk()
+            ->assertJsonPath('state', 'not_found');
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_cancellations', 0
+        );
+
+        $this->getJson($url . '?' . http_build_query([
+            'operation_token' => $token,
+            'action' => 'cancel',
+        ]))->assertStatus(405);
+
+        $this->postJson($url, [
+            'operation_token' => $token,
+            'action' => 'status',
+        ])->assertStatus(405);
+
+        $this->postJson($url, [
+            'operation_token' => $token,
+            'action' => 'cancel',
+        ])->assertOk()
+          ->assertJsonPath('state', 'cancelled');
+
+        $this->postJson($url, [
+            'operation_token' => $token,
+            'action' => 'cancel',
+        ])->assertOk()
+          ->assertJsonPath('state', 'cancelled');
+
+        $this->getJson($statusUrl)
+            ->assertOk()
+            ->assertJsonPath('state', 'cancelled');
+
+        // Simulate a delayed request after cancellation.
+
+        $this->postJson($apply, $payload)
+            ->assertUnprocessable();
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 0
+        );
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_cancellations', 1
+        );
+
+        $this->assertSame(1, $order->items()->count());
+        $this->assertEquals(10, $order->fresh()->total_amount);
+
+        // A new token may be executed normally.
+
+        $newToken = (string) \Illuminate\Support\Str::uuid();
+
+        $payload['operation_token'] = $newToken;
+
+        $response = $this->postJson($apply, $payload)
+            ->assertOk();
+
+        $eventId = $response->json('event_id');
+
+        // Cancellation must never reverse a committed event.
+
+        $this->postJson($url, [
+            'operation_token' => $newToken,
+            'action' => 'cancel',
+        ])->assertOk()
+          ->assertJsonPath('state', 'committed')
+          ->assertJsonPath('event_id', $eventId)
+          ->assertJsonPath('mode', 'append_item');
+
+        $this->getJson($url . '?' . http_build_query([
+            'operation_token' => $newToken,
+            'action' => 'status',
+        ]))->assertOk()
+          ->assertJsonPath('state', 'committed')
+          ->assertJsonPath('event_id', $eventId);
+
+        $this->postJson($apply, $payload)
+            ->assertOk()
+            ->assertJsonPath('event_id', $eventId);
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_events', 1
+        );
+
+        $this->assertDatabaseCount(
+            'pos_hospitality_cancellations', 1
+        );
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertSame(2, $order->items()->count());
+        $this->assertEquals(10, $order->fresh()->total_amount);
+        $this->assertEquals(
+            10,
+            $order->fresh()->invoice->remaining_amount
+        );
+    }
+
+
+
+    #[Test]
+    public function pos_payment_reference_policy_is_atomic(): void
+    {
+        $f = $this->fixture();
+
+        foreach (['electronic_wallet', 'bank_transfer'] as $type) {
+
+            $f['method']->update([
+                'type' => $type,
+                'requires_reference' => false,
+                'requires_verification' => false,
+            ]);
+
+            foreach ([null, '', '   '] as $reference) {
+
+                $payload = $this->orderPayload($f, [
+                    [
+                        'product_id' => $f['products'][0]->id,
+                        'quantity' => 1,
+                    ],
+                ]);
+
+                $payload['reference_number'] = $reference;
+
+                $this->actingAs($f['cashier'])
+                    ->postJson(
+                        route('restaurant.pos.orders.store'),
+                        $payload
+                    )
+                    ->assertUnprocessable()
+                    ->assertJsonValidationErrors('reference_number');
+
+                $this->assertDatabaseCount('orders', 0);
+                $this->assertDatabaseCount('invoices', 0);
+                $this->assertDatabaseCount('payments', 0);
+
+                $this->assertEquals(
+                    40,
+                    Inventory::query()
+                        ->where(
+                            'product_id',
+                            $f['products'][0]->id
+                        )
+                        ->sole()->quantity
+                );
+            }
+        }
+
+        $f['method']->update([
+            'type' => 'electronic_wallet',
+        ]);
+
+        $payload = $this->orderPayload($f, [
+            [
+                'product_id' => $f['products'][0]->id,
+                'quantity' => 1,
+            ],
+        ]);
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $payload
+            )
+            ->assertCreated();
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 1);
+    }
+
+    #[Test]
+    public function pos_split_wallet_reference_policy_is_atomic(): void
+    {
+        $f = $this->fixture();
+
+        $f['method']->update([
+            'requires_reference' => false,
+            'requires_verification' => false,
+        ]);
+
+        $payload = $this->mixedPayload($f);
+
+        unset($payload['split_payments'][1]['reference_number']);
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $payload
+            )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(
+                'split_payments.1.reference_number'
+            );
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('invoices', 0);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertEquals(
+            40,
+            Inventory::query()
+                ->where('product_id', $f['products'][0]->id)
+                ->sole()->quantity
+        );
+
+        $payload['split_payments'][1]['reference_number'] =
+            'VALID-SPLIT-REFERENCE';
+
+        $this->actingAs($f['cashier'])
+            ->postJson(
+                route('restaurant.pos.orders.store'),
+                $payload
+            )
+            ->assertCreated();
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 2);
+    }
+
+
+
+    // TISH-FINANCIAL-REGRESSION-V16
+
+    #[Test]
+    public function pos_refund_requires_authorized_disbursement_account(): void
+    {
+        $f = $this->fixture();
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate('payments.refund', 'web')
+        );
+
+        $this->actingAs($f['cashier'])->postJson(
+            route('restaurant.pos.orders.store'),
+            $this->orderPayload($f, [
+                [
+                    'product_id' => $f['products'][0]->id,
+                    'quantity' => 1,
+                ],
+            ])
+        )->assertCreated();
+
+        $payment = Payment::query()->sole();
+
+        $account = \App\Models\LocationPaymentAccount::query()->create([
+            'location_id' => $f['branch']->id,
+            'payment_method_id' => $f['method']->id,
+            'name' => 'Restricted refund account',
+            'account_holder_name' => 'Test restaurant',
+            'account_number' => 'TEST-RESTRICTED-ACCOUNT',
+            'is_active' => true,
+            'can_disburse' => false,
+            'is_customer_visible' => false,
+        ]);
+
+        $payload = [
+            'amount' => 4,
+            'payment_method_id' => $f['method']->id,
+            'reason' => 'Disbursement authorization test',
+            'request_token' => (string) Str::uuid(),
+        ];
+
+        $this->postJson(
+            route('payments.refund', $payment),
+            $payload
+        )->assertUnprocessable()
+            ->assertJsonValidationErrors('source_payment_account_id');
+
+        $payload['source_payment_account_id'] = $account->id;
+
+        $this->postJson(
+            route('payments.refund', $payment),
+            $payload
+        )->assertUnprocessable()
+            ->assertJsonValidationErrors('source_payment_account_id');
+
+        $account->update([
+            'can_disburse' => true,
+            'is_active' => false,
+        ]);
+
+        $this->postJson(
+            route('payments.refund', $payment),
+            $payload
+        )->assertUnprocessable()
+            ->assertJsonValidationErrors('source_payment_account_id');
+
+        $this->assertDatabaseCount('refunds', 0);
+        $this->assertEquals(10, $payment->fresh()->amount);
+        $this->assertEquals(
+            10,
+            Order::query()->sole()->invoice->paid_amount
+        );
+
+        $account->update(['is_active' => true]);
+
+        $this->post(
+            route('payments.refund', $payment),
+            $payload
+        )->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->post(
+            route('payments.refund', $payment),
+            $payload
+        )->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('refunds', 1);
+
+        $refund = $payment->refunds()->sole();
+
+        $this->assertEquals(4, $refund->amount);
+
+        $this->assertEquals(
+            $account->id,
+            $refund->source_payment_account_id
+        );
+
+        $this->assertEquals(10, $payment->fresh()->amount);
+
+        $this->assertEquals(
+            6,
+            Order::query()->sole()->invoice->paid_amount
+        );
+    }
+
+    #[Test]
+    public function pos_existing_order_collection_requires_financial_permission(): void
+    {
+        $f = $this->fixture();
+
+        $this->kitchenFixture($f);
+
+        $f['method']->update(['type' => 'cash']);
+
+        $payload = $this->orderPayload($f, [
+            [
+                'product_id' => $f['products'][0]->id,
+                'quantity' => 1,
+            ],
+        ]);
+
+        $payload['pos_action'] = 'kot_print';
+
+        $this->actingAs($f['cashier'])->postJson(
+            route('restaurant.pos.orders.store'),
+            $payload
+        )->assertCreated();
+
+        $order = Order::query()->sole();
+
+        $service = app(
+            \App\Services\Payments\PaymentService::class
+        );
+
+        $data = [
+            'order_type' => 'order',
+            'order_id' => $order->id,
+            'payment_method_id' => $f['method']->id,
+            'amount' => 4,
+        ];
+
+        $this->assertFalse(
+            $f['cashier']->can('payments.record')
+        );
+
+        try {
+            $service->recordPayment($data, $f['cashier']);
+
+            $this->fail(
+                'Collection without permission must be forbidden.'
+            );
+
+        } catch (
+            \Symfony\Component\HttpKernel\Exception\HttpException $e
+        ) {
+            $this->assertSame(403, $e->getStatusCode());
+        }
+
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertEquals(
+            0,
+            $order->fresh()->invoice->paid_amount
+        );
+
+        $f['cashier']->givePermissionTo(
+            Permission::findOrCreate('payments.record', 'web')
+        );
+
+        $payment = $service->recordPayment(
+            $data,
+            $f['cashier']
+        );
+
+        $this->assertEquals(4, $payment->amount);
+
+        $this->assertDatabaseCount('payments', 1);
+
+        $this->assertEquals(
+            4,
+            $order->fresh()->invoice->paid_amount
+        );
+
+        $this->assertEquals(
+            6,
+            $order->fresh()->invoice->remaining_amount
+        );
+    }
+
+
+
+    // TISH-POS-POLICY-REGRESSION-V18
+
+    #[Test]
+    public function pos_negative_stock_policy_preserves_financial_integrity(): void
+    {
+        $f = $this->fixture(1);
+
+        $product = $f['products'][0];
+
+        $this->assertTrue(
+            \App\Support\TishPosNegativeStock::product(
+                $product, 0
+            )
+        );
+
+        $this->actingAs($f['cashier'])->postJson(
+            route('restaurant.pos.orders.store'),
+            $this->orderPayload($f, [
+                [
+                    'product_id' => $product->id,
+                    'quantity' => 4,
+                ],
+            ])
+        )->assertCreated();
+
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 1);
+
+        $order = Order::query()->sole();
+
+        $this->assertEquals(40, $order->total_amount);
+        $this->assertEquals(40, $order->invoice->total_amount);
+        $this->assertEquals(40, $order->invoice->paid_amount);
+        $this->assertEquals(0, $order->invoice->remaining_amount);
+
+        $this->assertEquals(
+            -3,
+            Inventory::query()
+                ->where('location_id', $f['branch']->id)
+                ->where('product_id', $product->id)
+                ->sole()->quantity
+        );
+    }
+
+    #[Test]
+    public function pos_negative_stock_excludes_tracked_and_reserved_products(): void
+    {
+        $f = $this->fixture(1);
+
+        $product = $f['products'][0];
+
+        $this->assertTrue(
+            \App\Support\TishPosNegativeStock::product($product, 0)
+        );
+
+        $this->assertFalse(
+            \App\Support\TishPosNegativeStock::product($product, 1)
+        );
+
+        $product->forceFill([
+            'tracks_batch' => true,
+            'tracks_expiry' => false,
+        ]);
+
+        $this->assertFalse(
+            \App\Support\TishPosNegativeStock::product($product, 0)
+        );
+
+        $product->forceFill([
+            'tracks_batch' => false,
+            'tracks_expiry' => true,
+        ]);
+
+        $this->assertFalse(
+            \App\Support\TishPosNegativeStock::product($product, 0)
+        );
+
+        $product->forceFill([
+            'tracks_batch' => false,
+            'tracks_expiry' => false,
+            'is_active' => false,
+        ]);
+
+        $this->assertFalse(
+            \App\Support\TishPosNegativeStock::product($product, 0)
+        );
     }
 
 }

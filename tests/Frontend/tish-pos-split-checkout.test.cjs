@@ -46,10 +46,12 @@ test('four POS actions distinguish draft, unpaid kitchen print, payment and paid
  assert.match(view,/billPrintBtn.addEventListener\('click', \(\) => openCheckout\('bill_print'\)\)/);
  assert.match(view,/kotPrintBtn.addEventListener\('click', \(\) => submitOrder\('kot_print'\)\)/);
  assert.match(view,/saveDraftBtn.addEventListener\('click', saveLocalDraft\)/);
- assert.match(view,/localStorage.setItem\(draftKey, JSON.stringify\(serializeDraft\(\)\)\)/);
+ assert.match(view,/const draft=serializeDraft\(\)/);
+ assert.match(view,/tishWriteRecovery\(draft\)/);
+ assert.match(view,/localStorage\.setItem\(draftKey,JSON\.stringify\(next\)\)/);
  assert.match(view,/printingInvoice && option.value !== 'pay_now'/);
  assert.match(view,/if \(printingInvoice\) paymentArrangement.value = 'pay_now'/);
- assert.match(view,/pendingAction === 'bill_print' && paymentArrangement.value !== 'pay_now'/);
+ assert.match(view,/pendingAction\s*===\s*'bill_print'\s*&&\s*!\['pay_now',\s*'complimentary'\]\.includes\(paymentArrangement\.value\)/);
  assert.match(view,/\[\.\.\.paymentArrangement.options\].forEach\(option => \{ option.disabled = false; \}\)/);
 });
 test('POS four action cards expose clear labels, icons, sublabels, and accessible mobile grid', () => {
@@ -67,7 +69,10 @@ test('POS four action cards expose clear labels, icons, sublabels, and accessibl
 test('server enforces immediate two-entry mixed payment and atomic full settlement', () => {
  assert.match(request,/'split_payments' => \['nullable', 'array', 'size:2'\]/);
  assert.match(request,/PaymentArrangement::PayNow->value/);
- assert.match(request,/requires_verification/);
+ assert.match(request,/requiresCustomerVerification\(\)/);
+ assert.match(request,/requires_reference/);
+ assert.match(request,/split_payments\.\$index\.reference_number/);
+ assert.match(request,/split_payments\.\$index\.payment_received_confirmed/);
  assert.match(service,/\$splitPayments = \$data\['split_payments'\]/);
  assert.match(service,/\$expectedCents/);
  assert.match(service,/\$actualCents !== \$expectedCents/);
@@ -99,7 +104,7 @@ test('POS stays on cashier screen after checkout and previews local/server draft
  assert.match(view, /function loadServerDrafts\(page = 1\)/);
  assert.match(view, /loadServerDrafts\(\)/);
  assert.match(view, /openDraftPreview\(order, 'server'\)/);
- assert.match(view, /openDraftPreview\(current, 'local'\)/);
+ assert.match(view, /openDraftPreview\(draft,\s*'local'\)/);
  assert.match(view, /draftPreviewRestore\.addEventListener\('click'/);
  assert.match(view, /draftPreviewModal\.hidden = false/);
  assert.match(view, /draftRequest \|\| drawerMode !== 'draft'/);
@@ -135,7 +140,13 @@ test('POS stage B draft cancellation requests a reason and never directly erases
  assert.match(view, /reason\.length < 8/);
  assert.match(view, /pendingDraftCancellation = true/);
  assert.match(view, /draftPreviewCancel\.textContent = 'تأكيد إلغاء المسودة'/);
- assert.doesNotMatch(view, /window\.confirm\(/);
+ const handlerStart = view.indexOf("draftPreviewCancel.addEventListener('click'");
+ const handlerEnd = view.indexOf('\n    });', handlerStart);
+ assert.ok(handlerStart >= 0 && handlerEnd > handlerStart);
+ const cancellationHandler = view.slice(handlerStart, handlerEnd);
+ assert.doesNotMatch(cancellationHandler, /window\.confirm\(/);
+ assert.match(cancellationHandler, /pendingDraftCancellation = true/);
+ assert.ok(cancellationHandler.indexOf('pendingDraftCancellation = true') < cancellationHandler.indexOf('await fetch('));
 });
 
 test('POS stage B cancels one draft item only before kitchen without emptying the order', () => {
@@ -182,7 +193,20 @@ test('POS UX quick cash only preselects configured cash and retains normal valid
 test('POS peak shift can search older receipts and reprint through authorized read-only route', () => {
  assert.match(view, /id="rbReceiptsBtn"/);
  assert.match(view, /route\('restaurant\.pos\.receipt-search'\)/);
- assert.match(view, /route\('restaurant\.pos\.orders\.invoice-print', \$order\)/);
+ const receiptController = require('node:fs').readFileSync(
+     require('node:path').join(__dirname,
+       '../../app/Http/Controllers/Restaurant/RestaurantPosController.php'),
+     'utf8'
+ );
+ const receiptRoutes = require('node:fs').readFileSync(
+     require('node:path').join(__dirname,
+       '../../routes/restaurant.php'),
+     'utf8'
+ );
+ assert.match(receiptController,
+   /'print_url'\s*=>\s*route\('restaurant\.pos\.orders\.invoice-print'/);
+ assert.match(receiptRoutes,
+   /Route::get\('\/pos\/orders\/\{order\}\/invoice-print'/);
  assert.match(view, /receiptsBtn\.addEventListener\('click', \(\) => openDrawer\('receipts'\)\)/);
  assert.match(view, /async function loadReceiptSearch\(\)/);
  assert.match(view, /mode === 'receipts'/);
@@ -216,7 +240,13 @@ test('POS permits privileged cancellation of a queued unpaid KDS line without le
  assert.match(view, /body:JSON\.stringify\(\{order_item_id:Number\(queuedCancelSelect\.value\),cancellation_reason:reason\}\)/);
  assert.match(view, /data\.items \|\| \[\]/);
  assert.match(view, /option\.disabled = !item\.eligible/);
- assert.doesNotMatch(view, /window\.confirm\(/);
+ const handlerStart = view.indexOf("queuedCancelConfirm.addEventListener('click'");
+ const handlerEnd = view.indexOf('\n    });', handlerStart);
+ assert.ok(handlerStart >= 0 && handlerEnd > handlerStart);
+ const cancellationHandler = view.slice(handlerStart, handlerEnd);
+ assert.doesNotMatch(cancellationHandler, /window\.confirm\(/);
+ assert.match(cancellationHandler, /queuedCancelPending = true/);
+ assert.ok(cancellationHandler.indexOf('queuedCancelPending = true') < cancellationHandler.indexOf('await fetch('));
 });
 
 test('POS manager availability popup is explicit, permission-scoped and refreshes catalog', () => {
@@ -240,4 +270,41 @@ test('POS checks recipe ingredient shortages before any new checkout POST', () =
  assert.match(view, /مكونات غير متوفرة أو وصفات غير مكتملة/);
  assert.match(view, /لم يتم إرسال الطلب أو تسجيل دفع/);
  assert.match(view, /await checkCartAvailability\(\)/);
+});
+
+
+test('POS invoice printing rejects deferred settlement and permits authorized hospitality', () => {
+    const vm = require('node:vm');
+
+    const match = view.match(
+        /if\s*\((pendingAction\s*===\s*'bill_print'\s*&&\s*!\['pay_now',\s*'complimentary'\]\.includes\(paymentArrangement\.value\))\)\s*\{/
+    );
+
+    assert.ok(match);
+
+    const scenarios = [
+        ['bill_print', 'pay_now', false],
+        ['bill_print', 'complimentary', false],
+        ['bill_print', 'pay_on_pickup', true],
+        ['bill_print', 'on_account', true],
+        ['bill_print', 'pending_verification', true],
+        ['bill_print', '', true],
+        ['bill_print', 'invalid', true],
+        ['bill_payment', 'pay_now', false],
+        ['bill_payment', 'complimentary', false],
+        ['kot_print', 'pay_on_pickup', false]
+    ];
+
+    for (const [action, arrangement, blocked] of scenarios) {
+        const actual = vm.runInNewContext(match[1], {
+            pendingAction: action,
+            paymentArrangement: {value: arrangement}
+        });
+
+        assert.equal(
+            actual,
+            blocked,
+            `${action}: ${arrangement}`
+        );
+    }
 });

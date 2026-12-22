@@ -35,6 +35,9 @@ class PosOrderCenterController extends Controller
             'status' => ['nullable','in:draft,confirmed,completed,cancelled'],
             'service' => ['nullable','in:dine_in,takeaway,delivery,outdoor'],
             'arrangement' => ['nullable','in:complimentary,on_account,pay_now,pay_on_pickup,deposit,partial_payment,pending_verification'],
+            'hospitality' => [
+                'nullable', 'in:any,full,partial'
+            ],
             'from' => ['nullable','date_format:Y-m-d'],
             'to' => ['nullable','date_format:Y-m-d'],
         ]);
@@ -88,6 +91,45 @@ class PosOrderCenterController extends Controller
             }
         }
 
+
+        // TISH-HOSPITALITY-FILTER-V1
+
+        $hospitality = $filters['hospitality'] ?? null;
+
+        if ($hospitality === 'full') {
+
+            $query->where(
+                'payment_arrangement',
+                'complimentary'
+            );
+
+        } elseif ($hospitality === 'partial') {
+
+            $query->where(function ($q) {
+                $q->whereNull('payment_arrangement')
+                    ->orWhere(
+                        'payment_arrangement',
+                        '!=',
+                        'complimentary'
+                    );
+            })->whereHas('items', function ($q) {
+                $q->where('is_complimentary', true)
+                    ->where('discount_amount', '>', 0);
+            });
+
+        } elseif ($hospitality === 'any') {
+
+            $query->where(function ($q) {
+                $q->where(
+                    'payment_arrangement',
+                    'complimentary'
+                )->orWhereHas('items', function ($items) {
+                    $items->where('is_complimentary', true)
+                        ->where('discount_amount', '>', 0);
+                });
+            });
+        }
+
         if (!empty($filters['q'])) {
 
             $term = '%'.trim($filters['q']).'%';
@@ -121,6 +163,12 @@ class PosOrderCenterController extends Controller
 
         $orders = $query
             ->with('customer')
+            ->withSum([
+                'items as hospitality_line_value' =>
+                    fn ($q) => $q->where(
+                        'is_complimentary', true
+                    )
+            ], 'discount_amount')
             ->orderByDesc('id')
             ->paginate(25)
             ->withQueryString();

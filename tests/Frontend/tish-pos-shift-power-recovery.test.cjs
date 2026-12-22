@@ -22,12 +22,14 @@ test('POS-SHIFT-01: drafts on a shared terminal are isolated by cashier and bran
 test('POS-SHIFT-02: old shared branch drafts are never silently adopted by a second cashier', () => {
   assert.doesNotMatch(view, /localStorage\.getItem\(\x60restaurant_pos_draft_\$\{locationId\}\x60\)/);
   assert.match(view, /raw = localStorage\.getItem\(draftKey\)/);
-  assert.match(view, /function restoreLocalDraft\(\)/);
+  assert.match(view, /async function restoreLocalDraft\(draft = loadLocalDraft\(\)\)/);
   assert.match(view, /loadProductsByIds\(draft\.items\.map/);
 });
 test('POS-POWER-01: current cashier can save and restore cart after browser reload', () => {
-  assert.match(view, /localStorage\.setItem\(draftKey, JSON\.stringify\(serializeDraft\(\)\)\)/);
-  assert.match(view, /function restoreLocalDraft\(\)/);
+  assert.match(view, /const draft=serializeDraft\(\)/);
+ assert.match(view, /tishWriteRecovery\(draft\)/);
+ assert.match(view, /localStorage\.setItem\(draftKey,JSON\.stringify\(next\)\)/);
+  assert.match(view, /async function restoreLocalDraft\(draft = loadLocalDraft\(\)\)/);
   assert.match(view, /renderLocalDraftCard\(\)/);
   assert.match(view, /sessionStorage\.setItem\(posAttemptKey/);
   assert.match(view, /sessionStorage\.removeItem\(posAttemptKey\)/);
@@ -38,7 +40,10 @@ test('POS-NET-04: ambiguous fetch failure retains request token, preserves cashi
   assert.ok(start > -1 && end > start);
   const submit = view.slice(start,end);
   const failed = submit.slice(submit.indexOf('} catch (error) {',submit.indexOf('validatePosCheckoutConfirmation(response, data);')));
-  assert.match(failed, /localStorage\.setItem\(draftKey, JSON\.stringify\(serializeDraft\(\)\)\)/);
+  assert.match(failed, /preserveUnfinishedCart\(\)/);
+  assert.match(view, /const draft=serializeDraft\(\)/);
+  assert.match(view, /tishWriteRecovery\(draft\)/);
+  assert.match(view, /localStorage\.setItem\(draftKey,JSON\.stringify\(next\)\)/);
   assert.match(failed, /افحص الطلبات قبل إعادة المحاولة/);
   assert.doesNotMatch(failed.slice(0,failed.indexOf('} finally {')), /sessionStorage\.removeItem\(posAttemptKey\)/);
 });
@@ -49,11 +54,13 @@ test('POS-POWER-02: storage exceptions do not show false success for manual save
 
 test('POS-PEAK-01: closing a cashier tab saves unfinished cart without submitting a sale', () => {
   assert.match(view, /function preserveUnfinishedCart\(\)/);
-  assert.match(view, /if \(!cart\.size \|\| rbCheckoutSucceeded\) return false/);
+  assert.match(view, /if\s*\(!tishRecoveryReady\s*\|\|\s*rbCheckoutSucceeded\)\s*return false/);
   assert.match(view, /window\.addEventListener\('pagehide', preserveUnfinishedCart\)/);
   assert.match(view, /window\.addEventListener\('beforeunload', event =>/);
   assert.match(view, /event\.preventDefault\(\)/);
-  assert.match(view, /localStorage\.setItem\(draftKey, JSON\.stringify\(serializeDraft\(\)\)\)/);
+  assert.match(view, /const draft=serializeDraft\(\)/);
+ assert.match(view, /tishWriteRecovery\(draft\)/);
+ assert.match(view, /localStorage\.setItem\(draftKey,JSON\.stringify\(next\)\)/);
 });
 test('POS-PEAK-02: slow server gives guidance and never automatically retries a payment', () => {
   const start = view.indexOf('async function submitOrder(action)');

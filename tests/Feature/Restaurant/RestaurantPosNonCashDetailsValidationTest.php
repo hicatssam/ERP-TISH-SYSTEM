@@ -120,6 +120,7 @@ class RestaurantPosNonCashDetailsValidationTest extends TestCase
         $errors = $this->afterValidationErrors([
             'service_type' => 'takeaway', 'payment_arrangement' => 'pay_now',
             'payment_method_id' => $manual->id, 'reference_number' => 'WALLET-123',
+            'payment_received_confirmed' => 1,
         ]);
         $this->assertFalse($errors->has('payment_proof'));
         $this->assertFalse($errors->has('payment_received_confirmed'));

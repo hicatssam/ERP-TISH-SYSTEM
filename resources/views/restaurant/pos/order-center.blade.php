@@ -1,3 +1,4 @@
+{{-- TISH-HOSPITALITY-HISTORY-UI-V1 --}}
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -151,6 +152,14 @@ tr:nth-child(even){background:#fcf9fa}
         'service'=>['نوع الخدمة',$services],
         'status'=>['حالة الطلب',$states],
         'arrangement'=>['ترتيب الدفع',$arrangements],
+        'hospitality'=>[
+            'نوع الضيافة',
+            [
+                'any'=>'جميع حسابات الضيافة',
+                'full'=>'ضيافة كاملة',
+                'partial'=>'ضيافة جزئية',
+            ]
+        ],
     ];
 @endphp
 
@@ -244,6 +253,19 @@ tr:nth-child(even){background:#fcf9fa}
                 $paymentStatus = $order->getRawOriginal('payment_status');
                 $service = $order->getRawOriginal('restaurant_service_type');
                 $table = $tableNames[$order->restaurant_table_id] ?? null;
+
+                $lineHospitality =
+                    (float) $order->hospitality_line_value;
+
+                $hospitalityValue = round(
+                    $lineHospitality
+                    + (
+                        $arrangement === 'complimentary'
+                        ? (float) $order->discount_amount
+                        : 0
+                    ),
+                    2
+                );
             @endphp
 
             <tr>
@@ -299,10 +321,12 @@ tr:nth-child(even){background:#fcf9fa}
                 <td class="money">
                     {{ number_format((float)$order->total_amount,2) }} ₪
 
-                    @if($arrangement === 'complimentary')
+                    @if($hospitalityValue > 0)
                         <div class="muted">
-                            ضيافة:
-                            {{ number_format((float)$order->discount_amount,2) }}
+                            {{ $arrangement === 'complimentary'
+                                ? 'ضيافة كاملة'
+                                : 'ضيافة جزئية' }}:
+                            {{ number_format($hospitalityValue,2) }} ₪
                         </div>
                     @endif
                 </td>

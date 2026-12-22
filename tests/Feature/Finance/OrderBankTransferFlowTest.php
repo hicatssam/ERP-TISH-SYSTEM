@@ -73,7 +73,7 @@ class OrderBankTransferFlowTest extends TestCase
         $this->assertSame('محمود أحمد', $payment->sender_name);
         $this->assertSame('0599000000', $payment->sender_phone);
         $this->assertSame('SENDER-778899', $payment->sender_account_number);
-        $this->assertSame('payment_pending', $order->fresh()->payment_status->value);
+        $this->assertSame('pending_payment_verification', $order->fresh()->payment_status->value);
 
         // The pending transfer already reserves the full order balance.
         $this->actingAs($user)

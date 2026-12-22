@@ -211,10 +211,11 @@ class CashSessionController extends Controller
         abort_unless(! $cashSession->isOpen(), 404, 'تقرير الإغلاق متاح فقط للورديات المغلقة.');
 
 
-        // TISH-COMPLIMENTARY-SHIFT-V291274051
+        
+// TISH-HOSPITALITY-SHIFT-V2
 
         $cashierUserIds = DB::table('users')
-            ->where('employee_id',$cashSession->employee_id)
+            ->where('employee_id', $cashSession->employee_id)
             ->pluck('id');
 
         $complimentarySummary = null;
@@ -223,25 +224,80 @@ class CashSessionController extends Controller
             $cashierUserIds->count() === 1
             && $cashSession->closed_at
         ) {
+
             $query = Order::query()
-                ->where('location_id',$cashSession->location_id)
-                ->where('created_by',$cashierUserIds->first())
-                ->where('order_source','restaurant_pos')
-                ->where('payment_arrangement','complimentary')
-                ->where('created_at','>=',$cashSession->opened_at)
-                ->where('created_at','<=',$cashSession->closed_at);
+                ->where('location_id', $cashSession->location_id)
+                ->where('created_by', $cashierUserIds->first())
+                ->where('order_source', 'restaurant_pos')
+                ->where('created_at', '>=', $cashSession->opened_at)
+                ->where('created_at', '<=', $cashSession->closed_at)
+                ->where(function ($q) {
+                    $q->where(
+                        'payment_arrangement',
+                        'complimentary'
+                    )->orWhereHas('items', function ($items) {
+                        $items->where('is_complimentary', true)
+                            ->where('discount_amount', '>', 0);
+                    });
+                });
 
             $approved = (clone $query)
-                ->whereIn('status',['confirmed','completed']);
+                ->whereIn('status', ['confirmed', 'completed']);
+
+            $full = (clone $approved)
+                ->where('payment_arrangement', 'complimentary');
+
+            $partial = (clone $approved)
+                ->where(function ($q) {
+                    $q->whereNull('payment_arrangement')
+                        ->orWhere(
+                            'payment_arrangement',
+                            '!=',
+                            'complimentary'
+                        );
+                });
+
+            $lineValue = static function ($orders): float {
+
+                return (float) \App\Models\OrderItem::query()
+                    ->whereIn(
+                        'order_id',
+                        (clone $orders)->select('orders.id')
+                    )
+                    ->where('is_complimentary', true)
+                    ->sum('discount_amount');
+            };
+
+            $fullValue = round(
+                (float) (clone $full)->sum('discount_amount')
+                + $lineValue($full),
+                2
+            );
+
+            $partialValue = round(
+                $lineValue($partial),
+                2
+            );
 
             $complimentarySummary = [
-                'count'=>(clone $approved)->count(),
+                'count' => (clone $approved)->count(),
 
-                'value'=>(clone $approved)
-                    ->sum('discount_amount'),
+                'value' => round(
+                    $fullValue + $partialValue,
+                    2
+                ),
 
-                'cancelled'=>(clone $query)
-                    ->where('status','cancelled')->count(),
+                'full_count' => (clone $full)->count(),
+
+                'full_value' => $fullValue,
+
+                'partial_count' => (clone $partial)->count(),
+
+                'partial_value' => $partialValue,
+
+                'cancelled' => (clone $query)
+                    ->where('status', 'cancelled')
+                    ->count(),
             ];
         }
 

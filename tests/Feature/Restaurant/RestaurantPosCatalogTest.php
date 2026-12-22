@@ -133,6 +133,16 @@ class RestaurantPosCatalogTest extends TestCase
         $branch = $this->branch('RECEIPTBR');
         $cashier = $this->cashier($branch);
 
+        $this->actingAs($cashier)->getJson(route(
+            'restaurant.pos.receipt-search',
+            ['location_id' => $branch->id]
+        ))->assertForbidden();
+
+        $cashier->givePermissionTo(Permission::findOrCreate(
+            'restaurant_pos.receipts.search', 'web'
+        ));
+
+
         $this->actingAs($cashier)->getJson(route('restaurant.pos.receipt-search', [
             'location_id' => $branch->id, 'q' => 'nonexistent',
         ]))->assertOk()->assertJsonCount(0, 'orders');
@@ -251,7 +261,7 @@ class RestaurantPosCatalogTest extends TestCase
     }
 
     #[Test]
-    public function split_checkout_accepts_cash_plus_bank_transfer_with_pending_review(): void
+    public function split_checkout_accepts_confirmed_cash_plus_bank_transfer(): void
     {
         Storage::fake('local');
         $branch = $this->branch('SPLIT-BANK');
@@ -303,12 +313,13 @@ class RestaurantPosCatalogTest extends TestCase
             'split_payments' => [
                 ['payment_method_id' => $cash->id, 'amount' => 4],
                 ['payment_method_id' => $bank->id, 'amount' => 6,
-                    'reference_number' => 'BANK-SPLIT-123'],
+                    'reference_number' => 'BANK-SPLIT-123',
+                    'payment_received_confirmed' => 1],
             ],
         ];
 
-        // Reference number alone is sufficient to record a pending transfer
-        // from cashier POS. No receipt image is requested or stored.
+        // Cashier explicitly confirms receipt of the transfer.
+        // No uploaded transfer proof is required.
         $this->actingAs($cashier)->post(route('restaurant.pos.orders.store'), $payload, [
             'Accept' => 'application/json',
         ])->assertCreated()->assertJsonPath('status', 'confirmed');
@@ -317,18 +328,31 @@ class RestaurantPosCatalogTest extends TestCase
         $payments = $order->payments()->get()->keyBy('payment_method_id');
         $this->assertCount(2, $payments);
         $this->assertSame('confirmed', $payments[$cash->id]->statusValue());
-        $this->assertSame('pending_verification', $payments[$bank->id]->statusValue());
+        $this->assertSame('confirmed', $payments[$bank->id]->statusValue());
         $this->assertNull($payments[$bank->id]->payment_proof);
         $this->assertSame('BANK-SPLIT-123', $payments[$bank->id]->reference_number);
-        $this->assertSame('partially_paid', $order->fresh()->payment_status->value ?? $order->fresh()->payment_status);
+        $this->assertSame('paid', $order->fresh()->payment_status->value ?? $order->fresh()->payment_status);
+        $this->assertEquals(10, $order->invoice->paid_amount);
+        $this->assertEquals(0, $order->invoice->remaining_amount);
         $this->assertNotNull($order->fresh()->invoice);
 
-        // Paid-invoice shortcut must not accept a transfer still awaiting review.
+        // Paid-invoice shortcut must reject an unconfirmed transfer.
         $payload['pos_action'] = 'bill_print';
-        $this->actingAs($cashier)->post(route('restaurant.pos.orders.store'), $payload, [
-            'Accept' => 'application/json',
-        ])->assertUnprocessable()->assertJsonValidationErrors('payment_arrangement');
+        unset($payload['split_payments'][1]['payment_received_confirmed']);
+
+        $rejected = $this->actingAs($cashier)->postJson(
+            route('restaurant.pos.orders.store'), $payload
+        )->assertUnprocessable();
+
+        $rejected->assertJsonValidationErrors(
+            'split_payments.1.payment_received_confirmed'
+        );
+
         $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('payments', 2);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertEquals(10, $order->invoice->fresh()->paid_amount);
+        $this->assertEquals(0, $order->invoice->fresh()->remaining_amount);
     }
 
     #[Test]
@@ -390,15 +414,34 @@ class RestaurantPosCatalogTest extends TestCase
         $payload['payment_proof'] = UploadedFile::fake()->image('transfer.jpg');
         $this->actingAs($cashier)->post(route('restaurant.pos.orders.store'), $payload, [
             'Accept' => 'application/json',
-        ])->assertCreated()->assertJsonPath('status', 'draft');
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('payment_arrangement');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('invoices', 0);
+
+        unset($payload['payment_proof']);
+
+        $payload['pos_action'] = 'bill_payment';
+        $payload['payment_arrangement'] = 'pay_now';
+        $payload['payment_received_confirmed'] = 1;
+
+        $this->actingAs($cashier)
+            ->postJson(route('restaurant.pos.orders.store'), $payload)
+            ->assertCreated()
+            ->assertJsonPath('status', 'confirmed');
 
         $order = \App\Models\Order::query()->sole();
         $this->assertEquals(10, $order->subtotal);
         $this->assertEquals(1, $order->channel_discount_amount);
         $this->assertEquals(9, $order->total_amount);
         $this->assertEquals(9, $order->payments()->sole()->amount);
-        $this->assertSame('pending_verification', $order->payments()->sole()->statusValue());
-        $this->assertNull($order->invoice);
+        $this->assertSame('confirmed', $order->payments()->sole()->statusValue());
+        $this->assertNotNull($order->invoice);
+        $this->assertEquals(9, $order->invoice->total_amount);
+        $this->assertEquals(9, $order->invoice->paid_amount);
+        $this->assertEquals(0, $order->invoice->remaining_amount);
     }
 
     #[Test]
@@ -759,7 +802,28 @@ class RestaurantPosCatalogTest extends TestCase
             'status' => 'unavailable',
         ]));
 
-        $response->assertOk()->assertSee('MISSING')->assertSee('DISABLED')
+        $response->assertOk()
+            ->assertViewHas('menuItems');
+
+        $filtered = $response->viewData('menuItems');
+
+        $this->assertEqualsCanonicalizing(
+            [$missing->id, $disabled->id],
+            $filtered->getCollection()
+                ->pluck('product_id')
+                ->map(fn ($id) => (int) $id)
+                ->all()
+        );
+
+        $this->assertSame(2, $filtered->total());
+
+        $this->assertNotContains(
+            $ready->id,
+            $filtered->getCollection()->pluck('product_id')->all()
+        );
+
+        $response->assertSee('MISSING')
+            ->assertSee('DISABLED')
             ->assertDontSee('READY');
     }
 

@@ -1690,6 +1690,203 @@ if (!$actor->isAdmin() &&
 
 
     // TISH-APPEND-V36
+
+    // TISH-HOSPITALITY-RECOVERY-API-V1
+
+    public function recoverHospitality(
+        Request $request,
+        Order $order
+    ) {
+        $actor = $request->user();
+
+        abort_unless(
+            $actor
+            && $actor->can('update', $order)
+            && \App\Support\PosComplimentaryGuard::allows($actor)
+            && \App\Support\TishPosNegativeStock::order(
+                $order, $actor
+            ),
+            403
+        );
+
+        $location = $this->context->resolveLocation(
+            $actor,
+            (int) $order->location_id
+        );
+
+        abort_unless(
+            (int) $location->id === (int) $order->location_id,
+            403
+        );
+
+        $data = $request->validate([
+            'operation_token' => ['required', 'uuid'],
+            'action' => ['required', 'in:status,cancel'],
+        ]);
+
+        $cancel = $data['action'] === 'cancel';
+
+        abort_unless(
+            $cancel
+                ? $request->isMethod('post')
+                : $request->isMethod('get'),
+            405
+        );
+
+        $result = app(
+            \App\Services\Restaurant\Hospitality\HospitalityRecoveryService::class
+        )->resolve(
+            $order,
+            $actor,
+            $data['operation_token'],
+            $cancel
+        );
+
+        return response()->json(array_merge([
+            'ok' => true,
+            'order_id' => (int) $order->id,
+            'operation_token' => strtolower(
+                $data['operation_token']
+            ),
+        ], $result))->header(
+            'Cache-Control', 'private, no-store'
+        );
+    }
+
+    public function applyHospitality(
+        Request $request,
+        Order $order
+    ) {
+        $actor = $request->user();
+
+        abort_unless(
+            $actor
+            && $actor->can('update', $order)
+            && \App\Support\PosComplimentaryGuard::allows($actor)
+            && \App\Support\TishPosNegativeStock::order(
+                $order,
+                $actor
+            ),
+            403
+        );
+
+        $location = $this->context->resolveLocation(
+            $actor,
+            (int) $order->location_id
+        );
+
+        abort_unless(
+            (int) $location->id === (int) $order->location_id,
+            403
+        );
+
+        $data = $request->validate([
+            'mode' => [
+                'required',
+                'in:append_item,convert_item,convert_order',
+            ],
+            'operation_token' => ['required', 'uuid'],
+            'reason' => ['required', 'string', 'min:3', 'max:300'],
+            'expected_total_cents' => [
+                'required', 'integer', 'min:0',
+            ],
+            'order_item_id' => [
+                'required_if:mode,convert_item',
+                'prohibited_unless:mode,convert_item',
+                'integer', 'min:1',
+            ],
+            'item' => [
+                'required_if:mode,append_item',
+                'prohibited_unless:mode,append_item',
+                'array:product_id,product_variant_id,quantity,kitchen_notes,modifiers',
+            ],
+            'item.product_id' => [
+                'required_with:item', 'integer', 'min:1',
+            ],
+            'item.product_variant_id' => [
+                'nullable', 'integer', 'min:1',
+            ],
+            'item.quantity' => [
+                'required_with:item', 'numeric',
+                'min:0.001', 'max:10000',
+            ],
+            'item.kitchen_notes' => [
+                'nullable', 'string', 'max:500',
+            ],
+            'item.modifiers' => ['nullable', 'array'],
+            'item.modifiers.*' => [
+                'integer', 'min:1', 'distinct',
+            ],
+        ]);
+
+        $token = $data['operation_token'];
+        $reason = trim($data['reason']);
+        $expected = (int) $data['expected_total_cents'];
+
+        $event = match ($data['mode']) {
+            'append_item' => app(
+                \App\Services\Restaurant\Hospitality\AppendHospitalityService::class
+            )->append(
+                $order,
+                $actor,
+                $data['item'],
+                $token,
+                $reason,
+                $expected
+            ),
+
+            'convert_item' => app(
+                \App\Services\Restaurant\Hospitality\ItemHospitalityService::class
+            )->convert(
+                $order,
+                $actor,
+                (int) $data['order_item_id'],
+                $token,
+                $reason,
+                $expected
+            ),
+
+            'convert_order' => app(
+                \App\Services\Restaurant\Hospitality\FullOrderHospitalityService::class
+            )->convert(
+                $order,
+                $actor,
+                $token,
+                $reason,
+                $expected
+            ),
+        };
+
+        $updated = $order->fresh(['invoice']);
+        $invoice = $updated->invoice;
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'تم اعتماد الضيافة بنجاح.',
+            'event_id' => (int) $event->id,
+            'operation_token' => $event->operation_token,
+            'mode' => $event->mode,
+            'order_id' => (int) $updated->id,
+            'order_item_id' => $event->order_item_id,
+            'invoice_id' => (int) $invoice->id,
+            'order_number' => $updated->order_number,
+            'invoice_number' => $invoice->invoice_number,
+            'table_id' => (int) $updated->restaurant_table_id,
+            'session_id' => (int) $updated->restaurant_table_session_id,
+            'gross_cents' => $event->gross_after_cents,
+            'hospitality_cents' => $event->hospitality_after_cents,
+            'total_cents' => (int) round(
+                (float) $invoice->total_amount * 100
+            ),
+            'paid_cents' => (int) round(
+                (float) $invoice->paid_amount * 100
+            ),
+            'due_cents' => (int) round(
+                (float) $invoice->remaining_amount * 100
+            ),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function appendPosItem(Request $request, Order $order)
     {
         $user=$request->user();
@@ -1709,6 +1906,48 @@ if (!$actor->isAdmin() &&
             (int)$location->id===(int)$order->location_id,
             403
         );
+
+
+        // TISH-RECOVERY-ENDPOINT-V94
+
+        if ($request->has('batch_recovery')) {
+
+            $recovery = $request->validate([
+                'batch_recovery' => [
+                    'required',
+                    'in:status,cancel'
+                ],
+                'batch_token' => [
+                    'required',
+                    'uuid'
+                ],
+            ]);
+
+            $cancel =
+                $recovery['batch_recovery'] === 'cancel';
+
+            abort_unless(
+                $cancel
+                    ? $request->isMethod('post')
+                    : $request->isMethod('get'),
+                405
+            );
+
+            $result = app(
+                \App\Services\Orders\PosBatchAppendService::class
+            )->recovery(
+                $order,
+                $recovery['batch_token'],
+                $user,
+                $cancel
+            );
+
+            return response()->json($result)
+                ->header(
+                    'Cache-Control',
+                    'private, no-store'
+                );
+        }
 
         abort_unless(
             $order->statusValue()==='confirmed',
@@ -1739,8 +1978,101 @@ if (!$actor->isAdmin() &&
             return response()->json([
                 'order_number'=>$order->order_number,
                 'balance'=>$this->posTransferBalance($order),
-                'products'=>$products
+                'batch_append_enabled' => (bool) config('restaurant.pos_batch_append_enabled', false),
+                'products' =>$products
             ])->header('Cache-Control','private, no-store');
+        }
+
+
+        // TISH-POS-BATCH-APPEND-V61
+
+        if ($request->has('batch_token') || $request->has('items')) {
+
+            $data = $request->validate([
+                'batch_token' => ['required', 'uuid'],
+                'expected_total' => ['required', 'numeric', 'min:0'],
+
+                'items' => ['required', 'array', 'list', 'min:1', 'max:30'],
+
+                'items.*' => [
+                    'required',
+                    'array:product_id,product_variant_id,quantity,kitchen_notes,modifiers'
+                ],
+
+                'items.*.product_id' => [
+                    'required', 'integer', 'min:1'
+                ],
+
+                'items.*.product_variant_id' => [
+                    'nullable', 'integer', 'min:1'
+                ],
+
+                'items.*.quantity' => [
+                    'required', 'numeric', 'min:0.001', 'max:10000'
+                ],
+
+                'items.*.kitchen_notes' => [
+                    'nullable', 'string', 'max:500'
+                ],
+
+                'items.*.modifiers' => [
+                    'sometimes', 'array', 'list', 'max:50'
+                ],
+
+                'items.*.modifiers.*' => [
+                    'required', 'array:modifier_id,quantity'
+                ],
+
+                'items.*.modifiers.*.modifier_id' => [
+                    'required', 'integer', 'min:1'
+                ],
+
+                'items.*.modifiers.*.quantity' => [
+                    'required', 'integer', 'min:1', 'max:100'
+                ],
+            ]);
+
+            foreach ($data['items'] as $index => $line) {
+
+                $ids = array_map(
+                    'intval',
+                    array_column(
+                        $line['modifiers'] ?? [],
+                        'modifier_id'
+                    )
+                );
+
+                if (count($ids) !== count(array_unique($ids))) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        "items.$index.modifiers" =>
+                            'لا يمكن تكرار الإضافة داخل الصنف نفسه.'
+                    ]);
+                }
+            }
+
+            // Keep batch mode disabled until integration tests pass.
+            abort_unless(
+                config('restaurant.pos_batch_append_enabled', false),
+                503,
+                'الحفظ الجماعي غير مفعل حالياً.'
+            );
+
+            $updated = app(
+                \App\Services\Orders\PosBatchAppendService::class
+            )->append($order, $data, $user);
+
+            return response()->json([
+                'ok' => true,
+                'order_id' => $updated->id,
+                'order_number' => $updated->order_number,
+                'invoice_number' => $updated->invoice?->invoice_number,
+                'balance' => $this->posTransferBalance($updated),
+                'invoice_print_url' => route(
+                    'restaurant.pos.orders.invoice-print',
+                    $updated
+                ),
+                'message' => 'تم حفظ جميع الإضافات في الفاتورة نفسها.'
+            ]);
         }
 
         $data=$request->validate([

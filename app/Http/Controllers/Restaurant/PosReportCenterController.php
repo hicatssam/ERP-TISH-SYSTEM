@@ -124,16 +124,56 @@ class PosReportCenterController extends Controller
                 )
             );
 
-            $hospitality=$approved->filter(
-                fn($o)=>
-                    $o->getRawOriginal('payment_arrangement')
-                    ==='complimentary'
+
+            // TISH-HOSPITALITY-REPORT-V1
+
+            $lineHospitality = \App\Models\OrderItem::query()
+                ->whereIn('order_id', $approved->pluck('id')->all())
+                ->where('is_complimentary', true)
+                ->selectRaw(
+                    'order_id, SUM(discount_amount) AS hospitality_value'
+                )
+                ->groupBy('order_id')
+                ->pluck('hospitality_value', 'order_id');
+
+            $hospitalityValue = static function ($order)
+                use ($lineHospitality): float {
+
+                $lineValue = (float) (
+                    $lineHospitality[$order->id] ?? 0
+                );
+
+                $orderValue =
+                    $order->getRawOriginal('payment_arrangement')
+                        === 'complimentary'
+                    ? (float) $order->discount_amount
+                    : 0.0;
+
+                return round($lineValue + $orderValue, 2);
+            };
+
+            $fullHospitality = $approved->filter(
+                fn ($order) =>
+                    $order->getRawOriginal('payment_arrangement')
+                    === 'complimentary'
             );
 
-            $ordinary=$approved->reject(
-                fn($o)=>
-                    $o->getRawOriginal('payment_arrangement')
-                    ==='complimentary'
+            $partialHospitality = $approved->filter(
+                fn ($order) =>
+                    $order->getRawOriginal('payment_arrangement')
+                    !== 'complimentary'
+                    && $hospitalityValue($order) > 0
+            );
+
+            $hospitality = $approved->filter(
+                fn ($order) =>
+                    $hospitalityValue($order) > 0
+            );
+
+            $ordinary = $approved->reject(
+                fn ($order) =>
+                    $order->getRawOriginal('payment_arrangement')
+                    === 'complimentary'
             );
 
             $summary=[
@@ -145,8 +185,25 @@ class PosReportCenterController extends Controller
 
                 'hospitality_count'=>$hospitality->count(),
 
-                'hospitality_value'=>$hospitality->sum(
-                    fn($o)=>(float)$o->discount_amount
+                'hospitality_value'=>round(
+                    $hospitality->sum($hospitalityValue),
+                    2
+                ),
+
+                'full_hospitality_count'=>
+                    $fullHospitality->count(),
+
+                'full_hospitality_value'=>round(
+                    $fullHospitality->sum($hospitalityValue),
+                    2
+                ),
+
+                'partial_hospitality_count'=>
+                    $partialHospitality->count(),
+
+                'partial_hospitality_value'=>round(
+                    $partialHospitality->sum($hospitalityValue),
+                    2
                 ),
 
                 'ordinary_discounts'=>$ordinary->sum(

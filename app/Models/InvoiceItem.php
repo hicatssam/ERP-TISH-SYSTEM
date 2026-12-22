@@ -14,6 +14,7 @@ class InvoiceItem extends Model
     protected function casts(): array
     {
         return [
+        'is_complimentary' => 'boolean',
             'quantity'        => 'decimal:3',
             'unit_price'      => 'decimal:2',
             'discount_amount' => 'decimal:2',

@@ -17,6 +17,7 @@ class OrderItem extends Model
     protected function casts(): array
     {
         return [
+        'is_complimentary' => 'boolean',
             'unit_price'      => 'decimal:2',
             'quantity'        => 'decimal:3',
             'discount_amount' => 'decimal:2',

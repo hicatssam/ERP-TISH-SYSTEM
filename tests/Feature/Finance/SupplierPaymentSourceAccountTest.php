@@ -86,7 +86,11 @@ class SupplierPaymentSourceAccountTest extends TestCase
                 $this->assertArrayHasKey('source_payment_account_id', $exception->errors());
             }
         }
-        $this->assertDatabaseCount('supplier_payments', 0);
+        $this->assertSame(0, SupplierPayment::query()
+            ->where('supplier_invoice_id', $invoice->id)->count());
+        $this->assertEqualsWithDelta(
+            100, (float) $invoice->fresh()->remaining_amount, .001
+        );
 
         $account->update(['can_disburse' => true, 'is_customer_visible' => false]);
         // The public menu must not reveal a treasury-only source account.

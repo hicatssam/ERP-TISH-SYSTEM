@@ -61,7 +61,10 @@ class StoreRestaurantPosOrderRequest extends FormRequest
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.product_variant_id' => ['nullable', 'integer', 'exists:product_variants,id'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001'],
+            'items.*.quantity' => [
+                'required', 'numeric',
+                'min:0.001', 'max:10000'
+            ],
             'items.*.kitchen_notes' => ['nullable', 'string', 'max:500'],
             'items.*.modifiers' => ['nullable', 'array', 'max:20'],
             'items.*.modifiers.*.modifier_id' => ['required', 'integer', 'exists:modifiers,id'],
@@ -200,6 +203,25 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                             'طريقة الدفع المحددة غير مفعلة.');
                         continue;
                     }
+                    // Require a reference for configured non-cash methods.
+                    // Cashier confirmation does not replace a required reference.
+                    if (
+                        (string) $method->type !== 'cash'
+                        && (
+                            (bool) $method->requires_reference
+                            || $method->requiresCustomerVerification()
+                        )
+                        && (
+                            ! is_string($row['reference_number'] ?? null)
+                            || trim($row['reference_number']) === ''
+                        )
+                    ) {
+                        $validator->errors()->add(
+                            "split_payments.$index.reference_number",
+                            'رقم العملية مطلوب لطريقة الدفع المحددة.'
+                        );
+                    }
+
                     if ((string) $method->type !== 'cash' && empty($row['payment_received_confirmed'])) {
                         $validator->errors()->add("split_payments.$index.payment_received_confirmed",
                             'أكد استلام الدفعة غير النقدية.');
@@ -246,6 +268,24 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                     );
                 } else {
                     $isNonCash = (string) $method->type !== 'cash';
+
+                    // TISH-POS-PAYMENT-POLICY-V2
+                    if (
+                        $isNonCash
+                        && (
+                            (bool) $method->requires_reference
+                            || $method->requiresCustomerVerification()
+                        )
+                        && (
+                            ! is_string($this->input('reference_number'))
+                            || trim($this->input('reference_number')) === ''
+                        )
+                    ) {
+                        $validator->errors()->add(
+                            'reference_number',
+                            'رقم العملية مطلوب لطريقة الدفع المحددة.'
+                        );
+                    }
 
                     if ($isNonCash && ! $this->boolean('payment_received_confirmed')) {
                         $validator->errors()->add(

@@ -230,6 +230,24 @@ class EmployeePurchaseAccountTest extends TestCase
 
     private function baseCurrency(): Currency
     {
+        $date = now();
+
+        $period = \App\Models\FinancialPeriod::query()->firstOrCreate(
+            [
+                'year' => $date->year,
+                'month' => $date->month,
+            ],
+            [
+                'name' => $date->format('F Y'),
+                'start_date' => $date->copy()->startOfMonth()->toDateString(),
+                'end_date' => $date->copy()->endOfMonth()->toDateString(),
+                'status' => 'open',
+                'opened_at' => now(),
+            ]
+        );
+
+        $this->assertTrue($period->isOpen());
+
         return Currency::query()->create([
             'code' => 'ILS', 'name' => 'Shekel', 'symbol' => '₪',
             'is_base' => true, 'is_active' => true,

@@ -88,6 +88,30 @@ Route::middleware([
                 )
                     ->name('toggle-status')
                     ->middleware('can:restaurant_menu.manage');
+
+                // TISH-MENU-CENTER-V51051
+                Route::post(
+                    '/{menuItem}/manage-visibility',
+                    [RestaurantMenuController::class,'manageVisibility']
+                )->name('manage-visibility')
+                 ->middleware('can:restaurant_menu.manage');
+
+                // TISH-MENU-LIFECYCLE-V51052
+                Route::post(
+                    '/{menuItem}/manage-lifecycle',
+                    [RestaurantMenuController::class,'manageLifecycle']
+                )->name('manage-lifecycle')
+                 ->middleware('can:restaurant_menu.manage');
+
+                // TISH-MENU-BULK-V51053
+                Route::post(
+                    '/bulk-manage',
+                    [RestaurantMenuController::class,'bulkManage']
+                )->name('bulk-manage')
+                 ->middleware('can:restaurant_menu.manage');
+
+
+
             });
 
         Route::middleware('can:restaurant_menu.view')
@@ -156,6 +180,23 @@ Route::middleware([
             Route::post('/pos/orders/{order}/cancel-queued-line', [RestaurantPosController::class, 'cancelQueuedKitchenLine'])
                 ->name('pos.orders.cancel-queued-line');
 
+
+            // TISH-HOSPITALITY-RECOVERY-ROUTE-V1
+
+            Route::match(
+                ['get', 'post'],
+                '/pos/orders/{order}/hospitality-recovery',
+                [RestaurantPosController::class, 'recoverHospitality']
+            )->name('pos.orders.hospitality-recovery')
+             ->middleware('can:orders.create');
+
+            // TISH-HOSPITALITY-V1
+            Route::post(
+                '/pos/orders/{order}/hospitality',
+                [RestaurantPosController::class, 'applyHospitality']
+            )->name('pos.orders.hospitality')
+             ->middleware('can:orders.create');
+
             // TISH-APPEND-V36
             Route::match(
                 ['get','post'],
@@ -170,6 +211,19 @@ Route::middleware([
 
             Route::get('/pos/tables/{restaurantTable}/account', [RestaurantPosController::class, 'tableAccount'])
                 ->name('pos.tables.account');
+
+
+            // TISH-TABLE-SETTLEMENT-V510570
+
+            Route::get(
+                '/pos/table-settlement/{order}',
+                [\App\Http\Controllers\Restaurant\TishTableSettlementController::class,'show']
+            )->name('pos.tables.settlement.show');
+
+            Route::post(
+                '/pos/table-settlement/{order}',
+                [\App\Http\Controllers\Restaurant\TishTableSettlementController::class,'store']
+            )->name('pos.tables.settlement.store');
 
             // TISH-TABLE-CENTER-V40.3.2
 

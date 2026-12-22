@@ -1038,6 +1038,42 @@ public function confirmOrder(Order $order, User $user): Order
 
         return DB::transaction(function () use ($order, $data, $user, $isConfirmed, $newQtyMap, $newItems) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+
+            // TISH-HOSPITALITY-LOCKED-ARRANGEMENT-V1
+            // Revalidate hospitality after acquiring the order lock.
+
+            $lockedArrangement =
+                $order->getRawOriginal('payment_arrangement');
+
+            $incomingArrangement =
+                $data['payment_arrangement'] ?? null;
+
+            if ($incomingArrangement instanceof \BackedEnum) {
+                $incomingArrangement =
+                    $incomingArrangement->value;
+            }
+
+            if (
+                $lockedArrangement === 'complimentary'
+                || $incomingArrangement === 'complimentary'
+            ) {
+                throw ValidationException::withMessages([
+                    'payment_arrangement' =>
+                        'تم اعتماد الحساب كضيافة. حدّث بيانات الطلب قبل المتابعة.',
+                ]);
+            }
+
+            // TISH-HOSPITALITY-REPRICE-GUARD
+            // Prevent legacy repricing from restoring free line prices.
+            if ($order->items()
+                ->where('is_complimentary', true)
+                ->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'items' => 'يحتوي الطلب على أصناف ضيافة معتمدة. استخدم إجراءات الضيافة المخصصة.',
+                ]);
+            }
+
             $order->load(['items.product', 'items.modifiers']);
 
             // Check *inside* the order lock: concurrent KDS dispatch also locks

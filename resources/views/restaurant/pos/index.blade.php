@@ -513,7 +513,43 @@
                 </button>
             @endcan
 
-            <details class="rb-pos-more-tools" id="rbPosMoreTools">
+            <style id="tish-more-tools-portal-css">
+  #rbPosMoreTools > summary.rb-btn-light { list-style: none; cursor: pointer; }
+  #rbPosMoreTools > summary.rb-btn-light::-webkit-details-marker { display: none; }
+  .tish-more-tools-portal {
+    position: fixed !important;
+    z-index: 2147483647 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    min-width: 235px !important;
+    max-height: calc(100vh - 96px) !important;
+    overflow-y: auto !important;
+    padding: 8px !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.30) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .tish-more-tools-portal .rb-btn {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    text-align: right !important;
+    color: #0f172a !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    display: inline-flex !important;
+  }
+  .tish-more-tools-portal .rb-btn:hover {
+    background: #fee2e2 !important;
+    border-color: #fca5a5 !important;
+  }
+</style>
+<details class="rb-pos-more-tools" id="rbPosMoreTools">
                 <summary class="rb-btn rb-btn-light">المزيد من الأدوات <span aria-hidden="true">⌄</span></summary>
                 <div class="rb-pos-more-tools-items">
                     <button type="button" class="rb-btn rb-btn-light" id="tishPosUiSoundTest">اختبار صوت الكاشير</button>
@@ -533,6 +569,83 @@
                     <button type="button" class="rb-btn rb-btn-light" id="rbFullscreenBtn" aria-pressed="false" hidden>ملء الشاشة</button>
                 </div>
             </details>
+<script id="tish-more-tools-portal-js">
+(function(){
+  if (window.__tishMoreToolsPortalInit) return;
+  window.__tishMoreToolsPortalInit = true;
+
+  var details = document.getElementById("rbPosMoreTools");
+  if (!details) return;
+  var summary = details.querySelector("summary");
+  var menu = details.querySelector(".rb-pos-more-tools-items");
+  if (!summary || !menu) return;
+
+  var homeParent = menu.parentNode;
+  var homeNext = menu.nextSibling;
+  var isOpen = false;
+
+  function positionPortal() {
+    if (!isOpen) return;
+    var r = summary.getBoundingClientRect();
+    var top = Math.max(8, Math.round(r.bottom + 8));
+    menu.style.setProperty("top", top + "px", "important");
+    menu.style.setProperty("right", "auto", "important");
+    menu.style.setProperty("max-height", Math.max(180, window.innerHeight - top - 16) + "px", "important");
+    var mW = Math.max(menu.getBoundingClientRect().width || menu.offsetWidth || 235, 235);
+    var isRtl = getComputedStyle(details).direction === "rtl" || document.dir === "rtl";
+    var left = isRtl ? Math.round(r.right - mW) : Math.round(r.left);
+    left = Math.max(8, Math.min(left, window.innerWidth - mW - 8));
+    menu.style.setProperty("left", left + "px", "important");
+  }
+
+  function openPortal() {
+    if (isOpen) return;
+    isOpen = true;
+    details.setAttribute("open", "");
+    if (menu.parentNode !== document.body) {
+      document.body.appendChild(menu);
+    }
+    menu.classList.add("tish-more-tools-portal");
+    positionPortal();
+    requestAnimationFrame(positionPortal);
+  }
+
+  function closePortal() {
+    if (!isOpen) return;
+    isOpen = false;
+    details.removeAttribute("open");
+    menu.classList.remove("tish-more-tools-portal");
+    ["top","left","right","max-height"].forEach(function(p){ menu.style.removeProperty(p); });
+    if (homeParent) {
+      if (homeNext && homeNext.parentNode === homeParent) homeParent.insertBefore(menu, homeNext);
+      else homeParent.appendChild(menu);
+    }
+  }
+
+  summary.addEventListener("click", function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    if (isOpen) closePortal(); else openPortal();
+  }, true);
+
+  menu.addEventListener("click", function(e){
+    var btn = e.target.closest("button,a");
+    if (btn) setTimeout(closePortal, 80);
+  });
+
+  document.addEventListener("click", function(e){
+    if (!isOpen) return;
+    if (!details.contains(e.target) && !menu.contains(e.target)) closePortal();
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && isOpen) closePortal();
+  });
+
+  window.addEventListener("resize", positionPortal, { passive: true });
+  window.addEventListener("scroll", positionPortal, { passive: true, capture: true });
+})();
+</script>
         </div>
     </nav>
     <div class="rb-v6-shortcuts" aria-label="اختصارات لوحة المفاتيح">
@@ -543,6 +656,7 @@
         <span><kbd>F8</kbd> الدفع</span>
         <span><kbd>F9</kbd> إتمام وطباعة</span>
     </div>
+    @include('restaurant.pos.partials.table-strip-v1')
 
     @if(request()->filled('order_created'))
         <div class="rb-pos-alert" role="status">تم حفظ الطلب {{ request('order_created') }}. يمكنك فتحه من الطلبات الأخيرة حسب صلاحياتك.</div>
@@ -2011,7 +2125,7 @@
 
 </style>
 
-<script src="{{ asset('assets/js/tish-pos-append-v36.js') }}?v=36.2" defer></script>
+<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=105" defer></script>
 
 
 
@@ -7193,7 +7307,60 @@ document.addEventListener('DOMContentLoaded', () => {
                 .find(option => Number(option.id) === row.modifier_id);
             return sum + Number(modifier?.price_delta || 0) * row.quantity;
         }, 0);
-        productOptionsPrice.textContent = money(Number(variant?.price ?? pendingProduct.price) + delta);
+        const linkedTotal=tishSelectedLinked5088().reduce((sum,r)=>sum+(r?Number(r.product.price)*r.quantity:0),0);
+        productOptionsPrice.textContent = money(Number(variant?.price ?? pendingProduct.price) + delta + linkedTotal);
+    }
+
+
+    // TISH-LINKED-PRODUCTS-POS-V5088
+    const tishLinked5088 = {{ \Illuminate\Support\Js::from(\App\Support\TishLinkedProductsV5087::pos((int)$location->id)) }};
+
+    function tishLinkedChoices5088(parent, data) {
+        if (!parent) return [];
+        const norm=s=>String(s||'').toLowerCase().replace(/[\u064b-\u065f\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim();
+        const mods=(parent.modifier_groups||[]).flatMap(g=>g.modifiers||[]);
+        return [...new Set((data.active?.[parent.id]||[]).map(Number))].map(id=>data.products?.[id])
+            .filter(p=>p&&Number(p.id)!==Number(parent.id)&&!mods.some(m=>
+                (norm(m.name)&&norm(m.name)===norm(p.name))||
+                (Number(p.id)===200&&/فرايز|بطاطس|بطاطا|fries/i.test(norm(m.name)))))
+            .map(p=>({product:p,complex:!!p.requires_variant||(p.modifier_groups||[]).some(g=>
+                g.is_required||Number(g.min_selections||0)>0||(g.modifiers||[]).some(m=>m.is_default))}));
+    }
+    function tishRenderLinked5088() {
+        const body=productOptionsBody;
+        body.querySelector('#tishLinkedSection5088')?.remove();
+        const choices=tishLinkedChoices5088(pendingProduct,tishLinked5088);
+        if(!choices.length)return;
+        const section=document.createElement('section');
+        section.id='tishLinkedSection5088';section.className='rb-option-group';
+        section.style.cssText='border:1px solid #e4cbd4;border-radius:10px;padding:12px;margin:10px 0';
+        const h=document.createElement('h3');h.textContent='كمّل الوجبة — منتجات مرتبطة';section.append(h);
+        const note=document.createElement('p');note.textContent='اختياري · تُضاف المنتجات كسطور مستقلة بسعر الفرع.';section.append(note);
+        choices.forEach(({product:p,complex})=>{
+            const label=document.createElement('label');label.className='rb-option-choice';
+            const input=document.createElement('input');input.type='checkbox';input.dataset.tishLinked5088=String(p.id);input.disabled=complex;
+            const name=document.createElement('span');name.textContent=p.name;
+            const price=document.createElement('small');price.textContent=money(p.price);
+            label.append(input,name,price);
+            if(complex){
+                const hint=document.createElement('small');hint.textContent='يحتاج تحديد الحجم أو الخيارات من بطاقة المنتج';label.append(hint);
+            }else{
+                const qty=document.createElement('select');qty.setAttribute('aria-label','كمية '+p.name);qty.disabled=true;
+                for(let n=1;n<=10;n++){const o=document.createElement('option');o.value=String(n);o.textContent=String(n);qty.append(o);}
+                input.addEventListener('change',()=>{qty.disabled=!input.checked;});
+                label.append(qty);
+            }
+            section.append(label);
+        });
+        body.append(section);
+    }
+    function tishSelectedLinked5088(){
+        const choices=tishLinkedChoices5088(pendingProduct,tishLinked5088);
+        return [...productOptionsBody.querySelectorAll('input[data-tish-linked5088]:checked')].map(i=>{
+            const found=choices.find(x=>Number(x.product.id)===Number(i.dataset.tishLinked5088));
+            const q=Number(i.closest('.rb-option-choice')?.querySelector('select')?.value);
+            return found&&!found.complex&&Number.isInteger(q)&&q>=1&&q<=10?{product:found.product,quantity:q}:null;
+        });
     }
 
     function openProductOptions(product) {
@@ -7216,6 +7383,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ` : ''}
             <div id="rbProductGroups"></div>
         `;
+        tishRenderLinked5088();
         renderProductGroups();
         productOptionsModal.hidden = false;
         productOptionsModal.setAttribute('aria-hidden', 'false');
@@ -7249,8 +7417,16 @@ document.addEventListener('DOMContentLoaded', () => {
             error.hidden = false;
             return;
         }
+        const linked=tishSelectedLinked5088();
+        const extraRows=linked.map(x=>x?makeCartItem(x.product,null,[],x.quantity):null);
+        if(extraRows.some(x=>!x)){
+            error.textContent='تعذر إضافة أحد المنتجات المرتبطة. أعد الاختيار.';
+            error.hidden=false;return;
+        }
+        // Normal cart rows only; no synthetic modifiers or client-supplied prices.
         closeProductOptions();
         addCartItem(row);
+        extraRows.forEach(addCartItem);
     }
 
     function statusMessage(message, type = 'info') {
@@ -7637,7 +7813,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         productGrid.innerHTML = products.map(product => {
             const qty = quantities.get(String(product.id)) || 0;
-            const hasOptions = product.requires_variant || product.modifier_groups.length > 0;
+            const hasOptions = product.requires_variant || product.modifier_groups.length > 0 || tishLinkedChoices5088(product,tishLinked5088).length > 0;
 
             return `
                 <button
@@ -7877,11 +8053,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function addProduct(productId) {
+        if (window.tishSavedAccountActiveV51) {
+            window.tishRouteSavedProductV44?.(productId);
+            return;
+        }
+
         const id = Number(productId);
         const product = productCache.get(id);
         if (!product) return;
 
-        if (product.requires_variant || product.modifier_groups.length) {
+        if (product.requires_variant || product.modifier_groups.length || tishLinkedChoices5088(product,tishLinked5088).length) {
             openProductOptions(product);
             return;
         }
@@ -7913,6 +8094,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderFilters();
         loadCatalog();
         statusMessage('تم فتح طلب جديد.');
+        return true;
     }
 
     function syncServiceType() {
@@ -8103,6 +8285,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function openCheckout(action = 'bill_payment') {
+        if (window.tishSavedAccountActiveV51) {
+            statusMessage('استخدم إدارة حساب الطاولة.', 'error');
+            return;
+        }
+
         tishResetMiniDetails();
         checkoutModal.classList.remove('rb-quick-cash');
         quickCashExpand.hidden = true;
@@ -8149,7 +8336,37 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.style.overflow = '';
     }
 
+    // TISH-POS-UNIFIED-V51
+    window.tishCanViewSavedAccountV51 = function() {
+        if (rbSubmitting || rbCheckoutSucceeded) {
+            alert('انتظر انتهاء العملية الحالية.');
+            return false;
+        }
+
+        if (tishRecoveryAttempt()) {
+            alert('راجع محاولة الدفع السابقة أولاً.');
+            return false;
+        }
+
+        if (cart.size) {
+            alert('احفظ الطلب الحالي كمسودة أو أكمله قبل فتح حساب طاولة.');
+            return false;
+        }
+
+        if (!checkoutModal.hidden) {
+            alert('أغلق نافذة الدفع أولاً.');
+            return false;
+        }
+
+        return true;
+    };
+
     function validateOrderBasics() {
+        if (window.tishSavedAccountActiveV51) {
+            statusMessage('استخدم حساب الطاولة المحددة.', 'error');
+            return false;
+        }
+
         if (!cart.size) {
             statusMessage('أضف منتجًا واحدًا على الأقل للطلب.', 'error');
             return false;
@@ -8796,7 +9013,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if(!actions) return;
 
-        card.insertBefore(details,actions);
+        if(actions&&actions.parentNode===card){try{card.insertBefore(details,actions);}catch(e){card.appendChild(details);}}else{card.appendChild(details);}
 
         const items=Array.isArray(draft.items)
             ? draft.items : [];
@@ -10448,7 +10665,16 @@ async function submitOrder(action) {
             url.searchParams.set('order_created', data.order_number || data.order_id);
             window.location.assign(url.toString());
         };
-        const previewOpened = printRequested ? openPosPrint(printUrl, nextOrder) : false;
+        // TISH-POS-PRINT-SAFETY-V1
+        let previewOpened = false;
+
+        if (printRequested) {
+            try {
+                previewOpened = openPosPrint(printUrl, nextOrder);
+            } catch (printError) {
+                console.warn('POS print initialization failed:', printError);
+            }
+        }
 
         statusMessage(
             (data?.message || 'تم تنفيذ الطلب بنجاح.')
@@ -10517,6 +10743,10 @@ async function submitOrder(action) {
         }
         const card = event.target.closest('[data-product-id]');
         if (!card) return;
+        if (window.tishRouteSavedProductV44?.(
+            card.dataset.productId
+        )) return;
+
         addProduct(card.dataset.productId);
     });
 
@@ -10539,6 +10769,11 @@ async function submitOrder(action) {
                 .some(value => normalizeSearch(value) === scanned));
         }
         if (!match) return;
+        if (window.tishRouteSavedProductV44?.(match.id)) {
+            productSearch.value = '';
+            return;
+        }
+
         addProduct(match.id);
         productSearch.value = '';
         loadCatalog();
@@ -10782,6 +11017,98 @@ async function submitOrder(action) {
     form.querySelector('[name="sales_channel_id"]')?.addEventListener('change', renderSummary);
 
     newOrderBtn.addEventListener('click', () => clearOrder(true));
+
+    // TISH-DIRECT-TABLE-ORDER-V510576
+
+    let tishDirectTableOpening = false;
+
+    window.tishStartTableOrderV510576 = async function(tableId) {
+
+        if (tishDirectTableOpening) {
+            return false;
+        }
+
+        if (
+            newOrderBtn.disabled
+            || tableOrderBtn?.disabled
+            || window.tishPosLocalPermissions?.['cart.clear'] === false
+        ) {
+            window.alert('لا توجد صلاحية لفتح طلب جديد.');
+            return false;
+        }
+
+        const id = String(tableId);
+
+        const availableOption = () =>
+            Array.from(tableSelect.options).find(
+                option => option.value === id && !option.disabled
+            );
+
+        if (!availableOption()) {
+            window.alert('الطاولة غير متاحة. حدّث صفحة الكاشير.');
+            return false;
+        }
+
+        if (tishRecoveryAttempt()) {
+            window.alert(
+                'توجد محاولة دفع سابقة تحتاج مراجعة. تحقق منها قبل فتح طلب آخر.'
+            );
+            return false;
+        }
+
+        tishDirectTableOpening = true;
+
+        try {
+
+            // Reuse the original confirmation and cart protection.
+
+            const cleared = await clearOrder(true);
+
+            if (cleared !== true) {
+                return false;
+            }
+
+            if (!availableOption()) {
+                window.alert('تغيرت حالة الطاولة. حدّث الصفحة.');
+                return false;
+            }
+
+            // Reuse native dine-in selection.
+            // Do not submit or create any order here.
+
+            serviceType.value = 'dine_in';
+
+            syncServiceType();
+
+            tableSelect.value = id;
+
+            tableSelect.dispatchEvent(
+                new Event('change',{bubbles:true})
+            );
+
+            if (tableSelect.value !== id) {
+                window.alert('تعذر تحديد الطاولة المطلوبة.');
+                return false;
+            }
+
+            const option = availableOption();
+
+            const name =
+                option.dataset.tishTableName
+                || option.textContent.trim();
+
+            statusMessage('طلب جديد — '+name);
+
+            productSearch.focus({preventScroll:true});
+
+            return true;
+
+        } finally {
+            tishDirectTableOpening = false;
+        }
+    };
+
+
     tableOrderBtn?.addEventListener('click', () => {
         serviceType.value = 'dine_in';
         syncServiceType();
@@ -11049,6 +11376,17 @@ async function submitOrder(action) {
             if (queuedCancelOrderId === orderId) queuedCancelError.textContent = error.message || 'تعذر تحميل حالة المطبخ.';
         }
     }
+    // TISH-INLINE-CANCEL-V43
+    window.tishOpenQueuedCancelV43 = function(orderId) {
+        if (!queuedCancelModal.hidden || rbSubmitting) return;
+
+        const id = Number(orderId);
+
+        if (!Number.isSafeInteger(id) || id <= 0) return;
+
+        return openQueuedCancel(id);
+    };
+
     function closeQueuedCancel() {
         queuedCancelOrderId = null;
         queuedCancelPending = false;
@@ -11833,7 +12171,7 @@ async function submitOrder(action) {
         // TISH-POS-MENU-SUBPAGES-V29111
         const back=document.createElement('button');
         back.type='button';back.textContent='العودة للمنيو';back.hidden=true;
-        head.insertBefore(back,close);
+        if(close&&close.parentNode===head){try{head.insertBefore(back,close);}catch(e){head.appendChild(back);}}else{head.appendChild(back);}
         back.addEventListener('click',()=>{if(dialog.open)frame.src=url.href;});
         frame.addEventListener('load',()=>{
             if(!dialog.open)return;
@@ -14328,9 +14666,33 @@ function tishConvertVisibleTimeV3811(value){
                     )
                 ) return;
 
-                const url = safeUrl(link.href);
+                
+const url = safeUrl(link.href);
+
+                // TISH-DIRECT-CANCEL-V50965
+                if (
+                    link.hasAttribute(
+                        'data-tish-direct-cancel'
+                    )
+                    && url
+                    && isOrderPage(url)
+                ) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+
+                    url.searchParams.set(
+                        'pos_cancel','1'
+                    );
+
+                    openPopup(url,link);
+                    title.textContent =
+                        'إلغاء الطلب بالكامل';
+
+                    return;
+                }
 
                 if (!isOrderPage(url)) return;
+
 
                 event.preventDefault();
                 event.stopImmediatePropagation();
@@ -14681,4 +15043,47 @@ function tishConvertVisibleTimeV3811(value){
 @endsection
 
 
+
+
+
+<style id="tish-final-drawer-v50964">
+
+/* TISH-FINAL-ORDER-CARDS-V50964 */
+
+#rbOrdersDrawer {
+    width:min(510px,100vw)!important;
+    max-width:100vw!important;
+    box-sizing:border-box!important;
+}
+
+#rbOrdersDrawer .rb-drawer-head {
+    padding:15px 18px!important;
+}
+
+#rbOrdersDrawer .rb-drawer-head h3 {
+    font-size:20px!important;
+    font-weight:800!important;
+}
+
+#rbOrdersDrawer .rb-drawer-search {
+    padding:10px 14px!important;
+}
+
+#rbDrawerSearchInput {
+    font-size:14px!important;
+}
+
+@media(max-width:600px) {
+
+    #rbOrdersDrawer {
+        width:100vw!important;
+        max-width:100vw!important;
+    }
+
+    #rbOrdersDrawer .rb-drawer-head {
+        padding:12px 14px!important;
+    }
+}
+
+</style>
 

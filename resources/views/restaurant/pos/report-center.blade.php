@@ -1,3 +1,4 @@
+{{-- TISH-HOSPITALITY-REPORT-UI-V1 --}}
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -143,12 +144,28 @@ th{background:#871235;color:white}
             'internal'=>true,
         ],
         [
-            'name'=>'تقرير الضيافة',
-            'desc'=>'طلبات الضيافة وقيمتها الأصلية',
+            'name'=>'سجل حسابات الضيافة الكاملة',
+            'desc'=>'الحسابات المحولة بالكامل إلى ضيافة',
             'route'=>'restaurant.pos.order-center',
             'params'=>$params+[
                 'arrangement'=>'complimentary'
             ],
+            'allowed'=>true,
+            'internal'=>true,
+        ],
+        [
+            'name'=>'سجل جميع حسابات الضيافة',
+            'desc'=>'الضيافة الكاملة والجزئية والمختلطة',
+            'route'=>'restaurant.pos.order-center',
+            'params'=>$params+['hospitality'=>'any'],
+            'allowed'=>true,
+            'internal'=>true,
+        ],
+        [
+            'name'=>'سجل الضيافة الجزئية',
+            'desc'=>'الحسابات التي تحتوي على أصناف مجانية',
+            'route'=>'restaurant.pos.order-center',
+            'params'=>$params+['hospitality'=>'partial'],
             'allowed'=>true,
             'internal'=>true,
         ],
@@ -313,6 +330,26 @@ th{background:#871235;color:white}
             $summary['hospitality_count']
         ],
         [
+            'قيمة الضيافة الكاملة',
+            number_format(
+                $summary['full_hospitality_value'], 2
+            ).' ₪'
+        ],
+        [
+            'عدد حسابات الضيافة الكاملة',
+            $summary['full_hospitality_count']
+        ],
+        [
+            'قيمة الضيافة الجزئية',
+            number_format(
+                $summary['partial_hospitality_value'], 2
+            ).' ₪'
+        ],
+        [
+            'عدد حسابات الضيافة الجزئية',
+            $summary['partial_hospitality_count']
+        ],
+        [
             'خصومات الطلبات غير الضيافة',
             number_format($summary['ordinary_discounts'],2).' ₪'
         ],
@@ -381,6 +418,8 @@ th{background:#871235;color:white}
         يعتمد الملخص على تاريخ إنشاء الطلب وحالته الحالية.
         قيمة الطلبات ليست صافي التحصيل أو الإيرادات المحاسبية
         بعد المرتجعات. الضيافة معروضة بصورة مستقلة.
+        تشمل الضيافة الكاملة قيمة الأصناف المجانية السابقة
+        والخصم النهائي للحساب دون تكرار الاحتساب.
     </p>
 
 </section>

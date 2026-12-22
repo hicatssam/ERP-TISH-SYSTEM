@@ -70,6 +70,49 @@ button{padding:10px 22px;background:#861337;color:white;border:0;border-radius:6
                 </td>
             </tr>
 
+
+            {{-- TISH-HOSPITALITY-SHIFT-UI-V2 --}}
+
+            <tr>
+                <td style="padding:8px">
+                    عدد حسابات الضيافة الكاملة
+                </td>
+                <td style="padding:8px">
+                    {{ $complimentarySummary['full_count'] }}
+                </td>
+            </tr>
+
+            <tr>
+                <td style="padding:8px">
+                    قيمة الضيافة الكاملة
+                </td>
+                <td style="padding:8px">
+                    {{ number_format(
+                        (float)$complimentarySummary['full_value'],2
+                    ) }} ₪
+                </td>
+            </tr>
+
+            <tr>
+                <td style="padding:8px">
+                    عدد حسابات الضيافة الجزئية
+                </td>
+                <td style="padding:8px">
+                    {{ $complimentarySummary['partial_count'] }}
+                </td>
+            </tr>
+
+            <tr>
+                <td style="padding:8px">
+                    قيمة الضيافة الجزئية
+                </td>
+                <td style="padding:8px">
+                    {{ number_format(
+                        (float)$complimentarySummary['partial_value'],2
+                    ) }} ₪
+                </td>
+            </tr>
+
             <tr>
                 <td style="padding:8px">
                     طلبات الضيافة الملغاة
@@ -82,7 +125,7 @@ button{padding:10px 22px;background:#861337;color:white;border:0;border-radius:6
 
             <tr>
                 <td style="padding:8px">
-                    المبلغ المحصل من الضيافة
+                    المبلغ المحصل مقابل الأصناف المجانية
                 </td>
 
                 <td style="padding:8px;font-weight:bold">

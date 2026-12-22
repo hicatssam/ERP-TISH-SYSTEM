@@ -57,7 +57,7 @@
     $invoiceDensity = $densityFor($invoice?->items?->count() ?? 0);
     // Use the original order's customer and creator, never the current viewer.
     $customerName = $invoice ? (trim((string) $order->customer?->name) ?: trim((string) $order->guest_name) ?: 'عميل نقدي / Walk-in') : null;
-    $cashier = $invoice ? $order->creator : null;
+    $cashier = $order->creator;
     $cashierName = $cashier
         ? (trim((string) $cashier->employee?->full_name) ?: trim((string) $cashier->username) ?: $cashier->displayName())
         : 'غير مسجل / Unknown';
@@ -1344,13 +1344,457 @@
 
 /* TISH-THERMAL-BOLD-V1 END */
 
-</style></head><body data-mode="all">
+</style>
+<style id="tish-kitchen-v50983">
+
+.tish50983 {
+    padding:2mm!important;
+    min-height:0!important;
+    line-height:1.2!important;
+    color:#000!important;
+}
+
+.tish50983 .en,
+.tish50983 .item-alt,
+.tish50983 .heading-separator {
+    display:none!important;
+}
+
+.tish50983 .k83-header {
+    text-align:center;
+    border-bottom:2px solid #000;
+    padding-bottom:3px;
+    margin-bottom:3px;
+}
+
+.tish50983 .k83-invoice {
+    font-size:24px!important;
+    font-weight:900!important;
+    line-height:1.15!important;
+    overflow-wrap:anywhere;
+}
+
+.tish50983 .k83-order,
+.tish50983 .k83-date {
+    font-size:12px!important;
+    font-weight:700!important;
+    margin:1px 0!important;
+}
+
+.tish50983 .k83-service {
+    font-size:16px!important;
+    font-weight:900!important;
+    margin:2px 0!important;
+}
+
+.tish50983 .k83-warning,
+.tish50983 .k83-item-state {
+    font-size:12px!important;
+    font-weight:800!important;
+}
+
+.tish50983 .kitchen-station {
+    margin:3px 0!important;
+    padding:0!important;
+}
+
+.tish50983 .kitchen-station h2 {
+    font-size:13px!important;
+    margin:2px 0!important;
+}
+
+.tish50983 .kitchen-station-meta {
+    font-size:12px!important;
+}
+
+.tish50983 .kitchen-table {
+    width:100%!important;
+    border-collapse:collapse!important;
+    table-layout:fixed!important;
+    margin:0!important;
+}
+
+.tish50983 .kitchen-table td,
+.tish50983 .kitchen-table th {
+    padding:3px 1px!important;
+    vertical-align:top!important;
+}
+
+.tish50983 .kitchen-name {
+    font-size:19px!important;
+    font-weight:900!important;
+    line-height:1.2!important;
+    overflow-wrap:anywhere;
+}
+
+.tish50983 td.kitchen-qty {
+    font-size:24px!important;
+    font-weight:900!important;
+    line-height:1.15!important;
+    text-align:center!important;
+}
+
+.tish50983 .kitchen-qty-col {
+    width:19%!important;
+}
+
+.tish50983 .kitchen-notes,
+.tish50983 .kitchen-notes div,
+.tish50983 .kitchen-notes strong {
+    font-size:14px!important;
+    font-weight:800!important;
+    line-height:1.2!important;
+    margin:1px 0!important;
+    padding:0!important;
+}
+
+.tish50983 .k83-group {
+    border-top:2px solid #000;
+    border-bottom:1px solid #000;
+    padding:3px 0;
+    font-size:14px;
+    font-weight:900;
+    text-align:center;
+}
+
+.tish50983 .kitchen-footer {
+    font-size:11px!important;
+    padding:3px 0!important;
+    margin:3px 0!important;
+}
+
+@media print {
+    .tish50983 tr {
+        break-inside:avoid;
+        page-break-inside:avoid;
+    }
+}
+
+</style>
+
+
+<style>
+
+/* TISH-KITCHEN-FONT-V50984 */
+
+.receipt.kitchen-copy .kitchen-name {
+    font-size:18px!important;
+    font-weight:800!important;
+    color:#000!important;
+    line-height:1.2!important;
+}
+
+.receipt.kitchen-copy .item-alt {
+    font-size:14px!important;
+    font-weight:700!important;
+    color:#000!important;
+}
+
+.receipt.kitchen-copy td.kitchen-qty,
+.receipt.kitchen-copy td.kitchen-qty bdi {
+    font-size:22px!important;
+    font-weight:900!important;
+    color:#000!important;
+    line-height:1.1!important;
+}
+
+.receipt.kitchen-copy .kitchen-notes,
+.receipt.kitchen-copy .kitchen-notes div,
+.receipt.kitchen-copy .kitchen-notes strong {
+    font-size:15px!important;
+    font-weight:800!important;
+    color:#000!important;
+    line-height:1.25!important;
+}
+
+.receipt.kitchen-copy .kitchen-table td {
+    padding-top:3px!important;
+    padding-bottom:3px!important;
+}
+
+.receipt.kitchen-copy .kitchen-table th {
+    font-size:14px!important;
+    font-weight:800!important;
+}
+
+</style>
+
+
+<style id="tish-kitchen-final-v50985">
+
+/* TISH-KITCHEN-FINAL-V50985 */
+
+.tish50983 .k83-header {
+    padding-bottom:2px!important;
+    margin-bottom:2px!important;
+}
+
+.tish50983 .k83-service,
+.tish50983 .k83-date {
+    display:inline-block!important;
+    vertical-align:middle!important;
+    margin:1px 2px!important;
+}
+
+.tish50983 .k83-service {
+    font-size:15px!important;
+}
+
+.tish50983 .k83-date {
+    font-size:11px!important;
+}
+
+.tish50983 .k83-order {
+    margin-bottom:2px!important;
+}
+
+.tish50983 .kitchen-station {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:5px!important;
+    margin:2px 0!important;
+    padding:0!important;
+}
+
+.tish50983 .kitchen-station h2 {
+    margin:0!important;
+    font-size:13px!important;
+    font-weight:800!important;
+}
+
+.tish50983 .kitchen-station-meta {
+    margin:0!important;
+    padding:0!important;
+    font-size:12px!important;
+    font-weight:800!important;
+}
+
+.tish50983 .kitchen-station-meta > bdi {
+    display:none!important;
+}
+
+.tish50983 .kitchen-table td {
+    padding:2px 1px!important;
+}
+
+.tish50983 .kitchen-name {
+    font-size:19px!important;
+    font-weight:900!important;
+    line-height:1.15!important;
+}
+
+.tish50983 td.kitchen-qty {
+    font-size:24px!important;
+    font-weight:900!important;
+}
+
+.tish50983 .k83-item-state {
+    font-size:11px!important;
+    line-height:1.15!important;
+}
+
+.tish50983 .kitchen-footer {
+    margin-top:2px!important;
+    padding:2px 0!important;
+}
+
+</style>
+
+</head><body data-mode="all">
 <div class="toolbar"><button data-print="all">طباعة المستندات / Print documents</button>
 @if($invoice && $tickets->isNotEmpty())<button data-print="customer">فاتورة العميل فقط / Invoice only</button><button data-print="kitchen">المطبخ فقط / Kitchen only</button>@endif
 <a href="{{ request()->fullUrlWithQuery(['width'=>$paperWidth === 80 ? 58 : 80,'preview'=>1]) }}">{{ $paperWidth === 80 ? '58 mm' : '80 mm' }}</a><button onclick="window.close()">إغلاق / Close</button></div>
 @if($invoice)
 <section class="receipt customer-copy" data-document="invoice" data-density="{{ $invoiceDensity }}">
-@if($logo)<img class="logo" src="{{ $logo }}" alt="TISH">@endif
+
+{{-- TISH-COMPACT-INVOICE-V510580 --}}
+
+<style>
+.receipt.customer-copy .tish580-header {
+    display:grid;
+    grid-template-columns:
+        minmax(0,1.2fr)
+        minmax(0,.8fr)
+        minmax(0,1fr);
+    direction:ltr;
+    align-items:center;
+    gap:3px;
+    width:100%;
+    margin:0 0 5px;
+    color:#111;
+    break-inside:avoid;
+}
+
+.receipt.customer-copy .tish580-contact,
+.receipt.customer-copy .tish580-address {
+    min-width:0;
+    font-size:9px;
+    font-weight:700;
+    line-height:1.5;
+    border-top:3px double #111;
+    padding-top:4px;
+    overflow-wrap:anywhere;
+}
+
+.receipt.customer-copy .tish580-contact {
+    direction:ltr;
+    text-align:left;
+}
+
+.receipt.customer-copy .tish580-address {
+    direction:rtl;
+    text-align:right;
+}
+
+.receipt.customer-copy .tish580-name {
+    font-size:11px;
+    font-weight:900;
+}
+
+.receipt.customer-copy .tish580-logo {
+    min-width:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.receipt.customer-copy .tish580-logo img.logo {
+    display:block;
+    width:auto!important;
+    height:auto!important;
+    max-width:100%!important;
+    max-height:20mm!important;
+    margin:0!important;
+    object-fit:contain;
+    filter:grayscale(1);
+}
+
+.receipt.customer-copy .tish580-contact a {
+    color:inherit;
+    text-decoration:none;
+}
+
+.receipt.customer-copy .tish580-header ~ h1 {
+    display:none!important;
+}
+
+@if((int)$paperWidth === 58)
+
+.receipt.customer-copy .tish580-header {
+    grid-template-columns:minmax(0,1fr);
+    gap:2px;
+}
+
+.receipt.customer-copy .tish580-logo {
+    order:-1;
+}
+
+.receipt.customer-copy .tish580-logo img.logo {
+    max-width:19mm!important;
+    max-height:14mm!important;
+}
+
+.receipt.customer-copy .tish580-address,
+.receipt.customer-copy .tish580-contact {
+    text-align:center;
+    border:0;
+    padding:0;
+    font-size:9px;
+}
+
+@endif
+
+/* TISH-INVOICE-ICONS-V510581 */
+
+.receipt.customer-copy .tish581-icon {
+    display:inline-block;
+    width:9px;
+    height:9px;
+    min-width:9px;
+    flex:0 0 9px;
+    vertical-align:middle;
+    color:#000;
+}
+
+.receipt.customer-copy .tish581-contact {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:2px;
+    direction:ltr;
+    font-size:inherit;
+    color:#000;
+    text-decoration:none;
+}
+
+.receipt.customer-copy .tish581-location {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:2px;
+    direction:rtl;
+}
+
+@if((int)$paperWidth === 58)
+
+.receipt.customer-copy .tish581-contact,
+.receipt.customer-copy .tish581-location {
+    justify-content:center;
+}
+
+@endif
+
+</style>
+
+<div class="tish580-header">
+
+    <div class="tish580-contact">
+
+        <div>
+            <a class="tish581-contact" href="tel:+972595060888"><svg class="tish581-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 A19.8 19.8 0 0 1 3 5.2 2 2 0 0 1 5 3h3 a2 2 0 0 1 2 1.7l.5 3 a2 2 0 0 1-.6 2.1l-1.3 1.3 a16 16 0 0 0 5.4 5.4l1.3-1.3 a2 2 0 0 1 2.1-.6l3 .5a2 2 0 0 1 1.6 1.8z"/></svg>
+                +972595060888
+            </a>
+        </div>
+
+        <div>
+            <a class="tish581-contact" href="https://www.letstish.com/menu"><svg class="tish581-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>
+                www.letstish.com
+            </a>
+        </div>
+
+        <div>
+            <a class="tish581-contact" href="https://www.instagram.com/lets.tish/"><svg class="tish581-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg>
+                &#64;lets.tish
+            </a>
+        </div>
+
+    </div>
+
+    <div class="tish580-logo">
+        @if($logo)
+            <img class="logo"
+                 src="{{ $logo }}"
+                 alt="TISH">
+        @endif
+    </div>
+
+    <div class="tish580-address">
+
+        <div class="tish580-name">
+            مطعم تش
+        </div>
+
+        <div class="tish581-location"><svg class="tish581-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.8"/></svg><span>غزة - الميناء</span></div>
+
+        <div>شارع المؤسسات</div>
+
+    </div>
+
+</div>
+
+
+
 <h1>{{ preg_match('/^tish\s+resturant$/i', trim((string) ($theme['business_name'] ?? ''))) ? 'TISH Restaurant' : ($theme['business_name'] ?: 'TISH') }}</h1><p class="center doc-title">فاتورة العميل / <span class="en" lang="en">Customer Invoice</span></p>
 <div class="meta">
 <div class="line"><span class="bi-label">الطلب / <span class="en" lang="en">Order</span></span><bdi>{{ $order->order_number }}</bdi></div>
@@ -1365,7 +1809,7 @@
 </div>
 @endif
 
-<div class="line"><span class="bi-label">الكاشير / <span class="en" lang="en">Cashier</span></span><span><bdi>{{ $cashierName }}</bdi></span></div>
+
 <div class="line"><span class="bi-label">نوع الطلب / <span class="en" lang="en">Service</span></span><span class="service-value">{{ $service }} / <span class="en" lang="en">{{ $serviceEn }}</span></span></div>
 @if($order->restaurantTable)<div class="line"><span class="bi-label">الطاولة / <span class="en" lang="en">Table</span></span><span>{{ $order->restaurantTable->displayName() }}</span></div>@endif
 <div class="date-grid">
@@ -1377,7 +1821,19 @@
 <table><thead><tr><th><span class="heading-ar" dir="rtl">الصنف</span><span class="heading-separator"> / </span><bdi class="en" lang="en" dir="ltr">Item</bdi></th><th><span class="heading-ar" dir="rtl">عدد</span><span class="heading-separator"> / </span><bdi class="en" lang="en" dir="ltr">Qty</bdi></th><th class="amount"><span class="heading-ar" dir="rtl">سعر</span><span class="heading-separator"> / </span><bdi class="en" lang="en" dir="ltr">Price</bdi></th><th class="amount"><span class="heading-ar" dir="rtl">مجموع</span><span class="heading-separator"> / </span><bdi class="en" lang="en" dir="ltr">Total</bdi></th></tr></thead><tbody>
 @foreach($invoice->items as $item)
 @php($description = $item->description ?: ($item->product?->name_ar ?: $item->product?->name ?: 'صنف'))
-<tr><td>{{ $description }}@if($alternate = $otherName($description, $item->product))<span class="item-alt"><span class="item-separator" aria-hidden="true"> / </span><bdi>{{ $alternate }}</bdi></span>@endif</td><td>{{ $qty($item->quantity) }}</td><td class="amount">{{ $money($item->unit_price) }}</td><td class="amount">{{ $money($item->line_total) }}</td></tr>@endforeach
+<tr><td>{{ $description }}@if($alternate = $otherName($description, $item->product))<span class="item-alt"><span class="item-separator" aria-hidden="true"> / </span><bdi>{{ $alternate }}</bdi></span>@endif
+
+{{-- TISH-HOSPITALITY-RECEIPT-ITEM-V1 --}}
+
+<?php if ((bool) $item->is_complimentary): ?>
+
+    <div style="font-size:10px;font-weight:bold;">
+        ضيافة / Complimentary
+    </div>
+
+<?php endif; ?>
+
+</td><td>{{ $qty($item->quantity) }}</td><td class="amount">{{ $money($item->unit_price) }}</td><td class="amount">{{ $money($item->line_total) }}</td></tr>@endforeach
 </tbody></table>
 <div class="summary">
 @if((float)$invoice->discount_amount>0 || (float)$invoice->tax_amount>0 || $money($invoice->subtotal) !== $money($invoice->total_amount))
@@ -1439,81 +1895,404 @@
 
 
 
-@if(
+
+
+<!-- TISH-HOSPITALITY-THERMAL-V2 -->
+
+<?php
+
+$receiptHospitality = 0.0;
+$receiptFullHospitality = false;
+
+if (
     isset($order, $invoice)
-    && $order->getRawOriginal('payment_arrangement') === 'complimentary'
-    && $order->getRawOriginal('status') !== 'cancelled'
     && $invoice
+    && $order->getRawOriginal('status') !== 'cancelled'
     && $invoice->getRawOriginal('status') === 'active'
-)
+) {
+    $receiptFullHospitality =
+        $order->getRawOriginal('payment_arrangement')
+        === 'complimentary';
+
+    $receiptHospitality = (float)
+        \App\Models\InvoiceItem::query()
+            ->where('invoice_id', $invoice->id)
+            ->where('is_complimentary', true)
+            ->sum('discount_amount');
+
+    if ($receiptFullHospitality) {
+        $receiptHospitality +=
+            (float) $invoice->discount_amount;
+    }
+
+    $receiptHospitality = round(
+        $receiptHospitality, 2
+    );
+}
+
+?>
+
+<?php if ($receiptFullHospitality): ?>
+
     <div class="status">
         ضيافة / Complimentary
     </div>
 
+<?php else: ?>
+
+    <div class="status">
+        <?php echo e($paymentLabel); ?> /
+        <span class="en" lang="en">
+            <?php echo e($paymentEn); ?>
+        </span>
+    </div>
+
+<?php endif; ?>
+
+<?php if ($receiptHospitality > 0): ?>
+
     <div class="line">
         <span>قيمة الضيافة / Hospitality</span>
         <bdi>
-            {{ number_format((float)$invoice->discount_amount,2) }}
+            <?php echo e(
+                number_format($receiptHospitality, 2)
+            ); ?>
         </bdi>
     </div>
+
+<?php endif; ?>
+
+<?php if ($receiptFullHospitality): ?>
 
     <div class="line">
         <span>المبلغ المحصل / Collected</span>
         <bdi>0.00</bdi>
     </div>
 
-@else
-    <div class="status">{{ $paymentLabel }} / <span class="en" lang="en">{{ $paymentEn }}</span></div>
-@endif
-<p class="center receipt-footer">{{ $theme['footer_text'] ?: 'شكرًا لاختياركم TISH' }}@if(empty($theme['footer_text']))<span class="en" lang="en">Thank you for choosing TISH</span>@endif</p>
-<div class="social-footer">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
-    <span lang="en" dir="ltr">Instagram</span>
-    <a href="https://www.instagram.com/letstish/" aria-label="TISH Instagram"><bdi dir="ltr">&#64;letstish</bdi></a>
+<?php endif; ?>
+
+<div class="line" style="border-top:1px dashed #111;
+        padding:2px 0;font-size:8.5px;font-weight:700;">
+    <span>الكاشير / Cashier</span>
+    <bdi>{{ $cashierName }}</bdi>
 </div>
+<p class="center receipt-footer">{{ $theme['footer_text'] ?: 'شكرًا لاختياركم TISH' }}@if(empty($theme['footer_text']))<span class="en" lang="en">Thank you for choosing TISH</span>@endif</p>
+
+
+<style>
+/* TISH-INVOICE-TYPOGRAPHY-V510584 */
+
+.receipt.customer-copy .tish580-contact,
+.receipt.customer-copy .tish580-address {
+    font-size:10px !important;
+    font-weight:700;
+    line-height:1.4;
+}
+
+.receipt.customer-copy .tish580-name {
+    font-size:12px !important;
+    font-weight:900;
+    line-height:1.35;
+}
+
+.receipt.customer-copy .tish581-icon {
+    width:9px;
+    height:9px;
+    flex:0 0 9px;
+}
+
+.receipt.customer-copy .receipt-footer {
+    font-size:11px !important;
+    font-weight:800;
+    line-height:1.3;
+    padding-top:3px;
+    margin-bottom:0;
+}
+
+@if((int)$paperWidth === 58)
+
+.receipt.customer-copy .tish580-contact,
+.receipt.customer-copy .tish580-address {
+    font-size:9px !important;
+}
+
+.receipt.customer-copy .receipt-footer {
+    font-size:10px !important;
+}
+
+@endif
+</style>
+
+{{-- TISH-INVOICE-SLOGAN-V510583 --}}
+<div style="text-align:center;
+            font-size:13px;
+            font-weight:900;
+            line-height:1.3;
+            margin-top:1px;
+            color:#000;
+            direction:rtl;">
+    مـبـنـشـبـهـش
+</div>
+
 </section>
 @endif
 @if($tickets->isNotEmpty())
-<section class="receipt kitchen-copy" data-document="kitchen" data-density="{{ $kitchenDensity }}">
-    @if($logo)<img class="logo" src="{{ $logo }}" alt="TISH">@endif
-    <h1>{{ preg_match('/^tish\s+resturant$/i', trim((string) ($theme['business_name'] ?? ''))) ? 'TISH Restaurant' : ($theme['business_name'] ?: 'TISH') }}</h1>
-    <p class="center kitchen-title">تذكرة المطبخ / <span class="en" lang="en">Kitchen Ticket</span></p>
-    <div class="meta kitchen-meta">
-        <div class="line kitchen-order"><span class="bi-label">الطلب / <span class="en" lang="en">Order</span></span><bdi>{{ $order->order_number }}</bdi></div>
-                <div class="date-grid">
-    <div class="date-cell"><span class="date-label">اليوم / Day</span><strong class="date-value">{{ $kitchenAt ? ($weekdays[$kitchenAt->format('l')] ?? '—') : '—' }}</strong><span class="weekday-separator"> / </span><bdi class="en weekday-en" lang="en" dir="ltr">{{ $kitchenAt?->format('l') ?? '—' }}</bdi></div>
-    <div class="date-cell"><span class="date-label">التاريخ / Date</span><bdi class="date-value">{{ $kitchenAt?->format('d/m/Y') ?? '—' }}</bdi></div>
-    <div class="date-cell"><span class="date-label">الوقت / Time</span><bdi class="date-value">{{ $kitchenAt?->format('g:i') ?? '—' }}@if($kitchenAt)<span class="time-period" dir="rtl"> {{ $kitchenAt->format('A') === 'AM' ? 'صباحًا' : 'مساءً' }}</span><bdi class="time-period" dir="ltr"> / {{ $kitchenAt->format('A') }}</bdi>@endif</bdi><span class="en time-zone">Gaza / غزة</span></div>
+<section class="receipt kitchen-copy tish50983" data-document="kitchen" data-density="{{ $kitchenDensity }}">
+
+<?php
+/* TISH-KITCHEN-SAFE-V50983 */
+
+$order->loadMissing([
+    'invoice',
+    'items.modifiers',
+    'kitchenTickets.items'
+]);
+
+$k83Invoice = $order->invoice;
+$k83Routed = [];
+
+foreach ($order->kitchenTickets as $k83Ticket) {
+    foreach ($k83Ticket->items as $k83Line) {
+        $k83Routed[(int) $k83Line->order_item_id] = true;
+    }
+}
+
+$k83Status = $order->status;
+
+if ($k83Status instanceof \BackedEnum) {
+    $k83Status = $k83Status->value;
+}
+?>
+
+<div class="k83-header">
+
+<div class="k83-invoice" dir="ltr">
+<?php echo e(
+    $k83Invoice
+        ? $k83Invoice->invoice_number
+        : $order->order_number
+); ?>
 </div>
-    </div>
-    <div class="kitchen-service center">
-        <strong>{{ $service }} / <span class="en" lang="en">{{ $serviceEn }}</span></strong>
-        @if($order->restaurantTable)<span>الطاولة / Table: {{ $order->restaurantTable->displayName() }}</span>@endif
-    </div>
-    @foreach($tickets as $ticket)
+
+<div class="k83-order" dir="ltr">
+<?php echo e(
+    $k83Invoice
+        ? $order->order_number
+        : 'لم تصدر فاتورة بعد'
+); ?>
+</div>
+
+<div class="k83-service">
+<?php echo e($service); ?>
+
+<?php if ($order->restaurantTable): ?>
+ · <?php echo e(
+    $order->restaurantTable->displayName()
+); ?>
+<?php endif; ?>
+</div>
+
+<div style="text-align:center;font-size:11px;
+        font-weight:700;line-height:1.3;">
+    منشئ الطلب / Cashier:
+    <?php echo e($cashierName); ?>
+</div>
+<div class="k83-date">
+<?php
+if ($kitchenAt) {
+    echo e($kitchenAt->format('d/m/Y g:i'));
+    echo $kitchenAt->format('A') === 'AM'
+        ? ' صباحًا' : ' مساءً';
+}
+?>
+</div>
+
+<?php if ($k83Status === 'completed'): ?>
+<div class="k83-warning">
+طلب مكتمل — لا يعاد التحضير
+</div>
+<?php elseif ($k83Status === 'cancelled'): ?>
+<div class="k83-warning">
+طلب ملغي — لا يحضر
+</div>
+<?php endif; ?>
+
+</div>
+
+@foreach($tickets as $ticket)
         <div class="kitchen-station">
-            <h2>{{ $ticket->station?->name ?? 'المطبخ' }} / <bdi class="en" lang="en">Kitchen station</bdi></h2>
+            <h2>{{ $ticket->station?->name ?? 'المطبخ' }} <bdi class="en" lang="en">Kitchen station</bdi></h2>
             <div class="line kitchen-station-meta"><bdi>{{ $ticket->ticket_number }}</bdi><span>{{ $ticket->status?->label() }}<span class="en" lang="en">{{ $kitchenStatusEn[$ticket->status?->value ?? ''] ?? '' }}</span></span></div>
         </div>
         <table class="kitchen-table">
             <colgroup><col><col class="kitchen-qty-col"></colgroup>
             <thead><tr><th scope="col"><span dir="rtl">الصنف</span><span class="heading-separator"> / </span><bdi class="en" lang="en" dir="ltr">Item</bdi></th><th scope="col" class="kitchen-qty"><span dir="rtl">عدد</span><span class="heading-separator"> / </span><bdi class="en" lang="en" dir="ltr">Qty</bdi></th></tr></thead>
             <tbody>
-            @foreach($ticket->items as $item)
+            
+
+
+@foreach($ticket->items as $item)
                 @php($cancelled = $item->status === \App\Enums\KitchenTicketStatus::CANCELLED)
                 <tr class="kitchen-item">
                     <td>
                         <strong class="kitchen-name {{ $cancelled ? 'cancelled' : '' }}">{{ $item->product_name }}</strong>@if($alternate = $otherName($item->product_name, $item->product))<span class="item-alt {{ isset($cancelled) && $cancelled ? 'cancelled' : '' }}"><span class="item-separator" aria-hidden="true"> / </span><bdi>{{ $alternate }}</bdi></span>@endif
                         @if($cancelled)<div class="kitchen-cancel">ملغي — لا يُحضّر<span class="en" lang="en">Cancelled — do not prepare</span></div>@endif
                         @if($item->kitchen_notes)<div class="kitchen-notes"><strong>ملاحظات / إضافات <span class="en" lang="en">Notes / Add-ons</span></strong><div>{{ $item->kitchen_notes }}</div></div>@endif
+
+<?php
+$k83LineState = $item->status;
+
+if ($k83LineState instanceof \BackedEnum) {
+    $k83LineState = $k83LineState->value;
+}
+
+$k83Labels = [
+    'served' => 'تم التسليم',
+    'ready' => 'جاهز',
+    'preparing' => 'قيد التحضير'
+];
+
+$k85TicketState = $ticket->status;
+
+if ($k85TicketState instanceof \BackedEnum) {
+    $k85TicketState = $k85TicketState->value;
+}
+
+$k85Uniform = true;
+
+foreach ($ticket->items as $k85Line) {
+    $k85State = $k85Line->status;
+
+    if ($k85State instanceof \BackedEnum) {
+        $k85State = $k85State->value;
+    }
+
+    if ($k85State !== $k85TicketState) {
+        $k85Uniform = false;
+        break;
+    }
+}
+
+if (
+    isset($k83Labels[$k83LineState])
+    && !$k85Uniform
+) {
+    echo '<div class="k83-item-state">'
+        . e($k83Labels[$k83LineState])
+        . '</div>';
+}
+?>
+
                     </td>
                     <td class="kitchen-qty {{ $cancelled ? 'cancelled' : '' }}"><bdi>{{ $qty($item->quantity) }}</bdi></td>
                 </tr>
             @endforeach
-            </tbody>
+            
+<tr class="tish-kitchen-order-notes-row">
+    <td colspan="2" style="padding:0;">
+
+{{-- TISH-KITCHEN-ORDER-NOTES-V31.1 --}}
+@if(filled($order->notes))
+<div style="
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    border-top:1px dashed #000;
+    padding:4px 0;
+    margin:4px 0;
+    color:#000;
+    font-size:12px;
+    line-height:1.4;
+    text-align:right;
+    direction:rtl;
+    break-inside:avoid;
+    page-break-inside:avoid;
+    overflow-wrap:anywhere;
+">
+    <div style="font-size:11px;font-weight:800;">
+        ملاحظات الطلب:
+    </div>
+    <div dir="auto"
+         style="font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;">{{ trim((string)$order->notes) }}</div>
+</div>
+@endif
+
+    </td>
+</tr>
+</tbody>
         </table>
     @endforeach
-    <div class="kitchen-footer center">نسخة المطبخ — ليست فاتورة<span class="en" lang="en">Kitchen copy — not an invoice</span></div>
+    
+
+<?php
+$k83Other = [];
+
+foreach ($order->items as $k83Item) {
+    if (!isset($k83Routed[(int) $k83Item->id])) {
+        $k83Other[] = $k83Item;
+    }
+}
+?>
+
+<?php if (count($k83Other)): ?>
+
+<div class="k83-group">
+أصناف خارج التحضير
+</div>
+
+<table class="kitchen-table">
+<colgroup>
+    <col>
+    <col class="kitchen-qty-col">
+</colgroup>
+
+<tbody>
+
+<?php foreach ($k83Other as $k83Item): ?>
+
+<tr class="kitchen-item">
+
+<td>
+
+<strong class="kitchen-name">
+<?php echo e($k83Item->product_name); ?>
+</strong>
+
+<?php if ($k83Item->variant_name_snapshot): ?>
+<div class="kitchen-notes">
+<?php echo e($k83Item->variant_name_snapshot); ?>
+</div>
+<?php endif; ?>
+
+<?php foreach ($k83Item->modifiers as $k83Mod): ?>
+<div class="kitchen-notes">
++ <?php echo e($k83Mod->modifier_name_snapshot); ?>
+×<?php echo e($qty($k83Mod->quantity)); ?>
+</div>
+<?php endforeach; ?>
+
+<?php if ($k83Item->kitchen_notes): ?>
+<div class="kitchen-notes">
+<?php echo e($k83Item->kitchen_notes); ?>
+</div>
+<?php endif; ?>
+
+</td>
+
+<td class="kitchen-qty">
+<?php echo e($qty($k83Item->quantity)); ?>
+</td>
+
+</tr>
+
+<?php endforeach; ?>
+
+</tbody>
+</table>
+
+<?php endif; ?>
+
+<div class="kitchen-footer center">نسخة المطبخ — ليست فاتورة<span class="en" lang="en">Kitchen copy — not an invoice</span></div>
 </section>
 @endif
 <script>
