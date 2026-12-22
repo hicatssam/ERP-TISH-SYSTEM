@@ -178,9 +178,6 @@ final class PosTableCenterController extends Controller
                         && $actor->can('view', $order)
                         && $actor->can('update', $order)
                         && $actor->can('orders.create')
-                        && \App\Support\PosComplimentaryGuard::allows(
-                            $actor
-                        )
                         && \App\Support\TishPosNegativeStock::order(
                             $order,
                             $actor
@@ -218,6 +215,18 @@ final class PosTableCenterController extends Controller
                         && !$row['invoice']
                             ->customerPaymentAllocations()->exists();
 
+                    $canAppendHospitality =
+                        $hospitalityPricingEligible
+                        && \App\Services\Restaurant\Hospitality\HospitalityPolicy::allows($actor, 'append_item');
+
+                    $canConvertHospitalityItem =
+                        $hospitalityPricingEligible
+                        && \App\Services\Restaurant\Hospitality\HospitalityPolicy::allows($actor, 'convert_item');
+
+                    $canConvertHospitalityOrder =
+                        $hospitalityPricingEligible
+                        && \App\Services\Restaurant\Hospitality\HospitalityPolicy::allows($actor, 'convert_order');
+
                     return [
                         'id'=>(int)$order->id,
 
@@ -250,6 +259,17 @@ final class PosTableCenterController extends Controller
                             && $includeItems
                             && $actor->can('view',$order)
                             && $actor->can('cancel',$order)
+                            && (
+                                $actor->isAdmin()
+                                || (
+                                    $actor->checkPermissionTo(
+                                        'restaurant_pos.kitchen.cancel_line', 'web'
+                                    )
+                                    && $actor->checkPermissionTo(
+                                        'restaurant_pos.cancellation.restore', 'web'
+                                    )
+                                )
+                            )
                             && $status==='confirmed'
                             && (int)$row['paid_cents'] === 0
                             && !$order->payments()->exists()
@@ -257,7 +277,7 @@ final class PosTableCenterController extends Controller
 
 
                         'hospitality_url'=>
-                            $hospitalityPricingEligible
+                            ($canAppendHospitality || $canConvertHospitalityItem || $canConvertHospitalityOrder)
                             ? route(
                                 'restaurant.pos.orders.hospitality',
                                 $order
@@ -270,13 +290,13 @@ final class PosTableCenterController extends Controller
                             $hasHospitalityItems,
 
                         'can_append_hospitality'=>
-                            (bool) $hospitalityPricingEligible,
+                            $canAppendHospitality,
 
                         'can_convert_hospitality_item'=>
-                            (bool) $hospitalityPricingEligible,
+                            $canConvertHospitalityItem,
 
                         'can_convert_hospitality_order'=>
-                            $hospitalityPricingEligible,
+                            $canConvertHospitalityOrder,
 
 
                         'hospitality_cents'=>
@@ -340,7 +360,7 @@ final class PosTableCenterController extends Controller
                                     ),
 
                                     'can_convert_hospitality'=>
-                                        $hospitalityPricingEligible
+                                        $canConvertHospitalityItem
                                         && !$item->is_complimentary
                                         && (float) $item->discount_amount === 0.0
                                         && (float) $item->line_total > 0

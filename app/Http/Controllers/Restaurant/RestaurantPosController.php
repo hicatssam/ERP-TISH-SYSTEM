@@ -1825,7 +1825,7 @@ if (!$actor->isAdmin() &&
         abort_unless(
             $actor
             && $actor->can('update', $order)
-            && \App\Support\PosComplimentaryGuard::allows($actor)
+            && \App\Services\Restaurant\Hospitality\HospitalityPolicy::allowsRecovery($actor)
             && \App\Support\TishPosNegativeStock::order(
                 $order, $actor
             ),
@@ -1885,7 +1885,6 @@ if (!$actor->isAdmin() &&
         abort_unless(
             $actor
             && $actor->can('update', $order)
-            && \App\Support\PosComplimentaryGuard::allows($actor)
             && \App\Support\TishPosNegativeStock::order(
                 $order,
                 $actor
@@ -1941,6 +1940,14 @@ if (!$actor->isAdmin() &&
                 'integer', 'min:1', 'distinct',
             ],
         ]);
+
+        abort_unless(
+            \App\Services\Restaurant\Hospitality\HospitalityPolicy::allows(
+                $actor,
+                $data['mode']
+            ),
+            403
+        );
 
         $token = $data['operation_token'];
         $reason = trim($data['reason']);

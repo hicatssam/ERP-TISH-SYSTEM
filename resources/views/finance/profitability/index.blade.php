@@ -101,7 +101,7 @@
                 <div class="stat-info">
                     <div class="stat-label">تكلفة الضيافة المعروفة</div>
                     <div class="stat-value">
-
+                        
 @if(!$summary['hospitality_cost_complete'] && $summary['hospitality_cost'] == 0)
     غير معروفة
 @else

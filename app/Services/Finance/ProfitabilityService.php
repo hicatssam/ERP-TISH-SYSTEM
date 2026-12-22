@@ -137,7 +137,7 @@ class ProfitabilityService
             ->where('order_items.is_complimentary', false)
             ->sum('order_items.discount_amount');
 
-
+        
         // TISH-FIN-WASTE-V1
         $start = \App\Support\BusinessTime::dayBounds($fromDate)[0];
         $end = \App\Support\BusinessTime::dayBounds($toDate)[1];

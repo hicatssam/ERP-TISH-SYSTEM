@@ -1312,7 +1312,8 @@
 
 
 
-                <form
+                <span id="tish50960-cancel-target"></span>
+<form
 
                     action="{{ route('orders.cancel', $order) }}"
 
@@ -1378,11 +1379,19 @@
                                 <select name="stock_disposition" id="stock_disposition" class="form-select" required>
                                     <option value="">اختر الحالة الفعلية للوجبة</option>
                                     @unless($kitchenStarted)
+                                    @if(auth()->user()->isAdmin() || auth()->user()->checkPermissionTo('restaurant_pos.cancellation.restore', 'web'))
                                     <option value="restore" @selected(old('stock_disposition') === 'restore')>لم تُستهلك المواد — إرجاع المخزون</option>
+                                    @endif
                                     @endunless
+                                    @if(auth()->user()->isAdmin() || auth()->user()->checkPermissionTo('restaurant_pos.cancellation.retain', 'web'))
                                     <option value="retain" @selected(old('stock_disposition') === 'retain')>تم استهلاك المواد أو تسليمها — لا إرجاع ولا هدر</option>
+                                    @endif
+                                    @if(auth()->user()->isAdmin() || auth()->user()->checkPermissionTo('restaurant_pos.cancellation.waste', 'web'))
                                     <option value="waste" @selected(old('stock_disposition') === 'waste')>تم إتلاف جميع الأصناف — تسجيل هدر</option>
+                                    @endif
+                                    @if(auth()->user()->isAdmin() || auth()->user()->checkPermissionTo('restaurant_pos.cancellation.split', 'web'))
                                     <option value="split" @selected(old('stock_disposition') === 'split')>معالجة كل صنف على حدة</option>
+                                    @endif
                                 </select>
                                 <div id="lineStockDispositions" style="margin-top:.6rem" @if(old('stock_disposition') !== 'split') hidden @endif>
                                     @foreach($order->items->filter(fn($item) => (float)$item->quantity > 0) as $line)
@@ -1390,9 +1399,15 @@
                                             <label class="form-label">{{ $line->product_name }} ({{ $line->quantity }})</label>
                                             <select class="form-select" name="line_dispositions[{{ $line->id }}]" @if(old('stock_disposition') === 'split') required @else disabled @endif>
                                                 <option value="">حدد المعالجة الفعلية</option>
+                                                @if(auth()->user()->isAdmin() || auth()->user()->checkPermissionTo('restaurant_pos.cancellation.restore', 'web'))
                                                 <option value="restore" @selected(old('line_dispositions.'.$line->id) === 'restore')>لم تُستهلك — إرجاع</option>
+                                                @endif
+                                                @if(auth()->user()->isAdmin() || auth()->user()->checkPermissionTo('restaurant_pos.cancellation.waste', 'web'))
                                                 <option value="waste" @selected(old('line_dispositions.'.$line->id) === 'waste')>أُتلفت — هدر</option>
+                                                @endif
+                                                @if(auth()->user()->isAdmin() || auth()->user()->checkPermissionTo('restaurant_pos.cancellation.retain', 'web'))
                                                 <option value="retain" @selected(old('line_dispositions.'.$line->id) === 'retain')>مستهلكة / مسلّمة — لا إرجاع</option>
+                                                @endif
                                             </select>
                                         </div>
                                     @endforeach
@@ -1447,6 +1462,70 @@
                     </div>
 
                 </form>
+
+
+{{-- TISH-POS-CANCEL-V50950 --}}
+{{-- TISH-DIRECT-CANCEL-V50965 --}}
+<script>
+(() => {
+
+    if (
+        new URLSearchParams(location.search)
+            .get('pos_cancel') !== '1'
+    ) return;
+
+    function openCancellationV50965() {
+
+        const modal = document.getElementById(
+            'cancelOrderModal'
+        );
+
+        if (!modal) return;
+
+        if (
+            typeof window.openOrderActionModal
+            === 'function'
+        ) {
+
+            window.openOrderActionModal(
+                'cancelOrderModal'
+            );
+
+        } else {
+
+            modal.classList.add('is-open');
+
+            modal.setAttribute(
+                'aria-hidden','false'
+            );
+        }
+
+        const reason = modal.querySelector(
+            '[name="cancellation_reason"]'
+        );
+
+        if (reason) {
+            reason.focus({preventScroll:true});
+        }
+    }
+
+    if (document.readyState === 'complete') {
+
+        openCancellationV50965();
+
+    } else {
+
+        window.addEventListener(
+            'load',
+            openCancellationV50965,
+            {once:true}
+        );
+    }
+
+})();
+</script>
+
+
 
             </div>
 

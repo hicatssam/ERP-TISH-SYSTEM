@@ -606,6 +606,191 @@ class RestaurantPosCatalogTest extends TestCase
     }
 
     #[Test]
+    public function kitchen_ready_feed_requires_all_stations_and_prevents_duplicate_alerts(): void
+    {
+        $branch = $this->branch('KOT');
+        $cashier = $this->cashier($branch);
+        // TISH-POS-TEST-PERMISSIONS-V291273010
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.orders.create', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.cash', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.electronic', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.split', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.pickup', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.partial', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.payments.credit', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.invoice.print', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.kitchen.dispatch', 'web'));
+        $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.kitchen.print', 'web'));
+
+        $cashier->givePermissionTo(Permission::findOrCreate('orders.create', 'web'));
+        Module::query()->create(['code' => 'kitchen', 'name' => 'Kitchen', 'type' => 'industry', 'is_active' => true]);
+        Cache::forget('modules:registry:v1');
+        KitchenStation::query()->create([
+            'location_id' => $branch->id, 'name' => 'Main', 'code' => 'MAIN',
+            'is_default' => true, 'is_active' => true,
+        ]);
+        $channel = SalesChannel::query()->create([
+            'name' => 'Counter', 'slug' => 'pos-kot', 'type' => 'direct', 'is_active' => true,
+        ]);
+        $product = $this->product($this->category(), 'KOT-ITEM');
+        $this->onMenu($branch, $product, 1);
+        $this->atBranch($branch, $product, true);
+        Inventory::query()->create([
+            'location_id' => $branch->id, 'product_id' => $product->id,
+            'quantity' => 10, 'reserved_quantity' => 0, 'unit_cost' => 4,
+        ]);
+
+        $response = $this->actingAs($cashier)->postJson(route('restaurant.pos.orders.store'), [
+            'pos_action' => 'kot_print', 'location_id' => $branch->id,
+            'service_type' => 'takeaway', 'payment_arrangement' => 'pay_now',
+            'sales_channel_id' => $channel->id,
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])->assertCreated()->assertJsonPath('status', 'confirmed')
+            ->assertJsonPath('kitchen_dispatched', true);
+
+        $order = Order::query()->sole();
+        $this->assertSame($order->order_number, $response->json('order_number'));
+        $this->assertSame(route('restaurant.pos.orders.kitchen-print', $order), $response->json('kitchen_print_url'));
+        $this->actingAs($cashier)->get($response->json('kitchen_print_url'))
+            ->assertOk()->assertSee($order->order_number);
+        $this->assertSame('pay_on_pickup', $order->payment_arrangement->value);
+        $this->assertEquals(0, $order->payments()->count());
+        $this->assertNotNull($order->invoice);
+        $this->assertEquals(1, $order->kitchenTickets()->count());
+    
+        $cashier->givePermissionTo(
+            Permission::findOrCreate('orders.view', 'web')
+        );
+
+        $cashier->givePermissionTo(
+            Permission::findOrCreate(
+                'restaurant_pos.orders.details', 'web'
+            )
+        );
+
+        $url = route(
+            'restaurant.pos.kitchen-ready-orders',
+            ['location_id' => $branch->id]
+        );
+
+        $first = $order->kitchenTickets()->sole();
+
+        $station = KitchenStation::query()->create([
+            'location_id' => $branch->id,
+            'name' => 'Second Station',
+            'code' => 'SECOND',
+            'is_default' => false,
+            'is_active' => true,
+        ]);
+
+        $second = \App\Models\KitchenTicket::query()->create([
+            'ticket_number' => 'READY-TEST-SECOND',
+            'order_id' => $order->id,
+            'location_id' => $branch->id,
+            'kitchen_station_id' => $station->id,
+            'status' => 'queued',
+            'priority' => 0,
+            'queued_at' => now(),
+            'dispatched_by' => $cashier->id,
+        ]);
+
+        // Both queued: no ready notification.
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('count', 0);
+
+        // One ready, one queued: still not ready.
+        $first->update([
+            'status' => 'ready',
+            'ready_at' => now(),
+        ]);
+
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('count', 0);
+
+        // Second station preparing: still not ready.
+        $second->update(['status' => 'preparing']);
+
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('count', 0);
+
+        // All stations ready: exactly one order.
+        $second->update([
+            'status' => 'ready',
+            'ready_at' => now(),
+        ]);
+
+        $ready = $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('location_id', $branch->id)
+            ->assertJsonPath('count', 1)
+            ->assertJsonPath('orders.0.id', $order->id)
+            ->assertJsonPath(
+                'orders.0.number', $order->order_number
+            )
+            ->assertJsonCount(2, 'orders.0.stations');
+
+        $key = $ready->json('orders.0.ready_key');
+
+        $this->assertIsString($key);
+        $this->assertSame(64, strlen($key));
+
+        // Repeated polling: same notification identity.
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('count', 1)
+            ->assertJsonPath('orders.0.ready_key', $key);
+
+        // Partial serving: no duplicate notification.
+        $first->update([
+            'status' => 'served',
+            'served_at' => now(),
+        ]);
+
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('count', 1)
+            ->assertJsonPath('orders.0.ready_key', $key)
+            ->assertJsonCount(1, 'orders.0.stations');
+
+        // Foreign branch access must be denied.
+        $otherBranch = $this->branch('READY-OTHER');
+
+        $this->getJson(route(
+            'restaurant.pos.kitchen-ready-orders',
+            ['location_id' => $otherBranch->id]
+        ))->assertForbidden();
+
+        // All served: remove notification.
+        $second->update([
+            'status' => 'served',
+            'served_at' => now(),
+        ]);
+
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('count', 0);
+
+        // Cancelled order must never appear.
+        $second->update(['status' => 'ready']);
+        $order->update(['status' => 'cancelled']);
+
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('count', 0);
+
+        // Missing order permission must deny access.
+        $cashier->revokePermissionTo('orders.view');
+
+        $this->actingAs($cashier)
+            ->getJson($url)
+            ->assertForbidden();
+    }
+
+    #[Test]
     public function invoice_print_rejects_unverified_payment_before_creating_order(): void
     {
         $branch = $this->branch('PRINT');

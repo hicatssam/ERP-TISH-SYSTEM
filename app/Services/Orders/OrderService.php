@@ -1084,6 +1084,35 @@ public function confirmOrder(Order $order, User $user): Order
                     'order' => 'حالة الطلب تغيرت أثناء التعديل. حدّث الصفحة وأعد المحاولة.',
                 ]);
             }
+            // TISH-CONFIRMED-QUANTITY-PERMISSIONS-V1
+            // Quantity reductions must not bypass cancellation permissions.
+            if (
+                $currentConfirmed
+                && $order->isRestaurantOrder()
+                && !$user->isAdmin()
+            ) {
+                $hasReduction = $order->items->contains(
+                    fn ($item) =>
+                        array_key_exists((int) $item->id, $newQtyMap)
+                        && (float) $newQtyMap[(int) $item->id]
+                            < (float) $item->quantity
+                );
+
+                if ($hasReduction) {
+                    abort_unless(
+                        $user->can('cancel', $order)
+                        && $user->checkPermissionTo(
+                            'restaurant_pos.kitchen.cancel_line', 'web'
+                        )
+                        && $user->checkPermissionTo(
+                            'restaurant_pos.cancellation.restore', 'web'
+                        ),
+                        403,
+                        'لا تملك صلاحية تخفيض كمية صنف مؤكد وإرجاع مخزونه.'
+                    );
+                }
+            }
+
             $this->kitchenTicketService->assertOrderItemChangesAllowed(
                 $order,
                 $data['items'] ?? []
@@ -1336,6 +1365,10 @@ public function confirmOrder(Order $order, User $user): Order
                 ->findOrFail($order->id);
             $oldStatus = $order->statusValue();
 
+            // TISH-CANCELLATION-SERVICE-PERMISSIONS-V1
+            abort_unless($user->can('cancel', $order), 403);
+
+
             if (! in_array($oldStatus, ['draft', 'confirmed'], true)) {
                 throw ValidationException::withMessages([
                     'order' => 'لا يمكن إلغاء الطلب من حالته الحالية.',
@@ -1386,6 +1419,17 @@ public function confirmOrder(Order $order, User $user): Order
                 }
 
                 $mode = $stockDisposition ?? 'restore';
+
+                if ($order->isRestaurantOrder() && !$user->isAdmin()) {
+                    abort_unless(
+                        $user->checkPermissionTo(
+                            'restaurant_pos.cancellation.' . $mode, 'web'
+                        ),
+                        403,
+                        'لا تمتلك صلاحية معالجة المخزون بهذه الطريقة.'
+                    );
+                }
+
                 if ($mode === 'split' && count($lineDispositions) !== $items->count()) {
                     throw ValidationException::withMessages(['stock_disposition' => 'حدد معالجة كل صنف في الطلب.']);
                 }
@@ -1396,6 +1440,16 @@ public function confirmOrder(Order $order, User $user): Order
                     if (! in_array($choice, ['restore', 'retain', 'waste'], true)) {
                         throw ValidationException::withMessages(['stock_disposition' => 'حدد معالجة الصنف: '.$item->product_name]);
                     }
+                    if ($order->isRestaurantOrder() && !$user->isAdmin()) {
+                        abort_unless(
+                            $user->checkPermissionTo(
+                                'restaurant_pos.cancellation.' . $choice, 'web'
+                            ),
+                            403,
+                            'لا تمتلك صلاحية معالجة هذا الصنف بهذه الطريقة.'
+                        );
+                    }
+
                     $lines = $kitchenLines->get($id, collect());
                     $started = $lines->contains(fn ($line) =>
                         $line->started_at || $line->ready_at || $line->served_at

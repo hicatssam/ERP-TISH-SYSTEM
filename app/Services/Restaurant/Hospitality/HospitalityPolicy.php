@@ -15,17 +15,49 @@ final class HospitalityPolicy
     public const MODE_ITEM = 'convert_item';
     public const MODE_ORDER = 'convert_order';
 
+    // TISH-HOSPITALITY-GRANULAR-PERMISSIONS-V1
+
+    public static function allows(User $actor, string $mode): bool
+    {
+        $permission = match ($mode) {
+            self::MODE_APPEND => 'restaurant_pos.hospitality.append_item',
+            self::MODE_ITEM => 'restaurant_pos.hospitality.convert_item',
+            self::MODE_ORDER => 'restaurant_pos.hospitality.convert_order',
+            default => null,
+        };
+
+        return $permission !== null
+            && $actor->can('restaurant_pos.use')
+            && $actor->can('orders.create')
+            && (
+                $actor->isAdmin()
+                || $actor->checkPermissionTo($permission, 'web')
+            );
+    }
+
+    public static function allowsRecovery(User $actor): bool
+    {
+        return self::allows($actor, self::MODE_APPEND)
+            || self::allows($actor, self::MODE_ITEM)
+            || self::allows($actor, self::MODE_ORDER);
+    }
+
     public function authorize(
         User $actor,
-        string $reason
+        string $reason,
+        string $mode
     ): string {
+        $this->assertMode($mode);
+
+        abort_unless(self::allows($actor, $mode), 403);
+
         $reason = trim($reason);
 
-        PosComplimentaryGuard::assertAllowed([
-            'payment_arrangement' => 'complimentary',
-            'complimentary_reason' => $reason,
-            'pos_action' => 'bill_payment',
-        ], $actor);
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 300) {
+            throw ValidationException::withMessages([
+                'reason' => 'سبب الضيافة مطلوب من 3 إلى 300 حرف.',
+            ]);
+        }
 
         return $reason;
     }

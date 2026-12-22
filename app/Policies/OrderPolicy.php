@@ -93,6 +93,19 @@ class OrderPolicy
 
     public function cancel(User $user, Order $order): bool
     {
+
+        // TISH-CANCELLATION-PERMISSIONS-V1
+        if (
+            $order->isRestaurantOrder()
+            && $this->statusValue($order) === 'confirmed'
+            && !$user->isAdmin()
+            && !$user->checkPermissionTo(
+                'restaurant_pos.cancellation.confirmed', 'web'
+            )
+        ) {
+            return false;
+        }
+
         if (
             $order->isRestaurantOrder()
             && $this->statusValue($order) === 'draft'

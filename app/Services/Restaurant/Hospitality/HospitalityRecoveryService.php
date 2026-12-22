@@ -43,7 +43,7 @@ final class HospitalityRecoveryService
             abort_unless(
                 $actor->can('update', $locked)
                 && $actor->can('orders.create')
-                && PosComplimentaryGuard::allows($actor)
+                && HospitalityPolicy::allowsRecovery($actor)
                 && TishPosNegativeStock::order(
                     $locked, $actor
                 ),

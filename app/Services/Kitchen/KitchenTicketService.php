@@ -596,6 +596,22 @@ class KitchenTicketService
         ): Order {
             $locked = Order::query()->whereKey($order->id)
                 ->lockForUpdate()->firstOrFail();
+
+            // TISH-QUEUED-CANCELLATION-SECURITY-V1
+            abort_unless(
+                $actor->isAdmin() || (
+                    $actor->can('cancel', $locked)
+                    && $actor->checkPermissionTo(
+                        'restaurant_pos.kitchen.cancel_line', 'web'
+                    )
+                    && $actor->checkPermissionTo(
+                        'restaurant_pos.cancellation.restore', 'web'
+                    )
+                ),
+                403,
+                'لا تمتلك صلاحية إلغاء الصنف وإرجاع مواده للمخزون.'
+            );
+
             if (! $locked->isRestaurantOrder() || $locked->statusValue() !== 'confirmed') {
                 throw ValidationException::withMessages([
                     'order' => 'يمكن إلغاء عنصر المطبخ فقط من طلب مؤكد لم يُغلق.',

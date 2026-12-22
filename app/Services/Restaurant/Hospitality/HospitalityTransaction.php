@@ -34,7 +34,8 @@ final class HospitalityTransaction
 
         $reason = $this->policy->authorize(
             $actor,
-            $reason
+            $reason,
+            $mode
         );
 
         if (!Str::isUuid($token)
