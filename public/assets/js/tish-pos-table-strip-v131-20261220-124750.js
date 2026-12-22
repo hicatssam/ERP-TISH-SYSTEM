@@ -1710,7 +1710,7 @@ let order = null;
                         );
 
                         hospitality.className = 'tsa42-add';
-                        hospitality.style.color = '#15803d';
+                        hospitality.classList.add('tish-hospitality-action');
 
                         items.append(hospitality);
                     }
@@ -1750,7 +1750,7 @@ let order = null;
                     gift.dataset.tishHospitalityUrl =
                         order.hospitality_url;
 
-                    gift.style.color = '#15803d';
+                    gift.classList.add('tish-hospitality-action');
 
                     items.append(gift);
                 }
@@ -1824,9 +1824,7 @@ let order = null;
                             )
                         );
 
-                        convert.style.cssText =
-                            'color:#15803d;font-size:12px;' +
-                            'padding:5px 9px;margin-bottom:6px';
+                        convert.classList.add('tish-hospitality-action', 'tish-hospitality-item');
 
                         items.append(convert);
                     }

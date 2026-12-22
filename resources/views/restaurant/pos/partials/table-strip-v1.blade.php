@@ -96,7 +96,7 @@
 }
 </style>
 
-<script defer src="{{ asset('assets/js/tish-pos-table-strip-v131-20261220-124750.js') }}?v=131"></script>
+<script defer src="{{ asset('assets/js/tish-pos-table-strip-v131-20261220-124750.js') }}?v=132"></script>
 
 <style>
 /* TISH-TABLE-STRIP-COMPACT-V2 */
@@ -2013,4 +2013,86 @@
     opacity:.5;
     cursor:not-allowed;
 }
+</style>
+
+
+<style>
+/* TISH-HOSPITALITY-UI-POLISH-V1 */
+
+#rbPosRoot #tishSavedAccountV41 button.tish-hospitality-action {
+    background: #eaf6ef !important;
+    color: #17643b !important;
+    border: 1px solid #a8d5b9 !important;
+    border-radius: 7px !important;
+    min-height: 32px !important;
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    box-shadow: none !important;
+    transition: background-color .15s ease,
+                border-color .15s ease;
+}
+
+#rbPosRoot #tishSavedAccountV41 button.tish-hospitality-action:not(:disabled):hover {
+    background: #d6efdf !important;
+    border-color: #6eb98b !important;
+    color: #104d2c !important;
+}
+
+#rbPosRoot #tishSavedAccountV41 button.tish-hospitality-action:focus-visible {
+    outline: 2px solid #168044 !important;
+    outline-offset: 2px !important;
+}
+
+#rbPosRoot #tishSavedAccountV41 button.tish-hospitality-action:disabled {
+    background: #f1f3f5 !important;
+    color: #64748b !important;
+    border-color: #d5dbe1 !important;
+    opacity: .75 !important;
+    cursor: not-allowed !important;
+}
+
+#rbPosRoot #tishSavedAccountV41 button.tish-hospitality-item {
+    min-height: 28px !important;
+    font-size: 11.5px !important;
+    padding: 3px 9px !important;
+    margin-bottom: 5px !important;
+}
+
+#rbPosRoot #tishSavedAccountV41 .tish11-footer button {
+    border-radius: 7px !important;
+    font-weight: 700 !important;
+}
+
+</style>
+
+<style>
+/* TISH-CANCEL-CENTER-V1 */
+
+dialog.tish130-dialog[open] {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    transform: none !important;
+
+    width: min(500px, calc(100vw - 32px)) !important;
+    max-width: calc(100vw - 32px) !important;
+
+    height: fit-content !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 32px) !important;
+
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+
+    border-radius: 12px !important;
+    box-shadow: 0 20px 65px rgba(15,23,42,.25) !important;
+}
+
+dialog.tish130-dialog::backdrop {
+    background: rgba(15,23,42,.55) !important;
+}
+
 </style>

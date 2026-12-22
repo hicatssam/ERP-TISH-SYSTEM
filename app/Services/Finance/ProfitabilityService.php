@@ -47,20 +47,138 @@ class ProfitabilityService
         $costQuery = $this->costedItemsQuery($ids, $fromDate, $toDate);
 
         $costedNetSales = (float) (clone $costQuery)
-            ->whereNotNull('order_items.cost_snapshotted_at')
+            ->whereRaw("( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
             ->sum(DB::raw('COALESCE(order_items.net_revenue_snapshot, order_items.line_total)'));
 
         $cogs = (float) (clone $costQuery)
-            ->whereNotNull('order_items.cost_snapshotted_at')
+            ->whereRaw("( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
             ->sum('order_items.cost_total_snapshot');
 
         $missingCostItems = (int) (clone $costQuery)
-            ->whereNull('order_items.cost_snapshotted_at')
+            ->whereRaw("NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
             ->count('order_items.id');
 
         $missingCostRevenue = (float) (clone $costQuery)
-            ->whereNull('order_items.cost_snapshotted_at')
+            ->whereRaw("NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
             ->sum(DB::raw('COALESCE(order_items.net_revenue_snapshot, order_items.line_total)'));
+
+
+        // TISH-FIN-HOSPITALITY-V1
+        // TISH-FIN-COST-QUALITY-V2
+        $hospitalityQuery = (clone $costQuery)
+            ->where(function ($q) {
+                $q->where(
+                    'orders.payment_arrangement',
+                    'complimentary'
+                )->orWhere(
+                    'order_items.is_complimentary',
+                    true
+                );
+            });
+
+        $hospitalityCost = (float) (clone $hospitalityQuery)
+            ->whereRaw("( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
+            ->sum('order_items.cost_total_snapshot');
+
+        $hospitalityMissing = (int) (clone $hospitalityQuery)
+            ->whereRaw("NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
+            ->count('order_items.id');
+
+        $hospitalityOrders = (clone $costQuery)
+            ->select('orders.id')
+            ->distinct();
+
+        $fullOrders = DB::table('orders')
+            ->whereIn('id', clone $hospitalityOrders)
+            ->where('payment_arrangement', 'complimentary');
+
+        $lineHospitality = (float) (clone $costQuery)
+            ->where('order_items.is_complimentary', true)
+            ->sum('order_items.discount_amount');
+
+        $fullValue = (float) (clone $fullOrders)
+            ->sum('discount_amount');
+
+        $fullCount = (clone $fullOrders)->count();
+
+        $partialCount = (clone $hospitalityQuery)
+            ->where(function ($q) {
+                $q->whereNull('orders.payment_arrangement')
+                  ->orWhere(
+                      'orders.payment_arrangement',
+                      '!=',
+                      'complimentary'
+                  );
+            })
+            ->distinct()
+            ->count('orders.id');
+
+        $ordinaryDiscounts = (float) DB::table('orders')
+            ->whereIn('id', clone $hospitalityOrders)
+            ->where(function ($q) {
+                $q->whereNull('payment_arrangement')
+                  ->orWhere(
+                      'payment_arrangement',
+                      '!=',
+                      'complimentary'
+                  );
+            })
+            ->sum('discount_amount');
+
+        $ordinaryDiscounts += (float) (clone $costQuery)
+            ->where(function ($q) {
+                $q->whereNull('orders.payment_arrangement')
+                  ->orWhere(
+                      'orders.payment_arrangement',
+                      '!=',
+                      'complimentary'
+                  );
+            })
+            ->where('order_items.is_complimentary', false)
+            ->sum('order_items.discount_amount');
+
+
+        // TISH-FIN-WASTE-V1
+        $start = \App\Support\BusinessTime::dayBounds($fromDate)[0];
+        $end = \App\Support\BusinessTime::dayBounds($toDate)[1];
+
+        $wasteQuery = DB::table('order_inventory_consumptions')
+            ->whereIn('location_id', $ids)
+            ->whereNotNull('wasted_at')
+            ->whereNull('restored_at')
+            ->where('wasted_at', '>=', $start)
+            ->where('wasted_at', '<', $end);
+
+        $knownWaste = (clone $wasteQuery)
+            ->where('inventory_mode', '!=', 'pos_deferred')
+            ->where('unit_cost_snapshot', '>', 0)
+            ->whereNotNull('total_cost_snapshot');
+
+        $wasteCost = (float) (clone $knownWaste)
+            ->sum('total_cost_snapshot');
+
+        $wasteMissing = (clone $wasteQuery)->count()
+            - (clone $knownWaste)->count();
+
+        $wasteOrders = (clone $wasteQuery)
+            ->distinct()
+            ->count('order_id');
+
+        $cancelledOrders = DB::table('orders')
+            ->whereIn('location_id', $ids)
+            ->whereNull('deleted_at')
+            ->where('status', 'cancelled')
+            ->where('created_at', '>=', $start)
+            ->where('created_at', '<', $end)
+            ->count();
+
+        $totalCostItems = (clone $costQuery)
+            ->count('order_items.id');
+
+        $itemCoverage = $totalCostItems > 0
+            ? 100 * ($totalCostItems - $missingCostItems)
+                / $totalCostItems
+            : 100.0;
 
         $expenses = $this->netExpenses($ids, $fromDate, $toDate);
         $knownGrossProfit = $costedNetSales - $cogs;
@@ -86,6 +204,21 @@ class ProfitabilityService
             'excluded_sales_revenue' => $excludedSales,
             'costed_net_sales' => $costedNetSales,
             'cogs' => $cogs,
+            'hospitality_cost' => round($hospitalityCost, 2),
+            'waste_cost' => round($wasteCost, 2),
+            'waste_missing_cost_rows' => $wasteMissing,
+            'waste_orders_count' => $wasteOrders,
+            'cancelled_orders_count' => $cancelledOrders,
+            'item_cost_coverage_percent' => $itemCoverage,
+
+            'ordinary_cogs' => round($cogs - $hospitalityCost, 2),
+            'hospitality_value' => round($fullValue + $lineHospitality, 2),
+            'full_hospitality_count' => $fullCount,
+            'partial_hospitality_count' => $partialCount,
+            'hospitality_missing_cost_items' => $hospitalityMissing,
+            'hospitality_cost_complete' => $hospitalityMissing === 0,
+            'ordinary_discounts' => round($ordinaryDiscounts, 2),
+
             'gross_profit_costed' => $knownGrossProfit,
             'gross_margin_costed' => $costedNetSales > 0 ? ($knownGrossProfit / $costedNetSales) * 100 : 0,
             'operating_expenses' => $expenses,
@@ -115,10 +248,10 @@ class ProfitabilityService
             ])
             ->selectRaw('SUM(order_items.quantity) AS qty')
             ->selectRaw('SUM(COALESCE(order_items.net_revenue_snapshot, order_items.line_total)) AS revenue')
-            ->selectRaw('SUM(CASE WHEN order_items.cost_snapshotted_at IS NOT NULL THEN COALESCE(order_items.net_revenue_snapshot, order_items.line_total) ELSE 0 END) AS costed_revenue')
-            ->selectRaw('SUM(CASE WHEN order_items.cost_snapshotted_at IS NOT NULL THEN COALESCE(order_items.cost_total_snapshot, 0) ELSE 0 END) AS cogs')
-            ->selectRaw('SUM(CASE WHEN order_items.cost_snapshotted_at IS NULL THEN COALESCE(order_items.net_revenue_snapshot, order_items.line_total) ELSE 0 END) AS missing_cost_revenue')
-            ->selectRaw('SUM(CASE WHEN order_items.cost_snapshotted_at IS NULL THEN 1 ELSE 0 END) AS missing_cost_items')
+            ->selectRaw('SUM(CASE WHEN ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = \'pos_deferred\' AND deferred.restored_at IS NULL ) ) THEN COALESCE(order_items.net_revenue_snapshot, order_items.line_total) ELSE 0 END) AS costed_revenue')
+            ->selectRaw('SUM(CASE WHEN ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = \'pos_deferred\' AND deferred.restored_at IS NULL ) ) THEN COALESCE(order_items.cost_total_snapshot, 0) ELSE 0 END) AS cogs')
+            ->selectRaw('SUM(CASE WHEN NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = \'pos_deferred\' AND deferred.restored_at IS NULL ) ) THEN COALESCE(order_items.net_revenue_snapshot, order_items.line_total) ELSE 0 END) AS missing_cost_revenue')
+            ->selectRaw('SUM(CASE WHEN NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = \'pos_deferred\' AND deferred.restored_at IS NULL ) ) THEN 1 ELSE 0 END) AS missing_cost_items')
             ->groupBy('order_items.product_id', 'order_items.product_name')
             ->orderByDesc('revenue')
             ->limit(200)
@@ -266,6 +399,21 @@ class ProfitabilityService
             'excluded_sales_revenue' => 0,
             'costed_net_sales' => 0,
             'cogs' => 0,
+            'hospitality_cost' => 0,
+            'waste_cost' => 0,
+            'waste_missing_cost_rows' => 0,
+            'waste_orders_count' => 0,
+            'cancelled_orders_count' => 0,
+            'item_cost_coverage_percent' => 100,
+
+            'ordinary_cogs' => 0,
+            'hospitality_value' => 0,
+            'full_hospitality_count' => 0,
+            'partial_hospitality_count' => 0,
+            'hospitality_missing_cost_items' => 0,
+            'hospitality_cost_complete' => true,
+            'ordinary_discounts' => 0,
+
             'gross_profit_costed' => 0,
             'gross_margin_costed' => 0,
             'operating_expenses' => 0,

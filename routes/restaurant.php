@@ -244,6 +244,17 @@ Route::middleware([
 
             // TISH-POS-FOLLOWUP-V29123
             Route::get('/pos/followup-orders', [RestaurantPosController::class, 'followupOrders'])->name('pos.followup-orders')->middleware('can:orders.view');
+
+            // TISH-KITCHEN-READY-FEED-V1
+            Route::get(
+                '/pos/kitchen-ready-orders',
+                [
+                    RestaurantPosController::class,
+                    'kitchenReadyOrders'
+                ]
+            )->name('pos.kitchen-ready-orders')
+             ->middleware('can:orders.view');
+
             Route::get('/pos/qr-orders', [RestaurantPosController::class, 'qrOrders'])
                 ->name('pos.qr-orders');
 

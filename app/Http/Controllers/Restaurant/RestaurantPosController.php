@@ -1367,6 +1367,129 @@ if (!$actor->isAdmin() &&
             'last_page'=>$orders->lastPage()])->header('Cache-Control','private, no-store');
     }
 
+
+    // TISH-KITCHEN-READY-FEED-V1
+    public function kitchenReadyOrders(
+        Request $request
+    ): \Illuminate\Http\JsonResponse {
+
+        $actor = $request->user();
+
+        $request->validate([
+            'location_id' => [
+                'nullable', 'integer', 'min:1'
+            ],
+        ]);
+
+        $this->authorize('viewAny', Order::class);
+
+        $location = $this->context->resolveLocation(
+            $actor,
+            $request->integer('location_id') ?: null
+        );
+
+        $orders = Order::query()
+            ->where('location_id', $location->id)
+            ->whereNotNull('restaurant_service_type')
+            ->whereIn('status', ['confirmed', 'completed'])
+            ->whereHas('kitchenTickets', fn ($query) =>
+                $query->where('status', 'ready')
+                    ->where('location_id', $location->id)
+            )
+            ->whereDoesntHave('kitchenTickets', fn ($query) =>
+                $query->where(function ($ticket) use ($location) {
+                    $ticket->whereNotIn('status', [
+                        'ready', 'served', 'cancelled'
+                    ])->orWhere(
+                        'location_id', '!=', $location->id
+                    );
+                })
+            )
+            ->with([
+                'restaurantTable.area',
+                'kitchenTickets.station',
+            ])
+            ->orderBy('id')
+            ->get();
+
+        $rows = $orders
+            ->filter(fn ($order) =>
+                $actor->can('view', $order)
+            )
+            ->map(function ($order) {
+
+                $ready = $order->kitchenTickets
+                    ->filter(fn ($ticket) =>
+                        $ticket->statusValue() === 'ready'
+                    );
+
+                if ($ready->isEmpty() ||
+                    !$order->kitchenTickets->every(
+                        fn ($ticket) => in_array(
+                            $ticket->statusValue(),
+                            ['ready', 'served', 'cancelled'],
+                            true
+                        )
+                    )) {
+                    return null;
+                }
+
+                $table = $order->restaurantTable;
+
+                $stations = $ready
+                    ->map(fn ($ticket) =>
+                        $ticket->station?->name
+                    )
+                    ->filter()
+                    ->unique()
+                    ->values();
+
+                // TISH-KITCHEN-READY-STABLE-KEY-V1
+                $signature = $order->kitchenTickets
+                    ->filter(fn ($ticket) =>
+                        in_array(
+                            $ticket->statusValue(),
+                            ['ready', 'served'],
+                            true
+                        )
+                    )
+                    ->sortBy('id')
+                    ->map(fn ($ticket) =>
+                        $ticket->id . ':' .
+                        ($ticket->ready_at?->timestamp ?? 0)
+                    )
+                    ->implode('|');
+
+                return [
+                    'id' => (int) $order->id,
+                    'number' => $order->order_number,
+                    'table' => $table?->displayName(),
+                    'area' => $table?->area?->name,
+                    'service' =>
+                        $order->restaurant_service_type?->label(),
+                    'stations' => $stations,
+                    'ready_at' => $ready
+                        ->max('ready_at')?->toIso8601String(),
+                    'ready_key' => hash(
+                        'sha256',
+                        $order->id . ':' . $signature
+                    ),
+                    'url' => route(
+                        'orders.show', $order, false
+                    ),
+                ];
+            })
+            ->filter()
+            ->values();
+
+        return response()->json([
+            'ok' => true,
+            'location_id' => (int) $location->id,
+            'count' => $rows->count(),
+            'orders' => $rows,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function qrOrders(Request $request)
     {
         \App\Support\PosPermissions::require($request->user(), 'qr.view');

@@ -41,7 +41,7 @@
 @if(!$summary['is_cost_complete'])
     <div class="alert alert-warning" style="margin-bottom:1rem">
         <strong>تنبيه جودة التكلفة:</strong>
-        يوجد {{ number_format($summary['missing_cost_items']) }} سطر مبيعات بلا Cost Snapshot موثوق،
+        يوجد {{ number_format($summary['missing_cost_items']) }} سطر مبيعات بتكلفة مفقودة أو غير مكتملة،
         بقيمة صافي إيراد تقريبية ₪{{ number_format($summary['missing_cost_revenue'],2) }}.
         تغطية تكلفة الطلبات العادية {{ number_format($summary['cost_coverage_percent'],1) }}%.
     </div>
@@ -65,7 +65,7 @@
     <div class="stat-card"><div class="stat-info"><div class="stat-label">صافي المبيعات</div><div class="stat-value">₪{{ number_format($summary['net_sales'],2) }}</div></div></div>
     <div class="stat-card"><div class="stat-info"><div class="stat-label">COGS الموثوق</div><div class="stat-value">₪{{ number_format($summary['cogs'],2) }}</div><div class="stat-label">تغطية {{ number_format($summary['cost_coverage_percent'],1) }}%</div></div></div>
     <div class="stat-card"><div class="stat-info"><div class="stat-label">الربح الإجمالي المعروف</div><div class="stat-value">₪{{ number_format($summary['gross_profit_costed'],2) }}</div><div class="stat-label">هامش {{ number_format($summary['gross_margin_costed'],1) }}%</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">{{ $summary['is_profit_reliable'] ? 'الربح التشغيلي' : 'الربح التشغيلي التقديري' }}</div><div class="stat-value">₪{{ number_format($summary['operating_profit'],2) }}</div><div class="stat-label">هامش {{ number_format($summary['operating_margin'],1) }}%</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">{{ $summary['is_profit_reliable'] ? 'الربح التشغيلي' : 'الربح التشغيلي التقديري' }}</div><div class="stat-value">₪@if($summary['is_profit_reliable']){{ number_format($summary['operating_profit'],2) }}@else غير متاح @endif</div><div class="stat-label">هامش @if($summary['is_profit_reliable']){{ number_format($summary['operating_margin'],1) }}%@else غير متاح @endif</div></div></div>
 </div>
 
 <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1rem">
@@ -74,6 +74,195 @@
     <div class="stat-card"><div class="stat-info"><div class="stat-label">مصروفات تشغيلية مرحّلة</div><div class="stat-value">₪{{ number_format($summary['operating_expenses'],2) }}</div></div></div>
     <div class="stat-card"><div class="stat-info"><div class="stat-label">مبيعات خارج نطاق COGS</div><div class="stat-value">₪{{ number_format($summary['excluded_sales_revenue'],2) }}</div></div></div>
 </div>
+
+
+{{-- TISH-FIN-HOSPITALITY-UI-V2 --}}
+<div class="card" style="margin-bottom:1rem">
+    <div class="card-header">
+        <span class="card-title">
+            الضيافة والخصومات — التحليل المالي
+        </span>
+    </div>
+
+    <div class="card-body">
+        <div class="stats-grid"
+             style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">قيمة الضيافة بسعر البيع</div>
+                    <div class="stat-value">
+                        ₪{{ number_format($summary['hospitality_value'],2) }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">تكلفة الضيافة المعروفة</div>
+                    <div class="stat-value">
+
+@if(!$summary['hospitality_cost_complete'] && $summary['hospitality_cost'] == 0)
+    غير معروفة
+@else
+    ₪{{ number_format($summary['hospitality_cost'],2) }}
+@endif
+
+                    </div>
+                    <div class="stat-label">
+                        {{ $summary['hospitality_cost_complete']
+                            ? 'التكلفة مكتملة'
+                            : 'تكلفة جزئية وغير مكتملة' }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">طلبات ضيافة كاملة</div>
+                    <div class="stat-value">
+                        {{ number_format($summary['full_hospitality_count']) }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">طلبات ضيافة جزئية</div>
+                    <div class="stat-value">
+                        {{ number_format($summary['partial_hospitality_count']) }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">الخصومات العادية</div>
+                    <div class="stat-value">
+                        ₪{{ number_format($summary['ordinary_discounts'],2) }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">تكلفة المبيعات دون الضيافة</div>
+                    <div class="stat-value">
+                        ₪{{ number_format($summary['ordinary_cogs'],2) }}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        @if(!$summary['hospitality_cost_complete'])
+            <div class="alert alert-warning"
+                 style="margin-top:12px">
+                يوجد {{ number_format($summary['hospitality_missing_cost_items']) }}
+                صنف ضيافة بلا تكلفة مكتملة وموثوقة.
+                لا تعني التكلفة غير المسجلة أن الصنف مجاني على المطعم.
+            </div>
+        @endif
+
+        <p style="color:var(--text-muted);margin-top:12px">
+            تكلفة الضيافة المعروفة جزء من إجمالي COGS،
+            ولا تخصم مرة أخرى من الربح.
+            قيمة الضيافة بسعر البيع ليست إيراداً محصلاً
+            ولا تمثل تكلفة المواد المستهلكة.
+        </p>
+    </div>
+</div>
+
+
+
+{{-- TISH-FIN-WASTE-UI-V1 --}}
+<div class="card" style="margin-bottom:1rem">
+    <div class="card-header">
+        <span class="card-title">
+            الهدر والإلغاءات وجودة التكلفة
+        </span>
+    </div>
+
+    <div class="card-body">
+
+        <div class="stats-grid"
+             style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">
+                        تكلفة الهدر المعروفة
+                    </div>
+                    <div class="stat-value">
+                        @if($summary['waste_missing_cost_rows'] > 0)
+                            غير مكتملة —
+                        @endif
+                        ₪{{ number_format($summary['waste_cost'],2) }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">
+                        طلبات مرتبطة بهدر مسجل
+                    </div>
+                    <div class="stat-value">
+                        {{ $summary['waste_orders_count'] }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">
+                        طلبات ملغاة منشأة خلال الفترة
+                    </div>
+                    <div class="stat-value">
+                        {{ $summary['cancelled_orders_count'] }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <div class="stat-label">
+                        اكتمال تكلفة أسطر الطلبات
+                    </div>
+                    <div class="stat-value">
+                        {{ number_format($summary['item_cost_coverage_percent'],1) }}%
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        @if($summary['waste_missing_cost_rows'] > 0)
+            <div class="alert alert-warning" style="margin-top:12px">
+                يوجد {{ $summary['waste_missing_cost_rows'] }}
+                سجل هدر بلا تكلفة موثوقة.
+            </div>
+        @endif
+
+        @if(!$summary['is_profit_reliable'])
+            <div class="alert alert-warning" style="margin-top:12px">
+                لا يمكن اعتماد الربح النهائي بسبب نقص بيانات التكلفة
+                أو عدم اكتمال نطاق التقرير.
+                عدد أسطر الطلبات مجهولة التكلفة:
+                {{ number_format($summary['missing_cost_items']) }}.
+            </div>
+        @endif
+
+        <p style="color:var(--text-muted);margin-top:12px">
+            الهدر المعروض حسب تاريخ تسجيل الهدر.
+            الإلغاءات حسب تاريخ إنشاء الطلب.
+            مؤشرات الهدر تحليلية ولا تعدل القيود المحاسبية
+            أو تخصم من الربح مرة أخرى.
+        </p>
+
+    </div>
+</div>
+
 
 @if($locationBreakdown->count() > 1)
 <div class="card" style="margin-bottom:1rem">
@@ -88,7 +277,7 @@
                     <td>₪{{ number_format((float)$row->net_sales,2) }}</td>
                     <td>₪{{ number_format((float)$row->cogs,2) }}</td>
                     <td>₪{{ number_format((float)$row->operating_expenses,2) }}</td>
-                    <td>₪{{ number_format((float)$row->operating_profit,2) }}</td>
+                    <td>₪@if($row->is_profit_reliable){{ number_format((float)$row->operating_profit,2) }}@else غير متاح @endif</td>
                     <td>{{ number_format((float)$row->cost_coverage_percent,1) }}%</td>
                     <td>{{ $row->is_profit_reliable ? 'مكتملة' : 'جزئية' }}</td>
                 </tr>

@@ -15040,6 +15040,8 @@ const url = safeUrl(link.href);
 </script>
 
 @include('restaurant.pos.partials.table-center-v4032')
+
+@include('restaurant.pos.partials.kitchen-ready-alerts')
 @endsection
 
 
