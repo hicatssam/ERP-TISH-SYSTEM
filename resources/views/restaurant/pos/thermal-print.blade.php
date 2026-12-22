@@ -1969,8 +1969,10 @@ if (
         <bdi>0.00</bdi>
     </div>
 
-<?php endif; ?>
+<?php else: ?>
 
+    <div class="status">{{ $paymentLabel }} / <span class="en" lang="en">{{ $paymentEn }}</span></div>
+<?php endif; ?>
 <div class="line" style="border-top:1px dashed #111;
         padding:2px 0;font-size:8.5px;font-weight:700;">
     <span>الكاشير / Cashier</span>

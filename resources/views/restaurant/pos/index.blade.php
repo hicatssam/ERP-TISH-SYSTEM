@@ -2125,7 +2125,7 @@
 
 </style>
 
-<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=105" defer></script>
+<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=106" defer></script>
 
 
 
