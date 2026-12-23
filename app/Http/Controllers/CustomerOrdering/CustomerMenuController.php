@@ -636,7 +636,7 @@ class CustomerMenuController extends Controller
         if (request()->boolean('json')) {
             $english = \App\Support\CustomerMenuLanguage::isEnglish();
 
-            $lines = $invoice->items->map(fn ($item) => [
+            $lines = \App\Support\CustomerReceiptOrder::sort($invoice->items)->map(fn ($item) => [
                 'name' => $english
                     ? \App\Support\CustomerMenuLanguage::englishName(
                         $item->product?->name,
@@ -650,7 +650,7 @@ class CustomerMenuController extends Controller
             ])->values();
 
             if ($lines->isEmpty()) {
-                $lines = $order->items->map(fn ($item) => [
+                $lines = \App\Support\CustomerReceiptOrder::sort($order->items)->map(fn ($item) => [
                     'name' => $item->product_name,
                     'quantity' => (string) $item->quantity,
                     'unit_price' => number_format((float) $item->unit_price, 2),

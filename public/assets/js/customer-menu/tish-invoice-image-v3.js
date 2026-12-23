@@ -1044,6 +1044,94 @@
         });
     }
 
-    window.TishPaperInvoiceImage = {create:create};
+    function bindSaveControls(controls, receipt, assets, english, render) {
+        const {prepare, download, open, share, feedback} = controls;
+        if (!prepare || !download || !open || !share || !feedback) return;
+        const say = (ar, en) => { feedback.textContent = english ? en : ar; };
+        const reveal = element => {
+            element.hidden = false;
+            element.style.removeProperty('display');
+        };
+        // A function is a live receipt: read it again on every save, never reuse an old image.
+        const live = typeof receipt === 'function';
+        let filename = '';
+        let imageUrl = null;
+        let file = null;
+        let busy = false;
+
+        share.addEventListener('click', function () {
+            if (!file || typeof navigator.share !== 'function') return;
+            try {
+                // Preserve transient user activation: call share synchronously.
+                Promise.resolve(navigator.share({files: [file], title: filename})).catch(function (error) {
+                    if (error.name !== 'AbortError') {
+                        say('استخدم تنزيل الصورة أو افتحها للحفظ.', 'Use Download PNG or Open image instead.');
+                    }
+                });
+            } catch (error) {
+                say('استخدم تنزيل الصورة أو افتحها للحفظ.', 'Use Download PNG or Open image instead.');
+            }
+        });
+
+        prepare.addEventListener('click', async function () {
+            if (busy) return;
+            if (imageUrl && !live) {
+                download.click();
+                return;
+            }
+            busy = true;
+            prepare.disabled = true;
+            const label = prepare.innerHTML;
+            prepare.textContent = english ? 'Preparing invoice image…' : 'جارٍ تجهيز صورة الفاتورة...';
+            let timeout;
+            try {
+                const blob = await Promise.race([
+                    (async function () {
+                        const data = live ? await receipt() : receipt;
+                        filename = 'Tish-Invoice-' + String(data.number || 'receipt').replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
+                        return (render || create)(data, assets);
+                    })(),
+                    new Promise(function (_, reject) {
+                        timeout = setTimeout(function () { reject(new Error('Invoice image timed out')); }, 20000);
+                    }),
+                ]);
+                if (!blob || !blob.size) throw new Error('Empty invoice image');
+                if (imageUrl) URL.revokeObjectURL(imageUrl);
+                file = null;
+                share.hidden = true;
+                imageUrl = URL.createObjectURL(blob);
+                download.href = imageUrl;
+                download.download = filename;
+                open.href = imageUrl;
+                reveal(download);
+                reveal(open);
+                try {
+                    if (typeof File === 'function' && typeof navigator.share === 'function') {
+                        file = new File([blob], filename, {type: 'image/png'});
+                        if (typeof navigator.canShare !== 'function' || navigator.canShare({files: [file]})) reveal(share);
+                    }
+                } catch (error) { file = null; }
+                say('الصورة جاهزة. إذا لم يبدأ التنزيل، اضغط تنزيل الصورة أو افتحها للحفظ.',
+                    'Image ready. If download did not start, tap Download PNG or Open image.');
+                // Desktop browsers usually permit this; the persistent links
+                // remain available if mobile blocks an asynchronous download.
+                try { download.click(); } catch (error) { /* Explicit link remains usable. */ }
+            } catch (error) {
+                console.error('Invoice image export failed:', error);
+                say('تعذر تجهيز الصورة. أعد المحاولة أو افتح الفاتورة للطباعة.',
+                    'Could not prepare the image. Retry or open the invoice to print.');
+            } finally {
+                clearTimeout(timeout);
+                busy = false;
+                prepare.disabled = false;
+                prepare.innerHTML = label;
+            }
+        });
+        window.addEventListener('pagehide', function (event) {
+            if (!event.persisted && imageUrl) URL.revokeObjectURL(imageUrl);
+        });
+    }
+
+    window.TishPaperInvoiceImage = {create:create, bindSaveControls:bindSaveControls};
 
 })();

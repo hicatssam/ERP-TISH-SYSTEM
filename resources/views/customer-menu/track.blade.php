@@ -1,5 +1,6 @@
 @php
     $location = $order->location;
+    $displayOrderItems = \App\Support\CustomerReceiptOrder::sort($order->items);
     $menuCurrencySymbol = app(\App\Services\PrintThemeService::class)->settings()['currency_symbol'];
 @endphp
 <!doctype html>
@@ -485,7 +486,7 @@
 }
 
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-v2.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-v2.css') }}?v=3">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=2">
 
 <style>
@@ -1871,7 +1872,7 @@ body#tishTrack #tishRetryFeedback:empty {
 /* Hide the redundant invoice preview link.
    Keep its route available for other integrations. */
 
-body#tishTrack #tishLiveInvoiceActions a {
+body#tishTrack #tishLiveInvoiceActions a:not(#invoiceImageDownload):not(#invoiceImageOpen) {
     display:none!important;
 }
 
@@ -2489,7 +2490,7 @@ body#tishTrack #saveInvoiceImage:disabled {
         <span>السعر</span>
     </div>
 
-    @foreach($order->items as $item)
+    @foreach($displayOrderItems as $item)
 
         @php
             $qty = (float) $item->quantity;
@@ -2572,6 +2573,10 @@ body#tishTrack #saveInvoiceImage:disabled {
 
             <div class="footerActions" id="tishLiveInvoiceActions" hidden>
                     <button class="action secondary" id="saveInvoiceImage" type="button"><i class="fa-solid fa-download" aria-hidden="true"></i> حفظ الفاتورة كصورة</button>
+                    <a class="action secondary" id="invoiceImageDownload" hidden style="display:none">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Download PNG' : 'تنزيل الصورة PNG' }}</a>
+                    <a class="action secondary" id="invoiceImageOpen" hidden style="display:none" target="_blank" rel="noopener">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Open image' : 'فتح الصورة للحفظ' }}</a>
+                    <button class="action secondary" id="invoiceImageShare" hidden style="display:none" type="button">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Share image' : 'مشاركة الصورة' }}</button>
+                    <span id="invoiceImageFeedback" role="status" aria-live="polite"></span>
                     <a class="action secondary" href="{{ route('customer-menu.invoice', ['token' => $order->public_token]) }}">
                         عرض الفاتورة
                     </a>
@@ -2913,7 +2918,7 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
             <h2 id="tishPopupTitle">حالة طلبك</h2>
             <p id="tishPopupDescription"></p>
             <div class="tish-status-items">
-                @foreach($order->items as $item)
+                @foreach($displayOrderItems as $item)
                     
         <div class="tish-track-popup-item">
             <strong>
@@ -2969,7 +2974,7 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
             .then(registration => registration.update()).catch(() => {});
     }
     </script>
-    <script src="{{ asset('assets/js/customer-menu/tish-invoice-image-v3.js') }}?v=286"></script>
+    <script src="{{ asset('assets/js/customer-menu/tish-invoice-image-v3.js') }}?v=287"></script>
 
     <script>
         const menuT = text => window.CustomerMenuI18n.t(text);
@@ -3877,6 +3882,20 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
             }
         }
 
+
+
+        if (initialStatus) {
+            updateTracking(initialStatus);
+        }
+
+        poll();
+        setInterval(poll, 5000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) poll();
+        });
+        window.addEventListener('pageshow', poll);
+    </script>
+    <script>
         // Export an actual PNG receipt locally, without screenshot permissions,
         // cross-origin libraries or server-side file storage.
         const saveInvoiceButton = document.getElementById('saveInvoiceImage');
@@ -3895,59 +3914,34 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
         @endphp
         const liveInvoiceUrl = @json(route('customer-menu.invoice', ['token' => $order->public_token]));
         const receiptArtAssets = {{ \Illuminate\Support\Js::from($receiptArtAssets) }};
-        saveInvoiceButton?.addEventListener('click', async () => {
-            saveInvoiceButton.disabled = true;
-            const oldLabel = saveInvoiceButton.innerHTML;
-            saveInvoiceButton.textContent = 'جارٍ تجهيز صورة الفاتورة...';
-            try {
-                if (!window.TishPaperInvoiceImage?.create) {
-                    throw new Error('TISH invoice image exporter is unavailable');
-                }
-                const endpoint = new URL(liveInvoiceUrl, location.href);
-                endpoint.searchParams.set('json', '1');
+        // The receipt is fetched on every save, so a payment confirmed or refunded
+        // while this page is open is never exported from an old copy.
+        const loadLiveReceipt = async () => {
+            const endpoint = new URL(liveInvoiceUrl, location.href);
+            endpoint.searchParams.set('json', '1');
+            const response = await fetch(endpoint, {
+                credentials:'same-origin',
+                cache:'no-store',
+                headers:{Accept:'application/json'}
+            });
+            if (!response.ok) throw new Error('Invoice unavailable');
+            return response.json();
+        };
 
-                const response = await fetch(endpoint, {
-                    credentials:'same-origin',
-                    cache:'no-store',
-                    headers:{Accept:'application/json'}
-                });
-
-                if (!response.ok) throw new Error('Invoice unavailable');
-
-                const receipt = await response.json();
-                const blob = await window.TishPaperInvoiceImage.create(receipt, receiptArtAssets);
-                const filename = 'Tish-Invoice-' + receipt.number.replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
-                const file = new File([blob], filename, {type:'image/png'});
-                // Mobile Share can save to Photos/Files; fallback downloads PNG.
-                if (navigator.canShare?.({files:[file]}) && navigator.share) {
-                    try { await navigator.share({files:[file], title:'فاتورة ' + receipt.number}); return; }
-                    catch (error) { if (error.name === 'AbortError') return; }
-                }
-                const href = URL.createObjectURL(blob);
-                const anchor = document.createElement('a');
-                anchor.href = href; anchor.download = filename;
-                document.body.appendChild(anchor);
-                anchor.click(); anchor.remove();
-                setTimeout(() => URL.revokeObjectURL(href), 30000);
-            } catch (error) {
-                console.error('Invoice image export failed:', error);
-                alert('تعذر إنشاء صورة الفاتورة. يمكنك استخدام زر عرض الفاتورة.');
-            } finally {
-                saveInvoiceButton.disabled = false;
-                saveInvoiceButton.innerHTML = oldLabel;
-            }
-        });
-
-        if (initialStatus) {
-            updateTracking(initialStatus);
+        if (window.TishPaperInvoiceImage?.bindSaveControls) {
+            window.TishPaperInvoiceImage.bindSaveControls({
+                prepare: saveInvoiceButton,
+                download: document.getElementById('invoiceImageDownload'),
+                open: document.getElementById('invoiceImageOpen'),
+                share: document.getElementById('invoiceImageShare'),
+                feedback: document.getElementById('invoiceImageFeedback'),
+            }, loadLiveReceipt, receiptArtAssets, @json(\App\Support\CustomerMenuLanguage::isEnglish()));
+        } else {
+            saveInvoiceButton?.addEventListener('click', () => {
+                document.getElementById('invoiceImageFeedback').textContent =
+                    'تعذر تحميل أداة الحفظ. حدّث الصفحة أو استخدم عرض الفاتورة.';
+            });
         }
-
-        poll();
-        setInterval(poll, 5000);
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) poll();
-        });
-        window.addEventListener('pageshow', poll);
     </script>
 {{-- TISH: meal reminders removed from tracking page --}}
 

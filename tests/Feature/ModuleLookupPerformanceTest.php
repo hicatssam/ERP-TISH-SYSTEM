@@ -38,7 +38,8 @@ class ModuleLookupPerformanceTest extends TestCase
         $modules = app(ModuleService::class);
         $schemaQueries = 0;
         DB::listen(function ($query) use (&$schemaQueries): void {
-            if (str_contains($query->sql, 'sqlite_master')) {
+            // SQLite and MySQL keep their table lists under different names.
+            if (preg_match('/sqlite_master|information_schema/', $query->sql)) {
                 $schemaQueries++;
             }
         });
