@@ -47,7 +47,7 @@
         document
             .querySelector('meta[name="app-timezone"]')
             ?.getAttribute('content')
-        || 'Asia/Jerusalem';
+        || 'Asia/Gaza';
 
     const pad = value => String(value).padStart(2, '0');
 
@@ -349,7 +349,31 @@
         return `${match[1]}${timeText(hour, minute)}${match[4]}`;
     };
 
+
+    // TISH-POS-CORRECTION-UX-V5084: explicit period is authoritative.
+    const explicitPeriod = /(?:^|[^\p{L}\p{N}])\d{1,2}:\d{2}(?::\d{2})?[\s\u200e\u200f\u061c\u2066-\u2069]*(?:صباح[\u064b-\u065f]*ا?[\u064b-\u065f]*|مساء[\u064b-\u065f]*|AM\b|PM\b|[صم](?![\p{L}]))/iu;
+    const timeOnly = /^\s*\d{1,2}:\d{2}(?::\d{2})?\s*$/;
+    const alreadyMarked = (node,original) => {
+        if (explicitPeriod.test(original)) return true;
+        if (!timeOnly.test(original)) return false;
+        // Blade often renders the numeric time in bdi and the period in a sibling.
+        // Compare the same bare time, rather than modifying sibling text or guessing.
+        const bare=original.trim();
+        let parent=node.parentElement;
+        for(let depth=0;parent&&depth<2;depth++,parent=parent.parentElement){
+            const combined=parent.textContent||'';
+            if(combined.length>300)break;
+            const index=combined.indexOf(bare);
+            if(index>=0&&explicitPeriod.test(combined.slice(index))) {
+                const m=combined.slice(index).match(/^\d{1,2}:\d{2}(?::\d{2})?[\s\u200e\u200f\u061c\u2066-\u2069]*(?:صباح[\u064b-\u065f]*ا?[\u064b-\u065f]*|مساء[\u064b-\u065f]*|AM\b|PM\b|[صم](?![\p{L}]))/iu);
+                if(m)return true;
+            }
+        }
+        return false;
+    };
+
     const formatText = text => {
+        if (explicitPeriod.test(text)) return text;
         let output = formatZonedIsoDates(text);
         output = formatIsoDates(output);
         output = formatSlashDates(output);
@@ -385,6 +409,7 @@
         }
 
         const original = node.nodeValue || '';
+        if (alreadyMarked(node,original)) return;
 
         if (
             !/\d{1,4}[-\/:]\d{1,2}/.test(

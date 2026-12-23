@@ -6,6 +6,7 @@
 
     // TISH-INVOICE-IMAGE-V4
     // TISH-INVOICE-PAPER-V7
+    // TISH-INVOICE-PAPER-V8
     const WIDTH = 1060;
     const INK = '#241f1b';
     const RED = '#a91c13';
@@ -119,6 +120,30 @@
         return String(value == null ? '0.00' : value);
     }
 
+
+    // The server already sends the issue time in Asia/Gaza; never convert it
+    // through the visitor's timezone or use the current time.
+    function issueDate(value, english) {
+        const original = String(value || '');
+        const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(original);
+        if (!match) return [original, ''];
+        const [, year, month, day, hh, mm] = match;
+        const date = new Date(Date.UTC(+year, +month - 1, +day));
+        if (date.getUTCFullYear() !== +year || date.getUTCMonth() !== +month - 1 ||
+            date.getUTCDate() !== +day || +hh > 23 || +mm > 59) return [original, ''];
+        const days = english
+            ? ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+            : ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+        const months = english
+            ? ['January','February','March','April','May','June','July','August','September','October','November','December']
+            : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+        const period = +hh < 12 ? (english ? 'AM' : 'صباحًا') : (english ? 'PM' : 'مساءً');
+        return [
+            days[date.getUTCDay()] + (english ? ', ' : '، ') + Number(day) + ' ' + months[+month - 1] + ' ' + year,
+            (english ? '' : 'الساعة ') + ((+hh % 12) || 12) + ':' + mm + ' ' + period
+        ];
+    }
+
     async function create(receipt, assets) {
         if (!receipt || !Array.isArray(receipt.items)) throw new Error('Invoice items missing');
         const canvas = document.createElement('canvas');
@@ -140,15 +165,15 @@
         }
 
         const rows = receipt.items.map(function (item) {
-            const lines = words(ctx, item.name, 385, 34, 900);
-            return { item: item, lines: lines, height: Math.max(132, lines.length * 44 + 88) };
+            const lines = words(ctx, item.name, 400, 32, 900);
+            return { item: item, lines: lines, height: Math.max(150, lines.length * 44 + 106) };
         });
         const rowsHeight = rows.reduce(function (sum, row) { return sum + row.height; }, 0);
         const customerLines = words(
             ctx, receipt.customer_name || '—',
             540, 28, 800
         );
-        const tableTop = 570 + customerLines.length * 38;
+        const tableTop = 600 + customerLines.length * 38;
         const rowsTop = tableTop + 95;
         const summaryTop = rowsTop + rowsHeight + 29;
         const paymentMethodLines = words(
@@ -176,6 +201,17 @@
             fetchArt(assets.logo),
             fetchArt(assets.logoFallback),
             fetchArt(assets.logoDisc),
+            // Optional local artwork; a blocked texture must not stall export.
+            new Promise(function (resolve) {
+                const timer = setTimeout(function () { resolve(null); }, 2500);
+                fetchArt('/assets/tish-paper/paper/availability-green.webp').then(function (image) {
+                    clearTimeout(timer);
+                    resolve(image);
+                }, function () {
+                    clearTimeout(timer);
+                    resolve(null);
+                });
+            }),
         ]);
         const paperTexture = texturePattern(ctx, art[0]);
 
@@ -236,18 +272,24 @@
 
         // Invoice number on its own irregular strip.
         if (art[1]) ctx.drawImage(art[1], 210, 245, 710, 88);
-        drawText(ctx, 'فاتورة رقم ' + String(receipt.number || ''), WIDTH / 2 + 10, 309, 38, 900, INK, 'center', 'rtl');
+        const english = receipt.english === true;
+        const dir = english ? 'ltr' : 'rtl';
+        const invoiceLabel = english ? 'Invoice No. ' : 'فاتورة رقم ';
+        drawText(ctx, invoiceLabel + '\u2066' + String(receipt.number || '') + '\u2069',
+            WIDTH / 2 + 10, 300, 34, 900, INK, 'center', dir);
         if (art[4]) ctx.drawImage(art[4], 151, 242, 72, 75);
-        drawText(ctx, String(receipt.date || ''), WIDTH / 2, 369, 25, 600, '#5d5147', 'center', 'ltr');
+        const dates = issueDate(receipt.date, english);
+        drawText(ctx, dates[0], WIDTH / 2, 365, 27, 700, '#5d5147', 'center', dir);
+        drawText(ctx, dates[1], WIDTH / 2, 400, 25, 700, '#5d5147', 'center', dir);
 
         ctx.strokeStyle = '#b7a38e';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(91, 397);
-        ctx.lineTo(WIDTH - 91, 397);
+        ctx.moveTo(91, 421);
+        ctx.lineTo(WIDTH - 91, 421);
         ctx.stroke();
 
-        let customerY = 445;
+        let customerY = 469;
 
         drawText(ctx, 'اسم العميل:', WIDTH - 110, customerY,
             28, 900, INK, 'right', 'rtl');
@@ -289,7 +331,7 @@
         let y = rowsTop;
 
         for (const row of rows) {
-            const cardTop = y - 45;
+            const cardTop = y - 55;
             const cardHeight = row.height - 12;
 
             ctx.save();
@@ -324,7 +366,7 @@
                     ctx, row.lines[index],
                     WIDTH - 112,
                     y + index * 44,
-                    34, 900, INK,
+                    32, 900, INK,
                     'right', 'rtl'
                 );
             }
@@ -337,7 +379,7 @@
             drawText(
                 ctx, unitLabel,
                 WIDTH - 112,
-                y + row.lines.length * 44,
+                y + row.lines.length * 44 + 3,
                 23, 700, RED,
                 'right', 'rtl'
             );
@@ -346,7 +388,7 @@
                 ctx,
                 String(receipt.currency || '₪') +
                     ' ' + safeMoney(row.item.total),
-                405, y + 12,
+                405, y + 6,
                 32, 900, RED,
                 'center', 'ltr'
             );
@@ -354,7 +396,7 @@
             drawText(
                 ctx,
                 normalizeQuantity(row.item.quantity),
-                170, y + 12,
+                170, y + 6,
                 30, 800, INK,
                 'center', 'ltr'
             );
@@ -373,7 +415,7 @@
         y = summaryTop;
         for (const entry of summaryRows) {
             drawText(ctx, entry[0], WIDTH - 116, y, 32, 900, INK, 'right', 'rtl');
-            drawText(ctx, money(entry[1]), WIDTH - 600, y, 29, 700, INK, 'left', 'ltr');
+            drawText(ctx, money(entry[1]), 580, y, 29, 700, INK, 'right', 'ltr');
             y += 56;
         }
 
@@ -405,19 +447,45 @@
         drawText(ctx, 'حالة الدفع:', WIDTH - 116,
             y, 28, 900, INK, 'right', 'rtl');
 
-        drawText(ctx, paymentLabel, 580,
-            y, 27, 800,
-            receipt.active !== false &&
-            receipt.payment_status === 'paid'
-                ? '#286044' : RED,
-            'right', 'rtl');
+        if (receipt.active !== false && receipt.payment_status === 'paid') {
+            // TISH-INVOICE-PAID-PAPER-V9
+            const badgeX = 350, badgeY = y - 39, badgeW = 230, badgeH = 54;
+            ctx.save();
+            paperPath(ctx, badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
+            ctx.shadowColor = '#25432b45';
+            ctx.shadowBlur = 5;
+            ctx.shadowOffsetY = 3;
+            ctx.fillStyle = '#257d35';
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.clip();
+            if (art[9]) {
+                ctx.globalAlpha = .65;
+                ctx.drawImage(art[9], badgeX, badgeY, badgeW, badgeH);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = 'rgba(14,77,28,.30)';
+                ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+            }
+            ctx.restore();
+            ctx.save();
+            ctx.direction = 'rtl';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '900 26px ' + FAMILY;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(paymentLabel, badgeX + badgeW / 2, badgeY + badgeH / 2);
+            ctx.restore();
+        } else {
+            drawText(ctx, paymentLabel, 580, y, 27, 800, RED, 'right', 'rtl');
+        }
 
         y += 64;
 
         const grandY = y + 13;
         ticket(ctx, art[3], 85, grandY - 47, WIDTH - 170, 112);
-        drawText(ctx, 'الإجمالي:', WIDTH - 125, grandY + 25, 42, 900, '#fff5e5', 'right', 'rtl');
-        drawText(ctx, money(receipt.total), 135, grandY + 25, 45, 900, '#fff5e5', 'left', 'ltr');
+        drawText(ctx, 'الإجمالي:', WIDTH - 170, grandY + 18, 36, 900, '#fff5e5', 'right', 'rtl');
+        drawText(ctx, money(receipt.total), 175, grandY + 18, 38, 900, '#fff5e5', 'left', 'ltr');
 
         const footY = Math.min(height - 66, grandY + 128);
         drawText(ctx, 'بالعافية عليك!',

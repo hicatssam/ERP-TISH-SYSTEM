@@ -94,7 +94,14 @@ class CustomerMenuController extends Controller
 
 
         // TISH-QR-CONTEXT-V1
-        $qrToken = (string) $request->query('qr', '');
+        // TISH-QR-CONTEXT-V5072
+        $qrContextKey = 'tish_table_qr_' . $location->id;
+        if ($request->boolean('leave_table') && ! $request->query->has('qr')) {
+            $request->session()->forget($qrContextKey);
+        }
+        $qrToken = (string) $request->query(
+            'qr', $request->session()->get($qrContextKey, '')
+        );
         $qrTable = null;
 
         if (preg_match('/^[A-Za-z0-9]{48}$/D', $qrToken)) {
@@ -105,6 +112,8 @@ class CustomerMenuController extends Controller
                 ->first();
         }
 
+        // An explicit invalid QR must not silently switch to takeaway.
+        abort_if($qrToken !== '' && ! $qrTable, 422, 'رمز الطاولة غير صالح؛ يرجى مسح رمز الطاولة مجدداً.');
         $sessionKey = 'tish_table_qr_' . $location->id;
         if ($qrTable) {
             $request->session()->put($sessionKey, $qrToken);

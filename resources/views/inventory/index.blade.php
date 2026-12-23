@@ -837,7 +837,77 @@
 
         </form>
 
-        <div class="tiv-tabs">
+        
+<div class="tish-v11-alert-grid">
+
+    <a class="tish-v11-alert"
+       href="{{ request()->fullUrlWithQuery(['stock'=>'negative','page'=>1]) }}">
+        <span>أرصدة سالبة</span>
+        <strong class="tiv-red">
+            {{ $summary['negative'] ?? 0 }}
+        </strong>
+        <small>عرض المواد التي تحتاج مراجعة</small>
+    </a>
+
+    <a class="tish-v11-alert"
+       href="{{ request()->fullUrlWithQuery(['stock'=>'unknown_cost','page'=>1]) }}">
+        <span>تكاليف ناقصة</span>
+        <strong class="tiv-amber">
+            {{ $summary['unknown_cost'] ?? 0 }}
+        </strong>
+        <small>رصيد موجب دون تكلفة موجبة</small>
+    </a>
+
+    <a class="tish-v11-alert"
+       href="{{ request()->fullUrlWithQuery(['stock'=>'missing','page'=>1]) }}">
+        <span>بلا سجل مخزون</span>
+        <strong>{{ $summary['missing'] ?? 0 }}</strong>
+        <small>مواد تحتاج مراجعة الأرصدة</small>
+    </a>
+
+    <a class="tish-v11-alert"
+       href="{{ request()->fullUrlWithQuery(['stock'=>'undated','page'=>1]) }}">
+        <span>صلاحية غير معروفة</span>
+        <strong class="tiv-amber">
+            {{ $summary['undated'] ?? 0 }}
+        </strong>
+        <small>دفعات تحتاج مراجعة الصلاحية</small>
+    </a>
+
+</div>
+
+<div class="tish-v11-tools">
+
+    <a class="btn btn-outline"
+       href="{{ route('inventory.opening-stock.index') }}">
+       المخزون الافتتاحي
+    </a>
+
+    <a class="btn btn-outline"
+       href="{{ route('inventory.movements') }}">
+       حركات المخزون
+    </a>
+
+    <a class="btn btn-outline"
+       href="{{ route('inventory.expiry.index') }}">
+       متابعة الصلاحية
+    </a>
+
+    <button type="button"
+            class="btn btn-outline"
+            data-tish-export>
+        تصدير الصفحة CSV
+    </button>
+
+    <button type="button"
+            class="btn btn-outline"
+            data-tish-print>
+        طباعة الصفحة
+    </button>
+
+</div>
+
+<div class="tiv-tabs">
 
             @foreach([
                 'all'=>'الكل',
@@ -848,6 +918,8 @@
                 'undated'=>'بدون صلاحية',
                 'mismatch'=>'اختلاف الدفعات',
                 'missing'=>'بلا سجل مخزون',
+                'negative'=>'رصيد سالب',
+                'unknown_cost'=>'تكلفة ناقصة',
             ] as $value=>$label)
 
                 <a class="tiv-tab {{ $state===$value?'active':'' }}"
@@ -941,7 +1013,7 @@
 
                         <td>{{ $row['unit'] }}</td>
 
-                        <td class="tiv-number">
+                        <td class="tiv-number {{ $row['on_hand']<0?'tiv-red':'' }}">
                             {{ $fmt($row['on_hand']) }}
                         </td>
 
@@ -1220,6 +1292,281 @@
 
         });
 
+})();
+</script>
+
+
+<style>
+/* TISH-INVENTORY-V11 */
+
+.tish-v11-alert-grid {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:12px;
+    margin:14px 0;
+}
+
+.tish-v11-alert {
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    background:#fff;
+    border:1px solid #e5dce0;
+    border-radius:12px;
+    padding:14px;
+    color:#202938;
+    text-decoration:none!important;
+    transition:border-color .15s,background .15s;
+}
+
+.tish-v11-alert:hover {
+    border-color:#881337;
+    background:#fff8fa;
+}
+
+.tish-v11-alert strong {
+    font-size:24px;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+}
+
+.tish-v11-alert small {
+    font-size:11px;
+    color:#64748b;
+}
+
+.tish-v11-tools {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:14px 0;
+}
+
+.tish-v11-tools .btn {
+    min-height:36px;
+    border-radius:8px;
+    padding:7px 13px;
+    cursor:pointer;
+}
+
+#tivV18 .tiv-stock-scroll {
+    max-height:70vh;
+    overflow:auto!important;
+    border:1px solid #e5dce0;
+    border-radius:10px;
+}
+
+#tivV18 .tiv-stock-main > thead > tr > th {
+    position:sticky;
+    top:0;
+    z-index:4;
+    background:#881337!important;
+    color:white!important;
+    padding:12px 9px!important;
+    white-space:nowrap;
+}
+
+#tivV18 .tiv-stock-main > tbody > tr:not(.tiv-details):hover {
+    background:#fff4f7;
+}
+
+#tivV18 .tiv-stock-main > tbody > tr > td {
+    padding:11px 9px!important;
+}
+
+#tivV18 .tiv-number {
+    font-variant-numeric:tabular-nums;
+    font-weight:600;
+}
+
+#tivV18 .tiv-product strong {
+    font-size:14px;
+    font-weight:750;
+}
+
+#tivV18 .tiv-tabs {
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
+    padding:10px 0;
+}
+
+#tivV18 .tiv-tab {
+    padding:8px 12px;
+    border-radius:8px;
+    font-size:12px;
+}
+
+#tivV18 .tiv-tab.active {
+    background:#881337!important;
+    color:white!important;
+    border-color:#881337!important;
+}
+
+#tivV18 input,
+#tivV18 select {
+    min-height:36px;
+    border-radius:8px;
+}
+
+.tish-opening-v11-table {
+    border-collapse:separate;
+    border-spacing:0;
+}
+
+.tish-opening-v11-table > thead > tr > th {
+    background:#881337!important;
+    color:white!important;
+    white-space:nowrap;
+    padding:12px 8px!important;
+}
+
+.tish-opening-v11-table > tbody > tr > td {
+    padding:12px 8px!important;
+}
+
+.tish-opening-v11-table > tbody > tr:hover {
+    background:#fff4f7;
+}
+
+.tish-v11-reference {
+    max-width:220px;
+    overflow-wrap:anywhere;
+}
+
+.tish-v11-reference summary {
+    cursor:pointer;
+    color:#881337;
+    font-size:12px;
+    font-weight:600;
+}
+
+.tish-v11-units {
+    font-size:15px!important;
+    line-height:1.6!important;
+    white-space:normal!important;
+}
+
+@media(max-width:900px) {
+    .tish-v11-alert-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+
+@media(max-width:480px) {
+    .tish-v11-alert-grid {
+        gap:7px;
+    }
+    .tish-v11-alert {
+        padding:10px;
+    }
+    .tish-v11-alert strong {
+        font-size:20px;
+    }
+}
+
+@media print {
+    .tish-v11-tools,
+    #tivV18 form,
+    #tivV18 .tiv-tabs,
+    #tivV18 .tiv-footer,
+    [data-inv-toggle] {
+        display:none!important;
+    }
+
+    #tivV18 .tiv-stock-scroll {
+        max-height:none!important;
+        overflow:visible!important;
+    }
+
+    table {
+        font-size:10px!important;
+    }
+
+    tr {
+        break-inside:avoid;
+    }
+}
+</style>
+
+<script>
+(function(){
+    const isOpening =
+        location.pathname.replace(/\/+$/,'') === '/opening-stock';
+
+    const root = document.getElementById('tivV18');
+
+    const table = isOpening
+        ? document.querySelector('.tish-opening-v11-table')
+        : root?.querySelector('.tiv-stock-main');
+
+    if(!table) return;
+
+    function safeCSV(value){
+        let text = String(value ?? '')
+            .replace(/\s+/g,' ')
+            .trim();
+
+        // Protect spreadsheet users from formula injection.
+        if(/^[=+@\-]/.test(text)){
+            if(!/^-?\d+(\.\d+)?$/.test(text)){
+                text = "'" + text;
+            }
+        }
+
+        return '"' + text.replace(/"/g,'""') + '"';
+    }
+
+    function exportPage(){
+        const lines = [];
+
+        Array.from(table.rows).forEach(row=>{
+            if(row.hidden ||
+               row.classList.contains('tiv-details')){
+                return;
+            }
+
+            const cells = Array.from(row.cells);
+
+            if(!cells.length) return;
+
+            lines.push(
+                cells.map(cell=>
+                    safeCSV(cell.textContent)
+                ).join(',')
+            );
+        });
+
+        const blob = new Blob(
+            ['\uFEFF'+lines.join('\r\n')],
+            {type:'text/csv;charset=utf-8;'}
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        link.href=url;
+        link.download=(
+            isOpening?'opening-stock':'current-stock'
+        )+'-'+new Date().toISOString().slice(0,10)+'.csv';
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+
+    document.querySelectorAll('[data-tish-export]')
+        .forEach(button=>{
+            button.addEventListener('click',exportPage);
+        });
+
+    document.querySelectorAll('[data-tish-print]')
+        .forEach(button=>{
+            button.addEventListener('click',()=>window.print());
+        });
 })();
 </script>
 

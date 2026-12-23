@@ -390,7 +390,7 @@ class IncomingBankTransferController extends Controller
 
         $mpdf = app(\App\Services\PdfFactory::class)->make([
             'mode' => 'utf-8',
-            'format' => $printService->pdfFormat($printTheme, 'landscape'),
+            'format' => $printService->pdfFormat($printTheme, 'portrait'),
             'margin_top' => 0,
             'margin_bottom' => 0,
             'margin_left' => 0,

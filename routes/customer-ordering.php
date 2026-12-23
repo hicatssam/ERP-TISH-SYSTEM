@@ -13,7 +13,10 @@ Route::get('menu-assets/{path}', [CustomerMenuAssetController::class, 'show'])
     ->where('path', '.*')
     ->name('customer-menu.assets.show');
 
-Route::prefix('menu')->name('customer-menu.')->group(function (): void {
+// TISH-QR-NO-CACHE-V5074
+Route::prefix('menu')->name('customer-menu.')
+    ->middleware(\App\Http\Middleware\TishMenuContextNoCache::class)
+    ->group(function (): void {
     Route::get('/', [CustomerMenuController::class, 'index'])->name('index');
     Route::get('manifest.webmanifest', [\App\Http\Controllers\PwaController::class, 'customerMenuManifest'])->name('manifest');
 

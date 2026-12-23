@@ -1,14 +1,52 @@
 @can('orders.view')
 <style>
+
 #tishKitchenReadyV1 {
-    position:fixed;
-    bottom:16px;
-    left:16px;
-    width:min(340px,calc(100vw - 32px));
-    z-index:2147482000;
+    position:relative;
+    display:inline-flex;
+    flex:0 0 auto;
+    align-items:center;
+    margin-inline-start:auto;
     direction:rtl;
     font-family:inherit;
 }
+
+#tishKitchenReadyV1[hidden] {
+    display:none!important;
+}
+
+#tishKitchenReadyV1 .krn-trigger {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    padding:8px 12px;
+    min-height:36px;
+    border:1px solid #15803d;
+    border-radius:8px;
+    background:#166534;
+    color:#fff;
+    font-weight:700;
+    white-space:nowrap;
+}
+
+#tishKitchenReadyV1 .krn-count {
+    min-width:23px;
+    height:23px;
+    display:inline-grid;
+    place-items:center;
+    border-radius:50%;
+    background:#fff;
+    color:#166534;
+    font-weight:800;
+}
+
+#tishKitchenReadyV1 .krn-panel {
+    position:fixed;
+    width:min(330px,calc(100vw - 24px));
+    z-index:1050;
+}
+
 #tishKitchenReadyV1 [hidden] {
     display:none!important;
 }
@@ -43,7 +81,7 @@
     display:grid;
     gap:8px;
     padding:10px;
-    max-height:min(55vh,460px);
+    max-height:min(42vh,340px);
     overflow:auto;
 }
 #tishKitchenReadyV1 .krn-card {
@@ -69,32 +107,110 @@
     color:#64748b;
     font-size:11px;
 }
+
+/* TISH-KRN-STYLE-V1 */
+#tishKitchenReadyV1 .krn-trigger {
+    min-height:34px;
+    height:34px;
+    padding:6px 10px;
+    gap:6px;
+    border-radius:7px;
+    font-size:12px;
+    font-weight:600;
+    line-height:1.2;
+    opacity:1!important;
+    background:#eaf5ee;
+    color:#166534;
+    border:1px solid #c5dfce;
+}
+
+#tishKitchenReadyV1 .krn-count {
+    min-width:19px;
+    height:19px;
+    padding:0 4px;
+    font-size:11px;
+    background:#d2e9da;
+    color:#166534;
+}
+
+#tishKitchenReadyV1 .krn-trigger[data-ready="true"] {
+    background:#166534;
+    border-color:#166534;
+    color:#fff;
+}
+
+#tishKitchenReadyV1 .krn-trigger[data-ready="true"] .krn-count {
+    background:#fff;
+    color:#166534;
+}
+
+#tishKitchenReadyV1 .krn-trigger:hover {
+    filter:brightness(.96);
+}
+
+#tishKitchenReadyV1 .krn-trigger svg {
+    width:15px;
+    height:15px;
+    flex-shrink:0;
+}
+
 </style>
 
+
 <div id="tishKitchenReadyV1" hidden>
-    <section class="krn-panel">
+
+    <button type="button"
+            class="krn-trigger"
+            data-krn-trigger
+            aria-expanded="false"
+            aria-controls="tishKrnPanel">
+
+        <svg aria-hidden="true" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round"
+    stroke-linejoin="round">
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+    <path d="M10 21h4"/>
+</svg>
+        <span>الطلبات الجاهزة</span>
+        <span class="krn-count" data-krn-count>0</span>
+
+    </button>
+
+    <section class="krn-panel"
+             id="tishKrnPanel"
+             data-krn-panel
+             hidden>
+
         <header class="krn-head">
+
             <strong data-krn-title>
                 الطلبات الجاهزة
             </strong>
-            <button type="button" data-krn-sound>
-                تفعيل الصوت
+
+            <button type="button"
+                    data-krn-toggle
+                    aria-label="إغلاق الإشعار"
+                    title="إغلاق الإشعار"
+                    style="font-size:21px;line-height:1">
+                ×
             </button>
-            <button type="button" data-krn-toggle
-                    aria-expanded="true">
-                −
-            </button>
+
         </header>
+
         <div class="krn-list"
              data-krn-list
              aria-live="polite"></div>
+
         <div class="krn-status"
              data-krn-status></div>
+
     </section>
+
 </div>
 
 <script>
-// TISH-KITCHEN-READY-UI-V1
+// TISH-KITCHEN-READY-UI-V2
 (function () {
     'use strict';
 
@@ -106,7 +222,16 @@
         if (!root || root.dataset.initialized) return;
         root.dataset.initialized = '1';
 
-        document.body.appendChild(root);
+
+        const tools = document.getElementById('rbPosMoreTools');
+
+        if (!tools || !tools.parentElement) {
+            console.error('TISH: POS toolbar unavailable');
+            return;
+        }
+
+        tools.parentElement.appendChild(root);
+
 
         const endpoint =
             @json(route('restaurant.pos.kitchen-ready-orders', [], false));
@@ -120,12 +245,25 @@
         const list = root.querySelector('[data-krn-list]');
         const title = root.querySelector('[data-krn-title]');
         const status = root.querySelector('[data-krn-status]');
-        const sound = root.querySelector('[data-krn-sound]');
+
+        const trigger = root.querySelector('[data-krn-trigger]');
+        const panel = root.querySelector('[data-krn-panel]');
+        const count = root.querySelector('[data-krn-count]');
+
+        const notificationAudio = new Audio(
+            @json(asset('sounds/notification.wav'))
+        );
+
+        notificationAudio.preload = 'auto';
+        notificationAudio.volume = 1;
+
         const toggle = root.querySelector('[data-krn-toggle]');
 
         let seen = new Set();
         let audio = null;
-        let muted = false;
+
+        let playing = false;
+
         let running = false;
         let stopped = false;
         let timer = null;
@@ -156,7 +294,7 @@
         }
 
         async function unlock() {
-            if (muted) return false;
+
 
             try {
                 const Audio =
@@ -172,7 +310,7 @@
                 }
 
                 if (audio.state === 'running') {
-                    sound.textContent = 'كتم الصوت';
+
                     return true;
                 }
             } catch (_) {}
@@ -181,7 +319,7 @@
         }
 
         function chime() {
-            if (muted || !audio ||
+            if (!audio ||
                 audio.state !== 'running') {
                 return false;
             }
@@ -227,48 +365,99 @@
             }
         }
 
-        document.addEventListener('pointerdown', event => {
-            if (event.target.closest('[data-krn-sound]')) {
-                return;
-            }
 
-            if (!muted && (!audio ||
-                audio.state !== 'running')) {
-                unlock().then(ok => {
-                    if (ok && pendingSound) {
-                        pendingSound = !chime();
-                    }
-                });
-            }
-        }, {passive:true});
+        function positionPanel() {
+            if (panel.hidden) return;
 
-        sound.onclick = async () => {
-            if (!muted && audio &&
-                audio.state === 'running') {
-                muted = true;
-                pendingSound = false;
-                sound.textContent = 'تشغيل الصوت';
-                return;
-            }
+            const rect = trigger.getBoundingClientRect();
+            const width = panel.offsetWidth;
 
-            muted = false;
+            panel.style.left = Math.max(
+                12,
+                Math.min(rect.left, window.innerWidth - width - 12)
+            ) + 'px';
 
-            if (await unlock()) {
-                chime();
-                pendingSound = false;
-            }
-        };
+            panel.style.top = (rect.bottom + 8) + 'px';
+            panel.style.bottom = 'auto';
+        }
+
+        function setOpen(open) {
+            panel.hidden = !open;
+            trigger.setAttribute('aria-expanded', String(open));
+
+            if (open) positionPanel();
+        }
+
+        trigger.onclick = () => setOpen(panel.hidden);
 
         toggle.onclick = () => {
-            list.hidden = !list.hidden;
-
-            toggle.textContent = list.hidden ? '+' : '−';
-
-            toggle.setAttribute(
-                'aria-expanded',
-                String(!list.hidden)
-            );
+            setOpen(false);
+            trigger.focus();
         };
+
+        document.addEventListener('pointerdown', event => {
+            if (!root.contains(event.target)) {
+                setOpen(false);
+            }
+        }, true);
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !panel.hidden) {
+                setOpen(false);
+                trigger.focus();
+            }
+        });
+
+        window.addEventListener('resize', positionPanel);
+        window.addEventListener('scroll', positionPanel, true);
+
+        async function playNotification() {
+            if (playing || stopped) return;
+
+            playing = true;
+
+            try {
+                notificationAudio.currentTime = 0;
+                await notificationAudio.play();
+                pendingSound = false;
+
+            } catch (_) {
+
+                pendingSound = !chime();
+
+                if (pendingSound) {
+                    console.warn(
+                        'TISH: Audio awaiting browser interaction'
+                    );
+                }
+
+            } finally {
+                playing = false;
+            }
+        }
+
+        function activateAudio() {
+
+            const retry = pendingSound && !playing;
+
+            if (retry) {
+                playNotification();
+            }
+
+            unlock().then(ok => {
+                if (ok && pendingSound && !playing) {
+                    pendingSound = !chime();
+                }
+            });
+        }
+
+        document.addEventListener(
+            'pointerdown', activateAudio, {passive:true}
+        );
+
+        document.addEventListener(
+            'keydown', activateAudio
+        );
 
         function element(tag, text, className) {
             const el = document.createElement(tag);
@@ -286,7 +475,17 @@
             title.textContent =
                 'الطلبات الجاهزة (' + rows.length + ')';
 
-            root.hidden = rows.length === 0;
+
+            count.textContent = String(rows.length);
+            root.hidden = false;
+
+            trigger.dataset.ready = String(rows.length > 0);
+
+            if (!rows.length) {
+                setOpen(false);
+                pendingSound = false;
+            }
+
 
             const signature = JSON.stringify(rows);
 
@@ -332,7 +531,16 @@
                 fragment.appendChild(card);
             }
 
+
+            if (!rows.length) {
+                fragment.appendChild(
+                    element('div', 'لا توجد طلبات جاهزة')
+                );
+            }
+
             list.replaceChildren(fragment);
+            positionPanel();
+
         }
 
         function schedule(delay) {
@@ -372,6 +580,9 @@
 
                 if ([401,403,419].includes(response.status)) {
                     stopped = true;
+                    pendingSound = false;
+                    notificationAudio.pause();
+                    setOpen(false);
                     root.hidden = true;
                     list.replaceChildren();
                     return;
@@ -407,11 +618,10 @@
 
                 render(rows);
 
-                if (fresh && !muted) {
-                    list.hidden = false;
-                    toggle.textContent = '−';
-                    toggle.setAttribute('aria-expanded','true');
-                    pendingSound = !chime();
+                if (fresh) {
+                    setOpen(true);
+                    pendingSound = true;
+                    playNotification();
                 }
 
                 seen = current;

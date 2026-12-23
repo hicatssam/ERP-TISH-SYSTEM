@@ -15,15 +15,34 @@
         const category = cm.esc(product.category_name || '');
         const liked = cm.isFavorite(product.id);
         const popular = !!opts.isPopular && product.available;
-        const available = !!product.available;
+        
+        // TISH-MEAL-SAFE-V51033
+        const en = document.documentElement.lang.toLowerCase().startsWith('en');
+        const saleAvailable = !!product.available && product.liveVisible !== false;
+        const mealClosed = !!cm.mealUnavailable?.(product);
+        const available = saleAvailable && !mealClosed;
+        const scheduled = !!product.mealPeriod;
+        const statusText = !saleAvailable
+            ? (en ? 'Unavailable' : 'غير متوفر')
+            : mealClosed
+                ? cm.mealLabel(product)
+                : (en ? 'Available' : 'متوفر');
+    
         const label = !available ? 'غير متوفر' : product.requiresChoices ? 'اختر الخيارات' : 'إضافة للسلة';
         const icon = product.requiresChoices ? 'fa-sliders' : 'fa-cart-plus';
         const favoriteLabel = liked ? 'إزالة من المفضلة' : 'إضافة للمفضلة';
+
         const badge = !available
-            ? '<span class="tish-circle-badge tish-circle-badge--soldout">غير متوفر</span>'
-            : popular
-                ? '<span class="tish-circle-badge tish-circle-badge--popular"><i class="fa-solid fa-fire" aria-hidden="true"></i><span>' + (document.documentElement.lang.toLowerCase().split('-')[0] === 'en' ? 'Most popular' : 'الأكثر طلبًا') + '</span></span>'
-                : '<span class="tish-circle-badge tish-circle-badge--available"><span class="tish-circle-availability-dot" aria-hidden="true"></span>متوفر</span>';
+            ? '<span class="tish-circle-badge tish-circle-badge--soldout">'
+              + cm.esc(statusText) + '</span>'
+            : popular && !scheduled
+                ? '<span class="tish-circle-badge tish-circle-badge--popular">'
+                  + '<i class="fa-solid fa-fire"></i>'
+                  + (en ? 'Most popular' : 'الأكثر طلبًا') + '</span>'
+                : '<span class="tish-circle-badge tish-circle-badge--available">'
+                  + '<span class="tish-circle-availability-dot"></span>'
+                  + statusText + '</span>';
+
 
         return '<article class="tish-circle-card" data-id="' + id + '" dir="rtl">' +
             '<span class="tish-circle-paper" aria-hidden="true"></span>' +

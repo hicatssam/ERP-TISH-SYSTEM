@@ -69,14 +69,14 @@ final class MenuIconLibrary
     public static function artwork(?string $key): ?string
     {
         return match ($key) {
-            'tish-all' => 'assets/tish-category-icons/01-tish-all.png',
-            'tish-beef-burger' => 'assets/tish-category-icons/02-tish-beef-burger.png',
-            'tish-chicken-burger' => 'assets/tish-category-icons/03-tish-chicken-burger.png',
-            'tish-veggie-burger' => 'assets/tish-category-icons/04-tish-veggie-burger.png',
-            'tish-fries' => 'assets/tish-category-icons/05-tish-fries.png',
-            'tish-appetizers' => 'assets/tish-category-icons/06-tish-appetizers.png',
-            'tish-sauces' => 'assets/tish-category-icons/07-tish-sauces.png',
-            'tish-cold-drinks' => 'assets/tish-category-icons/08-tish-cold-drinks.png',
+            'tish-all' => (is_file(public_path("assets/tish-category-icons/01-tish-all.webp")) ? "assets/tish-category-icons/01-tish-all.webp" : "'assets/tish-category-icons/01-tish-all.png'"),
+            'tish-beef-burger' => (is_file(public_path("assets/tish-category-icons/02-tish-beef-burger.webp")) ? "assets/tish-category-icons/02-tish-beef-burger.webp" : "'assets/tish-category-icons/02-tish-beef-burger.png'"),
+            'tish-chicken-burger' => (is_file(public_path("assets/tish-category-icons/03-tish-chicken-burger.webp")) ? "assets/tish-category-icons/03-tish-chicken-burger.webp" : "'assets/tish-category-icons/03-tish-chicken-burger.png'"),
+            'tish-veggie-burger' => (is_file(public_path("assets/tish-category-icons/04-tish-veggie-burger.webp")) ? "assets/tish-category-icons/04-tish-veggie-burger.webp" : "'assets/tish-category-icons/04-tish-veggie-burger.png'"),
+            'tish-fries' => (is_file(public_path("assets/tish-category-icons/05-tish-fries.webp")) ? "assets/tish-category-icons/05-tish-fries.webp" : "'assets/tish-category-icons/05-tish-fries.png'"),
+            'tish-appetizers' => (is_file(public_path("assets/tish-category-icons/06-tish-appetizers.webp")) ? "assets/tish-category-icons/06-tish-appetizers.webp" : "'assets/tish-category-icons/06-tish-appetizers.png'"),
+            'tish-sauces' => (is_file(public_path("assets/tish-category-icons/07-tish-sauces.webp")) ? "assets/tish-category-icons/07-tish-sauces.webp" : "'assets/tish-category-icons/07-tish-sauces.png'"),
+            'tish-cold-drinks' => (is_file(public_path("assets/tish-category-icons/08-tish-cold-drinks.webp")) ? "assets/tish-category-icons/08-tish-cold-drinks.webp" : "'assets/tish-category-icons/08-tish-cold-drinks.png'"),
             default => null,
         };
     }

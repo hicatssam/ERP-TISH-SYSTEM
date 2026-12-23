@@ -197,6 +197,10 @@
                     selected = table.id;
                     renderGrid();
                     renderDetail();
+                    // TISH-AUTO-TABLE-ITEMS-V3
+                    if (table.occupied && table.account_url) {
+                        readItemDetails(table);
+                    }
                 },'t4032-card');
 
                 if (table.occupied) {
@@ -375,36 +379,110 @@
             }
         }
 
-        function returnToPicker(table) {
 
-            modal.close();
+        // TISH-DIRECT-TABLE-ORDER-V510576
 
-            // Do not overwrite table selection, the cart,
-            // payment fields or local draft automatically.
+        async function returnToPicker(table) {
 
-            if (fromPicker && opener?.isConnected) {
-                opener.focus({preventScroll:true});
-            } else {
+            if (busy || stale || refreshing) {
+                say('حدّث حالة الطاولات قبل فتح الطلب.');
+                return;
+            }
 
-                const existingTableAction =
-                    document.getElementById('rbTableOrderBtn');
+            if (
+                typeof window.tishStartTableOrderV510576
+                !== 'function'
+            ) {
+                say('حدّث صفحة الكاشير لتحميل واجهة الطلبات الجديدة.');
+                return;
+            }
+
+            busy = true;
+
+            try {
+
+                const data = await freshFeed(table.id);
+
+                const current = data.tables.find(
+                    t => Number(t.id) === Number(table.id)
+                );
 
                 if (
-                    existingTableAction
-                    && !existingTableAction.disabled
+                    !current
+                    || Number(data.location_id) !== locationId
                 ) {
+                    throw new Error('الطاولة غير متاحة في هذا الفرع.');
+                }
 
-                    // Reuse the existing table picker action.
-                    existingTableAction.click();
+                if (
+                    current.occupied !== table.occupied
+                    || current.session_id !== table.session_id
+                ) {
+                    throw new Error(
+                        'تغيرت حالة الطاولة. حدّث البيانات وحاول مجدداً.'
+                    );
+                }
 
-                } else {
+                modal.close();
 
-                    document.getElementById('rbTableSelect')
-                        ?.focus({preventScroll:false});
+                const picker =
+                    document.getElementById('tishTablePicker');
+
+                if (picker?.open) {
+
+                    picker.querySelector('.ttp-close')?.click();
+
+                    if (picker.open) {
+                        modal.showModal();
+
+                        throw new Error(
+                            'أكمل العملية الحالية في نافذة الطاولات أولاً.'
+                        );
+                    }
+                }
+
+                const started =
+                    await window.tishStartTableOrderV510576(
+                        current.id
+                    );
+
+                if (!started) {
+
+                    if (!modal.open) {
+                        modal.showModal();
+                    }
+
+                    say('لم يتم فتح طلب جديد.');
+
+                    return;
+                }
+
+                console.info(
+                    'TISH_DIRECT_TABLE_ORDER_V510576',
+                    {
+                        table_id:current.id,
+                        table_name:current.name,
+                        occupied:current.occupied
+                    }
+                );
+
+            } catch(error) {
+
+                if (!modal.open) {
+                    modal.showModal();
+                }
+
+                say(error.message);
+
+            } finally {
+
+                busy = false;
+
+                if (modal.open) {
+                    await load(true);
                 }
             }
         }
-
 
 
         async function readSingleAccount(table) {
@@ -554,13 +632,154 @@
                     ]);
                 }
 
-                const h=Math.min(500,Math.max(35,
-                    Math.ceil(receipt.getBoundingClientRect().height*25.4/96)+3
-                ));
+
+                // TISH-COMPACT-TABLE-PRINT-V50970
+
+                const compactCss=doc.createElement('style');
+
+                compactCss.textContent=`
+                    html, body {
+                        width: ${width}mm !important;
+                        height: auto !important;
+                        min-height: 0 !important;
+                        max-height: none !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        background: #fff !important;
+                        color: #000 !important;
+                        overflow: visible !important;
+                    }
+
+                    [data-document="table-bill"] {
+                        width: ${width === 58 ? 46 : 64}mm !important;
+                        max-width: ${width === 58 ? 46 : 64}mm !important;
+                        height: auto !important;
+                        min-height: 0 !important;
+                        max-height: none !important;
+                        margin: 0 auto !important;
+                        padding: 0.5mm 0 !important;
+                        box-sizing: border-box !important;
+                        font-size: ${width === 58 ? 10 : 11}px !important;
+                        line-height: 1.15 !important;
+                        border: 0 !important;
+                        box-shadow: none !important;
+                        overflow: visible !important;
+                    }
+
+                    [data-document="table-bill"] header,
+                    [data-document="table-bill"] footer,
+                    [data-document="table-bill"] section {
+                        min-height: 0 !important;
+                        height: auto !important;
+                        padding-top: 1px !important;
+                        padding-bottom: 1px !important;
+                        margin-top: 1px !important;
+                        margin-bottom: 1px !important;
+                    }
+
+                    [data-document="table-bill"] h1 {
+                        font-size: 16px !important;
+                        line-height: 1.2 !important;
+                        margin: 1px 0 !important;
+                    }
+
+                    [data-document="table-bill"] h2,
+                    [data-document="table-bill"] h3 {
+                        font-size: 13px !important;
+                        line-height: 1.2 !important;
+                        margin: 1px 0 !important;
+                    }
+
+                    [data-document="table-bill"] p {
+                        margin: 1px 0 !important;
+                    }
+
+                    [data-document="table-bill"] img {
+                        max-height: 10mm !important;
+                        max-width: 20mm !important;
+                        object-fit: contain !important;
+                    }
+
+                    [data-document="table-bill"] table {
+                        width: 100% !important;
+                        border-collapse: collapse !important;
+                        margin: 1px 0 !important;
+                    }
+
+                    [data-document="table-bill"] td,
+                    [data-document="table-bill"] th {
+                        padding: 1px 1px !important;
+                        line-height: 1.15 !important;
+                        vertical-align: top !important;
+                        font-size: inherit !important;
+                    }
+
+                    [data-document="table-bill"] hr {
+                        margin: 1px 0 !important;
+                    }
+
+                    [data-document="table-bill"] tr {
+                        break-inside: avoid;
+                        page-break-inside: avoid;
+                    }
+
+                    @media print {
+                        html, body {
+                            width: 100% !important;
+                            height: auto !important;
+                            margin: 0 !important;
+                            padding: 0 !important;
+                        }
+
+                        [data-document="table-bill"] {
+                            box-shadow: none !important;
+                        }
+                    }
+                `;
+
+                doc.head.append(compactCss);
+
+                const printWindow=frame.contentWindow;
+
+                // Allow the compact layout to settle before measuring.
+                await new Promise(resolve => {
+                    printWindow.requestAnimationFrame(() => {
+                        printWindow.requestAnimationFrame(resolve);
+                    });
+                });
+
+                const rect=receipt.getBoundingClientRect();
+
+                const contentPx=Math.max(
+                    rect.height,
+                    receipt.scrollHeight
+                );
+
+                if (!Number.isFinite(contentPx) || contentPx <= 0) {
+                    throw new Error('تعذر تحديد ارتفاع كشف الحساب.');
+                }
+
+                const h=Math.max(
+                    25,
+                    Math.ceil(contentPx * 25.4 / 96) + 2
+                );
+
+                frame.style.height=h+'mm';
 
                 const css=doc.createElement('style');
-                css.textContent='@page{size:'+width+'mm '+h+'mm;margin:0}';
+
+                css.textContent=
+                    '@page{size:auto;margin:0}';
+
                 doc.head.append(css);
+
+                console.info('TISH_TABLE_PRINT_V50970',{
+                    width_mm:width,
+                    content_height_mm:
+                        Math.round(contentPx*25.4/96),
+                    paper_height_mm:h
+                });
+
 
                 const win=frame.contentWindow;
 
@@ -616,7 +835,7 @@
 
                 detail.append(
                     element('p','الطاولة جاهزة لاستقبال طلب جديد.'),
-                    button('بدء طلب من نافذة الاختيار',()=>{
+                    button('+ تسجيل طلب جديد على الطاولة',()=>{
                         returnToPicker(table);
                     },'primary')
                 );
@@ -635,7 +854,14 @@
             [
                 ['الإجمالي',table.total_cents],
                 ['المدفوع',table.paid_cents],
-                ['المتبقي',table.due_cents]
+                [table.settlement_enabled
+                    ? 'المتبقي المالي'
+                    : 'المتبقي',table.due_cents],
+
+                ...(table.settlement_enabled ? [
+                    ['الآجل المعتمد',table.approved_credit_cents || 0],
+                    ['غير المسوّى',table.unsettled_cents || 0]
+                ] : [])
             ].forEach(([name,value])=>{
                 const cell = element('div');
                 cell.append(
@@ -650,7 +876,7 @@
             const actions = element('div',undefined,'t4032-actions');
 
             actions.append(
-                button('+ طلب إضافي',()=>{
+                button('+ تسجيل طلب إضافي مستقل',()=>{
                     returnToPicker(table);
                 },'primary')
             );
@@ -736,6 +962,17 @@
                     )
                 );
 
+                // TISH-TABLE-SETTLEMENT-V510568R2
+                if (
+                    table.settlement_enabled
+                    && Number(order.approved_credit_cents || 0) > 0
+                ) {
+                    row.append(element(
+                        'small',
+                        'آجل معتمد: '+money(order.approved_credit_cents)
+                    ));
+                }
+
                 if (order.invoice_number) {
 
                     row.append(element(
@@ -808,6 +1045,20 @@
                 }
 
                 const controls = element('div',undefined,'t4032-actions');
+
+                // TISH-TABLE-SETTLEMENT-V510570
+                if (order.settlement_url && !stale) {
+
+                    const settlement = element(
+                        'a','تسجيل على حساب عميل'
+                    );
+
+                    settlement.href = order.settlement_url;
+                    settlement.target = '_blank';
+                    settlement.rel = 'noopener noreferrer';
+
+                    controls.append(settlement);
+                }
 
                 if (order.details_url) {
                     controls.append(action(
@@ -898,6 +1149,18 @@
                     if (!editing) {
                         renderDetail();
                         lastSignature = signature;
+                        const activeTable = tables.find(
+                            t => t.id === selected
+                        );
+
+                        if (
+                            modal.open &&
+                            activeTable?.occupied &&
+                            activeTable.account_url &&
+                            !busy
+                        ) {
+                            await readItemDetails(activeTable);
+                        }
                     }
                 }
 
@@ -954,7 +1217,25 @@
         }
 
 
+        
+        // TISH-DIRECT-ACTIONS-V100
+
+        window.tishPrintTableV100 = async function(table){
+
+            if(busy)return;
+
+            await printFreshAccount(table);
+        };
+
+        window.tishCloseTableV100 = async function(table){
+
+            if(busy || stale || !table.close_url)return;
+
+            await closeTable(table);
+        };
+
         window.tishOpenTableAccountV4033 = function(url,source) {
+
 
             if (source?.dataset?.t4033FullAccount==='1') {
                 return false;

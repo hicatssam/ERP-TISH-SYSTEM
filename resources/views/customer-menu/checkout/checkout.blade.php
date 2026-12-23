@@ -86,7 +86,7 @@ body.tish-paper.tish-checkout-page #checkoutForm #vehicleField input:invalid {
 /* TISH-CHECKOUT-PAPER-V8 */
 
 body.tish-checkout-page .menu-area {
-    padding-bottom:calc(140px + env(safe-area-inset-bottom)) !important;
+    padding-bottom:32px !important;
 }
 
 /* Remove the duplicate rounded product container */
@@ -262,6 +262,15 @@ body.tish-checkout-page .checkout-install {
     </div>
     <label>الاسم<input name="name" autocomplete="name" required maxlength="120"></label>
     <label>رقم الجوال<input name="phone" type="tel" autocomplete="tel" required maxlength="20" inputmode="tel" dir="ltr"></label>
+    {{-- TISH-QR-CONTEXT-V5072 --}}
+    @if($selectedTable ?? null)
+    <div class="full" style="margin-block:8px;padding:10px;border:1px solid #d5bd98;border-radius:8px">
+        <strong>{{ \App\Support\CustomerMenuLanguage::current() === 'en' ? 'Your table: ' : 'طاولتك: ' }}{{ $selectedTable['name'] }}</strong>
+        <a href="{{ route('customer-menu.show', ['location' => $location->code, 'leave_table' => 1]) }}" style="display:block;margin-top:6px;text-decoration:underline">
+            {{ \App\Support\CustomerMenuLanguage::current() === 'en' ? 'Leave table mode' : 'الخروج من وضع الطاولة' }}
+        </a>
+    </div>
+    @endif
     <div id="tableField" class="full" role="group" aria-labelledby="checkoutTableTitle" hidden>
      {{-- TISH-QR-CHECKOUT-LOCK-V2 --}}
       <span id="checkoutTableTitle">
@@ -309,7 +318,7 @@ body.tish-checkout-page .checkout-install {
       </label>
      </div>
     </div>
-    <label class="full">ملاحظات الطلب<textarea name="notes" maxlength="700"></textarea></label>
+    <details class="full tish-notes-collapse"><summary class="tish-notes-toggle">+ إضافة ملاحظة للطلب (اختياري)</summary><label class="full" style="margin-top:8px">ملاحظات الطلب<textarea name="notes" maxlength="700" placeholder="أي تنبيه للتجهيز أو التسليم..."></textarea></label></details>
    </div>
 
    </section>
@@ -407,7 +416,7 @@ body.tish-checkout-page .checkout-install {
             <input type="radio"
                 name="payment_evidence_mode"
                 value="manual" disabled>
-            <span>لا أستطيع إرفاق إشعار التحويل</span>
+            <span>ليس لدي إشعار تحويل</span>
         </label>
 
         <p class="tish-payment-note" id="tishEvidenceNote">
@@ -629,7 +638,7 @@ body.tish-checkout-page .checkout-install {
 
     <div id="paymentReferenceField" hidden>
     <label>رقم مرجع العملية
-     <input type="text" name="payment_reference" id="paymentReferenceInput" maxlength="150" placeholder="مثال: TX123456">
+     <input type="text" name="payment_reference" id="paymentReferenceInput" maxlength="150" placeholder="مثال: اسم المحوّل أو رقم المرجع">
     </label>
    </div>
 
@@ -791,6 +800,27 @@ label.tish-proof-pill-v282:focus-within{
 
 }
 
+
+/* TISH-CHECKOUT-COMPACT-V1 */
+.tish-notes-collapse{border:1px dashed rgba(118,96,82,.35);border-radius:12px;padding:8px 12px;background:rgba(255,255,255,.35)}
+.tish-notes-toggle{cursor:pointer;font-weight:700;font-size:.88rem;color:#5a2321;list-style:none}
+.tish-notes-toggle::-webkit-details-marker{display:none}
+#checkoutForm .payment-methods{gap:8px}
+#checkoutForm #paymentAccountDetails{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.45)}
+#checkoutForm .submit-order{position:sticky;bottom:10px;z-index:20;box-shadow:0 8px 22px rgba(90,35,33,.22)}
+body.tish-checkout-page .bottom-nav,
+body.tish-checkout-page nav.bottom-nav,
+body.tish-checkout-page [data-bottom-nav]{display:none!important}
+
+/* TISH-HIDE-CHECKOUT-NAV */
+body[data-checkout-compact="1"] nav, body[data-checkout-compact="1"] .nav-bar, body[data-checkout-compact="1"] [class*="bottom-nav"]{display:none!important}
+
+/* TISH-HIDE-CHECKOUT-NAV-V2 */
+body[data-checkout-compact="1"] footer,
+body[data-checkout-compact="1"] .mobile-nav,
+body[data-checkout-compact="1"] .app-bottom-nav,
+body[data-checkout-compact="1"] [class*="nav"][style*="position:fixed"],
+body[data-checkout-compact="1"] [class*="nav"][style*="position: fixed"]{display:none!important}
 </style>
    </div>
 
@@ -818,7 +848,7 @@ label.tish-proof-pill-v282:focus-within{
 </main>
 </div>
 
-@include('customer-menu.partials.bottom-nav', ['activeNav' => 'cart'])
+@if(false) @include('customer-menu.partials.bottom-nav', ['activeNav' => 'cart']) @endif
 @include('customer-menu.partials.cart-engine')
 
 <script>
@@ -1237,74 +1267,23 @@ function tishApplyEvidenceMode(method) {
     const last4 = document.getElementById('tishSenderLast4');
     const transferTime = document.getElementById('tishTransferTime');
 
-    // TISH-EVIDENCE-FIELDS-V2
-
-    const showManualMetadata =
-        showSender && mode === 'manual';
-
+    // TISH-MANUAL-NAME-ONLY-V50711
     for (const input of [last4, transferTime]) {
-
-        input.disabled = !showManualMetadata;
+        input.disabled = true;
         input.required = false;
-
+        input.value = '';
+        input.oninput = null;
+        input.setCustomValidity('');
         const label = input.closest('label');
-
         if (label) {
-            label.hidden = !showManualMetadata;
-
-            label.style.setProperty(
-                'display',
-                showManualMetadata ? 'grid' : 'none',
-                'important'
-            );
-        }
-
-        if (!showManualMetadata) {
-            input.value = '';
-            input.setCustomValidity('');
+            label.hidden = true;
+            label.style.setProperty('display', 'none', 'important');
         }
     }
-
-    const timeNote =
-        document.getElementById('tishTransferTimeNote');
-
+    const timeNote = document.getElementById('tishTransferTimeNote');
     if (timeNote) {
-        timeNote.hidden = !showManualMetadata;
-
-        timeNote.style.setProperty(
-            'display',
-            showManualMetadata ? 'block' : 'none',
-            'important'
-        );
-    }
-
-    if (showManualMetadata) {
-
-        const validateManual = () => {
-
-            if (last4.disabled || transferTime.disabled) {
-                last4.setCustomValidity('');
-                return;
-            }
-
-            last4.setCustomValidity(
-                last4.value.trim() || transferTime.value
-                    ? ''
-                    : document.documentElement.lang
-                        .startsWith('en')
-                        ? 'Enter the last four digits or transfer time.'
-                        : 'أدخل آخر أربعة أرقام أو وقت التحويل.'
-            );
-        };
-
-        last4.oninput = validateManual;
-        transferTime.oninput = validateManual;
-
-        validateManual();
-    } else {
-        last4.oninput = null;
-        transferTime.oninput = null;
-        last4.setCustomValidity('');
+        timeNote.hidden = true;
+        timeNote.style.setProperty('display', 'none', 'important');
     }
 
     if (!showReference) reference.value = '';
@@ -1322,8 +1301,8 @@ function tishApplyEvidenceMode(method) {
 
     const labels = {
         upload: ['إرفاق إشعار التحويل','Upload transfer receipt'],
-        reference: ['لدي رقم مرجع العملية','Enter transaction reference'],
-        manual: ['لا أستطيع إرفاق إشعار التحويل',"I can't upload a receipt"]
+        reference: ['لدي اسم المحوّل أو رقم المرجع','Sender name or reference'],
+        manual: ['ليس لدي إشعار تحويل',"I do not have a transfer receipt"]
     };
 
     radios.forEach(r => {

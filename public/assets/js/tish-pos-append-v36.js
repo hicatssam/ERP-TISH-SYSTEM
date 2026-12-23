@@ -121,6 +121,554 @@ function makeStepper(input){
 
 makeStepper(qty);
 
+// TISH-BATCH-CART-V62
+
+
+const batchCart = [];
+
+// TISH-BATCH-DRAFT-V83
+
+const batchDrafts = new Map();
+
+// TISH-DRAFT-LIFECYCLE-V88
+let restoringBatchDraft = false;
+
+// TISH-DRAFT-GUARD-V91
+let draftConflict = false;
+
+function rememberBatchDraft(){
+    if(restoringBatchDraft || draftConflict)return;
+    if(!storageKey || !batchEnabled ||
+       pending || completed || !data)return;
+
+    if(!batchCart.length){
+        batchDrafts.delete(storageKey);
+        return;
+    }
+
+    batchDrafts.set(storageKey,{
+        expectedTotal:Number(data.balance.total),
+        items:JSON.parse(JSON.stringify(batchCart))
+    });
+}
+
+function restoreBatchDraft(){
+    if(!storageKey || !batchEnabled ||
+       pending || !data)return false;
+
+    const draft=batchDrafts.get(storageKey);
+
+    if(!draft)return false;
+
+    if(draft.expectedTotal !== Number(data.balance.total)){
+        draftConflict=true;
+
+        batchCart.splice(
+            0,batchCart.length,
+            ...JSON.parse(JSON.stringify(draft.items))
+        );
+
+        feedback(
+            'تغير الحساب منذ تجهيز الإضافات. يجب مراجعة المسودة.',
+            true
+        );
+        return false;
+    }
+
+    batchCart.splice(
+        0,batchCart.length,
+        ...JSON.parse(JSON.stringify(draft.items))
+    );
+
+    syncBatchControls();
+
+    return true;
+}
+
+
+const batchBox = document.createElement('section');
+batchBox.hidden = true;
+batchBox.style.cssText =
+    'border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0';
+
+const batchTitle = document.createElement('strong');
+batchTitle.textContent = 'الإضافات الجديدة';
+
+const batchList = document.createElement('div');
+
+const batchTotal = document.createElement('strong');
+batchTotal.style.cssText =
+    'display:block;padding:10px 0;color:#861238';
+
+batchBox.append(batchTitle,batchList,batchTotal);
+
+
+
+// TISH-INLINE-CONTROLS-V87
+
+document.addEventListener('tish:inline-batch-change',event=>{
+    const d=event.detail;
+
+    if(!d || !batchEnabled || !url ||
+       busy || pending || completed || draftConflict ||
+       d.orderPath!==url.pathname)return;
+
+    const index=Number(d.index);
+
+    if(!Number.isInteger(index) ||
+       index<0 || index>=batchCart.length)return;
+
+    const line=batchCart[index];
+
+    if(d.action==='plus'){
+        line.quantity=Math.min(
+            10000,
+            Math.round((Number(line.quantity)+1)*1000)/1000
+        );
+    }else if(d.action==='minus'){
+        if(Number(line.quantity)<=1){
+            batchCart.splice(index,1);
+        }else{
+            line.quantity=Math.round(
+                (Number(line.quantity)-1)*1000
+            )/1000;
+        }
+    }else if(d.action==='remove'){
+        batchCart.splice(index,1);
+    }else{
+        return;
+    }
+
+    syncBatchControls();
+});
+
+
+// TISH-INLINE-SAVE-V89
+
+
+// TISH-SIMPLE-POS-V99
+
+document.addEventListener(
+    'tish:inline-batch-save',
+    async event=>{
+
+        const d=event.detail;
+
+        if(!d || !batchEnabled || !url || !data ||
+           busy || completed || draftConflict ||
+           d.orderPath!==url.pathname)return;
+
+        if(pending){
+
+            if(!modal.open)modal.showModal();
+
+            renderRecoveryV96();
+
+            return;
+        }
+
+        if(!batchCart.length)return;
+
+        busy=true;
+        syncBatchControls();
+
+        let ready=false;
+
+        try{
+
+            const response=await fetch(url,{
+                credentials:'same-origin',
+                cache:'no-store',
+                headers:{Accept:'application/json'}
+            });
+
+            const current=await response.json();
+
+            if(!response.ok ||
+               current.batch_append_enabled!==true){
+
+                throw Error(
+                    current.message ||
+                    'تعذر التحقق من الفاتورة.'
+                );
+            }
+
+            if(current.order_number!==data.order_number ||
+               Number(current.balance.total)!==
+               Number(data.balance.total)){
+
+                draftConflict=true;
+
+                throw Error(
+                    'تغير الحساب. راجع الإضافات قبل الحفظ.'
+                );
+            }
+
+            // Verify product and option prices.
+
+            for(const line of batchCart){
+
+                const p=(current.products||[]).find(
+                    x=>Number(x.id)===Number(line.product_id)
+                );
+
+                if(!p){
+                    draftConflict=true;
+                    throw Error('أحد الأصناف لم يعد متاحاً.');
+                }
+
+                const v=(p.variants||[]).find(
+                    x=>Number(x.id)===
+                       Number(line.product_variant_id)
+                );
+
+                if(line.product_variant_id && !v){
+                    draftConflict=true;
+                    throw Error('تغيرت خيارات أحد الأصناف.');
+                }
+
+                let price=Number(v?.price ?? p.price);
+
+                const groups=(p.modifier_groups||[])
+                    .filter(g=>!g.product_variant_id ||
+                        Number(g.product_variant_id)===
+                        Number(line.product_variant_id));
+
+                for(const m of line.modifiers||[]){
+
+                    const option=groups
+                        .flatMap(g=>g.modifiers||[])
+                        .find(x=>Number(x.id)===
+                            Number(m.modifier_id));
+
+                    if(!option){
+                        draftConflict=true;
+                        throw Error('تغيرت إضافات أحد الأصناف.');
+                    }
+
+                    price+=Number(option.price_delta)*
+                           Number(m.quantity);
+                }
+
+                if(!Number.isFinite(price) ||
+                   Math.abs(price-line.unitPrice)>0.0001){
+
+                    draftConflict=true;
+
+                    throw Error(
+                        'تغير سعر أحد الأصناف. أعد تجهيز المسودة.'
+                    );
+                }
+            }
+
+            data=current;
+            ready=true;
+
+        }catch(error){
+
+            alert(error.message);
+
+        }finally{
+
+            busy=false;
+            syncBatchControls();
+        }
+
+        if(ready){
+            save.disabled=false;
+            save.click();
+        }
+    }
+);
+
+// TISH-DRAFT-DISCARD-V92
+
+document.addEventListener('tish:inline-batch-discard',event=>{
+    const d=event.detail;
+
+    if(!d || !batchEnabled || !url ||
+       !data || busy || pending || completed ||
+       d.orderPath!==url.pathname)return;
+
+    try{
+        if(sessionStorage.getItem(storageKey)){
+            feedback(
+                'توجد محاولة حفظ سابقة يجب معالجتها أولاً.',
+                true
+            );
+            return;
+        }
+    }catch(_){
+        return;
+    }
+
+    if(!confirm('هل تريد تجاهل الإضافات غير المحفوظة؟')){
+        return;
+    }
+
+    batchDrafts.delete(storageKey);
+    batchCart.length=0;
+
+    draftConflict=false;
+    restoringBatchDraft=false;
+
+    freezeInputs(false);
+    syncBatchControls();
+    feedback('تم تجاهل الإضافات غير المحفوظة.');
+});
+
+
+// TISH-DRAFT-RESTORE-V97
+
+window.tishDraftSummaryV97=function(appendUrl){
+
+    const u=new URL(appendUrl,location.href);
+
+    if(u.origin!==location.origin)return null;
+
+    const key='tish-pos-append-v36:'+u.pathname;
+
+    const draft=batchDrafts.get(key);
+
+    let hasPending=false;
+
+    try{
+        hasPending=!!sessionStorage.getItem(key);
+    }catch(_){
+        return null;
+    }
+
+    if(!draft && !hasPending)return null;
+
+    return {
+        count:draft?.items?.length||0,
+        pending:hasPending,
+        total:(draft?.items||[]).reduce(
+            (sum,line)=>sum+
+                Number(line.quantity)*Number(line.unitPrice),
+            0
+        )
+    };
+};
+
+function publishInlineBatchV85(){
+
+
+
+
+    // TISH-INLINE-EVENT-V85
+
+    if(!batchEnabled || !url || !data)return;
+
+    document.dispatchEvent(
+        new CustomEvent('tish:inline-batch',{
+            detail:{
+                orderPath:url.pathname,
+                orderNumber:data.order_number,
+                items:batchCart.map(line=>({
+                    name:line.name,
+                    quantity:Number(line.quantity),
+                    unitPrice:Number(line.unitPrice)
+                })),
+                savedTotal:Number(data.balance.total),
+                conflict:draftConflict,
+                pending:!!pending,
+                busy:busy,
+                completed:completed
+            }
+        })
+    );
+}
+
+function renderBatchCart(){
+    publishInlineBatchV85();
+
+    // TISH-BATCH-DRAFT-V84
+    rememberBatchDraft();
+
+    batchList.replaceChildren();
+
+    let total=0;
+
+    batchCart.forEach((line,index)=>{
+
+        total+=line.unitPrice*line.quantity;
+
+        const row=document.createElement('div');
+
+        row.style.cssText=
+            'display:flex;align-items:center;gap:8px;'+
+            'padding:8px 0;border-bottom:1px solid #eee';
+
+        const name=document.createElement('span');
+        name.style.flex='1';
+        name.textContent=line.name;
+
+        function button(label,fn){
+
+            const b=document.createElement('button');
+            b.type='button';
+            b.textContent=label;
+
+            b.style.cssText=
+                'min-width:30px;height:30px;border:1px solid #ddd;'+
+                'border-radius:6px;background:#fff;cursor:pointer';
+
+            b.disabled=busy||!!pending||completed||draftConflict;
+
+            b.addEventListener('click',()=>{
+
+                if(busy||pending||completed||draftConflict)return;
+
+                fn();
+                syncBatchControls();
+            });
+
+            return b;
+        }
+
+        const count=document.createElement('b');
+        count.textContent=line.quantity;
+
+        const amount=document.createElement('b');
+        amount.textContent=money(line.unitPrice*line.quantity);
+
+        row.append(
+            name,
+            button('−',()=>{
+                if(line.quantity<=1){
+                    batchCart.splice(index,1);
+                }else{
+                    line.quantity=
+                        Math.round((line.quantity-1)*1000)/1000;
+                }
+            }),
+            count,
+            button('+',()=>{
+                line.quantity=Math.min(10000,line.quantity+1);
+            }),
+            amount,
+            button('×',()=>batchCart.splice(index,1))
+        );
+
+        batchList.append(row);
+    });
+
+    batchTotal.textContent=
+        'قيمة الإضافات قبل الخصم: '+money(total);
+}
+
+save.before(batchBox);
+
+// TISH-BATCH-CART-V63
+
+const batchAdd = document.createElement('button');
+
+batchAdd.type = 'button';
+batchAdd.textContent = '+ إضافة إلى السلة';
+batchAdd.hidden = true;
+
+batchAdd.style.cssText =
+    'width:100%;padding:10px;margin:8px 0;'+
+    'border:1px solid #861238;border-radius:8px;'+
+    'background:#fff;color:#861238;font-weight:bold';
+
+batchBox.before(batchAdd);
+
+
+// TISH-BATCH-SAVE-V64
+
+let batchEnabled = false;
+
+function syncBatchControls(){
+
+    batchAdd.hidden = !batchEnabled;
+    batchAdd.disabled =
+        busy || !!pending || completed || draftConflict || !selected();
+
+    batchBox.hidden =
+        !batchEnabled || batchCart.length === 0;
+
+    if(batchEnabled){
+        save.disabled = busy || completed || draftConflict ||
+            (!pending && batchCart.length === 0);
+
+        if(!pending && !completed){
+            save.textContent = 'حفظ وإرسال الإضافات للمطبخ';
+        }
+    }
+
+    renderBatchCart();
+}
+
+function collectBatchLine(){
+
+
+    const p = selected();
+
+    if(!p || !qty.checkValidity())return null;
+
+    if(Number(qty.value)<=0)return null;
+
+    if([...mods.querySelectorAll('input')]
+        .some(i=>!i.checkValidity())){
+
+        feedback('تحقق من كميات الإضافات.',true);
+        return null;
+    }
+
+    const v = (p.variants||[]).find(
+        x=>Number(x.id)===Number(variant.value)
+    );
+
+    let unitPrice = Number(v?.price ?? p.price ?? 0);
+
+    for(const i of mods.querySelectorAll('input[data-modifier]')){
+        unitPrice += Number(i.dataset.price||0) *
+                     Number(i.value||0);
+    }
+
+    return {
+        product_id:Number(p.id),
+        product_variant_id:variant.value
+            ?Number(variant.value):null,
+        quantity:Number(qty.value),
+        kitchen_notes:notes.value,
+        modifiers:selectedModifiers(),
+        name:p.name+(v?' — '+v.name:''),
+        unitPrice:unitPrice
+    };
+}
+
+batchAdd.addEventListener('click',()=>{
+
+    if(busy||pending||completed||draftConflict)return;
+
+    if(batchCart.length>=30){
+        feedback('الحد الأقصى 30 صنفاً في العملية.',true);
+        return;
+    }
+
+    const line=collectBatchLine();
+
+    if(!line)return;
+
+    batchCart.push(line);
+
+    batchBox.hidden=false;
+
+    renderBatchCart();
+
+    qty.value='1';
+    notes.value='';
+
+    drawProduct();
+
+    feedback('تمت إضافة الصنف إلى السلة دون حفظه.');
+});
+
+
+
 function selected(){
     return (data?.products||[]).find(
         p=>Number(p.id)===Number(product.value)
@@ -167,6 +715,8 @@ function updatePrice(){
     save.disabled=busy||completed||!p||
         !qty.checkValidity()||
         Number(qty.value)<=0;
+
+    syncBatchControls();
 }
 
 function drawModifiers(){
@@ -291,6 +841,12 @@ document.addEventListener('click',async e=>{
 
     if(!btn||busy)return;
 
+    // TISH-DIRECT-CLICK-V2721
+    const directClick =
+        !!btn.dataset.tishAppendProductId;
+
+    let directAdded = false;
+
     url=new URL(btn.dataset.tishAppendUrl,location.href);
 
     if(url.origin!==location.origin)return;
@@ -300,6 +856,13 @@ document.addEventListener('click',async e=>{
     data=null;
     pending=null;
     completed=false;
+    batchEnabled=false;
+    draftConflict=false;
+    restoringBatchDraft=true;
+    batchCart.length=0;
+    batchBox.hidden=true;
+    batchAdd.hidden=true;
+
 
     product.replaceChildren();
     variant.replaceChildren();
@@ -315,7 +878,9 @@ document.addEventListener('click',async e=>{
     feedback('جاري تحميل الفاتورة والأصناف...');
     el('ta36Order').textContent='';
 
-    if(!modal.open)modal.showModal();
+    if(!directClick && !modal.open){
+        modal.showModal();
+    }
 
     busy=true;
 
@@ -334,6 +899,8 @@ document.addEventListener('click',async e=>{
         );
 
         data=result;
+        batchEnabled=result.batch_append_enabled===true;
+
 
         renderBalance(
             data.order_number,data.balance
@@ -343,15 +910,45 @@ document.addEventListener('click',async e=>{
             product.append(option(p.id,p.name));
         }
 
-        drawProduct();
+
+        const requestedProduct =
+            btn.dataset.tishAppendProductId;
 
         try{
             pending=JSON.parse(
                 sessionStorage.getItem(storageKey)||'null'
             );
-        }catch(_){}
+        }catch(error){
+            data=null;
+            freezeInputs(true);
+            throw Error(
+                'تعذر قراءة بيانات استعادة الحفظ.'
+            );
+        }
+
+        if(requestedProduct && !pending){
+
+            const exists=(data.products||[]).some(
+                p=>String(p.id)===String(requestedProduct)
+            );
+
+            if(!exists){
+                data=null;
+                throw Error(
+                    'هذا المنتج غير متاح للإضافة إلى الفاتورة.'
+                );
+            }
+
+            product.value=String(requestedProduct);
+        }
+
+        drawProduct();
 
         if(pending){
+
+            if(pending.batch_token){
+                batchEnabled=true;
+            }
 
             freezeInputs(true);
 
@@ -365,6 +962,67 @@ document.addEventListener('click',async e=>{
 
             feedback('');
 
+
+            restoreBatchDraft();
+
+            if(draftConflict){
+                freezeInputs(true);
+                throw Error(
+                    'تغير إجمالي الفاتورة. المسودة محفوظة وتحتاج إلى مراجعة.'
+                );
+            }
+
+            // TISH-DIRECT-PRODUCT-V90
+
+            const directProduct = selected();
+
+            if(batchEnabled &&
+               requestedProduct &&
+               directProduct &&
+               !pending &&
+               !(directProduct.variants || []).length &&
+               !mods.querySelector('input') &&
+               batchCart.length < 30){
+
+                const line = collectBatchLine();
+
+                if(line){
+
+                    const existing = batchCart.find(x =>
+                        x.product_id === line.product_id &&
+                        !x.product_variant_id &&
+                        !x.kitchen_notes &&
+                        !x.modifiers.length &&
+                        x.unitPrice === line.unitPrice
+                    );
+
+                    if(existing){
+
+                        existing.quantity = Math.min(
+                            10000,
+                            Number(existing.quantity) + 1
+                        );
+
+                    }else{
+
+                        batchCart.push(line);
+
+                    }
+
+                    restoringBatchDraft = false;
+
+                    rememberBatchDraft();
+                    syncBatchControls();
+
+                    directAdded = true;
+
+                    if(modal.open){
+                        modal.close();
+                    }
+                }
+            }
+
+
         }
 
     }catch(error){
@@ -373,11 +1031,22 @@ document.addEventListener('click',async e=>{
 
     }finally{
 
+        restoringBatchDraft=false;
         busy=false;
 
         updatePrice();
 
         if(pending)save.disabled=false;
+        renderRecoveryV96();
+
+        // Publish final unlocked state.
+        publishInlineBatchV85();
+
+        // Options, errors and recovery still use
+        // the existing protected dialog.
+        if(directClick && !directAdded && !modal.open){
+            modal.showModal();
+        }
     }
 });
 
@@ -385,9 +1054,190 @@ product.addEventListener('change',drawProduct);
 variant.addEventListener('change',drawModifiers);
 qty.addEventListener('input',updatePrice);
 
+
+// TISH-RECOVERY-UI-V96
+
+const recoveryBox=document.createElement('div');
+
+recoveryBox.hidden=true;
+recoveryBox.style.cssText=
+    'padding:10px;margin:8px 0;'+
+    'border:1px solid #d9b36c;border-radius:8px;';
+
+save.before(recoveryBox);
+
+function renderRecoveryV96(){
+
+    recoveryBox.replaceChildren();
+
+    recoveryBox.hidden=
+        !pending?.batch_token || completed;
+
+    if(recoveryBox.hidden)return;
+
+    for(const [label,action] of [
+        ['التحقق من حالة الحفظ','status'],
+        ['إلغاء محاولة الحفظ المعلقة','cancel']
+    ]){
+
+        const button=document.createElement('button');
+
+        button.type='button';
+        button.textContent=label;
+        button.disabled=busy;
+
+        button.style.cssText=
+            'display:block;width:100%;padding:9px;'+
+            'margin:5px 0;border:1px solid #ddd;'+
+            'border-radius:7px;background:white;';
+
+        button.addEventListener('click',()=>{
+            recoverBatchV96(action);
+        });
+
+        recoveryBox.appendChild(button);
+    }
+}
+
+async function recoverBatchV96(action){
+
+    if(busy || !pending?.batch_token || !url)return;
+
+    if(action==='cancel' &&
+       !confirm('إلغاء محاولة الحفظ غير المؤكدة؟')){
+        return;
+    }
+
+    busy=true;
+    save.disabled=true;
+    freezeInputs(true);
+    renderRecoveryV96();
+
+    try{
+
+        const endpoint=new URL(url.href);
+
+        const payload={
+            batch_recovery:action,
+            batch_token:pending.batch_token
+        };
+
+        const headers={
+            Accept:'application/json'
+        };
+
+        const options={
+            credentials:'same-origin',
+            cache:'no-store',
+            headers:headers
+        };
+
+        if(action==='cancel'){
+
+            const csrf=document.querySelector(
+                'meta[name="csrf-token"]'
+            )?.content || document.querySelector(
+                'input[name="_token"]'
+            )?.value;
+
+            if(!csrf)throw Error('حدّث جلسة الكاشير.');
+
+            headers['X-CSRF-TOKEN']=csrf;
+            headers['Content-Type']='application/json';
+
+            options.method='POST';
+            options.body=JSON.stringify(payload);
+
+        }else{
+
+            for(const [key,value] of Object.entries(payload)){
+                endpoint.searchParams.set(key,value);
+            }
+        }
+
+        const response=await fetch(endpoint,options);
+        const result=await response.json();
+
+        if(!response.ok){
+            throw Error(
+                result.message || 'تعذر التحقق من العملية.'
+            );
+        }
+
+        if(result.state==='unknown'){
+
+            feedback(
+                'الحفظ غير مؤكد. أعد المحاولة بنفس الرمز أو ألغها بأمان.'
+            );
+
+            return;
+        }
+
+        if(!['committed','cancelled'].includes(result.state)){
+            throw Error('حالة العملية غير معروفة.');
+        }
+
+        clearPending();
+        batchDrafts.delete(storageKey);
+        batchCart.length=0;
+        completed=true;
+
+        feedback(result.state==='committed'
+            ? 'تم التأكد من حفظ الإضافات سابقاً.'
+            : 'تم إلغاء العملية ومنع تنفيذها لاحقاً.');
+
+        document.dispatchEvent(
+            new CustomEvent('tish:account-refresh',{
+                detail:{orderPath:url.pathname}
+            })
+        );
+
+    }catch(error){
+
+        feedback(error.message,true);
+
+    }finally{
+
+        busy=false;
+        updatePrice();
+        renderRecoveryV96();
+
+        if(pending && !completed)save.disabled=false;
+    }
+}
+
 save.addEventListener('click',async()=>{
 
-    if(busy||completed||!data||!url)return;
+
+    if(busy||completed||draftConflict||!data||!url)return;
+
+    if(!pending && batchEnabled){
+
+        if(!batchCart.length)return;
+
+        pending={
+            batch_token:crypto.randomUUID(),
+            expected_total:Number(data.balance.total),
+            items:batchCart.map(line=>({
+                product_id:line.product_id,
+                product_variant_id:line.product_variant_id,
+                quantity:line.quantity,
+                kitchen_notes:line.kitchen_notes,
+                modifiers:line.modifiers
+            }))
+        };
+
+        try{
+            sessionStorage.setItem(
+                storageKey,JSON.stringify(pending)
+            );
+        }catch(_){
+            pending=null;
+            feedback('تعذر تأمين استعادة العملية.',true);
+            return;
+        }
+
+    }
 
     if(!pending){
 
@@ -422,8 +1272,11 @@ save.addEventListener('click',async()=>{
     busy=true;
     save.disabled=true;
     freezeInputs(true);
+    syncBatchControls();
 
-    feedback('جاري إضافة الصنف إلى الفاتورة...');
+    feedback(batchEnabled
+        ? 'جاري حفظ جميع الإضافات...'
+        : 'جاري إضافة الصنف إلى الفاتورة...');
 
     try{
 
@@ -450,7 +1303,8 @@ save.addEventListener('click',async()=>{
 
         if(!response.ok||!result.ok){
 
-            if(response.status===422){
+            // TISH-BATCH-RECOVERY-V79
+            if(response.status===422 && !pending?.batch_token){
 
                 clearPending();
                 freezeInputs(false);
@@ -467,15 +1321,29 @@ save.addEventListener('click',async()=>{
 
         clearPending();
 
+        batchDrafts.delete(storageKey);
+        batchCart.length=0;
         completed=true;
+        syncBatchControls();
 
         renderBalance(
             result.order_number,result.balance
         );
 
-        feedback('تمت إضافة الصنف إلى الفاتورة نفسها.');
+        feedback(result.message ||
+            'تم تحديث الفاتورة نفسها.');
 
         save.textContent='تم الحفظ';
+
+        if(batchEnabled && !modal.open){
+
+            document.dispatchEvent(
+                new CustomEvent('tish:account-refresh',{
+                    detail:{orderPath:url.pathname}
+                })
+            );
+        }
+
 
         if(result.invoice_print_url){
             print.href=result.invoice_print_url;
@@ -487,7 +1355,14 @@ save.addEventListener('click',async()=>{
         feedback(error.message,true);
 
         if(pending){
+
             save.textContent='استكمال محاولة الإضافة';
+
+            if(batchEnabled && !modal.open){
+                modal.showModal();
+            }
+
+            renderRecoveryV96();
         }
 
     }finally{
@@ -496,19 +1371,44 @@ save.addEventListener('click',async()=>{
         updatePrice();
 
         if(pending&&!completed)save.disabled=false;
+        renderRecoveryV96();
     }
 });
 
+
 el('ta36Close').addEventListener('click',()=>{
-    if(!busy)modal.close();
+    if(busy)return;
+
+    rememberBatchDraft();
+    modal.close();
 });
 
 modal.addEventListener('cancel',e=>{
-    if(busy)e.preventDefault();
+    if(busy){
+        e.preventDefault();
+        return;
+    }
+
+    rememberBatchDraft();
 });
 
 modal.addEventListener('close',()=>{
-    if(completed)location.reload();
+    
+    if(!completed)return;
+
+    if(!batchEnabled){
+        location.reload();
+        return;
+    }
+
+    if(url){
+        document.dispatchEvent(
+            new CustomEvent('tish:account-refresh',{
+                detail:{orderPath:url.pathname}
+            })
+        );
+    }
+
 });
 
 })();

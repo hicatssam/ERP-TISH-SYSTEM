@@ -308,7 +308,7 @@
 
             const before=board.children[i];
             if (before!==entry.el) {
-                board.insertBefore(entry.el,before||null);
+                const _ref=(before&&before.parentNode===board)?before:null;try{board.insertBefore(entry.el,_ref);}catch(e){board.appendChild(entry.el);}
             }
 
             entry.el.querySelectorAll(

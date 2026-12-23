@@ -150,7 +150,7 @@
 
 {{-- TISH-UNIFIED-CARD-V12 --}}
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-circle-card-v8.css') }}?v=9">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css?v=152') }}?v=12">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css') }}?v=51031">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-red-paper-v1.css') }}?v=102">
 
 <style>
@@ -380,7 +380,7 @@ body.tish-paper .related-controls button:focus-visible{
   <div class="tish-detail-sheet">
   <div class="detail-media" id="detailMedia">
    @if(!empty($product['image']))
-    <img src="{{ $product['cutout_image'] ?: $product['image'] }}" data-fallback="{{ $product['cutout_image'] ? $product['image'] : '' }}" alt="{{ $product['name'] }}" onerror="if(this.dataset.fallback){const original=this.dataset.fallback;this.dataset.fallback='';this.src=original;}else{this.remove();this.parentElement.insertAdjacentHTML('afterbegin', '<div class=&quot;product-placeholder&quot;>{{ mb_substr($product['name'], 0, 1) }}</div>');}">
+<img src="{{ $product['cutout_image'] ?: $product['image'] }}" data-fallback="{{ $product['cutout_image'] ? $product['image'] : '' }}" alt="{{ $product['name'] }}" onerror="if(this.dataset.fallback){const original=this.dataset.fallback;this.dataset.fallback='';this.src=original;}else{this.remove();this.parentElement.insertAdjacentHTML('afterbegin', '<div class=&quot;product-placeholder&quot;>{{ mb_substr($product['name'], 0, 1) }}</div>');}">
    @else
     <div class="product-placeholder">{{ mb_substr($product['name'], 0, 1) }}</div>
    @endif
@@ -611,7 +611,7 @@ body.tish-paper .related-controls button:focus-visible{
 @include('customer-menu.partials.pwa-install')
 @include('customer-menu.partials.cart-engine')
 
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129b"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51033"></script>
 
 <script src="{{ asset('assets/js/customer-menu/tish-menu-cinematic.js') }}?v=2"></script>
 @if($relatedItems->isNotEmpty())

@@ -138,25 +138,7 @@ class MenuAvailabilityController extends Controller
             ])
             ->get();
 
-        // TISH-COLA-STOCK-AVAILABILITY
-        $colaStock = \App\Models\Inventory::query()
-            ->where('location_id', $location->id)
-            ->where('product_id', 168)
-            ->first();
-
-        $colaValidBatches = \App\Models\InventoryBatch::query()
-            ->where('location_id', $location->id)
-            ->where('product_id', 168)
-            ->where('available_quantity', '>', 0)
-            ->whereDate('expiry_date', '>=', today())
-            ->sum('available_quantity');
-
-        $colaAvailable = min(
-            (float) ($colaStock?->available_quantity ?? 0),
-            (float) $colaValidBatches
-        ) >= 1;
-
-        $products = $rows->map(function ($row) use ($showUnavailable, $colaAvailable, $location) {
+        $products = $rows->map(function ($row) use ($showUnavailable, $location) {
 
             $published = (bool) $row->product_active
                 && (bool) $row->menu_active
@@ -165,9 +147,7 @@ class MenuAvailabilityController extends Controller
             $available = $published
                 && (bool) $row->is_available;
 
-            if ((int) $row->product_id === 167) {
-                $available = $available && $colaAvailable;
-            }
+
 
 
             // TISH-PUBLIC-UNIFIED-AVAILABILITY-V29.4

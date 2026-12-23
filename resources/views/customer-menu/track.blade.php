@@ -486,7 +486,7 @@
 }
 
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-v2.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-v2.css') }}?v=paid-paper-20261224">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=2">
 
 <style>
@@ -1984,6 +1984,141 @@ body#tishTrack #saveInvoiceImage:disabled {
 
 </style>
 
+
+<style>
+body .tish-track-back-row {
+    display:flex;
+    justify-content:flex-end;
+    align-items:center;
+    margin:0 0 10px;
+    min-width:0;
+}
+body #tishTrackBack.tish-track-back-link {
+    display:inline-flex !important;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    min-height:44px;
+    padding:6px 17px;
+    text-decoration:none;
+    color:#a91c13 !important;
+    font-weight:900;
+    font-size:14px;
+    line-height:1.3;
+    background:#eddfc5 url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;
+    border:0;
+    border-radius:0;
+    box-shadow:0 2px 4px #42261525;
+    clip-path:polygon(2% 5%,24% 1%,44% 5%,66% 0,98% 4%,100% 48%,98% 96%,71% 99%,46% 95%,23% 100%,1% 96%,0 50%);
+}
+body #tishTrackBack:focus-visible {outline:2px solid #a91c13;outline-offset:-4px;}
+body #tishTrackBack:active {opacity:.8;}
+</style>
+
+<style>
+/* TISH-INVOICE-DIALOG-V3 */
+body #tishInvoicePngPanel {
+    position:fixed !important;
+    inset:0 !important;
+    width:min(94vw,480px) !important;
+    max-width:94vw !important;
+    height:fit-content !important;
+    max-height:85vh !important;
+    max-height:85dvh !important;
+    margin:auto !important;
+    padding:16px !important;
+    box-sizing:border-box !important;
+    overflow:auto !important;
+    overscroll-behavior:contain;
+    color:#26201b !important;
+    background:#f4e5cc url('/assets/tish-paper/paper/background.webp') center/cover !important;
+    border:2px solid #a91c13 !important;
+    border-radius:12px !important;
+    box-shadow:0 10px 48px #0008 !important;
+    z-index:2147483647 !important;
+    transform:none !important;
+    opacity:1 !important;
+    visibility:visible !important;
+    pointer-events:auto !important;
+    text-align:center !important;
+    font:700 14px/1.6 Cairo,Tajawal,Arial,sans-serif !important;
+}
+body #tishInvoicePngPanel:not([open]) {display:none !important;}
+body #tishInvoicePngPanel[open] {display:block !important;}
+body #tishInvoicePngPanel::backdrop {background:rgba(25,18,15,.76);}
+body #tishInvoicePngPanel[data-fallback][open] {box-shadow:0 0 0 100vmax #211814cc !important;}
+body #tishInvoicePngPanel .tish-dialog-header {
+    display:flex !important; align-items:center !important;
+    justify-content:space-between !important; gap:12px !important;
+    margin-bottom:12px !important;
+}
+body #tishInvoicePngPanel .tish-dialog-title {font-size:19px !important; font-weight:900 !important;}
+body #tishInvoicePngPanel .tish-png-action,
+body #tishInvoicePngPanel #tishInvoicePngClose {
+    min-height:44px !important;
+    box-sizing:border-box !important;
+    align-items:center !important; justify-content:center !important;
+    gap:8px !important;
+    margin:5px 0 !important; padding:10px 12px !important;
+    color:#a91c13 !important; background:#fff3de !important;
+    border:1px solid #a91c13 !important; border-radius:6px !important;
+    font:900 14px/1.5 Cairo,Tajawal,Arial,sans-serif !important;
+    text-decoration:none !important; text-align:center !important;
+    opacity:1 !important; visibility:visible !important; pointer-events:auto !important;
+    position:relative !important; inset:auto !important; transform:none !important;
+    height:auto !important; overflow:visible !important;
+}
+body #tishInvoicePngPanel .tish-png-action {width:100% !important; max-width:100% !important;}
+body #tishInvoicePngPanel #tishInvoicePngClose {width:44px !important; flex:0 0 44px !important; display:flex !important;}
+body #tishInvoicePngPanel #tishInvoicePngDownload {background:#a91c13 !important;color:white !important;}
+body #tishInvoicePngPanel #tishInvoicePngPreview {
+    width:100% !important; max-width:100% !important; height:auto !important;
+    max-height:none !important; object-fit:contain !important; margin:12px 0 !important;
+    pointer-events:auto !important; -webkit-touch-callout:default !important;
+    user-select:auto !important; border:1px solid #bda486 !important;
+    position:static !important; transform:none !important; opacity:1 !important;
+}
+body #tishInvoicePngPanel [hidden] {display:none !important;}
+body #tishInvoicePngPanel #tishInvoicePngHint,
+body #tishInvoicePngFeedback {color:#554231 !important; font-size:13px !important; line-height:1.6 !important;}
+</style>
+
+<style>
+/* TISH-PAID-PAPER-V8 */
+html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"],
+html body #paymentBadge[data-payment-state="paid"] {
+    background-color:#257d35 !important;
+    background-image:linear-gradient(rgba(15,83,31,.36),rgba(15,83,31,.36)),url('/assets/tish-paper/paper/availability-green.webp') !important;
+    background-size:100% 100%,100% 100% !important;
+    background-position:center !important;
+    background-repeat:no-repeat !important;
+    background-blend-mode:normal !important;
+    color:#fff !important;
+    -webkit-text-fill-color:#fff !important;
+    font-weight:900 !important;
+    opacity:1 !important;
+    filter:none !important;
+    border:0 !important;
+    border-radius:0 !important;
+    clip-path:polygon(1% 7%,15% 2%,33% 5%,51% 0,72% 4%,98% 2%,100% 28%,98% 54%,100% 94%,76% 98%,53% 95%,29% 100%,1% 96%,2% 65%,0 39%);
+}
+</style>
+
+<style id="tish-paid-paper-v50883">
+/* TISH-CUSTOMER-PAID-PAPER-V50883 */
+html body#tishTrack #paymentBadge[data-payment-state="paid"],
+html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
+    display:inline-flex!important;align-items:center;justify-content:center;
+    background:transparent url('{{ asset('assets/tish-paper/paper/availability-green.webp') }}') center/100% 100% no-repeat!important;
+    background-blend-mode:normal!important;
+    color:#fff!important;font-weight:900!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;
+    clip-path:none!important;-webkit-mask:none!important;mask:none!important;
+    min-width:78px;padding:9px 19px!important;line-height:1.4;
+    text-align:center;text-shadow:0 1px 2px #163e2290;
+}
+</style>
+
 </head>
 <body id="tishTrack" class="tish-paper tish-paper-track">
     @if($appDownloadUrl || $websiteUrl)
@@ -2035,6 +2170,17 @@ body#tishTrack #saveInvoiceImage:disabled {
 
     <main class="wrap" style="padding-bottom:12px">
         <section class="card" id="trackingCard">
+
+            {{-- TISH-TRACK-BACK-V1 --}}
+            <div class="tish-track-back-row">
+                <a id="tishTrackBack" class="tish-track-back-link"
+                   href="{{ route('customer-menu.my-orders', $order->location->code) }}"
+                   aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Back to previous page' : 'الرجوع للصفحة السابقة' }}">
+                    <i class="fa-solid {{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'fa-arrow-left' : 'fa-arrow-right' }}" aria-hidden="true"></i>
+                    <span>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Back' : 'رجوع' }}</span>
+                </a>
+            </div>
+
             <div class="orderHead">
                 <div>
                     <span class="eyebrow">تفاصيل الطلب</span>
@@ -2573,10 +2719,9 @@ body#tishTrack #saveInvoiceImage:disabled {
 
             <div class="footerActions" id="tishLiveInvoiceActions" hidden>
                     <button class="action secondary" id="saveInvoiceImage" type="button"><i class="fa-solid fa-download" aria-hidden="true"></i> حفظ الفاتورة كصورة</button>
-                    <a class="action secondary" id="invoiceImageDownload" hidden style="display:none">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Download PNG' : 'تنزيل الصورة PNG' }}</a>
-                    <a class="action secondary" id="invoiceImageOpen" hidden style="display:none" target="_blank" rel="noopener">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Open image' : 'فتح الصورة للحفظ' }}</a>
-                    <button class="action secondary" id="invoiceImageShare" hidden style="display:none" type="button">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Share image' : 'مشاركة الصورة' }}</button>
-                    <span id="invoiceImageFeedback" role="status" aria-live="polite"></span>
+                    <span id="tishInvoicePngFeedback" role="status" aria-live="polite"></span>
+                    
+
                     <a class="action secondary" href="{{ route('customer-menu.invoice', ['token' => $order->public_token]) }}">
                         عرض الفاتورة
                     </a>
@@ -3898,49 +4043,8 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
     <script>
         // Export an actual PNG receipt locally, without screenshot permissions,
         // cross-origin libraries or server-side file storage.
-        const saveInvoiceButton = document.getElementById('saveInvoiceImage');
-        @php
-            $receiptArtAssets = [
-                'background' => asset('assets/tish-paper/paper/background.webp'),
-                'paper' => asset('assets/tish-paper/paper/category-ivory.webp'),
-                'redTop' => asset('assets/tish-paper/decor/red-torn-top.svg'),
-                'redPrice' => asset('assets/tish-paper/paper/price-ticket.webp'),
-                'lightning' => asset('assets/tish-paper/decor/lightning.svg'),
-                'halftone' => asset('assets/tish-paper/decor/halftone.svg'),
-                'logo' => $brandLogo,
-                'logoFallback' => asset('assets/tish-paper/brand/logo-disc.webp'),
-                'logoDisc' => asset('assets/tish-paper/brand/logo-disc.webp'),
-            ];
-        @endphp
-        const liveInvoiceUrl = @json(route('customer-menu.invoice', ['token' => $order->public_token]));
-        const receiptArtAssets = {{ \Illuminate\Support\Js::from($receiptArtAssets) }};
-        // The receipt is fetched on every save, so a payment confirmed or refunded
-        // while this page is open is never exported from an old copy.
-        const loadLiveReceipt = async () => {
-            const endpoint = new URL(liveInvoiceUrl, location.href);
-            endpoint.searchParams.set('json', '1');
-            const response = await fetch(endpoint, {
-                credentials:'same-origin',
-                cache:'no-store',
-                headers:{Accept:'application/json'}
-            });
-            if (!response.ok) throw new Error('Invoice unavailable');
-            return response.json();
-        };
-
-        if (window.TishPaperInvoiceImage?.bindSaveControls) {
-            window.TishPaperInvoiceImage.bindSaveControls({
-                prepare: saveInvoiceButton,
-                download: document.getElementById('invoiceImageDownload'),
-                open: document.getElementById('invoiceImageOpen'),
-                share: document.getElementById('invoiceImageShare'),
-                feedback: document.getElementById('invoiceImageFeedback'),
-            }, loadLiveReceipt, receiptArtAssets, @json(\App\Support\CustomerMenuLanguage::isEnglish()));
-        } else {
-            saveInvoiceButton?.addEventListener('click', () => {
-                document.getElementById('invoiceImageFeedback').textContent =
-                    'تعذر تحميل أداة الحفظ. حدّث الصفحة أو استخدم عرض الفاتورة.';
-            });
+        if (initialStatus) {
+            updateTracking(initialStatus);
         }
     </script>
 {{-- TISH: meal reminders removed from tracking page --}}
@@ -4037,6 +4141,210 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
 </script>
 
     @include('customer-menu.partials.track-paper-support', ['tishSupportPlacement' => 'floating'])
+
+<dialog id="tishInvoicePngPanel" aria-labelledby="tishInvoiceDialogTitle" aria-modal="true">
+                        <div class="tish-dialog-header">
+                            <strong class="tish-dialog-title" id="tishInvoiceDialogTitle">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Invoice image' : 'صورة الفاتورة' }}</strong>
+                            <button id="tishInvoicePngClose" type="button" autofocus aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Close' : 'إغلاق' }}">×</button>
+                        </div>
+
+                        <a class="tish-png-action" id="tishInvoicePngDownload" hidden style="display:none"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Download PNG' : 'تنزيل الصورة PNG' }}</a>
+                        <button class="tish-png-action" id="tishInvoicePngOpen" hidden style="display:none" type="button"><i class="fa-solid fa-image" aria-hidden="true"></i> {{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'View invoice image' : 'عرض صورة الفاتورة' }}</button>
+                        <button class="tish-png-action" id="tishInvoicePngShare" hidden style="display:none" type="button"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> {{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Share image' : 'مشاركة الصورة' }}</button>
+                        <img id="tishInvoicePngPreview" hidden style="display:none" alt="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Invoice image' : 'صورة الفاتورة' }}">
+                        <p id="tishInvoicePngHint"></p>
+                    </dialog>
+<!-- TISH-LIVE-INVOICE-SAVE-COMPAT-V1 -->
+<script src="{{ asset('assets/js/customer-menu/tish-invoice-image-v2.js') }}?v=paper-v9-20261212"></script>
+<script>
+(function () {
+        const saveInvoiceButton = document.getElementById('saveInvoiceImage');
+        @php
+            $receiptArtAssets = [
+                'background' => asset('assets/tish-paper/paper/background.webp'),
+                'paper' => asset('assets/tish-paper/paper/category-ivory.webp'),
+                'redTop' => asset('assets/tish-paper/decor/red-torn-top.svg'),
+                'redPrice' => asset('assets/tish-paper/paper/price-ticket.webp'),
+                'lightning' => asset('assets/tish-paper/decor/lightning.svg'),
+                'halftone' => asset('assets/tish-paper/decor/halftone.svg'),
+                'logo' => $brandLogo,
+                'logoFallback' => asset('assets/tish-paper/brand/logo-disc.webp'),
+                'logoDisc' => asset('assets/tish-paper/brand/logo-disc.webp'),
+            ];
+        @endphp
+        const liveInvoiceUrl = @json(route('customer-menu.invoice', ['token' => $order->public_token]));
+        const receiptArtAssets = {{ \Illuminate\Support\Js::from($receiptArtAssets) }};
+
+        const download = document.getElementById('tishInvoicePngDownload');
+        const openImage = document.getElementById('tishInvoicePngOpen');
+        const share = document.getElementById('tishInvoicePngShare');
+        const feedback = document.getElementById('tishInvoicePngFeedback');
+        const panel = document.getElementById('tishInvoicePngPanel');
+        const preview = document.getElementById('tishInvoicePngPreview');
+        const hint = document.getElementById('tishInvoicePngHint');
+        if (!saveInvoiceButton || !download || !openImage || !share || !feedback || !panel || !preview || !hint) return;
+        const english = document.documentElement.lang.toLowerCase().startsWith('en');
+        const embedded = /Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent);
+        const localized = (ar, en) => english ? en : ar;
+        openImage.addEventListener('click', () => {
+            preview.hidden = false;
+            preview.style.setProperty('display', 'block', 'important');
+            preview.scrollIntoView({block:'center', behavior:'smooth'});
+        });
+
+        const closeDialogButton = document.getElementById('tishInvoicePngClose');
+        const closeDialog = () => {
+            if (typeof panel.close === 'function' && panel.open) {
+                panel.close();
+            } else {
+                panel.removeAttribute('open');
+                panel.removeAttribute('data-fallback');
+            }
+            saveInvoiceButton.focus({preventScroll:true});
+        };
+        const openDialog = () => {
+            if (panel.hasAttribute('open')) return;
+            if (typeof panel.showModal === 'function') {
+                try { panel.showModal(); }
+                catch (_) {
+                    panel.setAttribute('data-fallback','');
+                    panel.setAttribute('open','');
+                }
+            } else {
+                panel.setAttribute('data-fallback','');
+                panel.setAttribute('open','');
+            }
+            panel.scrollTop = 0;
+        };
+        closeDialogButton.addEventListener('click', closeDialog);
+        panel.addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });
+        panel.addEventListener('click', event => {
+            if (event.target !== panel) return;
+            const rect = panel.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right ||
+                event.clientY < rect.top || event.clientY > rect.bottom) closeDialog();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && panel.hasAttribute('data-fallback') && panel.hasAttribute('open')) closeDialog();
+        });
+
+        let busy = false, objectUrl = null, file = null;
+        const show = el => {
+            el.hidden = false;
+            el.style.setProperty('display', el === preview ? 'block' : 'flex', 'important');
+            el.style.setProperty('visibility', 'visible', 'important');
+        };
+        const hide = el => { el.hidden = true; el.style.setProperty('display', 'none', 'important'); };
+        const say = message => { feedback.textContent = message; };
+
+        share.addEventListener('click', () => {
+            if (!file || typeof navigator.share !== 'function') return;
+            try {
+                Promise.resolve(navigator.share({files:[file], title:file.name})).catch(error => {
+                    if (error.name !== 'AbortError') say('استخدم تنزيل الصورة أو فتحها للحفظ.');
+                });
+            } catch (error) { say('استخدم تنزيل الصورة أو فتحها للحفظ.'); }
+        });
+
+        saveInvoiceButton.addEventListener('click', async () => {
+            if (busy) return;
+            busy = true;
+            saveInvoiceButton.disabled = true;
+            const oldLabel = saveInvoiceButton.innerHTML;
+            saveInvoiceButton.textContent = 'جارٍ تجهيز صورة الفاتورة...';
+            say('');
+            let timer, renderTimer;
+            const abort = new AbortController();
+            try {
+                if (!window.TishPaperInvoiceImage?.create) throw new Error('PNG exporter unavailable');
+                const endpoint = new URL(liveInvoiceUrl, location.href);
+                if (endpoint.origin !== location.origin) throw new Error('Unexpected invoice origin');
+                endpoint.searchParams.set('json', '1');
+                timer = setTimeout(() => abort.abort(), 15000);
+                const response = await fetch(endpoint, {
+                    credentials:'same-origin', cache:'no-store', signal:abort.signal,
+                    headers:{Accept:'application/json'}
+                });
+                if (!response.ok) throw new Error('Invoice HTTP ' + response.status);
+                if (!(response.headers.get('content-type') || '').includes('application/json'))
+                    throw new Error('Invoice response is not JSON');
+                const receipt = await response.json();
+                clearTimeout(timer);
+                if (!receipt || !receipt.number || !Array.isArray(receipt.items))
+                    throw new Error('Invalid invoice JSON');
+                const blob = await Promise.race([
+                    window.TishPaperInvoiceImage.create(receipt, receiptArtAssets),
+                    new Promise((_, reject) => {
+                        renderTimer = setTimeout(() => reject(new Error('PNG rendering timed out')), 25000);
+                    })
+                ]);
+                if (!blob || !blob.size || blob.type !== 'image/png') throw new Error('Invalid PNG');
+                const filename = 'Tish-Invoice-' + String(receipt.number).replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
+                const nextUrl = URL.createObjectURL(blob);
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+                objectUrl = nextUrl;
+                download.href = objectUrl;
+                download.download = filename;
+                preview.src = objectUrl;
+                show(preview);
+                hint.textContent = embedded
+                    ? localized('إذا منع إنستغرام الحفظ، افتح القائمة ⋮ واختر فتح في المتصفح، ثم احفظ الفاتورة. يمكنك أيضاً تصوير الفاتورة المعروضة.',
+                        'If Instagram blocks saving, use ⋮ to open in your browser and save, or screenshot the preview.')
+                    : localized('يمكنك الضغط مطولاً على الصورة أو استخدام زر التنزيل أو المشاركة.',
+                        'Long-press the image or use Download or Share.');
+                show(download);
+                show(openImage);
+                hide(share);
+                file = null;
+                try {
+                    if (typeof File === 'function' && typeof navigator.share === 'function') {
+                        file = new File([blob], filename, {type:'image/png'});
+                        if (typeof navigator.canShare !== 'function' || navigator.canShare({files:[file]})) show(share);
+                    }
+                } catch (error) { file = null; }
+                say(localized('صورة الفاتورة جاهزة للحفظ.', 'Invoice image is ready.'));
+                // In-app WebViews frequently ignore asynchronous blob downloads.
+                // Keep the image in the current page and require a fresh tap.
+                openDialog();
+            } catch (error) {
+                console.error('TISH live invoice save:', error);
+                say('تعذر تجهيز الصورة. أعد المحاولة أو استخدم عرض الفاتورة.');
+            } finally {
+                clearTimeout(timer);
+                clearTimeout(renderTimer);
+                busy = false;
+                saveInvoiceButton.disabled = false;
+                saveInvoiceButton.innerHTML = oldLabel;
+            }
+        });
+        window.addEventListener('pagehide', event => {
+            if (!event.persisted && objectUrl) URL.revokeObjectURL(objectUrl);
+        });
+
+})();
+</script>
+
+<script>
+(function () {
+    const back = document.getElementById('tishTrackBack');
+    if (!back) return;
+    back.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        try {
+            const previous = new URL(document.referrer);
+            const current = new URL(location.href);
+            // Never send the customer to an external or admin page.
+            if (previous.origin === current.origin &&
+                (previous.pathname === '/menu' || previous.pathname.startsWith('/menu/')) &&
+                previous.pathname !== current.pathname &&
+                history.length > 1) {
+                event.preventDefault();
+                history.back();
+            }
+        } catch (_) { /* Native link falls back to this branch's My Orders. */ }
+    });
+})();
+</script>
 </body>
 </html>
 

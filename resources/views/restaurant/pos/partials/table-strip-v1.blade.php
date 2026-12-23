@@ -1003,7 +1003,6 @@
 <style>/*TISH-TABLE-PANEL-BRAND-UI*/#rbPosRoot #rbProductGrid .rb-product-card.tish-v12-account-card.tish-v12-saved:not(.tish-v12-new){border:2px solid #15803d!important;background:#ecfdf5!important}#rbPosRoot #rbProductGrid .rb-product-card.tish-v12-account-card.tish-v12-saved:not(.tish-v12-new) .rb-product-info,#rbPosRoot #rbProductGrid .rb-product-card.tish-v12-account-card.tish-v12-saved:not(.tish-v12-new) .rb-product-image{background:#ecfdf5!important}#rbPosRoot #rbProductGrid .rb-product-card.tish-v12-account-card.tish-v12-saved:not(.tish-v12-new) .tish-v12-card-label{background:#15803d!important}#rbPosRoot #rbProductGrid .rb-product-card.tish-v12-account-card.tish-v12-new{border:2px solid #861238!important;background:#fff1f2!important}#rbPosRoot #rbProductGrid .rb-product-card.tish-v12-account-card.tish-v12-new .rb-product-info,#rbPosRoot #rbProductGrid .rb-product-card.tish-v12-account-card.tish-v12-new .rb-product-image{background:#fff1f2!important}#rbPosRoot #rbProductGrid .rb-product-card.tish-v12-account-card.tish-v12-new .tish-v12-card-label{background:#861238!important}#rbPosRoot .rb-order-panel button.tish-brand-pay{background:#861238!important;color:#ffffff!important;border:none!important;border-radius:9px!important;min-height:38px!important;font-weight:800!important;font-size:13px!important;box-shadow:0 2px 6px rgba(134,18,56,.22)!important}#rbPosRoot .rb-order-panel button.tish-brand-pay:disabled{opacity:.55!important}#rbPosRoot .rb-order-panel button.tish-brand-proforma{background:#ffffff!important;color:#861238!important;border:1.5px solid #861238!important;border-radius:9px!important;min-height:34px!important;font-weight:700!important;font-size:12.5px!important;width:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}#rbPosRoot .rb-order-panel button.tish-brand-proforma:hover{background:#fff1f2!important}#rbPosRoot .rb-order-panel button.tish-brand-proforma.tish-proforma-full{grid-column:1 / -1!important}#rbPosRoot .rb-order-panel button.tish-brand-manage{background:#fff1f2!important;color:#861238!important;border:1.5px solid #f5b8c6!important;border-radius:9px!important;min-height:34px!important;font-weight:700!important;font-size:12.5px!important}#rbPosRoot .rb-order-panel button.tish-brand-manage:hover{background:#ffe4e6!important}#rbPosRoot .rb-order-panel button.tish-brand-sub{background:#ffffff!important;color:#1f2937!important;border:1px solid #e5c6ce!important;border-radius:8px!important;min-height:30px!important;font-weight:700!important;font-size:12px!important}#rbPosRoot .rb-order-panel button.tish-brand-sub:hover{background:#fff1f2!important;border-color:#861238!important;color:#861238!important}#rbPosRoot .rb-order-panel .tish-brand-stat{line-height:1.55!important;overflow:visible!important;height:auto!important;min-height:0!important;padding:8px 4px!important}#rbPosRoot .rb-order-panel .tish-brand-stat-lbl{color:#475569!important;font-size:11.5px!important;font-weight:700!important;line-height:1.55!important;opacity:1!important;overflow:visible!important;display:block!important;padding-top:2px!important}#rbPosRoot .rb-order-panel .tish-inline-row-grid{display:grid!important;grid-template-columns:minmax(0,1fr) 104px 62px!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important}#rbPosRoot .rb-order-panel .tish-inline-row-grid>.tish-ir-name{grid-column:1!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:right!important}#rbPosRoot .rb-order-panel .tish-inline-row-grid>.tish-ir-ctrl{grid-column:2!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:104px!important;flex-shrink:0!important}#rbPosRoot .rb-order-panel .tish-inline-row-grid>.tish-ir-price{grid-column:3!important;text-align:left!important;white-space:nowrap!important;font-weight:700!important}</style><script>/*TISH-TABLE-PANEL-BRAND-UI*/(function(){function styleTablePanel(){var root=document.getElementById("rbPosRoot");if(!root)return;var panel=root.querySelector(".rb-order-panel")||root;var btns=panel.querySelectorAll("button");for(var i=0;i<btns.length;i++){var t=(btns[i].textContent||"").trim();if(t.indexOf("تحصيل الدفع وإغلاق الطاولة")!==-1||t==="إغلاق الطاولة"||t==="إخلاء الطاولة"){btns[i].classList.add("tish-brand-pay");}else if(t==="فاتورة مؤقتة"){btns[i].classList.add("tish-brand-proforma");var parent=btns[i].parentElement,hasPaySibling=false;if(parent){var sibs=parent.querySelectorAll("button");for(var s=0;s<sibs.length;s++){if((sibs[s].textContent||"").trim()==="الدفع"){hasPaySibling=true;break;}}}btns[i].classList.toggle("tish-proforma-full",!hasPaySibling);}else if(t.indexOf("إدارة الحساب")!==-1){btns[i].classList.add("tish-brand-manage");}else if(t==="إدارة الطلب والمدفوعات"||t==="تعديل الأصناف"){btns[i].classList.add("tish-brand-sub");}}var els=panel.querySelectorAll("div,span,small,p,strong,label");for(var j=0;j<els.length;j++){if(els[j].children.length>0)continue;var tx=(els[j].textContent||"").trim();if(tx==="الإجمالي المحفوظ"||tx==="المدفوع"||tx==="المتبقي"){els[j].classList.add("tish-brand-stat-lbl");if(els[j].parentElement)els[j].parentElement.classList.add("tish-brand-stat");}else if(tx==="إجمالي الفاتورة المتوقع"&&els[j].parentElement&&els[j].parentElement.parentElement){var host=els[j].parentElement.parentElement;var rows=host.querySelectorAll("div");for(var r=0;r<rows.length;r++){var rw=rows[r];if(rw.children.length!==3)continue;var rt=rw.textContent||"";if(rt.indexOf("₪")===-1||rt.indexOf("×")===-1||!rw.querySelector("button"))continue;var nc=null,cc=null,pc=null;for(var q=0;q<3;q++){var ch=rw.children[q],ct=ch.textContent||"";if(ch.querySelector("button"))cc=ch;else if(ct.indexOf("₪")!==-1)pc=ch;else if(ct.indexOf("×")!==-1)nc=ch;}if(nc&&cc&&pc){rw.classList.add("tish-inline-row-grid");nc.classList.add("tish-ir-name");cc.classList.add("tish-ir-ctrl");pc.classList.add("tish-ir-price");}}}}}var tm=null;function sched(){clearTimeout(tm);tm=setTimeout(styleTablePanel,60);}var o=new MutationObserver(function(muts){if(window.__tishQuickBarLock)return;sched();});function init(){var root=document.getElementById("rbPosRoot")||document.body;o.observe(root,{childList:true,subtree:true});styleTablePanel();}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();})();</script>
 
 
-
 <style>
 /* TISH-V126-PROFESSIONAL */
 
@@ -2068,31 +2067,236 @@
 </style>
 
 <style>
-/* TISH-CANCEL-CENTER-V1 */
+/* TISH-CANCEL-LAYOUT-V2 */
 
 dialog.tish130-dialog[open] {
     position: fixed !important;
     inset: 0 !important;
     margin: auto !important;
     transform: none !important;
-
-    width: min(500px, calc(100vw - 32px)) !important;
-    max-width: calc(100vw - 32px) !important;
-
+    display: flex !important;
+    flex-direction: column !important;
+    width: min(620px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
     height: fit-content !important;
     min-height: 0 !important;
-    max-height: calc(100dvh - 32px) !important;
-
+    max-height: calc(100vh - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+    padding: 0 !important;
+    overflow: hidden !important;
     box-sizing: border-box !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-
+    border: 1px solid #e2e8f0 !important;
     border-radius: 12px !important;
+    background: #fff !important;
+    color: #1e293b !important;
     box-shadow: 0 20px 65px rgba(15,23,42,.25) !important;
+    font-size: 13px !important;
 }
 
 dialog.tish130-dialog::backdrop {
     background: rgba(15,23,42,.55) !important;
 }
 
+.tish130-dialog > .tish130-header {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    padding: 10px 16px !important;
+    background: #8e123b !important;
+    color: #fff !important;
+}
+
+.tish130-dialog .tish130-header strong {
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+}
+
+.tish130-dialog .tish130-exit {
+    width: 32px !important;
+    height: 32px !important;
+    flex-shrink: 0 !important;
+    border: 1px solid rgba(255,255,255,.4) !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    color: #fff !important;
+    cursor: pointer;
+}
+
+.tish130-dialog > .tish130-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 12px 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+}
+
+.tish130-dialog > .tish130-body > * {
+    flex-shrink: 0 !important;
+    min-width: 0 !important;
+}
+
+.tish130-dialog .tish130-body form {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    margin: 0 !important;
+}
+
+.tish130-dialog .tish130-body label {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    margin: 0 !important;
+    line-height: 1.6 !important;
+}
+
+.tish130-dialog select,
+.tish130-dialog textarea {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 7px !important;
+    padding: 8px 10px !important;
+    background: #fff !important;
+    color: #1e293b !important;
+    font-size: 13px !important;
+    margin: 0 !important;
+}
+
+.tish130-dialog select {
+    min-height: 36px !important;
+}
+
+.tish130-dialog textarea {
+    height: 60px !important;
+    min-height: 48px !important;
+    max-height: 140px !important;
+    resize: vertical !important;
+}
+
+.tish130-dialog .tish130-item {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 6px 9px !important;
+    background: #f8fafc !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.tish130-dialog .tish130-number,
+.tish130-dialog .tish130-total {
+    padding: 7px 9px !important;
+    font-weight: 700 !important;
+    background: #f1f5f9 !important;
+}
+
+.tish130-dialog .tish130-split:not([hidden]) {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr);
+    gap: 6px !important;
+    padding: 10px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    background: #f8fafc !important;
+}
+
+.tish130-dialog .tish130-split[hidden] {
+    display: none !important;
+}
+
+.tish130-dialog .tish130-split label {
+    margin-top: 5px !important;
+    color: #334155 !important;
+}
+
+.tish130-dialog .tish130-departure {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 9px !important;
+    background: #f8fafc !important;
+    border-radius: 7px !important;
+}
+
+.tish130-dialog .tish130-error {
+    color: #b91c1c !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+}
+
+.tish130-dialog .tish130-error:empty {
+    display: none !important;
+}
+
+.tish130-dialog > .tish130-footer {
+    position: static !important;
+    flex: 0 0 auto !important;
+    display: grid !important;
+    grid-template-columns: minmax(80px,1fr) minmax(0,2fr) !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px 16px !important;
+    background: #fff !important;
+    border-top: 1px solid #e2e8f0 !important;
+    box-shadow: 0 -4px 12px rgba(15,23,42,.05) !important;
+}
+
+.tish130-dialog .tish130-footer button {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+    padding: 9px 12px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    white-space: normal !important;
+    cursor: pointer;
+}
+
+.tish130-dialog .tish130-back {
+    background: #fff !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+.tish130-dialog .tish130-submit {
+    background: #8e123b !important;
+    color: #fff !important;
+    border: 1px solid #8e123b !important;
+}
+
+.tish130-dialog .tish130-submit:not(:disabled):hover {
+    background: #72102f !important;
+}
+
+.tish130-dialog button:disabled {
+    opacity: .5 !important;
+    cursor: not-allowed !important;
+}
+
+.tish130-dialog :focus-visible {
+    outline: 2px solid #a94768 !important;
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px), (max-height: 550px) {
+    .tish130-dialog > .tish130-body {
+        padding: 8px 12px !important;
+    }
+
+    .tish130-dialog > .tish130-header,
+    .tish130-dialog > .tish130-footer {
+        padding: 8px 12px !important;
+    }
+}
 </style>

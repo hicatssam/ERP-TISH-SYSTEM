@@ -10,6 +10,52 @@
 </div>
 <div class="filter-row">
     <form method="GET" class="filter-grid">
+        {{-- TISH-ORDER-SEARCH-V510561 --}}
+
+        <div class="filter-group"
+             style="grid-column:1 / -1">
+
+            <label class="filter-label"
+                   for="tishOrderSearch">
+                البحث عن الطلبات
+            </label>
+
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+
+                <input
+                    type="search"
+                    id="tishOrderSearch"
+                    name="q"
+                    class="form-input"
+                    value="{{ request('q') }}"
+                    placeholder="ابحث باسم العميل أو رقم الطلب أو الهاتف..."
+                    maxlength="150"
+                    autocomplete="off"
+                    style="flex:1;min-width:180px"
+                >
+
+                <button
+                    type="submit"
+                    class="btn btn-gold"
+                >
+                    بحث
+                </button>
+
+                @if(request()->hasAny(['q','status','service_type','date_from','date_to']))
+
+                    <a href="{{ route('orders.index') }}"
+                       class="btn btn-outline">
+
+                        إعادة تعيين
+
+                    </a>
+
+                @endif
+
+            </div>
+
+        </div>
+
         <div class="filter-group"><label class="filter-label">الحالة</label>
             <select name="status" class="form-select">
                 <option value="">الكل</option>
@@ -44,7 +90,7 @@
             <tr>
                 <td><strong>{{ $o->order_number }}</strong></td>
                 <td>{{ $o->location?->name }}</td>
-                <td>{{ $o->customer?->name ?? 'عميل نقدي' }}</td>
+                <td>{{ $o->customer?->name ?: ($o->guest_name ?: 'عميل نقدي') }}</td>
                 @if($restaurantEnabled)
                     <td>
                         @if($o->restaurant_service_type)
@@ -107,7 +153,9 @@
                 <td><div class="actions"><a href="{{ route('orders.show', $o) }}" class="btn btn-ghost btn-sm">عرض</a></div></td>
             </tr>
         @empty
-            <tr><td colspan="{{ $restaurantEnabled ? 9 : 8 }}"><div class="empty-state-sm">لا توجد طلبات.</div></td></tr>
+            <tr><td colspan="{{ $restaurantEnabled ? 9 : 8 }}"><div class="empty-state-sm">
+    {{ request()->filled('q') ? 'لا توجد طلبات مطابقة للبحث.' : 'لا توجد طلبات.' }}
+</div></td></tr>
         @endforelse
         </tbody>
     </table>

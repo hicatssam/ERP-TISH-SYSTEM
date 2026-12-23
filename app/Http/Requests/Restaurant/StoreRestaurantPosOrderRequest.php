@@ -266,18 +266,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                     $isNonCash = (string) $method->type !== 'cash';
 
                     // TISH-POS-PAYMENT-POLICY-V2
-                    if (
-                        $method->requiresPosReference()
-                        && (
-                            ! is_string($this->input('reference_number'))
-                            || trim($this->input('reference_number')) === ''
-                        )
-                    ) {
-                        $validator->errors()->add(
-                            'reference_number',
-                            'رقم العملية مطلوب لطريقة الدفع المحددة.'
-                        );
-                    }
+                    // TISH-POS-OPTIONAL-REFERENCE-V1
 
                     if ($isNonCash && ! $this->boolean('payment_received_confirmed')) {
                         $validator->errors()->add(

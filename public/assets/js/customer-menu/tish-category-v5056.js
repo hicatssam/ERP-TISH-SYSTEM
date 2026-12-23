@@ -134,12 +134,33 @@ const start=()=>{
  const base=(p,s)=>Number(variant(p,s)?.price??p.price);
  const modList=(p,s)=>groups(p,s).flatMap(g=>(g.modifiers||[]).map(m=>({g,m})));
  const total=()=>{const p=current(),s=state();return s.qty*(base(p,s)+modList(p,s).reduce((n,{m})=>n+Number(m.price_delta||0)*(s.mods.get(id(m.id))||0),0))+[...s.sides].reduce((n,[key,q])=>n+Number(CM.product(key)?.price||0)*q,0);};
- const pAvailable=p=>!!p&&p.available===true&&liveProducts.get(id(p.id))===true;
+ // TISH-MEAL-SAFE-V51033
+ const pAvailable=p=>!!p
+    &&p.available===true
+    &&p.liveVisible!==false
+    &&liveProducts.get(id(p.id))===true
+    &&!CM.mealUnavailable?.(p);
+
  const mAvailable=m=>stocks.get(id(m.id))===true&&m.is_active!==false&&m.available!==false;
  const maxM=m=>(m.allow_quantity===true||m.allow_quantity===1||m.allow_quantity==='1')?Math.max(1,Math.min(20,Number(m.max_quantity)||1)):1;
  const category=p=>typeof p.category_name==='string'?p.category_name:(p.category_name?.name||p.category_name?.name_ar||'');
  const sideKind=p=>/مشروب|عصير|عصائر|drink|beverage|juice|smoothie/i.test(category(p))?'drinks':/مقبلات|بطاطا|بطاطس|appeti[sz]er|side dish|sides|fries|صوص|sauce|dip/i.test(category(p))?'sides':null;
  const complex=p=>p.isVariantProduct||p.requiresChoices||(p.modifierGroups||[]).some(g=>g.required||Number(g.min)>0||(g.modifiers||[]).some(m=>m.is_default));
+
+ // TISH-LINKED-PRODUCTS-V5087
+ const linked5087=JSON.parse(document.getElementById('tishLinkedProducts5087')?.textContent||'{"managed":[],"active":{}}');
+ function linkedRowsV5087(parent,mods,catalog,data){
+   const norm=s=>String(s||'').toLowerCase().replace(/[\u064b-\u065f\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim();
+   const own=String(parent.id),seen=new Set(),wanted=new Set((data.active?.[own]||[]).map(String));
+   return catalog.filter(p=>{
+     const key=String(p.id);if(key===own||!wanted.has(key)||seen.has(key))return false;
+     const names=[norm(p.name),norm(p.name_ar),norm(p.name_en)].filter(Boolean);
+     if(mods.some(m=>[norm(m.name),norm(m.name_ar),norm(m.name_en)].some(n=>n&&
+       (names.includes(n)||(key==='200'&&/فرايز|بطاطس|بطاطا|fries/i.test(n))))))return false;
+     seen.add(key);return true;
+   });
+ }
+
  const sideCatalog=CM.PRODUCTS.filter(p=>sideKind(p));
  const photo=(p,s)=>variant(p,s)?.cutout_image||variant(p,s)?.image||p.cutoutImage||p.image||'';
  function image(parent,src,fallback,label){const img=mk('img');img.alt=label||'';img.draggable=false;img.decoding='async';if(src){img.src=src;img.onerror=()=>{if(fallback&&img.getAttribute('src')!==fallback){img.src=fallback;}else{img.remove();parent.append(mk('span','tv-image-fallback','—'));}};parent.append(img);}else parent.append(mk('span','tv-image-fallback','—'));}
@@ -246,6 +267,11 @@ const start=()=>{
  for(const offset of offsets){
    const p=list[wrap(index+offset)],s=stateFor(p),el=mk('div','tv-slide');
    el.dataset.offset=offset;
+   // TISH-HERO-CENTER-V51013
+   if(sideKind(p)==='drinks'){
+       el.classList.add('tv-hero-drink-v51013');
+   }
+
    const face=mk('div','tv-disc-face'),photoBox=mk('div','tv-card-art');
    image(photoBox,photo(p,s),p.image,p.name);face.append(photoBox);
    const infoBox=mk('div','tv-card-caption');
@@ -267,15 +293,92 @@ const start=()=>{
 function updateHeroBadge(){
  const badge=stage.querySelector('.tv-slide[data-offset="0"] .tv-card-badge');
  if(!badge)return;
- const available=pAvailable(current());
- badge.textContent=stockAt?(available?tr('متوفر','Available'):tr('غير متوفر','Unavailable')):tr('جاري التحقق','Checking');
+ 
+ const product=current();
+ const available=pAvailable(product);
+ const scheduled=!!product.mealPeriod;
+ const saleAvailable=product.available===true
+    &&product.liveVisible!==false
+    &&liveProducts.get(id(product.id))===true;
+
+ badge.classList.toggle('tv-meal-scheduled-v51033',scheduled);
+
+ 
+ badge.textContent=stockAt
+    ?(saleAvailable&&CM.mealUnavailable?.(product)
+        ?CM.mealLabel(product)
+        :available
+            ?tr('متوفر','Available')
+            :tr('غير متوفر','Unavailable'))
+    :tr('جاري التحقق','Checking');
+
  badge.classList.toggle('tv-badge-available',!!stockAt&&available);
 }
- function info(){const p=current(),s=state();$('tvName').textContent=p.name;$('tvDescription').textContent=String(data.descriptions?.[id(p.id)]||p.description||'').trim();$('tvCounter').textContent=(index+1)+' / '+list.length;$('tvStandard').href=urlFor(p,true).href;document.title=p.name+' - TISH';$('tvDots').replaceChildren(...list.map((p,i)=>{const b=button('tv-dot','',p.name);b.setAttribute('aria-current',String(i===index));b.onclick=()=>jump(i);return b;}));const text=data.ingredients?.[id(p.id)]||'';/* TISH-HIDE-INGREDIENTS-V39 */
-        $('tvIngredients').hidden=true;
-        $('tvIngredients').style.setProperty(
-            'display','none','important'
-        );$('tvIngredients').open=s.ingredients;$('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).filter(Boolean).map(x=>mk('span','tv-tag',x)));$('tvVariants').replaceChildren();
+ 
+ // TISH-PRODUCT-NOTICE-V50990
+
+ function productNoticeV50990(p){
+
+    const root=document.getElementById('tishNoticeRoot50990');
+    const dataNode=document.getElementById('tishNoticeData50990');
+
+    if(!root||!dataNode)return;
+
+    const card=root.querySelector('.tish50990-notice');
+
+    if(!card)return;
+
+    try{
+
+        const cfg=JSON.parse(dataNode.textContent);
+
+        const en=document.documentElement.lang
+            .toLowerCase().startsWith('en');
+
+        const title=en?cfg.title_en:cfg.title_ar;
+        const body=en?cfg.body_en:cfg.body_ar;
+
+        const visible=cfg.enabled
+            &&cfg.products.map(String).includes(String(p.id))
+            &&Boolean(String(title||'').trim());
+
+        card.hidden=!visible;
+
+        if(!visible)return;
+
+        card.querySelector('.tish50990-title').textContent=title;
+        card.querySelector('.tish50990-body').textContent=body||'';
+
+        const img=card.querySelector('.tish50990-custom-art');
+        const art=card.querySelector('.tish50990-default-art');
+
+        img.hidden=!cfg.image;
+        art.style.display=cfg.image?'none':'';
+
+        if(cfg.image)img.src=cfg.image;
+        else img.removeAttribute('src');
+
+    }catch(error){
+        card.hidden=true;
+        console.warn('TISH notice:',error);
+    }
+ }
+
+
+function info(){const p=current(),s=state();productNoticeV50990(p);$('tvName').textContent=p.name;$('tvDescription').textContent=String(data.descriptions?.[id(p.id)]||p.description||'').trim();$('tvCounter').textContent=(index+1)+' / '+list.length;$('tvStandard').href=urlFor(p,true).href;document.title=p.name+' - TISH';$('tvDots').replaceChildren(...list.map((p,i)=>{const b=button('tv-dot','',p.name);b.setAttribute('aria-current',String(i===index));b.onclick=()=>jump(i);return b;}));const text=data.ingredients?.[id(p.id)]||'';
+/* TISH-RESTORE-INGREDIENTS-V50992 */
+
+const ingredientsBox = $('tvIngredients');
+
+const hasIngredients = String(text || '')
+    .split(/[,،;\n]/)
+    .some(x => x.trim().length > 0);
+
+ingredientsBox.hidden = !hasIngredients;
+ingredientsBox.style.removeProperty('display');
+ingredientsBox.open = hasIngredients;
+
+$('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).filter(Boolean).map(x=>mk('span','tv-tag',x)));$('tvVariants').replaceChildren();
    if(p.isVariantProduct)for(const v of p.variants||[]){const b=button('tv-variant',v.name+' · '+money(v.price));b.setAttribute('aria-pressed',String(id(v.id)===id(s.variant)));b.onclick=()=>{if(busy||locked)return;s.variant=v.id;initChoices(p,s);stageRender();info();sections();paint();};$('tvVariants').append(b);}
  }
  function modifierChange(g,m,d,source){if(busy||locked)return;const s=state(),key=id(m.id),old=s.mods.get(key)||0;if(d>0&&!mAvailable(m))return;const n=Math.max(0,Math.min(maxM(m),old+d));if(n===old)return;
@@ -1102,10 +1205,60 @@ function updateHeroBadge(){
         }
     }
     a.append(disc,name,cost,controls,status);cardData.set(a,{desc,disc,controls,status});return a;}
+ 
+ // TISH-SAUCE-SECTION-V5077
+ function tvSauceBucketsV5077(buckets,tr){
+   const normalize=value=>String(value??'').normalize('NFKC')
+     .replace(/[\u064B-\u065F\u0670\u0640]/g,'').trim().toLowerCase();
+   const sauceName=value=>/(?:^|[\s\-_/])(?:sauces?|dips?|dressing|ketchup|mayonnaise|mayo|mustard|ranch|aioli|bbq|barbecue)(?=$|[\s\-_/])|صوص|سوس|صلص[هة]|تغميس|كاتشب|كتشب|مايونيز|مايون[يى]ز|رانش|باربكيو|باربيكيو|مستردة|خردل/.test(normalize(value));
+   const sauceCategory=value=>/صوص|صلص[هة]|تغميس|(?:^|[\s\-_/])(?:sauces?|dips?|dressings?)(?=$|[\s\-_/])/.test(normalize(value));
+   const categoryText=p=>[p?.category_name?.name,p?.category_name?.name_ar,
+       typeof p?.category_name==='string'?p.category_name:'',
+       p?.category?.name,p?.category?.name_ar].filter(Boolean).join(' ');
+   const isSauce=(row,title)=>{
+     if(row.kind==='mod'){
+       const m=row.m||{},cfg=m.configuration||{};
+       const type=normalize(cfg.tish_addon_category??m.addon_category??'');
+       if(type==='sauce'||type==='sauces')return true;
+       if(type==='addon'||type==='addons')return false;
+       return sauceName([m.name,m.name_ar,m.name_en,row.name].filter(Boolean).join(' '))||
+           sauceCategory([row.g?.name,row.g?.name_ar,title].filter(Boolean).join(' '));
+     }
+     // Existing standalone sides only; never introduce new catalog items.
+     return row.kind==='side'&&sauceCategory(categoryText(row.p));
+   };
+   const additions=[],sauces=[],sides=[],drinks=[],seen=new Set();
+   for(const [key,title,rows] of buckets){
+     const rest=[];
+     for(const row of rows){
+       if(isSauce(row,title)){
+         // TISH-EXPLICIT-SAUCES-V50902
+         // Generic catalog sides are not administrator-selected sauce add-ons.
+         // Only the explicit linked-product bucket and existing meal modifiers qualify.
+         if(row.kind==='side'&&key!=='linked-products-v5087')continue;
+         // Keep real modifier and standalone product identities distinct.
+         const ident=row.kind+':'+String(row.key);
+         if(!seen.has(ident)){seen.add(ident);sauces.push(row);}
+       }else rest.push(row);
+     }
+     if(!rest.length)continue;
+     const bucket=[key,title,rest];
+     if(key==='drinks')drinks.push(bucket);
+     else if(key==='sides')sides.push(bucket);
+     else additions.push(bucket);
+   }
+   /* TISH-DIRECT-ADDONS-V510543 */
+   return [...additions,...(sauces.length?[['tish-sauces-v5077',tr('الصوصات','Sauces'),sauces]]:[]),...sides,...drinks];
+ }
+
  function sections(){const root=$('tvSections'),p=current(),s=state();root.replaceChildren();const buckets=[];
    for(const g of groups(p,s)){const rows=(g.modifiers||[]).map(m=>{const layer=m.configuration?.tish_builder_layer||m.builder_layer||{};const fries=/فرايز|fries|بطاطا/i.test(m.name||'')?CM.product(200):null;return{key:id(m.id),name:m.name,price:Number(m.price_delta||0),src:m.cutout_image||m.image_url||m.image||layer.image||layer.image_url||fries?.cutoutImage||fries?.image,fallback:fries?.image||m.image,kind:'mod',g,m};});if(rows.length)buckets.push(['m'+g.id,g.name||tr('إضافات على مزاجك','Customize'),rows]);}
-   for(const kind of ['sides','drinks']){const rows=sideCatalog.filter(a=>id(a.id)!==id(p.id)&&sideKind(a)===kind).map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:a.cutoutImage||a.image,fallback:a.image,kind:'side',p:a}));if(rows.length)buckets.push([kind,kind==='drinks'?tr('المشروبات','Drinks'):tr('المقبلات','Sides'),rows]);}
-   for(const [key,title,rows] of buckets){const section=mk('section','tv-section'),head=mk('div','tv-heading'),rail=mk('div','tv-rail');head.append(mk('h2','',title),mk('small','',tr('اسحب للمزيد ↔','Swipe ↔')));rail.tabIndex=0;rail.setAttribute('aria-label',title);rows.sort((a,b)=>Number(b.kind==='mod'?mAvailable(b.m):pAvailable(b.p))-Number(a.kind==='mod'?mAvailable(a.m):pAvailable(a.p)));for(const a of rows)rail.append(card(a));section.append(head,rail);root.append(section);rail.scrollLeft=s.scroll.get(key)||0;rail.addEventListener('scroll',()=>s.scroll.set(key,rail.scrollLeft),{passive:true});}
+   const linked=linkedRowsV5087(p,modList(p,s).map(x=>x.m),CM.PRODUCTS,linked5087);
+   const managed=new Set((linked5087.managed||[]).map(String));
+   const linkedRows=linked.map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:a.cutoutImage||a.image,fallback:a.image,kind:'side',p:a}));
+   if(linkedRows.length)buckets.push(['linked-products-v5087',tr('منتجات مرتبطة بالوجبة','Pair with your meal'),linkedRows]);
+   for(const kind of ['sides','drinks']){const rows=sideCatalog.filter(a=>id(a.id)!==id(p.id)&&!managed.has(String(a.id))&&sideKind(a)===kind).map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:a.cutoutImage||a.image,fallback:a.image,kind:'side',p:a}));if(rows.length)buckets.push([kind,kind==='drinks'?tr('المشروبات','Drinks'):tr('المقبلات','Sides'),rows]);}
+   for(const [key,title,rows] of tvSauceBucketsV5077(buckets,tr)){const section=mk('section','tv-section'),head=mk('div','tv-heading'),rail=mk('div','tv-rail');head.append(mk('h2','',title),mk('small','',tr('اسحب للمزيد ↔','Swipe ↔')));rail.tabIndex=0;rail.setAttribute('aria-label',title);rows.sort((a,b)=>Number(b.kind==='mod'?mAvailable(b.m):pAvailable(b.p))-Number(a.kind==='mod'?mAvailable(a.m):pAvailable(a.p)));for(const a of rows)rail.append(card(a));section.append(head,rail);root.append(section);rail.scrollLeft=s.scroll.get(key)||0;rail.addEventListener('scroll',()=>s.scroll.set(key,rail.scrollLeft),{passive:true});}
  }
  function controls(){const s=state();for(const node of $('tvSections').querySelectorAll('.tv-card')){const o=cardData.get(node),a=o.desc,isMod=a.kind==='mod',q=(isMod?s.mods:s.sides).get(a.key)||0,available=isMod?mAvailable(a.m):pAvailable(a.p),max=isMod?maxM(a.m):50,needs=!isMod&&complex(a.p);node.classList.toggle('selected',q>0);
     o.disc.setAttribute('aria-pressed',String(q>0));node.classList.toggle('blocked',!available);o.disc.disabled=!available||busy||locked;o.controls.replaceChildren();o.status.textContent=!available?tr('غير متوفر','Unavailable'):'';
@@ -1246,9 +1399,280 @@ function updateHeroBadge(){
  if(window.ResizeObserver){const ro=new ResizeObserver(measure);ro.observe($('tvCheckout'));const nav=document.querySelector('.bottom-nav');if(nav)ro.observe(nav);}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().then(()=>paint(null,false));});
  document.addEventListener('tish:availability-changed',()=>{if(!document.hidden&&Date.now()-stockAt>30000&&Date.now()-lastAttempt>30000)refresh().then(()=>paint(null,false));});
+ 
+ document.addEventListener(
+    'tish:meal-window-changed',
+    ()=>paint(null,false)
+ );
+
  // Preload all category photos once, without opening additional product documents.
  list.forEach(p=>{const src=p.cutoutImage||p.image;if(src){const img=new Image();img.src=src;}});
  $('tvLayout').hidden=false;$('tvCheckout').hidden=false;$('tvFallback').hidden=true;render();measure();refresh().then(ok=>{sections();paint(null,false);if(!ok)notice(tr('تعذر التحقق من التوفر. استخدم العرض العادي أو أعد المحاولة.','Availability unavailable. Use standard view or retry.'));});console.info('TISH CATEGORY V5056 READY',list.length);
 };
 if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
 })();
+
+/* TISH-MENU-V5070-SCROLL-1 */
+;(() => {
+    'use strict';
+    const init = () => {
+        if (!document.body.classList.contains('tish-category-viewer')) return;
+        const root = document.getElementById('tvRoot');
+        const stage = document.getElementById('tvStage');
+        const dots = document.getElementById('tvDots');
+        const sections = document.getElementById('tvSections');
+        const checkout = document.getElementById('tvCheckout');
+        if (!root || !stage || !dots || !sections || !checkout || root.dataset.tv5070Ready) return;
+        root.dataset.tv5070Ready = '1';
+        const english = document.documentElement.lang.toLowerCase().startsWith('en');
+        const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const rtl = el => getComputedStyle(el).direction === 'rtl';
+        const railSelector = '.tv-rail,.tv5070-cat-nav';
+        const railOf = target => target instanceof Element ? target.closest(railSelector) : null;
+        const wheelTimers = new WeakMap();
+        let drag = null, suppress = null;
+        function moveRail(rail, delta) {
+            const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+            if (max < 2) return false;
+            const min = rtl(rail) ? -max : 0, upper = rtl(rail) ? 0 : max;
+            const old = rail.scrollLeft;
+            const next = Math.max(min, Math.min(upper, old + delta));
+            if (Math.abs(next - old) < .5) return false;
+            rail.classList.add('tv5070-moving');
+            rail.scrollLeft = next;
+            return true;
+        }
+        root.addEventListener('wheel', e => {
+            const rail = railOf(e.target);
+            if (!rail || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
+            const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? rail.clientWidth : 1;
+            if (!moveRail(rail, e.deltaY * scale * (rtl(rail) ? -1 : 1))) return;
+            e.preventDefault();
+            clearTimeout(wheelTimers.get(rail));
+            wheelTimers.set(rail, setTimeout(() => {
+                if (!drag || drag.rail !== rail) rail.classList.remove('tv5070-moving');
+            }, 160));
+        }, {passive:false});
+        root.addEventListener('pointerdown', e => {
+            const rail = railOf(e.target);
+            if (!rail || e.pointerType !== 'mouse' || e.button !== 0 ||
+                rail.scrollWidth - rail.clientWidth < 2) return;
+            drag = {rail, id:e.pointerId, x:e.clientX, y:e.clientY, last:e.clientX, moved:false};
+            suppress = null;
+        });
+        window.addEventListener('pointermove', e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            if (!drag.moved) {
+                const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+                if (Math.abs(dx) < 8) return;
+                if (Math.abs(dy) > Math.abs(dx)) {drag = null; return;}
+                drag.moved = true;
+                drag.rail.classList.add('tv5070-dragging');
+                try {drag.rail.setPointerCapture(e.pointerId);} catch (_) {}
+            }
+            e.preventDefault();
+            moveRail(drag.rail, drag.last - e.clientX);
+            drag.last = e.clientX;
+        }, {passive:false});
+        function endDrag(e) {
+            if (!drag || (e && e.pointerId !== drag.id)) return;
+            if (drag.moved) {
+                suppress = {rail:drag.rail, until:performance.now() + 350};
+                drag.rail.classList.remove('tv5070-dragging','tv5070-moving');
+                try {drag.rail.releasePointerCapture(drag.id);} catch (_) {}
+            }
+            drag = null;
+        }
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+        window.addEventListener('blur', () => endDrag());
+        root.addEventListener('click', e => {
+            if (e.detail !== 0 && suppress && performance.now() < suppress.until &&
+                railOf(e.target) === suppress.rail) {
+                e.preventDefault();e.stopImmediatePropagation();suppress = null;
+            }
+        }, true);
+        root.addEventListener('dragstart', e => {
+            if (railOf(e.target)) e.preventDefault();
+        });
+
+        // Category shortcuts are built only from the existing rendered sections.
+        const categoryNav = document.createElement('nav');
+        categoryNav.className = 'tv5070-cat-nav';
+        categoryNav.setAttribute('aria-label', english ? 'Product groups' : 'فئات الإضافات والمنتجات');
+        sections.before(categoryNav);
+        const groups = () => Array.from(sections.querySelectorAll('.tv-section'));
+        let signature = '', chosen = 0;
+        function markCategory(index) {
+            chosen = index;
+            Array.from(categoryNav.children).forEach((b,i) => b.setAttribute('aria-pressed',String(i === index)));
+        }
+        function rebuildCategories() {
+            const labels = groups().map(s => s.querySelector('.tv-heading h2')?.textContent.trim() || '');
+            const next = JSON.stringify(labels);
+            if (signature === next) return;
+            signature = next;
+            categoryNav.replaceChildren();
+            categoryNav.hidden = labels.length < 2 || labels.some(label => !label);
+            if (categoryNav.hidden) return;
+            labels.forEach((label,i) => {
+                const b = document.createElement('button');
+                b.type = 'button';b.textContent = label;
+                b.addEventListener('click', () => {
+                    const target = groups()[i];if (!target) return;
+                    markCategory(i);
+                    target.scrollIntoView({block:'start',inline:'nearest',behavior:reduced()?'instant':'smooth'});
+                });
+                categoryNav.append(b);
+            });
+            markCategory(Math.min(chosen, labels.length - 1));
+        }
+        new MutationObserver(rebuildCategories).observe(sections,{childList:true});
+        rebuildCategories();
+
+        // Reuse existing product controls; never synthesize purchase actions.
+        const nav = document.createElement('div');
+        nav.className = 'tv5070-nav';nav.hidden = true;
+        const prev = document.createElement('button'), next = document.createElement('button');
+        prev.type = next.type = 'button';
+        prev.textContent = rtl(stage) ? '›' : '‹';
+        next.textContent = rtl(stage) ? '‹' : '›';
+        prev.setAttribute('aria-label',english?'Previous product':'المنتج السابق');
+        next.setAttribute('aria-label',english?'Next product':'المنتج التالي');
+        nav.append(prev,next);
+        dots.closest('.tv-indicator')?.after(nav);
+        const dotItems = () => Array.from(dots.querySelectorAll('.tv-dot,button')).filter((el,i,arr) =>
+            !arr.some(other => other !== el && other.contains(el)));
+        function activeDot(items) {
+            const matches = items.map((el,i) =>
+                el.matches('.active,.is-active,.current,.selected,.is-current,.on,[aria-current="true"],[aria-current="page"],[aria-selected="true"],[aria-pressed="true"]') ? i : -1).filter(i=>i>=0);
+            return matches.length === 1 ? matches[0] : -1;
+        }
+        function syncNav() {
+            const items = dotItems(), i = activeDot(items);
+            nav.hidden = items.length < 2 || i < 0 || items.some(el=>typeof el.click !== 'function');
+            prev.disabled = i <= 0;
+            next.disabled = i < 0 || i >= items.length - 1;
+        }
+        let lastMove = 0;
+        function navigate(step) {
+            const items = dotItems(), i = activeDot(items);
+            if (i < 0 || i + step < 0 || i + step >= items.length || nav.hidden) return false;
+            if (document.body.classList.contains('tv-hero-moving') || performance.now() - lastMove < 380) return true;
+            lastMove = performance.now();
+            items[i+step].click();
+            return true;
+        }
+        prev.addEventListener('click',()=>navigate(-1));
+        next.addEventListener('click',()=>navigate(1));
+        new MutationObserver(syncNav).observe(dots,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-current','aria-selected','aria-pressed']});
+        syncNav();
+        if (!stage.hasAttribute('tabindex')) stage.tabIndex = 0;
+        stage.addEventListener('keydown',e=>{
+            if (e.target !== stage || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+            const step = (e.key === 'ArrowRight' ? 1 : -1) * (rtl(stage) ? -1 : 1);
+            if (navigate(step)) e.preventDefault();
+        });
+        stage.addEventListener('wheel',e=>{
+            if (e.ctrlKey || e.shiftKey || (e.target instanceof Element && e.target.closest('button,a,input,select,textarea'))) return;
+            // Vertical wheel browses products only over the hero. At edges page scroll remains native.
+            const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+            const delta = horizontal ? e.deltaX * (rtl(stage)?-1:1) : e.deltaY;
+            if (Math.abs(delta) < 8) return;
+            if (navigate(delta > 0 ? 1 : -1)) e.preventDefault();
+        },{passive:false});
+        const reserve = () => root.style.setProperty('--tv5070-checkout',Math.ceil(checkout.getBoundingClientRect().height || 112)+'px');
+        if ('ResizeObserver' in window) new ResizeObserver(reserve).observe(checkout);
+        window.addEventListener('resize',reserve,{passive:true});reserve();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true});
+    else init();
+})();
+
+
+/* TISH-DIRECT-ADDONS-NAV-V510543 */
+(function(){
+    function syncAddonSections(){
+
+        const root=document.getElementById('tvSections');
+
+        if(!root)return;
+
+        const normalize=text=>
+            String(text||'').replace(/\s+/g,' ').trim();
+
+        const names=new Set([
+            'إضافات على مزاجك',
+            'اضافات على مزاجك',
+            'إضافات علي مزاجك',
+            'إضافات على كيفك',
+            'الإضافات',
+            'Customize',
+            'Add-ons',
+            'Additions'
+        ]);
+
+        const nav=document.querySelector('.tv5070-cat-nav');
+
+        if(nav){
+
+            nav.querySelectorAll('button').forEach(button=>{
+
+                const label=normalize(button.textContent);
+
+                if(names.has(label)){
+
+                    button.dataset.tishAddonNavHidden='1';
+                    button.hidden=true;
+
+                    if(button.getAttribute('aria-pressed')==='true'){
+                        button.setAttribute('aria-pressed','false');
+                    }
+                }
+            });
+        }
+
+        root.querySelectorAll('.tv-section .tv-heading h2')
+            .forEach(heading=>{
+
+                const label=normalize(heading.textContent);
+
+                if(names.has(label)){
+
+                    const title=document.documentElement.lang
+                        .startsWith('en')
+                        ? 'Add-ons'
+                        : 'الإضافات';
+
+                    if(heading.textContent!==title){
+                        heading.textContent=title;
+                    }
+                }
+            });
+    }
+
+    function init(){
+
+        const root=document.getElementById('tvRoot');
+
+        if(!root)return;
+
+        syncAddonSections();
+
+        const observer=new MutationObserver(()=>{
+            syncAddonSections();
+        });
+
+        observer.observe(root,{
+            childList:true,
+            subtree:true
+        });
+    }
+
+    if(document.readyState==='loading'){
+        document.addEventListener('DOMContentLoaded',init);
+    }else{
+        init();
+    }
+})();
+

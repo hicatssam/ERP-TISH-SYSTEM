@@ -32,7 +32,7 @@ class AccountingLedgerController extends Controller
             $payload,
             'accounting-ledger-' . $payload['from'] . '-' . $payload['to'] . '.pdf',
             'سجل الترحيلات المالية',
-            'landscape'
+            'portrait'
         );
     }
 

@@ -69,7 +69,10 @@ test('POS four action cards expose clear labels, icons, sublabels, and accessibl
 test('server enforces immediate two-entry mixed payment and atomic full settlement', () => {
  assert.match(request,/'split_payments' => \['nullable', 'array', 'size:2'\]/);
  assert.match(request,/PaymentArrangement::PayNow->value/);
- assert.equal((request.match(/\$method->requiresPosReference\(\)/g) || []).length, 2);
+ // The restaurant asks for a transaction number in mixed payments only: a single
+ // non-cash payment needs the cashier's confirmation that the money arrived.
+ assert.equal((request.match(/\$method->requiresPosReference\(\)/g) || []).length, 1);
+ assert.match(request,/TISH-POS-OPTIONAL-REFERENCE-V1[\s\S]{0,120}\$isNonCash && ! \$this->boolean\('payment_received_confirmed'\)/);
  const method = fs.readFileSync(path.join(root, 'app/Models/PaymentMethod.php'), 'utf8');
  const rule = method.slice(method.indexOf('function requiresPosReference'), method.indexOf('function requiresCustomerVerification'));
  assert.match(rule,/type !== 'cash'/);

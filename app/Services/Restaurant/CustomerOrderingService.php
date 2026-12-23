@@ -386,16 +386,8 @@ class CustomerOrderingService
 
                 // TISH-MANUAL-EVIDENCE-V2
 
-                if (
-                    $mode === 'manual'
-                    && blank($data['sender_account_last4'] ?? null)
-                    && blank($data['claimed_transfer_at'] ?? null)
-                ) {
-                    throw ValidationException::withMessages([
-                        'sender_account_last4' =>
-                            'أدخل آخر أربعة أرقام من الحساب أو وقت التحويل التقريبي.',
-                    ]);
-                }
+                // TISH-MANUAL-NAME-ONLY-V50711: name alone is sufficient in manual mode.
+
 
 
                 // TISH-PAYMENT-POLICY-V277

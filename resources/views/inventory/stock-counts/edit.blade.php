@@ -17,7 +17,7 @@
                         <td><code>{{ $item->product?->sku }}</code></td>
                         <td>{{ number_format($item->system_quantity, 2) }}</td>
                         <td>
-                            <input type="number" name="items[{{ $item->id }}][actual_quantity]"
+                            <input type="number" name="items[{{ $item->id }}][actual_quantity]" data-tqc-unit="{{ $item->product?->unit ?? '' }}"
                                 class="form-input" style="max-width:120px"
                                 value="{{ old('items.'.$item->id.'.actual_quantity', $item->actual_quantity) }}" placeholder="أدخل الكمية الفعلية"
                                 min="0" step="0.001">
@@ -33,4 +33,7 @@
         <a href="{{ route('stock-counts.show', $stockCount) }}" class="btn btn-ghost">إلغاء</a>
     </div>
 </form>
+
+{{-- TISH-QUANTITY-CALCULATOR-V1 --}}
+<script defer src="{{ asset('assets/js/tish-quantity-calculator-v12-20261220-174345.js') }}"></script>
 @endsection

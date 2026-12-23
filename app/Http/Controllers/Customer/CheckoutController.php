@@ -29,6 +29,8 @@ class CheckoutController extends Controller
                 ->first();
         }
 
+        // TISH-QR-CONTEXT-V5072
+        abort_if($tableQrToken !== '' && ! $qrTable, 422, 'رمز الطاولة غير صالح؛ يرجى مسح رمز الطاولة مجدداً.');
         if (! $qrTable) {
             $tableQrToken = '';
             request()->session()->forget('tish_table_qr_' . $location->id);
@@ -45,7 +47,8 @@ class CheckoutController extends Controller
         $tables = collect($selectedTable ? [$selectedTable] : []);
         $qrServiceOptions = collect($this->serviceOptions())
             ->filter(fn ($option) => $qrTable
-                || ($option['value'] ?? null) !== 'dine_in')
+                ? ($option['value'] ?? null) === 'dine_in'
+                : ($option['value'] ?? null) !== 'dine_in')
             ->values()->all();
 
 

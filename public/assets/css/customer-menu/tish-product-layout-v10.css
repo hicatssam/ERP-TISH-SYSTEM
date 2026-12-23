@@ -286,3 +286,62 @@ body.tish-paper .tish-price-v152
     opacity:.5!important;
     cursor:not-allowed!important;
 }
+
+
+/* TISH-PRODUCT-ALIGNMENT-V51031 */
+
+html body.tish-paper .tish-circle-card .tish-circle-image,
+html body.tish-paper .tish-circle-card[data-studio] .tish-circle-image {
+
+    position:absolute!important;
+
+    inset:18% 9% auto 9%!important;
+
+    width:82%!important;
+    height:41%!important;
+
+    background:transparent!important;
+
+    overflow:hidden!important;
+
+    -webkit-mask-image:none!important;
+    mask-image:none!important;
+}
+
+html body.tish-paper .tish-circle-card .tish-circle-image img,
+html body.tish-paper .tish-circle-card[data-studio] .tish-circle-image img {
+
+    position:absolute!important;
+
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    min-width:0!important;
+    min-height:0!important;
+
+    max-width:none!important;
+    max-height:none!important;
+
+    object-fit:contain!important;
+    object-position:center center!important;
+
+    transform:none!important;
+
+    margin:0!important;
+    padding:0!important;
+}
+
+@media(max-width:600px){
+
+    html body.tish-paper .tish-circle-card .tish-circle-image,
+    html body.tish-paper .tish-circle-card[data-studio] .tish-circle-image {
+
+        inset:19% 9% auto 9%!important;
+
+        width:82%!important;
+        height:40%!important;
+    }
+}
+

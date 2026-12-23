@@ -211,8 +211,15 @@ class RestaurantTableService
                 ]);
             }
 
+            $terminalTicketStatuses = ['served', 'completed', 'cancelled'];
             $hasOpenOrders = $session->orders()
                 ->whereNotIn('status', ['completed', 'cancelled'])
+                ->where(function ($q) use ($terminalTicketStatuses) {
+                    $q->whereDoesntHave('kitchenTickets')
+                      ->orWhereHas('kitchenTickets', function ($tq) use ($terminalTicketStatuses) {
+                          $tq->whereNotIn('status', $terminalTicketStatuses);
+                      });
+                })
                 ->exists();
 
             if ($hasOpenOrders) {
@@ -228,7 +235,19 @@ class RestaurantTableService
             }
 
             $account = app(RestaurantTableAccountService::class)->summary($session);
-            if ($account['outstanding_cents'] > 0 || $account['requires_review']) {
+            // TISH-TABLE-SETTLEMENT-V510568R2
+            $creditRelease = $account['outstanding_cents'] > 0
+                && !$account['requires_review']
+                && app(TishTableSettlementService::class)
+                    ->canReleaseWithCredit($session);
+
+            if (
+                $account['requires_review']
+                || (
+                    $account['outstanding_cents'] > 0
+                    && !$creditRelease
+                )
+            ) {
                 throw ValidationException::withMessages([
                     'restaurant_table_id' => 'لا يمكن إخلاء الطاولة قبل تسوية الحساب. راجع كشف حساب الجلسة والمدفوعات أولاً.',
                 ]);

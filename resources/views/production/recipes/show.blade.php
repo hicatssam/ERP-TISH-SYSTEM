@@ -1,3 +1,17 @@
+@if (session("error") || $errors->any())
+<div class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+  @if (session("error"))
+    <div class="font-medium">{{ session("error") }}</div>
+  @endif
+  @if ($errors->any())
+    <ul class="list-disc pr-5 space-y-1">
+      @foreach ($errors->all() as $err)
+        <li>{{ $err }}</li>
+      @endforeach
+    </ul>
+  @endif
+</div>
+@endif
 @extends('layouts.app')
 
 @section('title', $recipe->name)

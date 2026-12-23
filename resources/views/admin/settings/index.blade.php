@@ -649,6 +649,638 @@
 
                             @if($group === 'customer_menu')
                                 @include('admin.settings.partials.customer-menu-bilingual-copy')
+
+<style id="tish-notice-style-v50990">
+
+.tish50990-notice[hidden] {
+    display:none!important;
+}
+
+.tish50990-notice {
+    position:relative;
+    isolation:isolate;
+    box-sizing:border-box;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    width:100%;
+    min-height:82px;
+    margin:9px 0 13px;
+    padding:12px 12px;
+    color:#7d190f;
+    filter:drop-shadow(0 4px 3px #62401e30);
+}
+
+.tish50990-notice::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    background:#f1dac1 url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100%;
+    clip-path:polygon(
+        2% 4%,9% 1%,16% 3%,23% 0%,
+        31% 2%,40% 1%,49% 3%,59% 0%,
+        69% 2%,78% 1%,88% 3%,97% 0%,
+        100% 14%,98% 31%,100% 49%,
+        98% 65%,100% 81%,97% 97%,
+        88% 98%,80% 96%,72% 99%,
+        62% 97%,52% 100%,42% 97%,
+        32% 99%,21% 96%,11% 99%,
+        1% 95%,3% 80%,0% 65%,
+        2% 49%,0% 30%
+    );
+}
+
+.tish50990-info {
+    width:25px;
+    height:25px;
+    flex:0 0 25px;
+    align-self:flex-start;
+    display:grid;
+    place-items:center;
+    border-radius:50%;
+    background:#a61910;
+    color:#fff2df;
+    font:bold 19px Georgia,serif;
+}
+
+.tish50990-copy {
+    flex:1;
+    min-width:0;
+    text-align:start;
+}
+
+.tish50990-title {
+    display:block;
+    color:#94190f;
+    font-size:clamp(14px,2vw,19px);
+    font-weight:900;
+    line-height:1.45;
+    overflow-wrap:anywhere;
+}
+
+.tish50990-body {
+    display:block;
+    color:#573023;
+    font-size:12px;
+    font-weight:700;
+    margin-top:3px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+}
+
+.tish50990-art {
+    flex:0 0 64px;
+    width:64px;
+    height:76px;
+    object-fit:contain;
+    transform:rotate(-8deg);
+}
+
+@media(max-width:480px) {
+    .tish50990-notice {
+        min-height:66px;
+        gap:7px;
+        padding:8px 10px;
+        margin:6px 0 9px;
+    }
+
+    .tish50990-art {
+        flex-basis:48px;
+        width:48px;
+        height:58px;
+    }
+
+    .tish50990-info {
+        width:21px;
+        height:21px;
+        flex-basis:21px;
+        font-size:16px;
+    }
+
+    .tish50990-title {
+        font-size:14px;
+    }
+
+    .tish50990-body {
+        font-size:11px;
+    }
+}
+
+</style>
+
+
+
+<style>
+/* TISH-NOTICE-ADMIN-UX-V50991 */
+
+#tish50990-admin{
+    border:1px solid #e8dce1!important;
+    border-radius:16px!important;
+    padding:20px!important;
+    background:#fff!important;
+}
+
+#tish50990-admin h3{
+    font-size:19px!important;
+    color:#861334!important;
+    font-weight:850!important;
+}
+
+#tish50990-admin .cmv4-grid{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px!important;
+}
+
+#tish50990-admin .wide{
+    grid-column:1/-1;
+}
+
+#tish50990-admin .form-label{
+    display:block;
+    font-size:13px;
+    font-weight:750;
+    margin-bottom:6px;
+}
+
+#tish50990-admin .form-input{
+    min-height:42px;
+    width:100%;
+    border-radius:9px!important;
+}
+
+#tish50990-admin input[type=file]{
+    padding:15px!important;
+    border:2px dashed #d9bdc8!important;
+    background:#fcf8fa!important;
+}
+
+#pn50990-products{
+    max-height:330px!important;
+    background:#fcfafb;
+    border:1px solid #eadfe4!important;
+    border-radius:12px;
+    padding:10px!important;
+}
+
+.pn50991-group{
+    margin:0 0 8px;
+    border:1px solid #eadfe4;
+    border-radius:10px;
+    background:white;
+    overflow:hidden;
+}
+
+.pn50991-group summary{
+    padding:10px 12px;
+    color:#861334;
+    background:#f8edf2;
+    font-weight:800;
+    cursor:pointer;
+}
+
+.pn50991-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    padding:8px;
+}
+
+#pn50990-products [data-pn-row]{
+    padding:9px!important;
+    border:1px solid #eee3e8;
+    border-radius:8px;
+    font-size:13px;
+    cursor:pointer;
+}
+
+#pn50990-products [data-pn-row]:has(input:checked){
+    border-color:#b04465;
+    background:#fff1f6;
+    color:#861334;
+}
+
+#pn50990-products [hidden]{
+    display:none!important;
+}
+
+#pn50990-products input[type=checkbox]{
+    accent-color:#98143c;
+    width:17px;
+    height:17px;
+}
+
+#pn50991-count{
+    display:inline-block;
+    font-size:12px;
+    font-weight:800;
+    color:#861334;
+    padding:6px 10px;
+}
+
+#pn50990-preview{
+    background:#faf1e3;
+    border-radius:12px;
+    padding:16px;
+}
+
+#pn50990-preview .tish50990-notice{
+    max-width:440px;
+    margin-inline:auto;
+}
+
+@media(max-width:650px){
+    #tish50990-admin .cmv4-grid,
+    .pn50991-grid{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+
+    const root=document.getElementById('tish50990-admin');
+    if(!root)return;
+
+    const list=root.querySelector('#pn50990-products');
+    const rows=[...list.querySelectorAll('[data-pn-row]')];
+    const groups=new Map();
+    const search=root.querySelector('#pn50990-search');
+
+    // Prevent generic settings fields from overriding
+    // the dedicated notice editor.
+
+    const form=root.closest('form');
+
+    if(form){
+        for(const el of form.querySelectorAll('[name]')){
+            if(root.contains(el))continue;
+
+            if(!/^(remove_)?customer_menu_notice_/.test(el.name))
+                continue;
+
+            el.disabled=true;
+            el.hidden=true;
+
+            let box=el.parentElement;
+
+            while(box && box!==form && !box.contains(root)){
+                const fields=[...box.querySelectorAll(
+                    'input[name],select[name],textarea[name]'
+                )];
+
+                if(fields.length!==1)break;
+                box.hidden=true;
+
+                if(box.parentElement===form)break;
+                box=box.parentElement;
+            }
+        }
+    }
+
+    // Group products using their actual categories.
+
+    for(const row of rows){
+        const name=row.dataset.category||'أخرى';
+
+        if(!groups.has(name)){
+            const group=document.createElement('details');
+            group.className='pn50991-group';
+
+            const head=document.createElement('summary');
+            head.textContent=name;
+
+            const grid=document.createElement('div');
+            grid.className='pn50991-grid';
+
+            group.append(head,grid);
+            list.append(group);
+
+            groups.set(name,{group,head,grid,name});
+        }
+
+        groups.get(name).grid.append(row);
+    }
+
+    // Keep saved selections that are currently inactive.
+
+    const ids=root.querySelector('#pn50990-ids');
+    const available=new Set(rows.map(
+        row=>row.querySelector('[data-pn-id]').dataset.pnId
+    ));
+
+    let retained=ids.defaultValue.split(',').filter(
+        id=>id && !available.has(id)
+    );
+
+    function sync(){
+        const checked=rows.map(
+            row=>row.querySelector('[data-pn-id]')
+        ).filter(x=>x.checked).map(x=>x.dataset.pnId);
+
+        ids.value=[...new Set([...checked,...retained])].join(',');
+
+        root.querySelector('#pn50991-count').textContent=
+            checked.length+' منتج محدد'
+            +(retained.length?' + '+retained.length+' غير متاح':'');
+
+        for(const obj of groups.values()){
+            const members=[...obj.grid.querySelectorAll('[data-pn-id]')];
+            const count=members.filter(x=>x.checked).length;
+            obj.head.textContent=obj.name+' — '+count+'/'+members.length;
+        }
+    }
+
+    function filter(){
+        const q=search.value.trim().toLowerCase();
+
+        for(const obj of groups.values()){
+            const members=[...obj.grid.querySelectorAll('[data-pn-row]')];
+
+            for(const row of members){
+                row.hidden=!!q && !(
+                    row.textContent.toLowerCase().includes(q)
+                    ||obj.name.toLowerCase().includes(q)
+                );
+            }
+
+            obj.group.hidden=members.every(row=>row.hidden);
+            if(q&&!obj.group.hidden)obj.group.open=true;
+        }
+    }
+
+    for(const obj of groups.values()){
+        obj.group.open=!!obj.grid.querySelector('input:checked');
+    }
+
+    root.addEventListener('change',sync);
+    root.addEventListener('input',sync);
+
+    search.addEventListener('input',filter);
+
+    root.querySelector('#pn50991-select').onclick=()=>{
+        for(const row of rows){
+            if(!row.hidden){
+                row.querySelector('[data-pn-id]').checked=true;
+            }
+        }
+        sync();
+    };
+
+    root.querySelector('#pn50990-clear').addEventListener('click',()=>{
+        retained=[];
+        rows.forEach(row=>{
+            row.querySelector('[data-pn-id]').checked=false;
+        });
+        sync();
+    });
+
+    if(form)form.addEventListener('submit',sync,true);
+
+    sync();
+
+    console.info('TISH NOTICE ADMIN V50991 READY');
+});
+</script>
+{{-- TISH-PRODUCT-NOTICE-V50990 --}}
+
+<?php
+$pnGet = static function ($key,$default='') {
+    return old(
+        $key,
+        \App\Models\SystemSetting::get($key,$default)
+    );
+};
+
+$pnIds = explode(',',(string)$pnGet(
+    'customer_menu_notice_products','166'
+));
+
+$pnProducts = \App\Models\Product::query()
+    ->where('is_active',true)
+    ->where('is_raw_material',false)
+    ->with('category')
+    ->orderBy('category_id')
+    ->orderBy('name_ar')
+    ->get(['id','name','name_ar','category_id']);
+?>
+
+<div id="tish50990-admin"
+style="margin:16px 0;padding:16px;border:1px solid #e3d9ce;border-radius:12px;background:#fff">
+
+<h3 style="margin:0 0 5px">
+تنبيهات المنتجات
+</h3>
+
+<p style="font-size:12px;color:#77685b">
+إظهار تنبيه ورقي للمنتجات المحددة في المنيو.
+</p>
+
+<div class="cmv4-grid">
+
+<div class="wide">
+<label class="form-label">حالة التنبيه</label>
+<select class="form-input"
+name="customer_menu_notice_enabled">
+<option value="0" <?php echo !$pnGet('customer_menu_notice_enabled',0)?'selected':''; ?>>معطل</option>
+<option value="1" <?php echo $pnGet('customer_menu_notice_enabled',0)?'selected':''; ?>>مفعّل</option>
+</select>
+</div>
+
+<div>
+<label class="form-label">العنوان العربي</label>
+<input class="form-input" maxlength="100"
+name="customer_menu_notice_title_ar"
+value="<?php echo e($pnGet('customer_menu_notice_title_ar','الساندويتش لا يشمل البطاطس')); ?>">
+</div>
+
+<div>
+<label class="form-label">العنوان الإنجليزي</label>
+<input class="form-input" maxlength="100" dir="ltr"
+name="customer_menu_notice_title_en"
+value="<?php echo e($pnGet('customer_menu_notice_title_en','Fries are not included')); ?>">
+</div>
+
+<div>
+<label class="form-label">الوصف العربي</label>
+<input class="form-input" maxlength="180"
+name="customer_menu_notice_body_ar"
+value="<?php echo e($pnGet('customer_menu_notice_body_ar','يمكنك إضافتها حسب رغبتك من الإضافات')); ?>">
+</div>
+
+<div>
+<label class="form-label">الوصف الإنجليزي</label>
+<input class="form-input" maxlength="180" dir="ltr"
+name="customer_menu_notice_body_en"
+value="<?php echo e($pnGet('customer_menu_notice_body_en','Add fries from the extras menu.')); ?>">
+</div>
+
+<div class="wide">
+<label class="form-label">صورة التنبيه</label>
+<input class="form-input" type="file"
+name="customer_menu_notice_image"
+accept="image/png,image/jpeg,image/webp">
+
+<?php if (\App\Models\SystemSetting::get('customer_menu_notice_image')): ?>
+<label>
+<input type="checkbox"
+name="remove_customer_menu_notice_image" value="1">
+إزالة الصورة الحالية
+</label>
+<?php endif; ?>
+</div>
+
+<div class="wide">
+<label class="form-label">المنتجات المحددة</label>
+
+<input type="search" class="form-input"
+id="pn50990-search"
+placeholder="ابحث عن المنتج...">
+
+<input type="hidden"
+name="customer_menu_notice_products"
+id="pn50990-ids"
+value="<?php echo e(implode(',',array_filter($pnIds))); ?>">
+
+<div style="max-height:230px;overflow:auto;margin:8px 0;border:1px solid #eee;padding:8px"
+id="pn50990-products">
+
+<?php foreach ($pnProducts as $pnProduct): ?>
+
+<label data-pn-row
+    data-category="<?php echo e($pnProduct->category?->name_ar ?: $pnProduct->category?->name ?: 'أخرى'); ?>"
+style="display:flex;align-items:center;gap:8px;padding:6px">
+
+<input type="checkbox"
+data-pn-id="<?php echo (int)$pnProduct->id; ?>"
+<?php echo in_array((string)$pnProduct->id,$pnIds,true)?'checked':''; ?>>
+
+<span><?php echo e($pnProduct->name_ar ?: $pnProduct->name); ?></span>
+
+</label>
+
+<?php endforeach; ?>
+
+</div>
+
+<button type="button" class="btn btn-outline btn-sm"
+id="pn50990-clear">إلغاء تحديد الكل</button>
+<button type="button" class="btn btn-outline btn-sm"
+id="pn50991-select">تحديد نتائج البحث</button>
+<span id="pn50991-count"></span>
+
+</div>
+
+<div class="wide">
+<label class="form-label">معاينة التنبيه</label>
+
+<div id="pn50990-preview"
+data-image="<?php echo e(\App\Models\SystemSetting::assetUrl('customer_menu_notice_image') ?? ''); ?>">
+
+<div class="tish50990-notice" hidden>
+    <span class="tish50990-info" aria-hidden="true">i</span>
+    <div class="tish50990-copy">
+        <strong class="tish50990-title"></strong>
+        <small class="tish50990-body"></small>
+    </div>
+    <img class="tish50990-art tish50990-custom-art"
+        alt="" hidden>
+    
+<svg class="tish50990-art tish50990-default-art"
+viewBox="0 0 80 90" aria-hidden="true">
+<g fill="#edb538" stroke="#c58b20" stroke-width="1">
+<rect x="13" y="12" width="8" height="48" rx="2" transform="rotate(-15 17 40)"/>
+<rect x="24" y="4" width="8" height="54" rx="2"/>
+<rect x="35" y="11" width="8" height="50" rx="2"/>
+<rect x="45" y="3" width="8" height="57" rx="2" transform="rotate(6 49 30)"/>
+<rect x="56" y="15" width="8" height="47" rx="2" transform="rotate(15 60 35)"/>
+</g>
+<path d="M10 39 Q40 48 70 39 L61 85 H20Z" fill="#ae1b10"/>
+<text x="40" y="70" fill="#fff0d6"
+font-size="16" font-weight="bold"
+font-style="italic" text-anchor="middle">TISH</text>
+</svg>
+
+</div>
+
+</div>
+
+</div>
+</div>
+
+<p style="font-size:12px;margin-top:12px">
+اضغط حفظ إعدادات النظام لتطبيق التغييرات.
+</p>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+
+    const r=document.getElementById('tish50990-admin');
+    if(!r)return;
+
+    const get=n=>r.querySelector('[name="customer_menu_notice_'+n+'"]');
+    const checks=[...r.querySelectorAll('[data-pn-id]')];
+    const preview=r.querySelector('.tish50990-notice');
+    const image=preview.querySelector('.tish50990-custom-art');
+    const art=preview.querySelector('.tish50990-default-art');
+
+    let imageUrl=r.querySelector('#pn50990-preview').dataset.image;
+    let localUrl=null;
+
+    function sync(){
+        r.querySelector('#pn50990-ids').value=
+            checks.filter(x=>x.checked)
+            .map(x=>x.dataset.pnId).join(',');
+
+        preview.hidden=get('enabled').value!=='1';
+
+        preview.querySelector('.tish50990-title').textContent=
+            get('title_ar').value;
+
+        preview.querySelector('.tish50990-body').textContent=
+            get('body_ar').value;
+
+        const remove=r.querySelector('[name="remove_customer_menu_notice_image"]');
+
+        const src=localUrl||(!remove?.checked?imageUrl:'');
+
+        image.hidden=!src;
+        art.style.display=src?'none':'';
+        if(src)image.src=src;
+        else image.removeAttribute('src');
+    }
+
+    r.addEventListener('input',sync);
+    r.addEventListener('change',sync);
+
+    get('image').addEventListener('change',()=>{
+        if(localUrl)URL.revokeObjectURL(localUrl);
+        localUrl=get('image').files[0]
+            ?URL.createObjectURL(get('image').files[0])
+            :null;
+        sync();
+    });
+
+    r.querySelector('#pn50990-search').addEventListener('input',e=>{
+        const q=e.target.value.trim().toLowerCase();
+        r.querySelectorAll('[data-pn-row]').forEach(row=>{
+            row.hidden=!row.textContent.toLowerCase().includes(q);
+        });
+    });
+
+    r.querySelector('#pn50990-clear').onclick=()=>{
+        checks.forEach(x=>x.checked=false);
+        sync();
+    };
+
+    sync();
+});
+</script>
+
                                 @include('admin.settings.partials.customer-menu-header')
                             @endif
 

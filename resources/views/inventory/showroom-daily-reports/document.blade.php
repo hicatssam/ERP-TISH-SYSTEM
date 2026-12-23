@@ -16,7 +16,7 @@
 @extends(($pdfMode ?? false) ? 'layouts.pdf' : 'layouts.print')
 
 @section('pdf_mode', ($pdfMode ?? false) ? '1' : '0')
-@section('paper_orientation', 'landscape')
+@section('paper_orientation', 'portrait')
 @section('document_title', 'كشف تفصيلي للحلويات')
 @section('document_number', 'SDR-' . $report->id)
 @section('document_date', $report->business_date->format('Y-m-d'))
@@ -210,3 +210,5 @@
 @endsection
 
 
+
+@section('compact_report', '1')

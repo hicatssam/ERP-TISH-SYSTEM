@@ -271,7 +271,7 @@ class AccountingBooksController extends Controller
             $payload,
             'financial-statements-' . $payload['from'] . '-' . $payload['to'] . '.pdf',
             'ميزان المراجعة والقوائم المالية',
-            'landscape'
+            'portrait'
         );
     }
 

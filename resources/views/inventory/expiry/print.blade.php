@@ -1,5 +1,5 @@
 @extends(($pdfMode ?? false) ? 'layouts.pdf' : 'layouts.print')
-@section('paper_orientation','landscape')
+@section('paper_orientation', 'portrait')
 @section('document_title','تقرير صلاحية المخزون')
 @section('document_number','EXP-'.now()->format('Ymd-His'))
 @section('document_date',now()->format('d/m/Y H:i'))
@@ -92,3 +92,5 @@
     </table>
 </div>
 @endsection
+
+@section('compact_report', '1')

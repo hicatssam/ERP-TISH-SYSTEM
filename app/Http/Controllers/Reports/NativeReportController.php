@@ -46,7 +46,7 @@ class NativeReportController extends Controller
             $data += compact('total', 'cap', 'truncated');
             if ($format === 'pdf') {
                 return app(AccountingPdfService::class)->download(
-                    'inventory.expiry.print', $data, 'expiry-'.now()->format('Ymd-His').'.pdf', $meta['title'], 'landscape'
+                    'inventory.expiry.print', $data, 'expiry-'.now()->format('Ymd-His').'.pdf', $meta['title'], 'portrait'
                 );
             }
             return view('inventory.expiry.print', $data + ['pdfMode' => false]);
@@ -77,7 +77,7 @@ class NativeReportController extends Controller
         $payload = compact('title', 'sections', 'total', 'truncated', 'cap');
         if ($format === 'pdf') {
             return app(AccountingPdfService::class)->download(
-                'reports.native-document', $payload, $report.'-'.now()->format('Ymd-His').'.pdf', $title, 'landscape'
+                'reports.native-document', $payload, $report.'-'.now()->format('Ymd-His').'.pdf', $title, 'portrait'
             );
         }
 

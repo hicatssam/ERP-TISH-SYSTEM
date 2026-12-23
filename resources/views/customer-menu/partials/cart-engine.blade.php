@@ -62,6 +62,10 @@ window.CustomerMenu = (function () {
     const REQUEST_KEY = 'dahab_checkout_request_' + LOCATION_CODE;
     const TABLE_KEY = 'dahab_menu_table_' + LOCATION_CODE;
     const INITIAL_TABLE = @json($selectedTable ?? null);
+    // TISH-QR-CONTEXT-V5072
+    if (@json(request()->boolean('leave_table') && !request()->query->has('qr'))) {
+        try { sessionStorage.removeItem(TABLE_KEY); } catch (e) {}
+    }
     try {
         if (INITIAL_TABLE?.id) sessionStorage.setItem(TABLE_KEY, JSON.stringify(INITIAL_TABLE));
     } catch (e) {}
@@ -128,6 +132,45 @@ window.CustomerMenu = (function () {
         setInterval(refreshMealWindows, 30000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMealWindows(); });
     }
+
+    // TISH-MEAL-SAFE-V51033
+
+    function mealSignatureV51033() {
+        return PRODUCTS.filter(p=>p.mealPeriod)
+            .map(p=>String(p.id)+':'+mealState(p))
+            .join('|');
+    }
+
+    let previousMealV51033 = mealSignatureV51033();
+
+    function updateMealUIV51033() {
+        const next = mealSignatureV51033();
+        if(next === previousMealV51033) return;
+
+        previousMealV51033 = next;
+
+        document.dispatchEvent(
+            new CustomEvent('tish:meal-window-changed')
+        );
+
+        document.dispatchEvent(
+            new CustomEvent('tish:availability-changed')
+        );
+    }
+
+    if(PRODUCTS.some(p=>p.mealPeriod)){
+        setInterval(()=>{
+            if(!document.hidden) updateMealUIV51033();
+        },1000);
+
+        document.addEventListener(
+            'visibilitychange',
+            ()=>{
+                if(!document.hidden) updateMealUIV51033();
+            }
+        );
+    }
+
     function normalizeCart(savedCart) {
         const normalized = {};
 
@@ -227,12 +270,32 @@ window.CustomerMenu = (function () {
 
     function product(id) { return PRODUCTS.find(p => String(p.id) === String(id)); }
 
+    /* TISH-PRODUCTS-WEBP-V1 */
+    const WEBP_PRODUCTS = @json(
+        collect(glob(storage_path("app/public/products-webp/*.webp")) ?: [])
+            ->map(fn($f) => pathinfo($f, PATHINFO_FILENAME))
+            ->flip()
+            ->all()
+    );
+
+    function toProductWebp(url) {
+        if (!url || typeof url !== "string") return null;
+        const m = url.match(/\/storage\/products\/([^.?#]+)\.(png|jpe?g)(?:[?#].*)?$/i);
+        if (!m) return null;
+        const key = m[1];
+        if (!Object.prototype.hasOwnProperty.call(WEBP_PRODUCTS, key)) return null;
+        return url.replace(/\/storage\/products\/[^.?#]+\.(png|jpe?g)([?#].*)?$/i, `/storage/products-webp/${key}.webp$2`);
+    }
+
     function image(p, cls = '') {
         const initial = esc((p.name || 'د').slice(0, 1));
-        const picture = p.cutoutImage || p.image;
+        const rawPicture = p.cutoutImage || p.image;
+        const webpPicture = !p.cutoutImage ? toProductWebp(rawPicture) : null;
+        const picture = webpPicture || rawPicture;
         const isCutout = !!p.cutoutImage;
         const photoClass = isCutout ? 'tish-photo-cutout' : 'tish-photo-source';
-        const fallback = isCutout && p.image ? esc(p.image) : '';
+        const fallbackUrl = webpPicture ? rawPicture : (isCutout && p.image ? p.image : '');
+        const fallback = fallbackUrl ? esc(fallbackUrl) : '';
         return picture
             ? `<img class="${esc(cls)} ${photoClass}" src="${esc(picture)}" data-fallback="${fallback}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="if(this.dataset.fallback){const old=this.dataset.fallback;this.dataset.fallback='';this.classList.remove('tish-photo-cutout');this.classList.add('tish-photo-source');this.src=old;}else{this.outerHTML='<div class=&quot;product-placeholder&quot;>${initial}</div>';}">`
             : `<div class="product-placeholder">${initial}</div>`;

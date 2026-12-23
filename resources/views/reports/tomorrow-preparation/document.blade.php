@@ -1,5 +1,5 @@
 @extends(($pdfMode ?? false) ? 'layouts.pdf' : 'layouts.print')
-@section('paper_orientation', 'landscape')
+@section('paper_orientation', 'portrait')
 @section('document_title', 'خطة تجهيز طلبات الفروع')
 @section('document_number', 'PREP-' . str_replace('-', '', $date))
 @section('document_date', $date)
@@ -96,3 +96,5 @@
     @endif
     <div class="prep-print-hint">هذا التقرير للمتابعة والتحضير، وليس فاتورة بيع أو حركة مخزون. الجاهز معروض منفصلًا ولا يضاف إلى «المطلوب تحضيره».</div>
 @endsection
+
+@section('compact_report', '1')

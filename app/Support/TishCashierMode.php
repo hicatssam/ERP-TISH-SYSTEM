@@ -25,6 +25,18 @@ final class TishCashierMode
             'restaurant.tables.status-feed','restaurant.tables.account',
             'restaurant.tables.open','restaurant.tables.close',
             'restaurant.tables.groups.store','restaurant.tables.groups.show',
+
+            // TISH-CASHIER-ORDER-MANAGEMENT-V50912
+            'orders.delivery-correction',
+            'orders.guest-details.update',
+            // TISH-POS-CANCEL-V50950
+            'orders.cancel',
+
+
+            // TISH-POS-PARITY-V50921
+            'orders.show',
+            'orders.edit',
+            'orders.update',
         ],true);
     }
 }

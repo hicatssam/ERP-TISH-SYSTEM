@@ -284,4 +284,4 @@
 }
 </style>
 
-<script defer src="{{ asset('assets/js/tish-table-center-v4032.js') }}?v=4038"></script>
+<script defer src="{{ asset('assets/js/tish-table-center-v4032.js') }}?v=101"></script>

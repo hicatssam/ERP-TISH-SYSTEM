@@ -167,7 +167,7 @@ class CustomerAccountController extends Controller
         $printService = app(PrintThemeService::class);
         $mpdf = app(\App\Services\PdfFactory::class)->make([
             'mode' => 'utf-8',
-            'format' => $printService->pdfFormat($printService->settings(), 'landscape'),
+            'format' => $printService->pdfFormat($printService->settings(), 'portrait'),
             'margin_top' => 0,
             'margin_bottom' => 0,
             'margin_left' => 0,

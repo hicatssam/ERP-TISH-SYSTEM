@@ -408,6 +408,28 @@ Route::prefix('locations/{location}')
             Route::get('stock-receiving-invoices/{stockReceivingInvoice}', [StockReceivingInvoiceController::class, 'show'])->name('stock-receiving-invoices.show');
             Route::get('stock-receiving-invoices/{stockReceivingInvoice}/print', [StockReceivingInvoiceController::class, 'print'])->name('stock-receiving-invoices.print');
             Route::get('stock-receiving-invoices/{stockReceivingInvoice}/pdf', [StockReceivingInvoiceController::class, 'pdf'])->name('stock-receiving-invoices.pdf');
+Route::get("opening-stock", [\App\Http\Controllers\Inventory\OpeningStockController::class, "index"])->name("inventory.opening-stock.index");
+Route::get("opening-stock/create", [\App\Http\Controllers\Inventory\OpeningStockController::class, "create"])->name("inventory.opening-stock.create");
+Route::post("opening-stock", [\App\Http\Controllers\Inventory\OpeningStockController::class, "store"])->name("inventory.opening-stock.store");
+
+Route::get('opening-stock/drafts', [\App\Http\Controllers\Inventory\OpeningStockDraftController::class, 'index'])
+    ->middleware('auth')
+    ->name('inventory.opening-stock.drafts.index');
+
+Route::post('opening-stock/drafts', [\App\Http\Controllers\Inventory\OpeningStockDraftController::class, 'save'])
+    ->middleware('auth')
+    ->name('inventory.opening-stock.drafts.save');
+
+Route::get('opening-stock/drafts/{token}', [\App\Http\Controllers\Inventory\OpeningStockDraftController::class, 'show'])
+    ->middleware('auth')
+    ->name('inventory.opening-stock.drafts.show');
+
+Route::delete('opening-stock/drafts/{token}', [\App\Http\Controllers\Inventory\OpeningStockDraftController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('inventory.opening-stock.drafts.destroy');
+
+
+
         });
 
         // ─── Customers ─────────────────────────────────────────────────────
@@ -1129,3 +1151,89 @@ $tishSupplyMiddleware = array_values(array_unique(
         )->name('tish.supply-center.save');
 
     });
+
+// TISH-POS-GUEST-DETAILS-V5083
+\Illuminate\Support\Facades\Route::post('/orders/{order}/delivery-correction/guest-details', [\App\Http\Controllers\Restaurant\TishOrderCustomerDetailsController::class,'store'])
+    ->middleware(['web','auth','location.scope','password.changed','throttle:60,1'])->name('orders.guest-details.update');
+
+// TISH Inventory Reconciliation V3.3.2
+\Illuminate\Support\Facades\Route::middleware([
+    'web',
+    'auth',
+    'location.scope',
+    'password.changed',
+    'can:inventory.count',
+])->prefix('inventory/reconciliation')
+  ->name('inventory.reconciliation.')
+  ->group(function () {
+    \Illuminate\Support\Facades\Route::get(
+        '/',
+        [\App\Http\Controllers\Inventory\InventoryReconciliationController::class, 'index']
+    )->name('index');
+
+    \Illuminate\Support\Facades\Route::post(
+        '/',
+        [\App\Http\Controllers\Inventory\InventoryReconciliationController::class, 'store']
+    )->name('store');
+
+    \Illuminate\Support\Facades\Route::put(
+        '/items/{item}',
+        [\App\Http\Controllers\Inventory\InventoryReconciliationController::class, 'update']
+    )->whereNumber('item')->name('update');
+});
+
+// TISH V3.6 reconciliation batch drafts
+\Illuminate\Support\Facades\Route::middleware([
+    'web',
+    'auth',
+    'location.scope',
+    'password.changed',
+    'can:inventory.count',
+])->prefix('inventory/reconciliation/items/{item}/batches')
+  ->name('inventory.reconciliation.batches.')
+  ->group(function () {
+    \Illuminate\Support\Facades\Route::get(
+        '/',
+        [\App\Http\Controllers\Inventory\ReconciliationBatchController::class, 'show']
+    )->name('show');
+
+    \Illuminate\Support\Facades\Route::put(
+        '/',
+        [\App\Http\Controllers\Inventory\ReconciliationBatchController::class, 'update']
+    )->name('update');
+});
+
+// TISH V3.8 reconciliation plan
+\Illuminate\Support\Facades\Route::middleware([
+    'web',
+    'auth',
+    'location.scope',
+    'password.changed',
+    'can:inventory.count',
+])->get(
+    'inventory/reconciliation/documents/{document}/plan',
+    [
+        \App\Http\Controllers\Inventory\ReconciliationPlanController::class,
+        'show'
+    ]
+)->whereNumber('document')
+ ->name('inventory.reconciliation.plan');
+
+
+// TISH V401 APPROVAL ROUTE
+
+\Illuminate\Support\Facades\Route::middleware([
+    'web',
+    'auth',
+    'location.scope',
+    'password.changed',
+    'can:inventory.count',
+])->post(
+    'inventory/reconciliation/documents/{document}/approve',
+    [
+        \App\Http\Controllers\Inventory\ReconciliationApprovalController::class,
+        'approve'
+    ]
+)->whereNumber('document')
+  ->name('inventory.reconciliation.approve');
+

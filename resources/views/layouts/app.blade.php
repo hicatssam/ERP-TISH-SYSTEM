@@ -1368,6 +1368,7 @@ document.addEventListener('DOMContentLoaded',function(){
                             class="nav-item {{ request()->routeIs('inventory.*')
                                 && !request()->routeIs('inventory.movements')
                                 && !request()->routeIs('inventory.expiry.index*')
+                                && !request()->routeIs('inventory.opening-stock.*')
                                 ? 'active'
                                 : '' }}">
 
@@ -1382,6 +1383,7 @@ document.addEventListener('DOMContentLoaded',function(){
                             <span>المخزون الحالي</span>
 
                         </a>
+                            <a href="{{ route('inventory.opening-stock.index') }}" class="nav-item {{ request()->routeIs('inventory.opening-stock.*') ? 'active' : '' }}"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span>المخزون الافتتاحي</span></a>
 
                         <a href="{{ route('inventory.movements') }}" class="nav-item {{ request()->routeIs('inventory.movements') ? 'active' : '' }}">
 
@@ -1443,6 +1445,24 @@ document.addEventListener('DOMContentLoaded',function(){
                             <span>جرد المخزون</span>
 
                         </a>
+@auth
+@if(auth()->user()->isAdmin() && auth()->user()->can('inventory.count'))
+<a href="{{ route('inventory.reconciliation.index') }}" class="nav-item {{ request()->routeIs('inventory.reconciliation.*') ? 'active' : '' }}">
+
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+
+                                <polyline points="9 11 12 14 22 4" />
+
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+
+                            </svg>
+
+                            <span>الجرد والتسوية التأسيسية</span>
+
+                        </a>
+@endif
+@endauth
+
 
                     @endcan
 
@@ -2671,6 +2691,22 @@ document.addEventListener('DOMContentLoaded',function(){
         </header>
 
         <div class="flash-container" id="flashContainer">
+
+            @if (session('error'))
+                <div class="toast toast-error" data-auto-dismiss>
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="toast toast-error">
+                    <div>
+                        @foreach ($errors->all() as $err)
+                            <div>{{ $err }}</div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             @if (session('success'))
 
@@ -4172,6 +4208,11 @@ document.addEventListener('DOMContentLoaded',function(){
 })();
 </script>
 
+
+<style>
+#flashContainer.flash-container{position:fixed;top:16px;left:16px;right:auto;max-width:min(460px,calc(100vw - 32px));z-index:9999;display:flex;flex-direction:column;gap:8px;}
+#flashContainer .toast{max-width:100%;box-sizing:border-box;word-break:break-word;}
+</style>
 </body>
 
 </html>

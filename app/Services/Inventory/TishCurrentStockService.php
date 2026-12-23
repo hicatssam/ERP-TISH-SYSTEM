@@ -24,6 +24,18 @@ class TishCurrentStockService
             ->union(
                 DB::table('location_products')
                     ->select('location_id','product_id')
+            )
+            // TISH V40 STOCK CANDIDATES
+            ->union(
+                DB::table('order_items as oi')
+                    ->join('orders as o','o.id','=','oi.order_id')
+                    ->join('products as op','op.id','=','oi.product_id')
+                    ->whereIn('o.status',[
+                        'draft','confirmed','completed'
+                    ])
+                    ->where('op.is_raw_material',true)
+                    ->whereNull('op.deleted_at')
+                    ->select('o.location_id','oi.product_id')
             );
 
         $query = DB::query()
@@ -202,6 +214,21 @@ class TishCurrentStockService
             );
         }
 
+        // Preserve finished products with real inventory exposure.
+        // Zero-stock finished products remain accessible by kind.
+        if ($request->query('kind','all') === 'all') {
+            $items = $items->filter(fn($row) =>
+                $row['kind'] !== 'finished' ||
+                $row['on_hand'] != 0 ||
+                $row['reserved'] != 0 ||
+                $row['damaged'] != 0 ||
+                $row['in_transit'] != 0 ||
+                $row['expired'] > 0 ||
+                $row['undated'] > 0 ||
+                $row['batch_mismatch']
+            );
+        }
+
         $categories = $items
             ->pluck('category','category_id')
             ->filter()
@@ -225,7 +252,8 @@ class TishCurrentStockService
         if (!in_array(
             $state,[
                 'all','available','out','low',
-                'expired','undated','mismatch','missing'
+                'expired','undated','mismatch','missing',
+                'negative','unknown_cost'
             ],true
         )) {
             $state='all';
@@ -288,6 +316,9 @@ class TishCurrentStockService
 
             'value'=>$scoped->sum('value'),
 
+            'negative'=>$scoped
+                ->where('on_hand','<',0)->count(),
+
             'unknown_cost'=>$scoped
                 ->filter(fn($r)=>
                     $r['on_hand']>0 && $r['cost']<=0
@@ -300,6 +331,12 @@ class TishCurrentStockService
                 return match($state) {
 
                     'all'=>true,
+
+                    'negative'=>$row['on_hand']<0,
+
+                    'unknown_cost'=>
+                        $row['on_hand']>0 &&
+                        $row['cost']<=0,
 
                     'available'=>$row['available']>0,
 

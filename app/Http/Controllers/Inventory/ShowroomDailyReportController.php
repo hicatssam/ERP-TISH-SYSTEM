@@ -841,7 +841,7 @@ class ShowroomDailyReportController extends Controller
                 . $showroomDailyReport->business_date->format('Y-m-d')
                 . '.pdf',
             'تقرير المعرض اليومي',
-            'landscape'
+            'portrait'
         );
     }
 

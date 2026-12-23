@@ -6,7 +6,7 @@
 @extends('layouts.pdf')
 
 @section('pdf_mode', '1')
-@section('paper_orientation', 'landscape')
+@section('paper_orientation', 'portrait')
 @section('document_title', 'كشف حساب العميل')
 @section('document_date', now()->format('Y-m-d H:i'))
 @section('document_subtitle', $customer->name)
@@ -118,3 +118,5 @@
     </div>
 
 @endsection
+
+@section('compact_report', '1')

@@ -122,6 +122,13 @@
                             @can('recipes.update')
                                 @if($recipe->isEditable())
                                     <a class="btn btn-gold btn-sm" href="{{ route('production.recipes.edit', $recipe) }}">تعديل</a>
+                                @if($recipe->isEditable())
+                                    <form method="POST" action="{{ route('production.recipes.destroy', $recipe) }}" onsubmit="return confirm('تأكيد حذف هذه المسودة نهائياً؟');" style="display:inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-outline btn-sm">حذف</button>
+                                    </form>
+                                @endif
                                 @endif
                             @endcan
                         </div>

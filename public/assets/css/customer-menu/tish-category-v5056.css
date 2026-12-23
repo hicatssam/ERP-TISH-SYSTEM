@@ -540,3 +540,233 @@ html body.tish-category-viewer .tv-extra-stickers .tv-edge-tag.tv-extra-tag{
  min-height:40px!important;scroll-snap-align:start;
 }
 html body.tish-category-viewer.tv-hero-moving .tv-extra-stickers{pointer-events:none;opacity:.5}
+
+
+/* TISH-MENU-V5070-SCROLL-1 */
+html body.tish-category-viewer #tvRoot {
+    box-sizing:border-box;
+    padding-bottom:max(140px,calc(var(--tv5070-checkout,112px) + var(--tv-nav,80px) + 18px))!important;
+}
+html body.tish-category-viewer #tvLayout .tv-detail,
+html body.tish-category-viewer #tvLayout .tv-preview {min-width:0}
+html body.tish-category-viewer #tvSections .tv-rail,
+html body.tish-category-viewer .tv5070-cat-nav {
+    overflow-x:auto!important;overflow-y:hidden!important;
+    overscroll-behavior-inline:contain;
+    touch-action:pan-x pan-y;
+    scrollbar-width:thin!important;
+    scrollbar-color:#ad190f55 transparent;
+    scroll-snap-type:x proximity;
+    scroll-padding-inline:5px;
+}
+html body.tish-category-viewer #tvSections .tv-rail::-webkit-scrollbar,
+html body.tish-category-viewer .tv5070-cat-nav::-webkit-scrollbar {
+    display:block!important;height:5px;
+}
+html body.tish-category-viewer #tvSections .tv-rail::-webkit-scrollbar-thumb,
+html body.tish-category-viewer .tv5070-cat-nav::-webkit-scrollbar-thumb {
+    background:#ad190f55;border-radius:8px;
+}
+html body.tish-category-viewer .tv5070-moving {
+    scroll-snap-type:none!important;scroll-behavior:auto!important;
+}
+html body.tish-category-viewer .tv5070-dragging,
+html body.tish-category-viewer .tv5070-dragging * {
+    cursor:grabbing!important;user-select:none!important;
+}
+html body.tish-category-viewer .tv5070-cat-nav {
+    display:flex;gap:7px;padding:6px 3px 10px;margin:5px 0 8px;
+}
+html body.tish-category-viewer .tv5070-cat-nav[hidden] {display:none!important}
+html body.tish-category-viewer .tv5070-cat-nav button {
+    flex:0 0 auto;scroll-snap-align:start;border:1px solid #c7aa80;
+    border-radius:7px;background:#f6e9d1;color:#543326;
+    font:inherit;font-size:13px;font-weight:700;padding:8px 12px;
+    white-space:nowrap;cursor:pointer;
+}
+html body.tish-category-viewer .tv5070-cat-nav button[aria-pressed="true"] {
+    background:#ad190f;color:#fff4dd;border-color:#ad190f;
+}
+html body.tish-category-viewer #tvSections .tv-section {scroll-margin-top:24px}
+html body.tish-category-viewer .tv5070-nav {
+    display:flex;align-items:center;justify-content:center;gap:14px;margin:8px auto 2px;
+}
+html body.tish-category-viewer .tv5070-nav[hidden] {display:none!important}
+html body.tish-category-viewer .tv5070-nav button {
+    width:36px;height:36px;border-radius:50%;border:1px solid #b52b20;
+    background:#f8ebd4;color:#ad190f;font:700 25px/1 system-ui;cursor:pointer;
+}
+html body.tish-category-viewer .tv5070-nav button:disabled {opacity:.33;cursor:default}
+html body.tish-category-viewer .tv5070-cat-nav button:focus-visible,
+html body.tish-category-viewer .tv5070-nav button:focus-visible,
+html body.tish-category-viewer #tvStage:focus-visible {
+    outline:2px solid #ad190f;outline-offset:3px;
+}
+@media (hover:hover) and (pointer:fine) {
+    html body.tish-category-viewer #tvSections .tv-rail,
+    html body.tish-category-viewer .tv5070-cat-nav {cursor:grab}
+    html body.tish-category-viewer #tvSections .tv-rail img { -webkit-user-drag:none;user-select:none }
+}
+@media (min-width:1000px) {
+    html body.tish-category-viewer .crisp-menu-app {
+        width:100%!important;max-width:1200px!important;margin-inline:auto!important;
+    }
+    html body.tish-category-viewer .menu-area {width:100%;max-width:none!important}
+    html body.tish-category-viewer #tvRoot {
+        width:100%!important;max-width:1200px!important;margin-inline:auto;
+        padding-inline:clamp(18px,3vw,40px);
+    }
+    html body.tish-category-viewer #tvLayout:not([hidden]) {
+        grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)!important;
+        gap:clamp(24px,3vw,48px)!important;align-items:start;
+    }
+    html body.tish-category-viewer #tvLayout .tv-preview {position:sticky;top:24px}
+    html body.tish-category-viewer #tvStage {
+        height:clamp(350px,31vw,450px)!important;
+    }
+    html body.tish-category-viewer #tvStage .tv-slide {
+        width:min(82%,420px)!important;
+    }
+    html body.tish-category-viewer #tvSections .tv-rail {gap:12px}
+}
+@media (prefers-reduced-motion:reduce) {
+    html body.tish-category-viewer #tvRoot *,
+    html body.tish-category-viewer .tv5070-cat-nav {scroll-behavior:auto!important}
+}
+
+
+/* TISH-HERO-CENTER-V51013 */
+
+/* Main product stage: drinks only. */
+
+html body.tish-category-viewer
+#tvStage .tv-slide.tv-hero-drink-v51013
+.tv-card-art {
+    height:79%!important;
+    inset:0 0 auto 0!important;
+    -webkit-mask-image:none!important;
+    mask-image:none!important;
+}
+
+html body.tish-category-viewer
+#tvStage .tv-slide.tv-hero-drink-v51013
+.tv-card-art>img {
+    object-fit:contain!important;
+    object-position:center center!important;
+    transform-origin:50% 50%!important;
+    transform:translateY(-6%) scale(1.04)!important;
+}
+
+
+
+/* TISH-MEAL-SAFE-V51033 */
+
+html body.tish-category-viewer
+#tvStage .tv-card-badge.tv-meal-scheduled-v51033 {
+    display:block!important;
+}
+
+html body.tish-category-viewer
+#tvStage .tv-card-badge.tv-meal-scheduled-v51033.tv-badge-available {
+    background:#285b3c!important;
+}
+
+
+
+/* TISH-PRODUCT-ALIGNMENT-V51031 */
+
+html body.tish-category-viewer
+.tv-slide:not(.tv-hero-drink-v51013)
+.tv-card-art {
+
+    inset:9% 8% auto 8%!important;
+
+    width:84%!important;
+    height:61%!important;
+
+    overflow:hidden!important;
+
+    -webkit-mask-image:none!important;
+    mask-image:none!important;
+}
+
+html body.tish-category-viewer
+.tv-slide:not(.tv-hero-drink-v51013)
+.tv-card-art>img {
+
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    object-fit:contain!important;
+    object-position:center!important;
+
+    transform:none!important;
+}
+
+
+
+/* TISH-FULL-DISC-DETAILS-V51037 */
+
+html body.tish-category-viewer
+#tvStage
+.tv-slide:not(.tv-hero-drink-v51013)
+.tv-card-art {
+
+    position:absolute!important;
+
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    overflow:hidden!important;
+    background:transparent!important;
+
+    -webkit-mask:
+        url('/assets/tish-paper/paper/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+
+    mask:
+        url('/assets/tish-paper/paper/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+}
+
+html body.tish-category-viewer
+#tvStage
+.tv-slide:not(.tv-hero-drink-v51013)
+.tv-card-art > img {
+
+    position:absolute!important;
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    min-width:0!important;
+    min-height:0!important;
+
+    max-width:none!important;
+    max-height:none!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    transform-origin:center!important;
+
+    transform:
+        translateY(-6%)
+        scale(1.14)!important;
+
+    background:transparent!important;
+
+    -webkit-mask:none!important;
+    mask:none!important;
+
+    border:0!important;
+    border-radius:0!important;
+
+    filter:none!important;
+}
+

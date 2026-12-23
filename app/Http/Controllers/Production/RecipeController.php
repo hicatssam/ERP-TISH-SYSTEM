@@ -69,7 +69,10 @@ class RecipeController extends Controller
         $status = $request->string('status')->toString();
 
         $productsQuery = Product::query()
-            ->where('is_raw_material', false)
+            ->where(function ($sub) {
+                $sub->where('is_raw_material', false)
+                    ->orWhereHas('recipes');
+            })
             ->whereHas('recipes')
             ->when($visibility === 'active', fn ($q) => $q->where('is_active', true))
             ->when($visibility === 'inactive', fn ($q) => $q->where('is_active', false))
@@ -81,7 +84,10 @@ class RecipeController extends Controller
 
         $categories = Category::query()
             ->whereHas('products', fn ($q) => $q
-                ->where('is_raw_material', false)
+                ->where(function ($sub) {
+                    $sub->where('is_raw_material', false)
+                        ->orWhereHas('recipes');
+                })
                 ->whereHas('recipes')
                 ->when($visibility === 'active', fn ($q) => $q->where('is_active', true))
                 ->when($visibility === 'inactive', fn ($q) => $q->where('is_active', false)))
@@ -89,21 +95,27 @@ class RecipeController extends Controller
             ->orderByRaw('COALESCE(name_ar, name)')
             ->get(['id', 'name', 'name_ar']);
 
+        $qSearchTerm = trim((string) $request->input('q', ''));
+        $isExactRecipeIdSearch = $qSearchTerm !== '' && ctype_digit(ltrim($qSearchTerm, '#'));
+
         $query = Recipe::query()
             ->with(['product.category', 'productVariant', 'approver'])
             ->withCount('items')
-            ->whereHas('product', fn ($q) => $q
-                ->where('is_raw_material', false)
-                ->when($visibility === 'active', fn ($q) => $q->where('is_active', true))
-                ->when($visibility === 'inactive', fn ($q) => $q->where('is_active', false))
-                ->when($categoryId > 0, fn ($q) => $q->where('category_id', $categoryId))
-                ->when($productId > 0, fn ($q) => $q->whereKey($productId)));
+            ->when($visibility !== 'all' || $categoryId > 0 || $productId > 0, function ($q) use ($visibility, $categoryId, $productId, $isExactRecipeIdSearch) {
+                $q->whereHas('product', fn ($p) => $p
+                    ->when(!$isExactRecipeIdSearch && $visibility !== 'all', fn ($sub) => $sub->where('is_raw_material', false))
+                    ->when($visibility === 'active', fn ($sub) => $sub->where('is_active', true))
+                    ->when($visibility === 'inactive', fn ($sub) => $sub->where('is_active', false))
+                    ->when($categoryId > 0, fn ($sub) => $sub->where('category_id', $categoryId))
+                    ->when($productId > 0, fn ($sub) => $sub->whereKey($productId)));
+            });
 
         if ($request->filled('q')) {
             $term = trim((string) $request->input('q'));
             $query->where(function ($q) use ($term) {
                 $q->where('code', 'like', "%{$term}%")
                     ->orWhere('name', 'like', "%{$term}%")
+                    ->when(ctype_digit(ltrim($term, '#')), fn ($q2) => $q2->orWhere('recipes.id', (int) ltrim($term, '#')))
                     ->orWhereHas('product', fn ($p) => $p
                         ->where('name', 'like', "%{$term}%")
                         ->orWhere('name_ar', 'like', "%{$term}%")
@@ -322,7 +334,8 @@ class RecipeController extends Controller
                 $request->user()
             );
 
-        return back()
+        return redirect()
+            ->route('production.recipes.index')
             ->with(
                 'success',
                 'تم اعتماد الوصفة وأصبحت الإصدار الفعال للمنتج.'
@@ -357,7 +370,41 @@ class RecipeController extends Controller
             );
     }
 
-    public function archive(
+        public function destroy(
+        \Illuminate\Http\Request $request,
+        \App\Models\Recipe $recipe
+    ): \Illuminate\Http\RedirectResponse {
+        abort_unless(
+            $request->user()?->can('recipes.manage'),
+            403
+        );
+
+        if (! $recipe->isEditable()) {
+            return back()->withErrors([
+                'recipe' => 'لا يمكن حذف وصفة معتمدة أو مؤرشفة؛ استخدم الأرشفة بدلاً من ذلك.',
+            ]);
+        }
+
+        if (
+            $recipe->productionBatches()
+                ->whereNotIn('status', ['completed', 'rejected', 'cancelled'])
+                ->exists()
+        ) {
+            return back()->withErrors([
+                'recipe' => 'لا يمكن حذف مسودة مرتبطة بدفعة إنتاج مفتوحة.',
+            ]);
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($recipe): void {
+            $recipe->items()->delete();
+            $recipe->delete();
+        });
+
+        return redirect()
+            ->route('production.recipes.index', ['visibility' => 'all'])
+            ->with('success', 'تم حذف المسودة بنجاح.');
+    }
+public function archive(
         Request $request,
         Recipe $recipe
     ): RedirectResponse {

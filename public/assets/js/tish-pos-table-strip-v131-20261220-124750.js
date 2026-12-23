@@ -3791,7 +3791,7 @@ if (!table.close_url) {
                     )
                 );
 
-                fields.append(make('p','جاري تحميل خيارات الإلغاء...'));
+                fields.append(make('p','جاري تحميل نموذج الإلغاء...'));
 
                 try{
 
@@ -3857,81 +3857,21 @@ if (!table.close_url) {
                         reason
                     );
 
-                    const originalStock=original.querySelector(
-                        'select[name="stock_disposition"]'
-                    );
 
+                    // TISH-TABLE-AUTO-CANCEL-V1
                     let stock=null;
 
-                    const split=make('div',null,'tish130-split');
-                    split.hidden=true;
+                    if(order.status==='confirmed'){
+                        stock=make('input');
+                        stock.type='hidden';
+                        stock.name='stock_disposition';
+                        stock.value='auto';
+                        form.append(stock);
 
-                    const splitFields=[];
-
-                    if(order.status==='confirmed' && !originalStock){
-                        throw Error('خيارات معالجة المخزون غير متاحة.');
-                    }
-
-                    if(originalStock){
-
-                        stock=copySelect(originalStock);
-                        stock.required=order.status==='confirmed';
-
-                        form.append(
-                            make('label','معالجة المخزون *'),
-                            stock
-                        );
-
-                        const originals=Array.from(
-                            original.querySelectorAll('select')
-                        ).filter(node=>
-                            /^line_dispositions\[\d+\]$/.test(node.name)
-                        );
-
-                        originals.forEach(source=>{
-
-                            const select=copySelect(source);
-
-                            const originalLabel=source.id
-                                ? Array.from(original.querySelectorAll('label'))
-                                    .find(label=>label.htmlFor===source.id)
-                                : null;
-
-                            const label=originalLabel
-                                ? originalLabel.textContent.trim()
-                                : 'الصنف رقم '+source.name.match(/\d+/)[0];
-
-                            select.disabled=true;
-                            select.required=false;
-
-                            split.append(
-                                make('label',label),
-                                select
-                            );
-
-                            splitFields.push(select);
-                        });
-
-                        const splitOption=Array.from(stock.options)
-                            .find(option=>option.value==='split');
-
-                        if(splitOption && !splitFields.length){
-                            splitOption.disabled=true;
-                        }
-
-                        stock.addEventListener('change',()=>{
-
-                            const enabled=stock.value==='split';
-
-                            split.hidden=!enabled;
-
-                            splitFields.forEach(select=>{
-                                select.disabled=!enabled;
-                                select.required=enabled;
-                            });
-                        });
-
-                        form.append(split);
+                        form.append(make(
+                            'p',
+                            'تتم معالجة المخزون تلقائياً حسب حالة التحضير.'
+                        ));
                     }
 
                     fields.replaceChildren(form);

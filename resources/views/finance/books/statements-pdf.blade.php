@@ -1,7 +1,7 @@
 @extends('layouts.pdf')
 
 @section('pdf_mode', ($pdfMode ?? false) ? '1' : '0')
-@section('paper_orientation', 'landscape')
+@section('paper_orientation', 'portrait')
 @section('document_title', 'ميزان المراجعة والقوائم المالية')
 @section('document_number', '')
 @section('document_date', now()->format('Y-m-d H:i'))
@@ -91,3 +91,5 @@
 @include('finance.accounting.partials.raw-material-ledger-summary', ['printMode' => true])
 @include('finance.accounting.partials.order-waste-summary', ['printMode' => true])
 @endsection
+
+@section('compact_report', '1')

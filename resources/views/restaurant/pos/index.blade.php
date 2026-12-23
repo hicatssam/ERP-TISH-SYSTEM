@@ -1299,13 +1299,10 @@
                             </small>
                         </div>
 
-                        {{-- TISH-POS-REFERENCE-REQUIRED-V2: shown only for the methods
-                             whose reference the server refuses to go without. --}}
-                        <div class="rb-field" id="rbReferenceGroup" hidden>
-                            <label for="rbReferenceNumber">رقم العملية / الحوالة *</label>
-                            <input type="text" name="reference_number" id="rbReferenceNumber"
-                                   class="rb-control" maxlength="100" autocomplete="off" value="">
-                        </div>
+                        {{-- TISH-POS-REFERENCE-REMOVED-V1 --}}
+<div id="rbReferenceGroup" hidden style="display:none!important">
+    <input type="hidden" name="reference_number" value="">
+</div>
 
                         <div class="rb-field" id="rbSenderNameGroup" hidden>
                             <label>اسم المحوّل / صاحب العملية (اختياري)</label>
@@ -2124,7 +2121,7 @@
 
 </style>
 
-<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=107" defer></script>
+<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=108" defer></script>
 
 
 
@@ -9250,7 +9247,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Methods requiring verification are still processed as pending.
         const requiresProof = false;
 
-        referenceGroup.hidden = !requiresReference;
+        referenceGroup.hidden = true;
         senderNameGroup.hidden = !isNonCash;
         senderPhoneGroup.hidden = !isNonCash;
         senderAccountGroup.hidden = !isNonCash;

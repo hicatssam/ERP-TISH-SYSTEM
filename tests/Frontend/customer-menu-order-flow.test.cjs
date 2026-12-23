@@ -42,6 +42,8 @@ function cart(blocked = false, saved = {}, table = null, motion = false) {
         .replace(/\{\{ \\Illuminate\\Support\\Js::from\(app\([^\n]+publicStatus[^\n]+ \}\}/, '{}')
         .replace(/\{\{ \\Illuminate\\Support\\Js::from\(route\([^\n]+ \}\}/, '"/menu/B01/meal-schedules"')
         .replace('@json($location->code)', '"B01"')
+        .replace(/@json\(request\(\)->boolean\('leave_table'\)[^\n]+?has\('qr'\)\)/, 'false')
+        .replace(/@json\(\s*collect\(glob\([\s\S]*?->all\(\)\s*\)/, '{}')
         .replace('@json($selectedTable ?? null)', JSON.stringify(table))
         .replace(/@json\(app\([^\n]+\)/, '"₪"');
     const context = {performance, window: {}, document: {body: {classList: bodyClassList}, addEventListener() {}, dispatchEvent() {},

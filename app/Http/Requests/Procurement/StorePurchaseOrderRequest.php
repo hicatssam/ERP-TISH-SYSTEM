@@ -108,6 +108,12 @@ class StorePurchaseOrderRequest extends FormRequest
                 'nullable',
                 'string',
             ],
+            'attach_invoice' => ['nullable', 'boolean'],
+            'invoice_number' => ['nullable', 'string', 'max:100'],
+            'invoice_date' => ['nullable', 'date'],
+            'invoice_due_date' => ['nullable', 'date', 'after_or_equal:invoice_date'],
+            'invoice_notes' => ['nullable', 'string', 'max:1000'],
+
 
 
             /*

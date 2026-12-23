@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-circle-v5.css') }}?v=5">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-featured-showcase-v6.css') }}?v=6">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-circle-card-v8.css') }}?v=9">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css?v=152') }}?v=12">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css') }}?v=51031">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-motion-v10.css') }}?v=12">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-polish-v13.css') }}?v=17">
 @include('customer-menu.partials.pwa-head')
@@ -32,7 +32,7 @@
     $featuredLimit = max(2, min(8, (int) $cmSetting('customer_menu_featured_limit', 4)));
     $homeTitle = \App\Support\CustomerMenuCopy::homeTitle();
     $homeSubtitle = \App\Support\CustomerMenuCopy::homeSubtitle();
-    $introMode = (string) $cmSetting('customer_menu_intro_mode', 'first_visit');
+    $introMode = 'off';
     $introTitle = (string) $cmSetting('customer_menu_intro_title', 'أهلاً بك');
 
 
@@ -1501,6 +1501,115 @@ html body.tish-paper.reference-home
 
 
 
+
+
+<style id="tish-full-disc-cards-v51038">
+
+/* TISH-FULL-DISC-CARDS-V51038 */
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image,
+
+html body.tish-paper
+.tish-circle-card[data-id][data-studio]
+.tish-circle-image {
+
+    position:absolute!important;
+
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    overflow:hidden!important;
+
+    background:transparent!important;
+
+    -webkit-mask:
+        url('/assets/tish-paper/paper/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+
+    mask:
+        url('/assets/tish-paper/paper/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+}
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image img.tish-circle-photo,
+
+html body.tish-paper
+.tish-circle-card[data-id][data-studio]
+.tish-circle-image img.tish-circle-photo {
+
+    position:absolute!important;
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    min-width:0!important;
+    min-height:0!important;
+
+    max-width:none!important;
+    max-height:none!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    transform-origin:center center!important;
+
+    transform:
+        translateY(-13%)
+        scale(1.02)!important;
+
+    background:transparent!important;
+
+    -webkit-mask:none!important;
+    mask:none!important;
+
+    mix-blend-mode:normal!important;
+
+    margin:0!important;
+    padding:0!important;
+
+    border:0!important;
+    border-radius:0!important;
+
+    filter:none!important;
+}
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image::before,
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image::after {
+
+    display:none!important;
+    content:none!important;
+}
+
+/* Preserve transparent cutout images. */
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image img.tish-photo-cutout {
+
+    object-fit:contain!important;
+
+    width:80%!important;
+    height:49%!important;
+
+    inset:12% 10% auto 10%!important;
+
+    transform:none!important;
+}
+
+</style>
+
 </head>
 <body class="crisp-customer-menu reference-home tish-paper">
 @php
@@ -1508,7 +1617,7 @@ html body.tish-paper.reference-home
 @endphp
 @include('customer-menu.partials.brand-watermark')
 
-@if($introMode !== 'off')
+@if(false)
 
 <!-- TISH-INTRO-24H-FIX-V2 -->
 <script>
@@ -1560,7 +1669,7 @@ html body.tish-paper.reference-home
        style="--masthead-height:{{ $theme['header_height'] ?? 340 }}px;--masthead-overlay:{{ ($theme['header_overlay'] ?? 15) / 100 }}">
    @if(!empty($theme['header_image']))
     <img class="reference-masthead-image" src="{{ $theme['header_image'] }}" alt="" fetchpriority="high"
-         style="object-position:{{ $theme['header_position'] ?? 'center' }}">
+         style="object-position:{{ $theme['header_position'] ?? 'center' }}" loading="lazy" decoding="async">
    @endif
   {{-- Supplied TISH Drive hero replaces the old London-style header artwork.
        Keep cart/favorites as real links and preserve their badge IDs for JS sync. --}}
@@ -1580,7 +1689,7 @@ html body.tish-paper.reference-home
    <img class="tish-drive-hero-art"
         src="{{ !empty($theme['header_image']) ? $theme['header_image'] : asset('assets/tish-paper/brand/tish-drive-hero-clean.svg') }}"
         alt="{{ $branding['name'] }} — Hear it. Feel it."
-        width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};" >
+        width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};"  loading="lazy" decoding="async">
    {{-- Preserve admin-editable brand identity for assistive technologies and
         customer header customization, while the supplied art is visual. --}}
    <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>
@@ -1733,7 +1842,7 @@ html body.tish-paper.reference-home
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'home'])
 @include('customer-menu.partials.cart-engine')
 <script src="{{ asset('assets/js/customer-menu/tish-menu-cinematic.js') }}?v=2"></script>
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=20261129b"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51033"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 <script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=3"></script>
 
