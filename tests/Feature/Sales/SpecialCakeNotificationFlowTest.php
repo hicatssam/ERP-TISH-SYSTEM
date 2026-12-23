@@ -27,6 +27,7 @@ use Tests\TestCase;
 class SpecialCakeNotificationFlowTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     private Location $branch;
     private Location $otherBranch;

@@ -151,7 +151,7 @@
 
                             @if($t392Arrival)
 
-                                <bdi>{{ $t392Arrival->format('g:i') }}</bdi>
+                                <bdi data-date-format="off">{{ $t392Arrival->format('g:i') }}</bdi>
 
                                 {{ $t392Arrival->format('A') === 'AM'
                                     ? 'صباحًا'
@@ -502,6 +502,23 @@
                 @endcan
 
                 
+                {{-- TISH-UNIFIED-EDIT-ENTRY-V1: reopen a saved unpaid order in the cart. --}}
+                @can('update',$order)
+                    @if($statusValue === 'confirmed'
+                        && $order->order_source === 'restaurant_pos'
+                        && $order->invoice?->isActive()
+                        && $order->payments->isEmpty()
+                        && $order->getRawOriginal('payment_arrangement') !== 'complimentary')
+                        <button type="button"
+                            class="rb-btn rb-btn-primary"
+                            style="width:100%;margin:6px 0"
+                            data-unified-edit-url="{{ route('restaurant.pos.orders.unified-edit.snapshot',$order) }}"
+                            data-unified-edit-order="{{ $order->id }}">
+                            تعديل الطلب والكميات
+                        </button>
+                    @endif
+                @endcan
+
                 {{-- TISH-APPEND-V36 --}}
                 @can('update',$order)
                     @can('orders.create')

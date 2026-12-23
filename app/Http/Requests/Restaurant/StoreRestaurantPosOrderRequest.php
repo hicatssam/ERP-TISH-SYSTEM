@@ -206,11 +206,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                     // Require a reference for configured non-cash methods.
                     // Cashier confirmation does not replace a required reference.
                     if (
-                        (string) $method->type !== 'cash'
-                        && (
-                            (bool) $method->requires_reference
-                            || $method->requiresCustomerVerification()
-                        )
+                        $method->requiresPosReference()
                         && (
                             ! is_string($row['reference_number'] ?? null)
                             || trim($row['reference_number']) === ''
@@ -271,11 +267,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
 
                     // TISH-POS-PAYMENT-POLICY-V2
                     if (
-                        $isNonCash
-                        && (
-                            (bool) $method->requires_reference
-                            || $method->requiresCustomerVerification()
-                        )
+                        $method->requiresPosReference()
                         && (
                             ! is_string($this->input('reference_number'))
                             || trim($this->input('reference_number')) === ''

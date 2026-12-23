@@ -15,6 +15,7 @@ use Tests\TestCase;
 class CakeOrderArchivingTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function administrator_can_archive_and_restore_cancelled_cake_without_deleting_it(): void

@@ -460,8 +460,12 @@ private function createPaymentIfNeeded(Order $order, array $data, ?int $location
             return;
         }
 
-        $currentBalance = max(0, $customer->accountBalance());
-        $newBalance = round($currentBalance + (float) $order->total_amount, 2);
+        // A confirmed order is already inside the balance through its invoice.
+        $invoiced = (bool) $order->invoice?->isActive();
+        $orderDebt = $invoiced
+            ? (float) $order->invoice->remaining_amount : (float) $order->total_amount;
+        $currentBalance = round(max(0, $customer->accountBalance() - ($invoiced ? $orderDebt : 0)), 2);
+        $newBalance = round($currentBalance + $orderDebt, 2);
 
         if ($newBalance > (float) $customer->credit_limit) {
             throw ValidationException::withMessages([
@@ -1130,6 +1134,9 @@ public function confirmOrder(Order $order, User $user): Order
 
             // ── Header fields ─────────────────────────────────────────────────────
             $oldValues = $order->only(['customer_id', 'payment_arrangement', 'notes']);
+            $oldArrangement = $order->getRawOriginal('payment_arrangement');
+            $oldCustomerId = (int) $order->customer_id;
+            $oldTotal = (float) $order->total_amount;
 
             $order->update([
                 'customer_id'         => $data['customer_id'] ?? null,
@@ -1327,6 +1334,20 @@ public function confirmOrder(Order $order, User $user): Order
                 }
             }
 
+            // Editing must not open credit that creating the order would refuse.
+            // Lowering an existing credit order stays possible at any balance.
+            $creditOrder = $order->fresh(['invoice']);
+            $creditStarted = $oldArrangement !== 'on_account';
+            if ($creditOrder->getRawOriginal('payment_arrangement') === 'on_account'
+                && ($creditStarted
+                    || (int) $creditOrder->customer_id !== $oldCustomerId
+                    || (float) $creditOrder->total_amount > $oldTotal + 0.004)) {
+                if ($creditStarted && $creditOrder->isRestaurantOrder()) {
+                    \App\Support\PosPermissions::require($user, 'payments.credit');
+                }
+                $this->assertCreditAllowed($creditOrder, ['payment_arrangement' => 'on_account']);
+            }
+
             // ── Activity log ──────────────────────────────────────────────────────
             ActivityLogger::log(
                 userId:     $user->id,
@@ -1420,11 +1441,15 @@ public function confirmOrder(Order $order, User $user): Order
 
                 // TISH-AUTO-CANCELLATION-V1
                 $mode = $stockDisposition ?? 'restore';
+                $automatic = $mode === 'auto';
 
+                // "auto" is not a permission of its own: it always needs the
+                // restore permission, and each line is checked again below
+                // against the treatment the server actually selects for it.
                 if ($order->isRestaurantOrder() && !$user->isAdmin()) {
                     abort_unless(
                         $user->checkPermissionTo(
-                            'restaurant_pos.cancellation.' . $mode, 'web'
+                            'restaurant_pos.cancellation.' . ($automatic ? 'restore' : $mode), 'web'
                         ),
                         403,
                         'لا تمتلك صلاحية معالجة المخزون بهذه الطريقة.'
@@ -1443,16 +1468,6 @@ public function confirmOrder(Order $order, User $user): Order
                     if (! in_array($choice, ['restore', 'retain', 'waste'], true)) {
                         throw ValidationException::withMessages(['stock_disposition' => 'حدد معالجة الصنف: '.$item->product_name]);
                     }
-                    if ($order->isRestaurantOrder() && !$user->isAdmin()) {
-                        abort_unless(
-                            $user->checkPermissionTo(
-                                'restaurant_pos.cancellation.' . $choice, 'web'
-                            ),
-                            403,
-                            'لا تمتلك صلاحية معالجة هذا الصنف بهذه الطريقة.'
-                        );
-                    }
-
                     $lines = $kitchenLines->get($id, collect());
                     $started = $lines->contains(fn ($line) =>
                         $line->started_at || $line->ready_at || $line->served_at

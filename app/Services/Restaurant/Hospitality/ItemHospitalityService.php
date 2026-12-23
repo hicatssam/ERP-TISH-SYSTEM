@@ -66,7 +66,8 @@ final class ItemHospitalityService
         Invoice $invoice,
         User $actor,
         int $itemId,
-        string $approvedReason
+        string $approvedReason,
+        string $mode = HospitalityPolicy::MODE_ITEM
     ): array {
 
         if (
@@ -80,7 +81,8 @@ final class ItemHospitalityService
 
         app(HospitalityPolicy::class)->authorize(
             $actor,
-            $approvedReason
+            $approvedReason,
+            $mode
         );
 
         abort_unless(

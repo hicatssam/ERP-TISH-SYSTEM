@@ -20,6 +20,7 @@ use Tests\TestCase;
 class BranchOrderAdminBulkDeletionTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function admin_can_soft_delete_selected_cancelled_cake_requests(): void

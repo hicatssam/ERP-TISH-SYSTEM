@@ -20,6 +20,7 @@ use Tests\TestCase;
 class ShowroomCakeBranchManagerCancellationTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function branch_manager_can_edit_and_cancel_own_branch_request_with_mandatory_reason(): void

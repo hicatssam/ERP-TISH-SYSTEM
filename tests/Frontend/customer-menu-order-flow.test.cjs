@@ -38,10 +38,13 @@ function cart(blocked = false, saved = {}, table = null, motion = false) {
     let source = fs.readFileSync(path.join(root, 'resources/views/customer-menu/partials/cart-engine.blade.php'), 'utf8');
     source = source.slice(source.indexOf('<script>') + 8, source.indexOf('</script>'));
     source = source.replace('@json($menuItems ?? [])', JSON.stringify(products))
+        .replace('@json(\\App\\Support\\CustomerMenuLanguage::isEnglish())', 'false')
+        .replace(/\{\{ \\Illuminate\\Support\\Js::from\(app\([^\n]+publicStatus[^\n]+ \}\}/, '{}')
+        .replace(/\{\{ \\Illuminate\\Support\\Js::from\(route\([^\n]+ \}\}/, '"/menu/B01/meal-schedules"')
         .replace('@json($location->code)', '"B01"')
         .replace('@json($selectedTable ?? null)', JSON.stringify(table))
         .replace(/@json\(app\([^\n]+\)/, '"₪"');
-    const context = {window: {}, document: {body: {classList: bodyClassList}, addEventListener() {}, dispatchEvent() {},
+    const context = {performance, window: {}, document: {body: {classList: bodyClassList}, addEventListener() {}, dispatchEvent() {},
         querySelectorAll() { return []; }, querySelector(selector) { return selector === 'main.menu-area' ? {classList: menuClassList} : null; },
         getElementById(id) { return nodes[id] || null; }},
         localStorage: {getItem(k) {return values.get(k) || null;}, setItem(k, v) {if(blocked) throw Error('blocked'); values.set(k, v);}},
@@ -148,9 +151,9 @@ test('successful checkout clears the pending request token', () => {
 
 test('selected bank account exposes receiving details and escapes instructions', () => {
     const source = fs.readFileSync(path.join(root, 'resources/views/customer-menu/checkout/checkout.blade.php'), 'utf8');
-    const fn = source.slice(source.indexOf('function renderSelectedPaymentAccount()'), source.indexOf("document.getElementById('paymentProofInput').addEventListener"));
+    const fn = source.slice(source.indexOf('function renderSelectedPaymentAccount()'), source.indexOf('\n}\n', source.indexOf('function renderSelectedPaymentAccount()')) + 3);
     const target = {innerHTML: ''};
-    const context = {methods: [{id: 1, accounts: [{id: 2, account_number: 'ACC-123', account_holder_name: 'Dahab', iban: 'PS-123', instructions: '<img src=x>'}]}],
+    const context = {menuT: label => label, tishCopyButton: () => '', methods: [{id: 1, accounts: [{id: 2, account_number: 'ACC-123', account_holder_name: 'Dahab', iban: 'PS-123', instructions: '<img src=x>'}]}],
         CM: cart(), document: {getElementById(id) {return id === 'selectedPaymentAccount' ? target : {value: id === 'paymentMethodId' ? '1' : '2'};}}};
     vm.runInNewContext(fn + '\nrenderSelectedPaymentAccount();', context);
     assert.match(target.innerHTML, /ACC-123/); assert.match(target.innerHTML, /Dahab/); assert.match(target.innerHTML, /PS-123/);
@@ -162,17 +165,26 @@ test('QR table is carried across menu pages and cleared after checkout', () => {
     assert.equal(cm.selectedTable().id, 7);
     cm.clearCart(); assert.equal(cm.selectedTable(), null);
 });
-test('QR checkout preselects only a currently available table', () => {
+test('QR checkout preselects only the server-resolved table when dine-in is enabled', () => {
     const source = fs.readFileSync(path.join(root, 'resources/views/customer-menu/checkout/checkout.blade.php'), 'utf8');
-    const fn = source.slice(source.indexOf('function preselectQrTable()'), source.indexOf('function serviceFields()'));
-    const selectTable = source.slice(source.indexOf('function selectCheckoutTable('), source.indexOf("document.getElementById('tableGrid').addEventListener"));
-    for (const disabled of [false, true]) {
-        const service = {options: [{value: 'dine_in'}, {value: 'takeaway'}], value: 'takeaway'};
-        const input = {value: ''};
-        const card = {dataset: {tableId: '7'}, disabled, setAttribute() {}, classList: {toggle() {}}};
-        vm.runInNewContext(fn + selectTable + '\npreselectQrTable();', {CM: {selectedTable() {return {id: 7};}},
-            document: {getElementById(id) {return id === 'serviceType' ? service : input;}, querySelectorAll() {return [card];}}});
-        assert.equal(service.value, disabled ? 'takeaway' : 'dine_in');
-        assert.equal(String(input.value), disabled ? '' : '7');
+    const fn = source.slice(source.indexOf('function showLockedTable()'), source.indexOf('function serviceFields()'));
+    assert.match(fn, /qrTable/);
+    for (const [qrTable, dineIn, expected] of [
+        [{id: 7, name: 'T7'}, true, '7'],
+        [null, true, ''],
+        [{id: 7, name: 'T7'}, false, ''],
+    ]) {
+        const service = {options: [{value: 'takeaway'}, ...(dineIn ? [{value: 'dine_in'}] : [])], value: 'takeaway'};
+        const input = {value: '99'};
+        const hint = {hidden: true, textContent: ''};
+        const nodes = {serviceType: service, tableIdInput: input, tableOneTimeHint: hint};
+        vm.runInNewContext(fn + '\npreselectQrTable();', {
+            qrTable,
+            CM: {selectedTable() { return {id: 99}; }},
+            document: {getElementById(id) {return nodes[id];}},
+        });
+        assert.equal(service.value, expected ? 'dine_in' : 'takeaway');
+        assert.equal(input.value, expected);
+        assert.equal(hint.hidden, !expected);
     }
 });

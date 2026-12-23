@@ -59,7 +59,7 @@ class UnifiedInvoiceDocumentTest extends TestCase
             $this->assertStringContainsString('منتج تجريبي', $document);
             $this->assertStringContainsString('22.00', $document);
             $this->assertStringContainsString('د.ع', $document);
-            $this->assertStringContainsString('class="invoice-party-table"', $document);
+            $this->assertStringContainsString('class="ci-blocks"', $document);
         }
 
         $this->assertStringContainsString('<div class="print-screen-toolbar">', $browser);
@@ -82,6 +82,24 @@ class UnifiedInvoiceDocumentTest extends TestCase
     }
 
     #[Test]
+    public function invoice_sold_after_midnight_carries_the_branch_date_and_time(): void
+    {
+        \App\Models\SystemSetting::query()->updateOrCreate(['key' => 'timezone'], ['value' => 'Asia/Gaza']);
+        \Illuminate\Support\Facades\Cache::flush();
+
+        $invoice = Invoice::make([
+            'invoice_number' => 'INV-NIGHT', 'invoice_type' => 'regular_order', 'order_type' => 'order',
+            'status' => 'active', 'subtotal' => 1, 'total_amount' => 1, 'paid_amount' => 1,
+            'remaining_amount' => 0, 'issued_at' => '2026-12-23 22:30:00',
+        ]);
+        $invoice->setRelation('location', null)->setRelation('customer', null)->setRelation('items', collect());
+
+        $html = view('finance.invoices.print', ['invoice' => $invoice])->render();
+        $this->assertStringContainsString('dir="ltr">2026-12-24</span>', $html);
+        $this->assertStringContainsString('dir="ltr">00:30</span>', $html);
+    }
+
+    #[Test]
     public function payment_stamp_overlays_existing_invoice_without_replacing_original_content(): void
     {
         $this->setPrintBrand();
@@ -89,7 +107,7 @@ class UnifiedInvoiceDocumentTest extends TestCase
         foreach ([
             ['paid_amount' => 49, 'remaining_amount' => 0, 'label' => 'مدفوعة', 'class' => 'invoice-watermark-paid'],
             ['paid_amount' => 0, 'remaining_amount' => 49, 'label' => 'غير مدفوعة', 'class' => 'invoice-watermark-unpaid'],
-            ['paid_amount' => 20, 'remaining_amount' => 29, 'label' => 'مدفوعة جزئيًا', 'class' => 'invoice-watermark-partial'],
+            ['paid_amount' => 20, 'remaining_amount' => 29, 'label' => 'مدفوعة جزئيًا', 'class' => 'invoice-watermark-pending'],
         ] as $case) {
             $invoice = Invoice::make([
                 'invoice_number' => 'TSH-STAMP-TEST',
@@ -117,10 +135,14 @@ class UnifiedInvoiceDocumentTest extends TestCase
 
             foreach ([false, true] as $pdfMode) {
                 $html = view('finance.invoices.print', compact('invoice', 'pdfMode'))->render();
-                $this->assertStringContainsString('invoice-payment-watermark '.$case['class'], $html);
-                $this->assertStringContainsString('>'.$case['label'].'</div>', $html);
-                $this->assertStringContainsString('position: absolute;', $html);
-                $this->assertStringContainsString('class="invoice-party-table"', $html);
+                $status = str_replace('invoice-watermark-', '', $case['class']);
+                $this->assertMatchesRegularExpression(
+                    '/class="ci-payment-(image|fallback) ci-payment-\\1-'.preg_quote($status, '/').'"/',
+                    $html
+                );
+                $this->assertStringContainsString('aria-label="حالة الدفع: '.$case['label'].'"', $html);
+                $this->assertMatchesRegularExpression('/position:\s*absolute\s*;/', $html);
+                $this->assertStringContainsString('class="ci-blocks"', $html);
                 $this->assertStringContainsString('TSH-STAMP-TEST', $html);
                 $this->assertStringContainsString('برجر خضار', $html);
                 if ($pdfMode) {

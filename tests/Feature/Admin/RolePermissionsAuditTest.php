@@ -113,15 +113,13 @@ class RolePermissionsAuditTest extends TestCase
         $this->actingAs($admin)
             ->get(route('roles.create'))
             ->assertOk()
-            ->assertSee('cake_orders.manage')
-            ->assertSee('صلاحية قديمة')
+            ->assertDontSee('cake_orders.manage')
             ->assertSee('custom_area.future_power');
 
         $this->actingAs($admin)
             ->get(route('roles.edit', $role))
             ->assertOk()
-            ->assertSee('cake_orders.manage')
-            ->assertSee('صلاحية قديمة')
+            ->assertDontSee('cake_orders.manage')
             ->assertSee('صلاحية غير موثقة: custom_area.future_power');
 
         $this->actingAs($admin)

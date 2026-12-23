@@ -28,6 +28,7 @@ use Tests\TestCase;
 class BranchCakeAndSweetsNotificationFlowTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
     use \Tests\Concerns\PreparesBranchShipment;
 
     private Location $branch;

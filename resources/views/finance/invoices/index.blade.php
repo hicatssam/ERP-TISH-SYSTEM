@@ -76,7 +76,7 @@
                         {{ $inv->statusLabel() }}
                     </span>
                 </td>
-                <td>{{ $inv->issued_at?->format('Y-m-d') }}</td>
+                <td>{{ $inv->issued_at?->timezone(\App\Support\BusinessTime::timezone())->format('Y-m-d') }}</td>
                 <td>
                     <div class="actions">
                         <a href="{{ route('invoices.show', $inv) }}" class="btn btn-ghost btn-sm">عرض</a>

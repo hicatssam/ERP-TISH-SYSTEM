@@ -4,10 +4,13 @@ namespace Tests\Inventory;
 
 use App\Services\Inventory\InventoryExpiryService;
 use App\Services\Inventory\MetaWhatsAppGateway;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class InventoryExpiryBandTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_default_threshold_bands_are_non_overlapping(): void
     {
         $service = new InventoryExpiryService(

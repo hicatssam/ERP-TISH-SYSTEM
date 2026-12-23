@@ -113,7 +113,10 @@ final class AppendHospitalityService
                         $invoice->fresh(),
                         $user,
                         (int) $newItem->id,
-                    $approvedReason
+                        $approvedReason,
+                        // Adding a complimentary item must not require (or
+                        // silently grant) converting existing paid items.
+                        HospitalityPolicy::MODE_APPEND
                     );
 
                 $after = $this->summarize(

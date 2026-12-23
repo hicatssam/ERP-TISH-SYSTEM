@@ -227,4 +227,36 @@ class TishConfirmedQuantityAuthorizationTest extends TestCase
             $order->fresh()->invoice->getAttributes()
         );
     }
+
+    /**
+     * Positive control: with every permission the request passes the
+     * authorization gate, and the kitchen guard is what still protects a
+     * ticket that was already sent.
+     */
+    public function test_full_permissions_pass_authorization_but_not_the_kitchen_guard(): void
+    {
+        [$branch, $admin, $order] = $this->fixture();
+        $actor = User::query()->get()->first(fn ($user) => ! $user->isAdmin()
+            && (int) ($user->primaryLocation()?->id ?? 0) === (int) $branch->id);
+        $actor->syncRoles([]);
+        $actor->syncPermissions(['orders.view', 'orders.update', 'orders.cancel',
+            'restaurant_pos.cancellation.confirmed', 'restaurant_pos.cancellation.restore',
+            'restaurant_pos.kitchen.cancel_line']);
+        $stock = $this->stock($branch->id);
+        $item = $order->items()->where('quantity', '>', 1)->firstOrFail();
+
+        try {
+            app(OrderService::class)->updateOrder($order->fresh(), [
+                'customer_id' => $order->customer_id,
+                'payment_arrangement' => $order->getRawOriginal('payment_arrangement'),
+                'notes' => $order->notes,
+                'items' => [['id' => $item->id, 'quantity' => (float) $item->quantity - 1]],
+            ], $actor->fresh());
+            $this->fail('A line already sent to the kitchen was silently changed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertSame($stock, $this->stock($branch->id));
+    }
 }

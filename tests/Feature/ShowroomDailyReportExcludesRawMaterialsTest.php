@@ -16,6 +16,7 @@ use Tests\TestCase;
 class ShowroomDailyReportExcludesRawMaterialsTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function daily_sweets_report_keeps_finished_products_but_excludes_raw_materials_from_new_report_items(): void

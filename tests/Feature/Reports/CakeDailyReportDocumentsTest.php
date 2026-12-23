@@ -22,6 +22,7 @@ use Tests\TestCase;
 class CakeDailyReportDocumentsTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function daily_cake_print_and_pdf_use_the_full_document_and_excel_contains_raw_materials(): void
@@ -91,15 +92,9 @@ class CakeDailyReportDocumentsTest extends TestCase
             ->assertOk()->streamedContent();
         $this->assertStringStartsWith('%PDF', $pdf);
 
-        $export = $this->get(route('reports.native.export', [
+        // The spreadsheet belongs to the report centre, where it is retired.
+        $this->get(route('reports.native.export', [
             'report' => 'showroom-cake', 'format' => 'xlsx', 'report_id' => $report->id,
-        ]))->assertOk();
-        $file = $export->baseResponse->getFile()->getPathname();
-        $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($file);
-        $this->assertCount(3, $book->getAllSheets());
-        $this->assertSame('تقرير قسم الكيك', $book->getSheet(0)->getTitle());
-        $this->assertSame('طلبات المواد الخام للفرع', $book->getSheet(1)->getTitle());
-        $this->assertSame('طحين الكيك', $book->getSheet(1)->getCell('B2')->getValue());
-        $book->disconnectWorksheets();
+        ]))->assertNotFound();
     }
 }

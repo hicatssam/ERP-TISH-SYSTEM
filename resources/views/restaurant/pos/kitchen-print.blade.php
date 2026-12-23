@@ -25,6 +25,7 @@
         @foreach($order->kitchenTickets as $ticket)
             <h2>{{ $ticket->station?->name ?? 'المطبخ' }} · {{ $ticket->ticket_number }}</h2>
             @foreach($ticket->items as $item)
+                @continue($item->cancelled_at !== null)
                 <div class="item"><strong>{{ $item->product_name }}</strong><strong>× {{ (float) $item->quantity }}</strong></div>
                 @if($item->kitchen_notes)<div class="notes">{{ $item->kitchen_notes }}</div>@endif
             @endforeach

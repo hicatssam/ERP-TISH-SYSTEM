@@ -242,4 +242,80 @@ class TishAutomaticCancellationAuthorizationTest extends TestCase
             $order->fresh()->invoice->getAttributes()
         );
     }
+
+    public static function kitchenStates(): array
+    {
+        return [
+            'nothing started: every ingredient returns' => ['none', ['restore', 'restore']],
+            'everything started: nothing returns' => ['all', ['retain', 'retain']],
+            'one line started: only the other returns' => ['one', ['retain', 'restore']],
+        ];
+    }
+
+    /** Positive control: the 403s above come from the revoked permission. */
+    #[DataProvider('kitchenStates')]
+    public function test_automatic_cancellation_follows_the_kitchen_state(string $state, array $expected): void
+    {
+        [$branch, $admin, $order, $before] = $this->fixture();
+        $actor = User::query()->get()->first(fn ($user) => ! $user->isAdmin()
+            && (int) ($user->primaryLocation()?->id ?? 0) === (int) $branch->id);
+        $actor->syncRoles([]);
+        $actor->syncPermissions(['orders.cancel', 'restaurant_pos.cancellation.confirmed',
+            'restaurant_pos.cancellation.restore', 'restaurant_pos.cancellation.retain']);
+
+        $items = $order->items()->orderBy('id')->get();
+        $lines = \App\Models\KitchenTicketItem::query()
+            ->whereIn('order_item_id', $items->pluck('id'))->orderBy('order_item_id')->get();
+        $this->assertCount(2, $lines);
+        // The two lines may share a parent ticket, so only lines are started.
+        foreach ($state === 'all' ? $lines : ($state === 'one' ? $lines->take(1) : []) as $line) {
+            $line->forceFill(['status' => 'preparing', 'started_at' => now()])->save();
+        }
+
+        app(OrderService::class)->cancelOrder(
+            $order->fresh(), 'Automatic cancellation', $actor->fresh(), 'auto'
+        );
+
+        $this->assertSame('cancelled', $order->fresh()->statusValue());
+        $this->assertSame('cancelled', $order->fresh()->invoice->statusValue());
+        foreach ($items as $index => $item) {
+            $rows = DB::table('order_inventory_consumptions')
+                ->where('order_id', $order->id)->where('order_item_id', $item->id)->get();
+            $this->assertNotEmpty($rows);
+            foreach ($rows as $row) {
+                $expected[$index] === 'restore'
+                    ? $this->assertNotNull($row->restored_at)
+                    : $this->assertNull($row->restored_at);
+            }
+        }
+        $state === 'none'
+            ? $this->assertEquals($before, $this->stock($branch->id))
+            : $this->assertNotEquals($before, $this->stock($branch->id));
+
+        foreach ($this->journals($order) as $journal) {
+            $sum = DB::table('accounting_journal_lines')->where('accounting_journal_id', $journal->id)
+                ->selectRaw('SUM(debit) d, SUM(credit) c')->first();
+            $this->assertEqualsWithDelta((float) $sum->d, (float) $sum->c, 0.001);
+        }
+    }
+
+    public function test_cashier_window_request_accepts_auto_and_answers_json(): void
+    {
+        [$branch, $admin, $order] = $this->fixture();
+
+        $this->actingAs($admin)->postJson(route('orders.cancel', $order), [
+            'cancellation_reason' => 'طلب الزبون إلغاء الطلب',
+            'stock_disposition' => 'auto',
+        ])->assertOk()->assertExactJson([
+            'ok' => true, 'order_id' => $order->id, 'status' => 'cancelled',
+        ]);
+
+        // A repeated click must not reverse the stock a second time.
+        $stock = $this->stock($branch->id);
+        $this->actingAs($admin)->postJson(route('orders.cancel', $order), [
+            'cancellation_reason' => 'طلب الزبون إلغاء الطلب',
+            'stock_disposition' => 'auto',
+        ])->assertUnprocessable();
+        $this->assertSame($stock, $this->stock($branch->id));
+    }
 }

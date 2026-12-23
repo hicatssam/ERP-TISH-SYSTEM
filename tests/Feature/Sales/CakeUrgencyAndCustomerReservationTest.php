@@ -31,6 +31,7 @@ use Tests\TestCase;
 class CakeUrgencyAndCustomerReservationTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     private Location $branch;
     private Location $otherBranch;

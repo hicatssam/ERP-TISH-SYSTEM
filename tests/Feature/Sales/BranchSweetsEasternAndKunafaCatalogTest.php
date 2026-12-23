@@ -18,6 +18,7 @@ use Tests\TestCase;
 class BranchSweetsEasternAndKunafaCatalogTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function new_order_and_product_search_include_only_eastern_sweets_and_all_kunafa_varieties(): void

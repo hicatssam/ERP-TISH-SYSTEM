@@ -114,6 +114,18 @@ class PosCashierShiftSimulationTest extends TestCase
         }
     }
 
+    /** Exactly what a supervisor needs to cancel a confirmed order and restore its stock. */
+    private function grantConfirmedCancellation(User $user): void
+    {
+        foreach ([
+            'orders.cancel',
+            'restaurant_pos.cancellation.confirmed',
+            'restaurant_pos.cancellation.restore',
+        ] as $ability) {
+            $user->givePermissionTo(Permission::findOrCreate($ability, 'web'));
+        }
+    }
+
     private function fixture(int $stock = 40, bool $fullPos = true): array
     {
         $this->withoutMiddleware(EnsureModuleEnabled::class);
@@ -131,13 +143,11 @@ class PosCashierShiftSimulationTest extends TestCase
         // Accounting prerequisites for isolated POS tests.
 
         $this->assertTrue(app()->environment('testing'));
-        $this->assertSame(
-            'sqlite',
-            \Illuminate\Support\Facades\DB::connection()->getDriverName()
-        );
-        $this->assertSame(
-            ':memory:',
-            \Illuminate\Support\Facades\DB::connection()->getDatabaseName()
+        // Never on a real database: in-memory SQLite, or the MySQL job's *_test one.
+        $connection = \Illuminate\Support\Facades\DB::connection();
+        $this->assertTrue(
+            ($connection->getDriverName() === 'sqlite' && $connection->getDatabaseName() === ':memory:')
+            || ($connection->getDriverName() === 'mysql' && str_ends_with($connection->getDatabaseName(), '_test'))
         );
 
         if (! \App\Models\Currency::query()
@@ -751,6 +761,7 @@ class PosCashierShiftSimulationTest extends TestCase
     public function pos_19_paid_order_cannot_be_cancelled_before_refund(): void
     {
         $f = $this->fixture();
+        $this->grantConfirmedCancellation($f['cashier']);
         $p = $f['products'][0];
         $this->actingAs($f['cashier'])->postJson(
             route('restaurant.pos.orders.store'),
@@ -1177,6 +1188,7 @@ class PosCashierShiftSimulationTest extends TestCase
     public function pos_kitchen_queued_unpaid_item_cancellation_restores_stock_updates_invoice_and_audits(): void
     {
         $f = $this->fixture(5);
+        $this->grantConfirmedCancellation($f['cashier']);
         $this->kitchenFixture($f);
         $f['cashier']->givePermissionTo(Permission::findOrCreate('orders.cancel', 'web'));
         $payload = $this->orderPayload($f, [
@@ -1226,6 +1238,7 @@ class PosCashierShiftSimulationTest extends TestCase
     public function pos_kitchen_queued_cancel_never_changes_paid_or_preparing_items(): void
     {
         $f = $this->fixture(5);
+        $this->grantConfirmedCancellation($f['cashier']);
         $this->kitchenFixture($f);
         $f['cashier']->givePermissionTo(Permission::findOrCreate('orders.cancel', 'web'));
         $items = [
@@ -1435,6 +1448,7 @@ class PosCashierShiftSimulationTest extends TestCase
     public function pos_36_full_refund_allows_order_cancellation_and_restores_stock(): void
     {
         $f = $this->fixture(5);
+        $this->grantConfirmedCancellation($f['cashier']);
         $f['cashier']->givePermissionTo(Permission::findOrCreate('payments.refund', 'web'));
 
         $sourceAccount = \App\Models\LocationPaymentAccount::query()->create([
@@ -2416,6 +2430,7 @@ class PosCashierShiftSimulationTest extends TestCase
     public function complimentary_order_cancellation_has_no_financial_collection(): void
     {
         $f = $this->fixture();
+        $this->grantConfirmedCancellation($f['cashier']);
 
         $f['cashier']->givePermissionTo(
             \Spatie\Permission\Models\Permission::findOrCreate(
@@ -3044,7 +3059,7 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $actor->givePermissionTo(
             \Spatie\Permission\Models\Permission::findOrCreate(
-                'restaurant_pos.complimentary.create', 'web'
+                'restaurant_pos.hospitality.convert_order', 'web'
             )
         );
 
@@ -3178,7 +3193,7 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $actor->givePermissionTo(
             \Spatie\Permission\Models\Permission::findOrCreate(
-                'restaurant_pos.complimentary.create', 'web'
+                'restaurant_pos.hospitality.convert_order', 'web'
             )
         );
 
@@ -3229,7 +3244,7 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $actor->givePermissionTo(
             \Spatie\Permission\Models\Permission::findOrCreate(
-                'restaurant_pos.complimentary.create', 'web'
+                'restaurant_pos.hospitality.convert_item', 'web'
             )
         );
 
@@ -3442,7 +3457,7 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $actor->givePermissionTo(
             \Spatie\Permission\Models\Permission::findOrCreate(
-                'restaurant_pos.complimentary.create', 'web'
+                'restaurant_pos.hospitality.append_item', 'web'
             )
         );
 
@@ -3670,7 +3685,7 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $permission =
             \Spatie\Permission\Models\Permission::findOrCreate(
-                'restaurant_pos.complimentary.create',
+                'restaurant_pos.hospitality.append_item',
                 'web'
             );
 
@@ -3679,7 +3694,7 @@ class PosCashierShiftSimulationTest extends TestCase
         $actor->refresh();
 
         $this->assertFalse(
-            $actor->can('restaurant_pos.complimentary.create')
+            $actor->can('restaurant_pos.hospitality.append_item')
         );
 
         $line = [
@@ -3730,11 +3745,8 @@ class PosCashierShiftSimulationTest extends TestCase
 
             $this->fail('Unauthorized hospitality accepted.');
 
-        } catch (
-            \Illuminate\Validation\ValidationException |
-            \Illuminate\Auth\Access\AuthorizationException $e
-        ) {
-            $this->assertTrue(true);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
         }
 
         $this->assertSame($before, $snapshot());
@@ -3892,7 +3904,7 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $permission =
             \Spatie\Permission\Models\Permission::findOrCreate(
-                'restaurant_pos.complimentary.create', 'web'
+                'restaurant_pos.hospitality.append_item', 'web'
             );
 
         $actor->revokePermissionTo($permission);
@@ -3992,7 +4004,13 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $actor->givePermissionTo(
             \Spatie\Permission\Models\Permission::findOrCreate(
-                'restaurant_pos.complimentary.create',
+                'restaurant_pos.hospitality.append_item',
+                'web'
+            )
+        );
+        $actor->givePermissionTo(
+            \Spatie\Permission\Models\Permission::findOrCreate(
+                'restaurant_pos.hospitality.convert_order',
                 'web'
             )
         );
@@ -4129,7 +4147,8 @@ class PosCashierShiftSimulationTest extends TestCase
         $actor = $f['cashier'];
 
         foreach ([
-            'restaurant_pos.complimentary.create',
+            'restaurant_pos.hospitality.append_item',
+            'restaurant_pos.hospitality.convert_order',
             'restaurant_pos.orders.recent',
             'restaurant_pos.orders.details',
             'restaurant_pos.invoice.print',
@@ -4341,7 +4360,7 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $actor->givePermissionTo(
             \Spatie\Permission\Models\Permission::findOrCreate(
-                'restaurant_pos.complimentary.create',
+                'restaurant_pos.hospitality.convert_order',
                 'web'
             )
         );
@@ -4447,7 +4466,7 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $permission =
             \Spatie\Permission\Models\Permission::findOrCreate(
-                'restaurant_pos.complimentary.create',
+                'restaurant_pos.hospitality.append_item',
                 'web'
             );
 
@@ -5001,4 +5020,190 @@ class PosCashierShiftSimulationTest extends TestCase
         );
     }
 
+
+    private function collectionPayload(array $f, Order $order, float $amount, float $remaining): array
+    {
+        $cash = PaymentMethod::query()->firstOrCreate(['code' => 'cash-collection-test'], [
+            'name' => 'Cash', 'name_ar' => 'نقد', 'type' => 'cash',
+            'is_active' => true, 'requires_verification' => false,
+        ]);
+
+        return [
+            'location_id' => $f['branch']->id,
+            'payment_method_id' => $cash->id,
+            'amount' => $amount,
+            'expected_remaining' => $remaining,
+            'request_token' => (string) Str::uuid(),
+            'payment_received_confirmed' => 1,
+        ];
+    }
+
+    #[Test]
+    public function pos_collection_recovery_never_records_the_same_payment_twice(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+        $f['cashier']->givePermissionTo(Permission::findOrCreate('payments.record', 'web'));
+        $url = route('restaurant.pos.orders.collect-transfer', $order);
+        $state = fn () => [
+            \App\Models\Payment::query()->orderBy('id')->get()->toArray(),
+            $order->fresh()->invoice->only(['paid_amount', 'remaining_amount', 'total_amount']),
+            \Illuminate\Support\Facades\DB::table('accounting_journals')->orderBy('id')->get()->toArray(),
+            \Illuminate\Support\Facades\DB::table('accounting_journal_lines')->count(),
+        ];
+
+        // Partial collection whose answer is lost, then recovered.
+        $payload = $this->collectionPayload($f, $order, 4, 10);
+        $first = $this->actingAs($f['cashier'])->postJson($url, $payload)
+            ->assertOk()->assertJsonPath('replayed', false)
+            ->assertJsonPath('balance.remaining', 6);
+        $this->assertDatabaseCount('payments', 1);
+        $saved = $state();
+
+        foreach (range(1, 3) as $retry) {
+            $this->postJson($url, $payload)->assertOk()
+                ->assertJsonPath('replayed', true)
+                ->assertJsonPath('payment_id', $first->json('payment_id'))
+                ->assertJsonPath('balance.remaining', 6);
+        }
+        $this->assertEquals($saved, $state());
+
+        // The token cannot carry another amount, nor another cashier.
+        $this->postJson($url, ['amount' => 5] + $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('request_token');
+        $other = User::factory()->create();
+        $other->employee->locations()->attach($f['branch']->id, ['is_primary' => true]);
+        $other->syncPermissions($f['cashier']->getAllPermissions());
+        $this->actingAs($other)->postJson($url, $payload)->assertForbidden();
+        $this->assertEquals($saved, $state());
+
+        // A new token with an outdated balance is a duplicate in disguise.
+        $this->actingAs($f['cashier'])
+            ->postJson($url, ['request_token' => (string) Str::uuid()] + $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('amount');
+        $this->assertEquals($saved, $state());
+
+        // The rest is collected once and the account closes exactly.
+        $rest = $this->collectionPayload($f, $order, 6, 6);
+        $this->postJson($url, $rest)->assertOk()->assertJsonPath('balance.remaining', 0);
+        $this->postJson($url, $rest)->assertOk()->assertJsonPath('replayed', true);
+        $this->assertDatabaseCount('payments', 2);
+        $this->assertEquals(10, $order->fresh()->invoice->paid_amount);
+        $this->assertEquals(0, $order->fresh()->invoice->remaining_amount);
+    }
+
+    #[Test]
+    public function pos_transfer_reference_rule_matches_between_checkout_page_and_server(): void
+    {
+        $f = $this->fixture();
+        $payload = $this->orderPayload($f, [['product_id' => $f['products'][0]->id, 'quantity' => 1]]);
+
+        $page = $this->actingAs($f['cashier'])
+            ->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id]))->assertOk()->getContent();
+        // The server refuses a wallet payment without its number, so the
+        // cashier must have a visible field to enter it in.
+        $this->assertMatchesRegularExpression('/<input type="text" name="reference_number" id="rbReferenceNumber"/', $page);
+        $this->assertMatchesRegularExpression('/value="'.$f['method']->id.'"\s+data-type="electronic_wallet"\s+data-reference="1"/', $page);
+
+        $this->postJson(route('restaurant.pos.orders.store'), ['reference_number' => ' '] + $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('reference_number');
+        $this->assertDatabaseCount('orders', 0);
+        $this->postJson(route('restaurant.pos.orders.store'), $payload)->assertCreated();
+        $this->assertSame($payload['reference_number'], \App\Models\Payment::query()->sole()->reference_number);
+    }
+
+    #[Test]
+    public function pos_kitchen_prints_only_the_added_items_after_an_edit(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+        $f['cashier']->givePermissionTo(Permission::findOrCreate('orders.view', 'web'));
+        [$old, $added] = [$f['products'][0]->name, $f['products'][1]->name];
+        // The saved order can be reopened for editing from the cashier's own list.
+        $this->actingAs($f['cashier'])->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id]))
+            ->assertOk()->assertSee('data-unified-edit-url="'.route('restaurant.pos.orders.unified-edit.snapshot', $order).'"', false);
+        $snapshot = $this->actingAs($f['cashier'])
+            ->getJson(route('restaurant.pos.orders.unified-edit.snapshot', $order))->assertOk()->json('snapshot');
+        $token = (string) Str::uuid();
+        $this->postJson(route('restaurant.pos.orders.unified-edit.save', $order), [
+            'revision' => $snapshot['revision'], 'token' => $token, 'reason' => 'الزبون أضاف صنفًا',
+            'append_items' => [['product_id' => $f['products'][1]->id, 'quantity' => 2]],
+        ])->assertOk()->assertJsonCount(1, 'appended_item_ids');
+
+        $names = function (array $query) use ($order): array {
+            $html = $this->get(route('restaurant.pos.orders.kitchen-print', ['order' => $order] + $query))
+                ->assertOk()->getContent();
+            preg_match_all('/<strong class="kitchen-name[^>]*>\s*(.*?)\s*<\/strong>/s', $html, $rows);
+
+            return $rows[1];
+        };
+
+        foreach (['80', '58'] as $width) {
+            $this->assertSame([$added], $names(['format' => 'thermal', 'width' => $width, 'addition_token' => $token]));
+        }
+        // Without the thermal layout the token must still never print everything.
+        $this->assertSame([$added], $names(['addition_token' => $token]));
+        // A deliberate full reprint is unchanged.
+        $this->assertEqualsCanonicalizing([$old, $added], $names(['format' => 'thermal']));
+
+        $print = fn (string $value) => $this->get(route('restaurant.pos.orders.kitchen-print',
+            ['order' => $order, 'format' => 'thermal', 'addition_token' => $value]));
+        $print('not-a-token')->assertUnprocessable();
+        $print((string) Str::uuid())->assertNotFound();
+
+        $names(['addition_token' => $token.','.$token]);
+        $print($token.','.Str::uuid())->assertNotFound();
+        $print($token.',x')->assertUnprocessable();
+
+        // Two edits saved before printing share one ticket; nothing is left out.
+        $snapshot = $this->getJson(route('restaurant.pos.orders.unified-edit.snapshot', $order))->json('snapshot');
+        $second = (string) Str::uuid();
+        $this->postJson(route('restaurant.pos.orders.unified-edit.save', $order), [
+            'revision' => $snapshot['revision'], 'token' => $second, 'reason' => 'الزبون أضاف صنفًا آخر',
+            'append_items' => [['product_id' => $f['products'][0]->id, 'quantity' => 1]],
+        ])->assertOk();
+        $this->assertSame([$old], $names(['addition_token' => $second]));
+        $this->assertEqualsCanonicalizing([$added, $old], $names(['addition_token' => $token.','.$second]));
+
+        // Another cashier cannot print from someone else's edit.
+        $other = User::factory()->create();
+        $other->employee->locations()->attach($f['branch']->id, ['is_primary' => true]);
+        $other->syncPermissions([...$f['cashier']->getAllPermissions(), Permission::findOrCreate('invoices.view', 'web')]);
+        $this->actingAs($other);
+        $print($token)->assertForbidden();
+        $this->actingAs($f['cashier']);
+
+        // An edit that added nothing has no additions ticket to print.
+        $this->grantConfirmedCancellation($f['cashier']);
+        $f['cashier']->givePermissionTo(Permission::findOrCreate('restaurant_pos.kitchen.cancel_line', 'web'));
+        $snapshot = $this->getJson(route('restaurant.pos.orders.unified-edit.snapshot', $order))->json('snapshot');
+        $line = collect($snapshot['items'])->firstWhere('product_id', $f['products'][1]->id);
+        $reduced = (string) Str::uuid();
+        $this->postJson(route('restaurant.pos.orders.unified-edit.save', $order), [
+            'revision' => $snapshot['revision'], 'token' => $reduced, 'reason' => 'الزبون خفّض الكمية',
+            'reduce_items' => [['order_item_id' => $line['order_item_id'], 'quantity' => 1]],
+        ])->assertOk()->assertJsonCount(0, 'appended_item_ids');
+        $print($reduced)->assertUnprocessable();
+    }
+
+    #[Test]
+    public function pos_saved_order_is_reopened_only_for_a_cashier_who_may_edit_it(): void
+    {
+        $f = $this->fixture();
+        $sell = fn (User $cashier) => $this->actingAs($cashier)->postJson(route('restaurant.pos.orders.store'),
+            ['pos_request_token' => (string) Str::uuid()]
+            + $this->orderPayload($f, [['product_id' => $f['products'][0]->id, 'quantity' => 1]]))->assertCreated();
+
+        $f['cashier']->syncPermissions($f['cashier']->getAllPermissions()
+            ->reject(fn ($permission) => $permission->name === 'orders.update'));
+        $f['cashier'] = $f['cashier']->fresh();
+        $denied = $sell($f['cashier'])->assertJsonPath('unified_edit_url', null);
+        $this->getJson(route('restaurant.pos.orders.unified-edit.snapshot', $denied->json('order_id')))->assertForbidden();
+
+        foreach (['orders.view', 'orders.update', 'restaurant_pos.orders.details', 'restaurant_pos.drafts.update'] as $name) {
+            $f['cashier']->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
+        $f['cashier'] = $f['cashier']->fresh();
+        $allowed = $sell($f['cashier']);
+        $this->assertNotNull($allowed->json('unified_edit_url'));
+        $this->getJson($allowed->json('unified_edit_url'))->assertOk();
+    }
 }

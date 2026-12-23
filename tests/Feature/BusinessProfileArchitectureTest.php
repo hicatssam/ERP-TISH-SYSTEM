@@ -19,21 +19,24 @@ class BusinessProfileArchitectureTest extends TestCase
 
     public function test_business_profiles_are_registered(): void
     {
-        foreach (['bakery_sweets','restaurant','cafe','clothing','shoes','retail','general_trading','manufacturing'] as $code) {
+        foreach (['restaurant','cafe','clothing','shoes','retail','general_trading','manufacturing'] as $code) {
             $this->assertDatabaseHas('business_profiles', ['code' => $code]);
         }
+        $this->assertDatabaseMissing('business_profiles', ['code' => 'bakery_sweets']);
     }
 
-    public function test_bakery_profile_contains_existing_dahab_modules(): void
+    public function test_no_profile_offers_the_retired_bakery_modules(): void
     {
-        $profile = BusinessProfile::query()->where('code', 'bakery_sweets')->firstOrFail();
-        $codes = $profile->modules()->pluck('modules.code')->all();
+        foreach (BusinessProfile::query()->with('modules')->get() as $profile) {
+            $codes = $profile->modules->pluck('code')->all();
+            $this->assertNotContains('cake_orders', $codes, $profile->code);
+            $this->assertNotContains('bakery', $codes, $profile->code);
+        }
 
-        $this->assertContains('cake_orders', $codes);
-        $this->assertContains('bakery', $codes);
-        $this->assertContains('inventory', $codes);
-        $this->assertContains('purchasing', $codes);
-        $this->assertContains('finance', $codes);
-        $this->assertNotContains('restaurant_tables', $codes);
+        $restaurant = BusinessProfile::query()->where('code', 'restaurant')->firstOrFail()
+            ->modules()->pluck('modules.code')->all();
+        foreach (['inventory', 'purchasing', 'finance', 'restaurant_tables'] as $code) {
+            $this->assertContains($code, $restaurant);
+        }
     }
 }

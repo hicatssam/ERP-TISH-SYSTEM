@@ -413,6 +413,19 @@ class KitchenTicketService
                 continue;
             }
 
+            // Likewise a lower quantity is accepted only once every ticket line
+            // is still queued and already carries that same quantity.
+            if ($quantityChanged && ! $notesChanged
+                && (float) $incoming['quantity'] > 0
+                && (float) $incoming['quantity'] < (float) $item->quantity) {
+                $ticketLines = $item->kitchenTicketItems()->get();
+                if ($ticketLines->count() === 1
+                    && ($ticketLines->first()->status?->value) === KitchenTicketStatus::QUEUED->value
+                    && abs((float) $ticketLines->first()->quantity - (float) $incoming['quantity']) < 0.000001) {
+                    continue;
+                }
+            }
+
             if ($quantityChanged || $notesChanged) {
                 throw ValidationException::withMessages([
                     'items' =>
@@ -592,8 +605,27 @@ class KitchenTicketService
         User $actor,
         OrderService $orders
     ): Order {
+        return $this->reduceQueuedLine(
+            $order, $orderItemId, 0.0, $reason, $actor, $orders
+        );
+    }
+
+    /**
+     * Lower one line the kitchen has not started yet, zero meaning cancel it.
+     * Ticket, order, stock, invoice and ledger move together or not at all.
+     */
+    public function reduceQueuedLine(
+        Order $order,
+        int $orderItemId,
+        float $newQuantity,
+        string $reason,
+        User $actor,
+        OrderService $orders
+    ): Order {
+        $newQuantity = round($newQuantity, 3);
+
         return DB::transaction(function () use (
-            $order, $orderItemId, $reason, $actor, $orders
+            $order, $orderItemId, $newQuantity, $reason, $actor, $orders
         ): Order {
             $locked = Order::query()->whereKey($order->id)
                 ->lockForUpdate()->firstOrFail();
@@ -630,7 +662,13 @@ class KitchenTicketService
             if (! $line || (float) $line->quantity <= 0) {
                 throw ValidationException::withMessages(['order_item_id' => 'العنصر غير متاح للإلغاء.']);
             }
-            if ($items->filter(fn ($item) => (float) $item->quantity > 0)->count() <= 1) {
+            if ($newQuantity < 0 || $newQuantity >= (float) $line->quantity) {
+                throw ValidationException::withMessages([
+                    'order_item_id' => 'يجب أن تكون الكمية الجديدة أقل من الكمية الحالية.',
+                ]);
+            }
+            $cancelled = $newQuantity == 0.0;
+            if ($cancelled && $items->filter(fn ($item) => (float) $item->quantity > 0)->count() <= 1) {
                 throw ValidationException::withMessages([
                     'order_item_id' => 'لا يمكن إلغاء آخر عنصر بهذه العملية؛ استخدم إلغاء الطلب كاملًا.',
                 ]);
@@ -658,11 +696,22 @@ class KitchenTicketService
             }
 
             $now = now();
-            KitchenTicketItem::query()->whereIn('id', $lines->pluck('id'))->update([
-                'status' => KitchenTicketStatus::CANCELLED->value,
-                'cancelled_at' => $now,
-            ]);
-            foreach ($tickets as $ticket) {
+            if ($cancelled) {
+                KitchenTicketItem::query()->whereIn('id', $lines->pluck('id'))->update([
+                    'status' => KitchenTicketStatus::CANCELLED->value,
+                    'cancelled_at' => $now,
+                ]);
+            } elseif ($lines->count() !== 1
+                || abs((float) $lines->first()->quantity - (float) $line->quantity) > 0.000001) {
+                // One line split over several tickets has no single quantity to lower.
+                throw ValidationException::withMessages([
+                    'order_item_id' => 'الصنف موزع على أكثر من تذكرة مطبخ؛ يحتاج إلى مراجعة المسؤول.',
+                ]);
+            } else {
+                $lines->first()->update(['quantity' => $newQuantity]);
+                $tickets->each->touch();
+            }
+            foreach ($cancelled ? $tickets : [] as $ticket) {
                 $remaining = $ticket->items()->whereNotIn('status', [
                     KitchenTicketStatus::CANCELLED->value,
                     KitchenTicketStatus::SERVED->value,
@@ -683,7 +732,7 @@ class KitchenTicketService
                 'notes' => $locked->notes,
                 'items' => $items->map(fn ($item): array => [
                     'id' => $item->id,
-                    'quantity' => (int) $item->id === $orderItemId ? 0 : (float) $item->quantity,
+                    'quantity' => (int) $item->id === $orderItemId ? $newQuantity : (float) $item->quantity,
                     'kitchen_notes' => $item->kitchen_notes,
                 ])->all(),
             ], $actor);
@@ -692,12 +741,14 @@ class KitchenTicketService
             // an audit record cannot be persisted.
             ActivityLog::query()->create([
                 'user_id' => $actor->id,
-                'action' => 'restaurant.pos.kitchen_line_cancelled',
+                'action' => $cancelled
+                    ? 'restaurant.pos.kitchen_line_cancelled'
+                    : 'restaurant.pos.kitchen_line_reduced',
                 'module' => 'restaurant',
                 'record_type' => 'orders',
                 'record_id' => $locked->id,
                 'old_values' => ['order_item_id' => $line->id, 'quantity' => (float) $line->quantity],
-                'new_values' => ['order_item_id' => $line->id, 'quantity' => 0],
+                'new_values' => ['order_item_id' => $line->id, 'quantity' => $newQuantity],
                 'metadata' => [
                     'location_id' => $locked->location_id,
                     'reason' => $reason,

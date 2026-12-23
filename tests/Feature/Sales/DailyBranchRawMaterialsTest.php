@@ -23,6 +23,7 @@ use Tests\TestCase;
 class DailyBranchRawMaterialsTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
 
     #[Test]

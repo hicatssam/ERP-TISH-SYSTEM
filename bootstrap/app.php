@@ -46,7 +46,12 @@ return Application::configure(basePath: dirname(__DIR__))
             ->onOneServer();
     })
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->appendToGroup('web', \App\Http\Middleware\EnsureActivityModules::class);
+        // Cake and bakery pages are retired in Tish: direct URLs must stay
+        // closed for everyone, administrators included.
+        $middleware->appendToGroup('web', [
+            \App\Http\Middleware\BlockLegacyBakeryRoutes::class,
+            \App\Http\Middleware\EnsureActivityModules::class,
+        ]);
         // Non-sensitive locale preference must be readable by browser JS and Laravel.
         $middleware->encryptCookies(except: ['dahab_menu_lang']);
         $middleware->alias([

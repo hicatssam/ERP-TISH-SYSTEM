@@ -36,7 +36,9 @@ class CircularMenuDesignTest extends TestCase
         $shared = file_get_contents(resource_path('views/customer-menu/partials/styles.blade.php'));
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-circular-ui.css'));
 
-        $this->assertStringContainsString('id="pwaInstallBtn" aria-label="ثبّت المنيو"', $install);
+        $this->assertMatchesRegularExpression(
+            "/id=\"pwaInstallBtn\" aria-label=\"\\{\\{[^}]*'Install menu' : 'ثبّت المنيو' \\}\\}\"/u", $install
+        );
         $this->assertStringContainsString('tish-circular-ui.css', $shared);
         $this->assertMatchesRegularExpression('/tish-circular-ui\\.css.*\\?v=\\d+/', $shared);
         $this->assertStringContainsString('body.crisp-customer-menu #pwaInstallBtn', $css);
@@ -59,14 +61,14 @@ class CircularMenuDesignTest extends TestCase
         $this->assertStringContainsString("->filter(fn (array \$row): bool", $controller);
         $this->assertStringContainsString("\$row['available']", $controller);
         $this->assertStringContainsString('tish-complete-meal', $product);
-        $this->assertStringContainsString('data-addon-expand', $product);
-        $this->assertStringContainsString('data-addon-extra', $product);
-        $this->assertStringContainsString('aria-expanded', $product);
-        $this->assertStringContainsString('tish-install-inline', $product);
+        // Every add-on is shown, so nothing is hidden behind an expand button.
+        $this->assertStringNotContainsString('<button class="tish-addon-expand', $product);
         $this->assertStringContainsString('tish-addon-group-title', $css);
         $this->assertStringContainsString('data-addon-id', $product);
-        $this->assertStringContainsString('CM.addToCart(item.id, 1)', $product);
-        $this->assertStringContainsString('item.requiresChoices || item.isVariantProduct', $product);
+        // An add-on that needs choices is a link to its page, never a direct add.
+        $this->assertMatchesRegularExpression(
+            '/@if\(\$addOn\[\'requires_choices\'\]\)\s*<a class="tish-addon-pick".*?@else\s*<button class="tish-addon-add"/s', $product
+        );
         $this->assertStringContainsString('tish-addon-card', $css);
     }
 

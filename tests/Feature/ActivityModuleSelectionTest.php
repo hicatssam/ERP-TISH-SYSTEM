@@ -66,7 +66,7 @@ class ActivityModuleSelectionTest extends TestCase
             $this->assertFalse($modules->isEnabled($code), $code);
             $this->assertDatabaseHas('modules', ['code' => $code, 'is_active' => false]);
         }
-        $this->assertDatabaseHas('business_profiles', ['code' => 'bakery_sweets']);
+        $this->assertDatabaseMissing('business_profiles', ['code' => 'bakery_sweets']);
     }
 
     public function test_inventory_and_production_can_be_omitted_for_restaurant(): void
@@ -79,13 +79,23 @@ class ActivityModuleSelectionTest extends TestCase
 
     public function test_switching_back_to_bakery_disables_restaurant_dependents(): void
     {
+        // Retired in Tish: the switch is refused and the restaurant keeps running.
         $this->applyActivity('restaurant', ['restaurant_pos', 'restaurant_tables', 'kds', 'production']);
-        $this->applyActivity('bakery_sweets', ['cake_orders', 'production']);
+        try {
+            $this->applyActivity('bakery_sweets', ['cake_orders', 'production']);
+            $this->fail('The retired bakery activity was selected.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        }
+        try {
+            app(ModuleService::class)->selection('bakery_sweets', ['cake_orders']);
+            $this->fail('A retired module was selected.');
+        } catch (ValidationException) {
+        }
         $modules = app(ModuleService::class);
-        $this->assertTrue($modules->isEnabled('cake_orders'));
-        $this->assertTrue($modules->isEnabled('production'));
+        $this->assertFalse($modules->isEnabled('cake_orders'));
+        $this->assertFalse($modules->isEnabled('bakery'));
         foreach (['restaurant', 'restaurant_pos', 'restaurant_tables', 'kitchen', 'kds'] as $code) {
-            $this->assertFalse($modules->isEnabled($code), $code);
+            $this->assertTrue($modules->isEnabled($code), $code);
         }
     }
 

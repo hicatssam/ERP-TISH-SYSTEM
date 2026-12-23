@@ -23,7 +23,14 @@ class PaymentCheckoutSettingsTest extends TestCase
     {
         $policy = app(PaymentCheckoutSettings::class);
 
-        $this->assertCount(count(PaymentArrangement::cases()), $policy->posOptions());
+        // Every standard arrangement stays available. Hospitality is not a
+        // payment choice: it is authorised separately (PosComplimentaryGuard).
+        $this->assertSame(PaymentArrangement::standardCases(), $policy->posOptions());
+        $this->assertSame(
+            [PaymentArrangement::Complimentary],
+            array_values(array_filter(PaymentArrangement::cases(),
+                fn ($case) => ! in_array($case, $policy->posOptions(), true)))
+        );
         $this->assertTrue($policy->customerCashEnabled());
         $this->assertTrue($policy->customerNonCashEnabled());
     }

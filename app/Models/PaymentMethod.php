@@ -46,6 +46,13 @@ class PaymentMethod extends Model
         'manual',
     ];
 
+    /** Whether the cashier checkout must send a transaction number. */
+    public function requiresPosReference(): bool
+    {
+        return (string) $this->type !== 'cash'
+            && ((bool) $this->requires_reference || $this->requiresCustomerVerification());
+    }
+
     public function requiresCustomerVerification(): bool
     {
         return (string) $this->type !== 'cash'

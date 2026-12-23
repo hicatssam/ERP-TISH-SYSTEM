@@ -53,10 +53,13 @@
     $tishAdditionIds = null;
 
     if ($includeKitchen && request()->filled('addition_token')) {
-        $tishToken = (string) request()->query('addition_token');
+        // One token per saved edit; several edits may share one ticket.
+        $tishTokens = is_string(request()->query('addition_token'))
+            ? array_unique(explode(',', request()->query('addition_token'))) : [];
 
         abort_unless(
-            \Illuminate\Support\Str::isUuid($tishToken),
+            $tishTokens !== [] && count($tishTokens) <= 20
+                && collect($tishTokens)->every(fn ($token) => \Illuminate\Support\Str::isUuid($token)),
             422
         );
 
@@ -66,18 +69,22 @@
             $tishMeta = json_decode($tishMeta, true);
         }
 
-        $tishEdit = $tishMeta['pos_unified_edits'][$tishToken] ?? null;
+        $tishAdditionIds = collect();
 
-        abort_unless(is_array($tishEdit), 404);
+        foreach ($tishTokens as $tishToken) {
+            $tishEdit = $tishMeta['pos_unified_edits'][$tishToken] ?? null;
 
-        abort_unless(
-            (int) ($tishEdit['user_id'] ?? 0) === (int) auth()->id(),
-            403
-        );
+            abort_unless(is_array($tishEdit), 404);
 
-        $tishAdditionIds = collect(
-            $tishEdit['appended_item_ids'] ?? []
-        )->map(fn ($id) => (int) $id)->unique()->values();
+            abort_unless(
+                (int) ($tishEdit['user_id'] ?? 0) === (int) auth()->id(),
+                403
+            );
+
+            $tishAdditionIds = $tishAdditionIds->merge($tishEdit['appended_item_ids'] ?? []);
+        }
+
+        $tishAdditionIds = $tishAdditionIds->map(fn ($id) => (int) $id)->unique()->values();
 
         abort_if($tishAdditionIds->isEmpty(), 422);
 

@@ -54,9 +54,14 @@ class InventoryStockVisibilityTest extends TestCase
         $this->actingAs($user)->get(route('inventory.index'))
             ->assertOk()->assertSee('الوحدة')->assertSee('قطعة');
 
-        $this->actingAs($user)->get(route('inventory.index', ['stock' => 'out']))
-            ->assertOk()->assertSee('منتجات نافدة')->assertSee('Empty')
-            ->assertSee('Missing')->assertSee('Draft Burger')->assertDontSee('Foreign')
-            ->assertDontSee('Finished Cake');
+        $names = fn (array $query) => collect($this->actingAs($user)
+            ->get(route('inventory.index', $query))->assertOk()
+            ->assertDontSee('Foreign')->viewData('paginator')->items())->pluck('name')->sort()->values()->all();
+
+        // Raw materials: the exhausted one, and the one linked without a stock row.
+        $this->assertSame(['Empty', 'Missing'], $names(['stock' => 'out', 'kind' => 'raw']));
+        // Finished goods have their own filter. A product that only appears in a
+        // draft order is not part of the branch stock.
+        $this->assertSame(['Finished Cake'], $names(['stock' => 'out', 'kind' => 'finished']));
     }
 }

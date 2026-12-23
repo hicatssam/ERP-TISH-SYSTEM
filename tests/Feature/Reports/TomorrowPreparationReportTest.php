@@ -18,6 +18,7 @@ use Tests\TestCase;
 class TomorrowPreparationReportTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function it_aggregates_tomorrows_sweets_by_product_unit_and_branch_without_counting_cancelled_or_completed(): void

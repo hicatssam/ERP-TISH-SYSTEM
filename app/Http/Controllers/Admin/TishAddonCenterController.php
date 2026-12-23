@@ -29,4 +29,15 @@ class TishAddonCenterController extends Controller {
   $products=Product::query()->where('is_raw_material',false)->where('is_active',true)->orderBy('name_ar')->get(['id','name','name_ar']);
   return view('admin.products.addons-center',compact('addons','locations','location','estimates','products'));
  }
+ public function edit(Request $request, Modifier $modifier) {
+  abort_unless($request->user()?->isAdmin() && $request->user()->can('products.update'),403);
+  $modifier->load(['group.productLinks.product','ingredientAdjustments.ingredientProduct']);
+  $links=$modifier->group?->productLinks ?? collect();
+  abort_unless($links->count()===1 && $links->first()->product && $links->first()->product_variant_id===null,409);
+  $product=$links->first()->product;
+  $adjustments=$modifier->ingredientAdjustments;
+  abort_unless($adjustments->count()===1 && $adjustments->first()->ingredientProduct,409);
+  $raws=Product::query()->where('is_raw_material',true)->where('is_active',true)->orderBy('name_ar')->get();
+  return view('admin.products.addon-edit',compact('modifier','product','raws'));
+ }
 }

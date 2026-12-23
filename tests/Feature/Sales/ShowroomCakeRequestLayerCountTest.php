@@ -19,6 +19,7 @@ use Tests\TestCase;
 class ShowroomCakeRequestLayerCountTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function branch_cake_requests_preserve_layer_count_on_create_and_update(): void

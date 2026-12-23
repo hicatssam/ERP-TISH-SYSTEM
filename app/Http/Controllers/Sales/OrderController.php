@@ -674,6 +674,16 @@ class OrderController extends Controller
             $request->user()
         );
 
+        // The cashier window submits this form with fetch() and only accepts
+        // an explicit confirmation of the cancelled order.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'order_id' => (int) $updatedOrder->id,
+                'status' => $updatedOrder->statusValue(),
+            ])->header('Cache-Control', 'no-store, private');
+        }
+
         return back()->with(
             'success',
             'تم إلغاء الطلب.'

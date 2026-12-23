@@ -211,7 +211,9 @@ class RestaurantPosController extends Controller
         $order->load(['location', 'restaurantTable', 'kitchenTickets.station', 'kitchenTickets.items']);
         abort_unless($order->kitchenTickets->isNotEmpty(), 404);
 
-        if ($request->query('format') === 'thermal') {
+        // Only the thermal layout can print additions alone. Never fall back to
+        // the full ticket: the kitchen would prepare the old items twice.
+        if ($request->query('format') === 'thermal' || $request->filled('addition_token')) {
             return view('restaurant.pos.thermal-print', [
                 'order'=>$order,'invoice'=>null,'includeKitchen'=>true,
                 'paperWidth'=>$request->query('width') === '58' ? 58 : 80,
@@ -719,6 +721,7 @@ class RestaurantPosController extends Controller
                 'revision',
                 'token',
                 'cancel_items',
+                'reduce_items',
                 'append_items',
                 'reason',
             ])
@@ -2745,7 +2748,11 @@ if (!$actor->isAdmin() &&
                 'status' => $status,
 
                 // TISH-KOT-KEEP-OPEN-V1
+                // Offered only to those who may edit; anyone else goes straight
+                // to the next order instead of keeping a cart already sold.
                 'unified_edit_url' => $status === 'confirmed'
+                    && $request->user()->can('view', $order)
+                    && $request->user()->can('update', $order)
                     ? route('restaurant.pos.orders.unified-edit.snapshot', ['order' => $order])
                     : null,
 

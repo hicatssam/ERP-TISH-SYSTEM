@@ -24,6 +24,7 @@ use Tests\TestCase;
 class SpecialCakeWorkflowAndNotificationsTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     protected function setUp(): void
     {

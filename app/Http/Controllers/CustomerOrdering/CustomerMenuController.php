@@ -35,18 +35,27 @@ class CustomerMenuController extends Controller
     }
 
     // TISH-DIRECT-BRANCH-V131
-    public function index(Request $request): RedirectResponse
+    public function index(Request $request): View|RedirectResponse
     {
-        $branch = Location::query()
-            ->branches()
-            ->active()
-            ->where('code', 'B01')
-            ->firstOrFail();
+        $branches = Location::query()->branches()->active()
+            ->orderBy('id')->get(['id', 'code', 'name', 'address']);
 
-        return redirect()->route('customer-menu.show', [
-            'location' => $branch->code,
-            'branch_selected' => 1,
-            ...$request->only(['lang', 'table', 'qr', 'source']),
+        // B01 opens directly. The chooser is only for an explicit request, or
+        // when there is no active branch to open.
+        if (! $request->boolean('choose') && $branches->isNotEmpty()) {
+            $branch = $branches->firstWhere('code', 'B01') ?? $branches->first();
+
+            return redirect()->route('customer-menu.show', [
+                'location' => $branch->code,
+                'branch_selected' => 1,
+                ...$request->only(['lang', 'table', 'qr', 'source']),
+            ]);
+        }
+
+        return view('customer-menu.branches', [
+            'branches' => $branches,
+            'branding' => $this->branding(),
+            'theme' => $this->theme(),
         ]);
     }
 

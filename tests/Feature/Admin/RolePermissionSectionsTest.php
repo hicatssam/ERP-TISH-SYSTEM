@@ -64,15 +64,13 @@ class RolePermissionSectionsTest extends TestCase
             $url = $name === 'roles.create' ? route($name) : route($name, $role);
             $response = $this->actingAs($admin)->get($url)->assertOk()
                 ->assertSee('ابحث باسم الإجراء أو كود الصلاحية')
-                ->assertSee('طلبات الكيك الخاصة')
-                ->assertSee('طلبات كيك الفروع')
                 ->assertSee('الرواتب والأجور')
-                ->assertSee('صلاحية قديمة')
                 ->assertSee('name="permissions[]"', false);
 
+            // Retired cake grants are never offered; everything else appears once.
             foreach ([$special, $branch, $other, $legacy] as $permission) {
                 $this->assertSame(
-                    1,
+                    $permission->is($other) ? 1 : 0,
                     substr_count($response->getContent(), 'value="'.$permission->name.'"'),
                     'Duplicate or omitted checkbox: '.$permission->name
                 );
@@ -81,8 +79,7 @@ class RolePermissionSectionsTest extends TestCase
 
         $this->actingAs($admin)->get(route('roles.show', $role))
             ->assertOk()
-            ->assertSee('أرشفة الطلب الخاص ومرفقاته')
-            ->assertSee('طلبات كيك الفروع والكمية المحجوزة')
+            // The role page stays truthful about grants that are still stored.
             ->assertSee('cake_orders.archive')
             ->assertSee('showroom_cake_requests.reservations');
 
@@ -106,13 +103,22 @@ class RolePermissionSectionsTest extends TestCase
         Permission::findOrCreate('showroom_cake_requests.view', 'web');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
+        // Retired cake grants cannot be handed out at all, not even one of them.
+        foreach (['cake_orders.view', 'showroom_cake_requests.view'] as $retired) {
+            $this->actingAs($admin)->put(route('roles.update', $role), [
+                'name' => $role->name,
+                'permissions' => [$retired],
+            ])->assertForbidden();
+        }
+        $this->assertSame([], $role->fresh()->permissions->pluck('name')->all());
+
+        // A live permission is saved alone, without widening the role.
+        Permission::findOrCreate('orders.view', 'web');
+        Permission::findOrCreate('orders.create', 'web');
         $this->actingAs($admin)->put(route('roles.update', $role), [
             'name' => $role->name,
-            'permissions' => ['cake_orders.view'],
+            'permissions' => ['orders.view'],
         ])->assertRedirect(route('roles.index'));
-
-        $names = $role->fresh()->permissions->pluck('name')->all();
-        $this->assertSame(['cake_orders.view'], $names);
-        $this->assertNotContains('showroom_cake_requests.view', $names);
+        $this->assertSame(['orders.view'], $role->fresh()->permissions->pluck('name')->all());
     }
 }

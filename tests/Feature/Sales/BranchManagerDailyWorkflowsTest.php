@@ -15,6 +15,7 @@ use Tests\TestCase;
 class BranchManagerDailyWorkflowsTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function branch_manager_can_access_four_workflows_without_gaining_accountant_or_factory_approval(): void
@@ -83,17 +84,17 @@ class BranchManagerDailyWorkflowsTest extends TestCase
     {
         $view = file_get_contents(resource_path('views/admin/dashboard/partials/quick-access.blade.php'));
 
-        foreach ([
-            'showroom-sweets-requests.create',
-            'cake-orders.create',
-            'showroom-cake-requests.create',
-            'showroom-daily-reports.index',
-        ] as $routeName) {
+        foreach (['orders.create', 'stock-requests.create', 'cash-sessions.index', 'restaurant.pos.index'] as $routeName) {
             $this->assertStringContainsString("'route' => '".$routeName."'", $view);
+            $this->assertTrue(\Illuminate\Support\Facades\Route::has($routeName));
         }
 
-        $this->assertStringContainsString("'permission' => 'showroom_daily_reports.manage_branch'", $view);
-        $this->assertStringContainsString('ترحيل التقرير اليومي للمحاسبة', $view);
+        // Retired in Tish: no shortcut may lead back to cakes or sweets.
+        foreach (['cake', 'showroom', 'sweets'] as $retired) {
+            $this->assertStringNotContainsString($retired, $view);
+        }
+
         $this->assertStringContainsString("&& \$dashboardUser->can(\$shortcut['permission'])", $view);
+        $this->assertStringContainsString("\$moduleEnabled(\$shortcut['module'])", $view);
     }
 }

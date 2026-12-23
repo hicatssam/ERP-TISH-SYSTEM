@@ -43,8 +43,8 @@ test('four POS actions distinguish draft, unpaid kitchen print, payment and paid
  assert.match(view,/id="rbBillPaymentBtn"/);
  assert.match(view,/id="rbBillPrintBtn"/);
  assert.match(view,/billPaymentBtn.addEventListener\('click', \(\) => openCheckout\('bill_payment'\)\)/);
- assert.match(view,/billPrintBtn.addEventListener\('click', \(\) => openCheckout\('bill_print'\)\)/);
- assert.match(view,/kotPrintBtn.addEventListener\('click', \(\) => submitOrder\('kot_print'\)\)/);
+ assert.match(view,/billPrintBtn\.addEventListener\('click', \(\) => \{\s*if \(tishUnifiedPrintV19\('invoice'\)\) return;\s*openCheckout\('bill_print'\);/);
+ assert.match(view,/kotPrintBtn\.addEventListener\('click', \(\) => \{\s*if \(tishUnifiedPrintV19\('kitchen'\)\) return;\s*submitOrder\('kot_print'\);/);
  assert.match(view,/saveDraftBtn.addEventListener\('click', saveLocalDraft\)/);
  assert.match(view,/const draft=serializeDraft\(\)/);
  assert.match(view,/tishWriteRecovery\(draft\)/);
@@ -69,8 +69,11 @@ test('POS four action cards expose clear labels, icons, sublabels, and accessibl
 test('server enforces immediate two-entry mixed payment and atomic full settlement', () => {
  assert.match(request,/'split_payments' => \['nullable', 'array', 'size:2'\]/);
  assert.match(request,/PaymentArrangement::PayNow->value/);
- assert.match(request,/requiresCustomerVerification\(\)/);
- assert.match(request,/requires_reference/);
+ assert.equal((request.match(/\$method->requiresPosReference\(\)/g) || []).length, 2);
+ const method = fs.readFileSync(path.join(root, 'app/Models/PaymentMethod.php'), 'utf8');
+ const rule = method.slice(method.indexOf('function requiresPosReference'), method.indexOf('function requiresCustomerVerification'));
+ assert.match(rule,/type !== 'cash'/);
+ assert.match(rule,/requires_reference \|\| \$this->requiresCustomerVerification\(\)/);
  assert.match(request,/split_payments\.\$index\.reference_number/);
  assert.match(request,/split_payments\.\$index\.payment_received_confirmed/);
  assert.match(service,/\$splitPayments = \$data\['split_payments'\]/);

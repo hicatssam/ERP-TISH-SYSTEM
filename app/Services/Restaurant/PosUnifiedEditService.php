@@ -294,6 +294,14 @@ final class PosUnifiedEditService
 
                         'cancel_queued' => $canCancel,
 
+                        // Lowering only. More units are appended as a new
+                        // line, so the kitchen prints just the extra units.
+                        'reduce_quantity' =>
+                            $queued
+                            && $kitchenLines->count() === 1
+                            && $canReduce
+                            && !$financiallyRestricted,
+
                         'append_additional_quantity' =>
                             !$financiallyRestricted
                             && $actor->can('orders.create'),
@@ -368,6 +376,19 @@ final class PosUnifiedEditService
                 'cancel_items.*' => [
                     'required', 'integer', 'min:1', 'distinct',
                 ],
+                'reduce_items' => [
+                    'sometimes', 'array', 'max:50',
+                ],
+                'reduce_items.*' => [
+                    'required', 'array:order_item_id,quantity',
+                ],
+                'reduce_items.*.order_item_id' => [
+                    'required', 'integer', 'min:1', 'distinct',
+                ],
+                'reduce_items.*.quantity' => [
+                    'required', 'numeric', 'min:0.001',
+                    'max:9999', 'decimal:0,3',
+                ],
                 'append_items' => [
                     'sometimes', 'array', 'max:50',
                 ],
@@ -411,10 +432,23 @@ final class PosUnifiedEditService
         $ids = array_map('intval', $data['cancel_items'] ?? []);
         sort($ids);
 
+        // TISH-UNIFIED-EDIT-REDUCE-V1
+        $reductions = [];
+        foreach ($data['reduce_items'] ?? [] as $row) {
+            $reductions[(int) $row['order_item_id']] =
+                round((float) $row['quantity'], 3);
+        }
+        ksort($reductions);
+
+        $this->requireCondition(
+            array_intersect($ids, array_keys($reductions)) === [],
+            'لا يمكن إلغاء الصنف وتخفيض كميته في نفس العملية.'
+        );
+
         $appendItems = array_values($data['append_items'] ?? []);
 
         $this->requireCondition(
-            $ids !== [] || $appendItems !== [],
+            $ids !== [] || $reductions !== [] || $appendItems !== [],
             'لا توجد تعديلات للحفظ.'
         );
 
@@ -423,16 +457,24 @@ final class PosUnifiedEditService
             'يرجى إدخال سبب واضح للتعديل.'
         );
 
-        $hash = hash('sha256', json_encode([
+        $fingerprint = [
             (int) $actor->id,
             $data['revision'],
             $ids,
             trim($data['reason']),
             $appendItems,
-        ], JSON_THROW_ON_ERROR));
+        ];
+        // Added only when used, so attempts saved before this feature
+        // still replay with their original hash.
+        if ($reductions !== []) {
+            $fingerprint[] = $reductions;
+        }
+        $hash = hash('sha256', json_encode(
+            $fingerprint, JSON_THROW_ON_ERROR
+        ));
 
         return DB::transaction(function () use (
-            $order, $actor, $data, $token, $ids, $hash, $appendItems
+            $order, $actor, $data, $token, $ids, $reductions, $hash, $appendItems
         ): array {
             $locked = Order::query()
                 ->lockForUpdate()
@@ -522,6 +564,17 @@ final class PosUnifiedEditService
                 );
             }
 
+            foreach ($reductions as $id => $quantity) {
+                $line = $items->get($id);
+
+                $this->requireCondition(
+                    $line !== null
+                    && $line['capabilities']['reduce_quantity']
+                    && $quantity < $line['quantity'],
+                    'يوجد صنف لا يمكن تخفيض كميته مباشرة.'
+                );
+            }
+
             $kitchen = app(
                 \App\Services\Kitchen\KitchenTicketService::class
             );
@@ -553,6 +606,19 @@ final class PosUnifiedEditService
                 );
             }
 
+            foreach ($reductions as $id => $quantity) {
+                // The kitchen service locks and rechecks permission,
+                // payments and the queued state before anything moves.
+                $kitchen->reduceQueuedLine(
+                    $locked->fresh(),
+                    $id,
+                    $quantity,
+                    trim($data['reason']),
+                    $actor,
+                    $orders
+                );
+            }
+
             $locked->refresh();
 
             $after = $this->snapshot($locked, $actor);
@@ -566,14 +632,31 @@ final class PosUnifiedEditService
             );
 
             // Validate cancellation before applying new products.
-            $expectedTotal = round(
-                $before['total'] -
-                $items->only($ids)->sum('line_total'),
-                2
-            );
+            $removed = (float) $items->only($ids)->sum('line_total');
+            $afterItems = collect($after['items'])->keyBy('order_item_id');
+
+            foreach ($reductions as $id => $quantity) {
+                $line = $items->get($id);
+                $lineTotal = round($quantity * $line['unit_price'], 3);
+                $removed += $line['line_total'] - $lineTotal;
+
+                $this->requireCondition(
+                    abs($afterItems[$id]['quantity'] - $quantity) < 0.0005
+                    && abs($afterItems[$id]['line_total'] - $lineTotal) < 0.0015,
+                    'فشل التحقق من الكمية بعد التعديل.'
+                );
+            }
+
+            // Discounts are repriced by the sales-channel rules, so only an
+            // undiscounted total can be predicted from the lines alone.
+            $discounted = abs($before['subtotal'] - $before['total']) > 0.004;
 
             $this->requireCondition(
-                abs($after['total'] - $expectedTotal) < 0.005
+                abs($after['subtotal'] - ($before['subtotal'] - $removed)) < 0.01
+                && ($discounted
+                    ? $after['total'] >= 0
+                        && $after['total'] <= $before['total'] + 0.004
+                    : abs($after['total'] - ($before['total'] - $removed)) < 0.01)
                 && abs($after['paid'] - $before['paid']) < 0.005
                 && abs(
                     (float) $locked->invoice->total_amount
@@ -661,6 +744,15 @@ final class PosUnifiedEditService
                 'hash' => $hash,
                 'user_id' => (int) $actor->id,
                 'cancelled_items' => $ids,
+                'reduced_items' => array_map(
+                    fn (int $id, float $quantity): array => [
+                        'order_item_id' => $id,
+                        'old_quantity' => $items->get($id)['quantity'],
+                        'new_quantity' => $quantity,
+                    ],
+                    array_keys($reductions),
+                    $reductions
+                ),
                 'appended_items_count' => count($appendItems),
                 'appended_item_ids' => $appendedItemIds,
                 'old_total' => $before['total'],

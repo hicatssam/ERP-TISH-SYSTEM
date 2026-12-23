@@ -23,6 +23,7 @@ use Tests\TestCase;
 class SpecialCakeOrderCreationFlowTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function branch_can_create_cash_cake_order_and_factory_receives_execution_notification(): void

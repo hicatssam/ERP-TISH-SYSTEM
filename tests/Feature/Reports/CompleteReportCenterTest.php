@@ -26,6 +26,7 @@ use Tests\TestCase;
 class CompleteReportCenterTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     protected function setUp(): void
     {
@@ -59,7 +60,7 @@ class CompleteReportCenterTest extends TestCase
         $this->actingAs($user);
         Excel::fake();
         foreach ([
-            'orders', 'cake-orders', 'cake-production', 'inventory', 'stock-movements',
+            'orders', 'inventory', 'stock-movements',
             'low-stock', 'stock-transfers', 'payments', 'invoices', 'cash-sessions',
             'daily-sales', 'monthly-sales', 'branch-sales', 'product-sales',
             'collections', 'outstanding', 'activity-logs', 'payment-method-sales', 'sales-channel-sales',
@@ -68,6 +69,9 @@ class CompleteReportCenterTest extends TestCase
             $this->getJson(route('reports.count', $type))->assertOk()->assertJsonPath('count', 0);
             $this->get(route('reports.print', $type))->assertOk();
             $this->get(route('reports.export.xlsx', $type))->assertOk();
+        }
+        foreach (['cake-orders', 'cake-production'] as $type) {
+            $this->assertReportRetired($user, ['type' => $type]);
         }
     }
 
@@ -86,24 +90,16 @@ class CompleteReportCenterTest extends TestCase
 
     public function test_cake_production_v2_has_two_visible_entry_points_on_report_index(): void
     {
+        // Retired in Tish: neither entry point is listed, and neither opens.
         $user = $this->reporter($this->branch('V2'), true);
         $response = $this->actingAs($user)->get(route('reports.index'))->assertOk();
 
-        $response->assertSee('خطة الإنتاج المفتوحة');
-        $response->assertSee('سجل جميع الطلبات');
-        $response->assertSee(
-            route('reports.show', ['type' => 'cake-production', 'mode' => 'plan'])
-        );
-        $response->assertSee(
-            route('reports.show', ['type' => 'cake-production', 'mode' => 'all'])
-        );
-
-        $this->get(route('reports.show', ['type' => 'cake-production', 'mode' => 'plan']))
-            ->assertOk()
-            ->assertSee('خطة العمل المفتوحة');
-        $this->get(route('reports.show', ['type' => 'cake-production', 'mode' => 'all']))
-            ->assertOk()
-            ->assertSee('سجل الطلبات الكامل');
+        foreach (['plan', 'all'] as $mode) {
+            $params = ['type' => 'cake-production', 'mode' => $mode];
+            $response->assertDontSee(route('reports.show', $params));
+            $this->assertReportRetired($user, $params);
+        }
+        $response->assertDontSee('خطة الإنتاج المفتوحة');
     }
 
     public function test_native_reports_support_full_print_and_multisheet_excel(): void
@@ -115,9 +111,14 @@ class CompleteReportCenterTest extends TestCase
         ]);
         $this->actingAs($admin);
         Excel::fake();
-        foreach (['payroll', 'procurement', 'channels', 'takeaway', 'ledger', 'statements', 'expiry', 'showroom-sweets', 'attendance'] as $key) {
+        foreach (['payroll', 'procurement', 'channels', 'takeaway', 'ledger', 'statements', 'expiry', 'attendance'] as $key) {
             $this->get(route('reports.native.export', ['report' => $key, 'format' => 'print']))->assertOk();
             $this->get(route('reports.native.export', ['report' => $key, 'format' => 'xlsx']))->assertOk();
+        }
+        foreach (['showroom-sweets', 'showroom-cake', 'showroom-daily'] as $key) {
+            foreach (['print', 'xlsx'] as $format) {
+                $this->get(route('reports.native.export', ['report' => $key, 'format' => $format]))->assertNotFound();
+            }
         }
     }
 
@@ -194,7 +195,10 @@ class CompleteReportCenterTest extends TestCase
         $row = $response->viewData('data')->first();
         $this->assertSame(1, (int) $row->payment_count);
         $this->assertSame(12.50, (float) $row->total_collected);
-        $this->get(route('reports.print', 'payment-method-sales'))->assertOk()->assertSee('12.50')->assertDontSee('500.00');
+        $print = $this->get(route('reports.print', 'payment-method-sales'))->assertOk()->assertSee('12.5');
+        // Money is printed without padding zeros, so check the exact row too.
+        $this->assertCount(1, $print->viewData('formattedRows'));
+        $this->assertContains('12.5', $print->viewData('formattedRows')->first());
     }
 
 

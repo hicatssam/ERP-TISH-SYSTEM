@@ -40,7 +40,9 @@ test('selected service, table and payment use same paper artwork, without red re
     assert.match(style, /\.payment-card\.active/);
     assert.match(style, /nav-active\.webp/);
     assert.match(style, /:focus-visible/);
-    assert.match(checkout, /function selectCheckoutTable/);
+    // A table comes only from its QR code; the customer cannot pick another.
+    assert.match(checkout, /function preselectQrTable/);
+    assert.doesNotMatch(checkout, /function selectCheckoutTable/);
     assert.match(checkout, /function choosePayment/);
     assert.match(checkout, /serviceFields\(\)/);
 });

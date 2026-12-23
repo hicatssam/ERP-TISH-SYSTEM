@@ -1,29 +1,32 @@
-# Tish POS - Claude handover
+# Tish POS - handover
 
-Status: WIP. Not approved for production.
+Status: development and local validation complete. Not deployed. Practical
+testing on the Hostinger development environment comes before production.
 
-Development checkpoint: b19ceda6
-Target baseline: 4bd07cec
-
-OrderService merge:
-- Target branch preferred in overlapping conflict sections.
-- Non-conflicting development changes retained.
-- Semantic review and regression testing still required.
-
-Remaining tasks:
-- Verify hospitality authorization.
-- Verify confirmed cancellation authorization.
-- Verify confirmed quantity authorization.
-- Reconcile frontend regression failures.
-- Fix paid invoice watermark.
-- Review payment checkout settings.
-- Verify recovery UI.
-- Verify additions-only kitchen printing.
-- Review legacy collection recovery.
-- Run complete regression and browser tests.
-
-Mandatory:
+Mandatory rules (unchanged):
 - Keep cake and bakery modules disabled in Tish.
 - Preserve financial integrity and payment idempotency.
-- Do not weaken permissions.
+- Do not weaken permissions, and do not delete failing tests to get past them.
 - Do not deploy until validation is complete.
+
+## Closed
+- Hospitality: each mode (`append_item`, `convert_item`, `convert_order`) needs its own permission.
+- Cancellation: `auto` needs the restore permission; every line is checked against the treatment the server chose.
+- Confirmed quantities: lowering needs cancel + confirmed + restore + cancel-line permissions, and only while the line is queued.
+- Unified edit: append, cancel and reduce are saved as one idempotent edit on the same order and invoice (`reduce_items`).
+- Credit: editing an order can no longer open credit that creating it would refuse.
+- Collection recovery: one request token = one payment; a lost answer is replayed.
+- Kitchen: `addition_token` prints added items only and never falls back to the full ticket. Several unprinted edits share one ticket (comma separated tokens).
+- Paid invoice stamp and invoice time (branch time zone, not UTC).
+- OrderService merge reviewed; both parents' changes are present.
+
+## Before production
+- Run the migrations (`2026_12_12_180000`, `2026_12_23_231000`); both skip objects that already exist.
+- `EnsureTishCashierWorkspace`, `TishPublicMenuErrors` and `TishPosCheckoutTrace` are not registered in `bootstrap/app.php`. Compare with the production file before replacing it.
+- The default Cashier role has no `orders.update`, so unified edit is offered only after that permission is granted.
+
+## Known gaps
+- No view exists for `categories.show`, `inventory.show` and `orders.live-list` (HTTP 500; nothing links to them).
+- Goods receipt and purchase return date inputs are still read as UTC.
+- Some POS partials (live alerts, order preview, table picker) still use browser dialogs.
+- The branch does not contain the newer commits of `main`.

@@ -18,6 +18,7 @@ use Tests\TestCase;
 class ReportExportTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -287,7 +288,7 @@ class ReportExportTest extends TestCase
                 ->whereIn('location_id', collect([$loc->id]))
                 ->whereBetween('issued_at', [$today, $end])
                 ->latest('issued_at')->orderByDesc('id'),
-            ['#', 'العميل', 'الفرع', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', 'التاريخ'],
+            $headings = ['#', 'العميل', 'الفرع', 'الإجمالي', 'المدفوع', 'المتبقي', 'طريقة الدفع', 'الحساب المستلم', 'تفاصيل التحصيل', 'الحالة', 'التاريخ'],
             'Invoices',
             fn ($row) => $this->mapRow('invoices', $row),
             cap: 1000,
@@ -299,7 +300,9 @@ class ReportExportTest extends TestCase
 
         // PhpSpreadsheet normalises number_format() strings to floats on load.
         $totals   = array_map('floatval', array_column(array_slice($rows, 1), 3));
-        $statuses = array_column(array_slice($rows, 1), 6); // col 6 = status (string)
+        $this->assertCount(count($headings), $rows[1], 'Row mapping must match the report headings.');
+        $statuses = array_column(array_slice($rows, 1), array_search('الحالة', $headings, true));
+        $this->assertCount(2, $statuses);
 
         $this->assertContains(300.0, $totals, '300.00 total must appear in the xlsx.');
         $this->assertContains(450.75, $totals, '450.75 total must appear in the xlsx.');
@@ -1236,17 +1239,13 @@ class ReportExportTest extends TestCase
         $customer = $this->createCustomer();
         $this->createCakeOrder($loc->id, $customer->id, $user->id, 'pending_factory_review');
 
-        $response = $this->actingAs($user)->get(route('reports.export.xlsx', [
+        // Retired in Tish: the record is kept, the report is not served.
+        $this->assertReportRetired($user, [
             'type'      => 'cake-orders',
             'date_from' => now()->startOfMonth()->toDateString(),
             'date_to'   => now()->toDateString(),
-        ]));
-
-        $response->assertStatus(200);
-        $response->assertHeader(
-            'Content-Type',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        );
+        ]);
+        $this->assertDatabaseCount('special_cake_orders', 1);
     }
 
     #[Test]
@@ -1308,14 +1307,12 @@ class ReportExportTest extends TestCase
         $customer = $this->createCustomer();
         $order    = $this->createCakeOrder($loc->id, $customer->id, $user->id, 'accepted');
 
-        // ── HTTP smoke test ──────────────────────────────────────────────────
-        $response = $this->actingAs($user)->get(route('reports.export.pdf', [
+        // ── HTTP: retired in Tish ────────────────────────────────────────────
+        $this->assertReportRetired($user, [
             'type'      => 'cake-orders',
             'date_from' => now()->startOfMonth()->toDateString(),
             'date_to'   => now()->toDateString(),
-        ]));
-        $response->assertStatus(200);
-        $response->assertHeader('Content-Type', 'application/pdf');
+        ]);
 
         // ── Template content assertions ──────────────────────────────────────
         $rows = \App\Models\SpecialCakeOrder::with(['customer', 'originBranch'])

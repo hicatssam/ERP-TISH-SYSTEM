@@ -263,6 +263,12 @@ class RestaurantOrderInventoryService
                 ]);
             }
 
+            // A line cancelled earlier already gave its stock back. It must not
+            // block the next change to the other lines of the same order.
+            if ($oldOrderQty == 0.0 && $newOrderQty == 0.0) {
+                continue;
+            }
+
             if ($oldOrderQty <= 0) {
                 throw ValidationException::withMessages([
                     'items' => 'تعذر احتساب استهلاك المخزون لسطر طلب قديم.',

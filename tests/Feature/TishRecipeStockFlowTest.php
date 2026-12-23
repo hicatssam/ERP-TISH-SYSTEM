@@ -116,10 +116,12 @@ class TishRecipeStockFlowTest extends TestCase
         ]))->assertOk()
             ->assertJsonCount(0, 'unavailable_ids');
 
-        $this->assertNotEmpty($response->json('ingredient_shortages'));
+        // The cashier may sell and settle the stock later, so this is a warning
+        // naming the ingredient, not a shortage that blocks the sale.
+        $this->assertSame([], $response->json('ingredient_shortages'));
         $this->assertContains(
             $bun->name_ar ?: $bun->name,
-            collect($response->json('ingredient_shortages'))->pluck('ingredient')->all()
+            collect($response->json('stock_warnings'))->pluck('ingredient')->all()
         );
         $this->assertSame($orderCountBefore, Order::query()->count());
         $this->assertEquals(0, Inventory::query()->where('location_id', $branch->id)
@@ -199,31 +201,53 @@ class TishRecipeStockFlowTest extends TestCase
             ->where('order_id', $order->id)->whereNull('restored_at')->count());
     }
 
-    public function test_confirm_rejects_insufficient_ingredient_stock_without_partially_consuming_other_ingredients(): void
+    public function test_cashier_sale_without_stock_is_recorded_as_a_debt_and_never_lost(): void
+    {
+        [$branch, $admin, $order, $bun] = $this->orderWithoutBuns('restaurant_pos');
+
+        $order = app(OrderService::class)->confirmOrder($order, $admin);
+
+        $this->assertSame('confirmed', $order->statusValue());
+        $this->assertNotNull($order->fresh()->invoice);
+        $needed = (float) DB::table('order_inventory_consumptions')->where('order_id', $order->id)
+            ->where('stock_product_id', $bun->id)->sum('consumed_quantity');
+        $this->assertGreaterThan(0, $needed);
+        // Exactly the missing quantity is owed by the branch stock.
+        $this->assertEqualsWithDelta(-$needed, (float) Inventory::query()
+            ->where('location_id', $branch->id)
+            ->where('product_id', $bun->id)->value('quantity'), 0.001);
+    }
+
+    private function orderWithoutBuns(string $source): array
     {
         $this->seed(DatabaseSeeder::class);
-
         $branch = Location::query()->where('code', 'B01')->firstOrFail();
         $admin = User::query()->where('username', 'admin')->firstOrFail();
-        $burger = Product::query()->where('sku', 'BRG-BEEF-CLASSIC')->firstOrFail();
         $bun = Product::query()->where('sku', 'BRG-ING-BUN')->firstOrFail();
-        $beef = Product::query()->where('sku', 'BRG-ING-BEEF')->firstOrFail();
-
-        // Isolated test fixture; never perform a direct stock update on production.
         Inventory::query()->where('location_id', $branch->id)
             ->where('product_id', $bun->id)->update(['quantity' => 0]);
-        $beefBefore = Inventory::query()->where('location_id', $branch->id)
-            ->where('product_id', $beef->id)->value('quantity');
 
         $order = app(OrderService::class)->createOrder([
             'location_id' => $branch->id,
             'sales_channel_id' => SalesChannel::query()->where('slug', 'tish-direct')->value('id'),
             'restaurant_service_type' => 'takeaway',
-            'order_source' => 'restaurant_pos',
+            'order_source' => $source,
             'payment_arrangement' => 'pay_on_pickup',
-            'items' => [['product_id' => $burger->id, 'quantity' => 1]],
+            'items' => [['product_id' => Product::query()->where('sku', 'BRG-BEEF-CLASSIC')->value('id'), 'quantity' => 1]],
             'notes' => 'TISH-RECIPE-OUT-OF-STOCK-TEST',
         ], $admin, false);
+
+        return [$branch, $admin, $order, $bun];
+    }
+
+    public function test_confirm_rejects_insufficient_ingredient_stock_without_partially_consuming_other_ingredients(): void
+    {
+        // The deferred-stock policy covers cashier and customer-menu orders
+        // only. A restaurant order from any other source is still refused.
+        [$branch, $admin, $order] = $this->orderWithoutBuns('phone');
+        $beef = Product::query()->where('sku', 'BRG-ING-BEEF')->firstOrFail();
+        $beefBefore = Inventory::query()->where('location_id', $branch->id)
+            ->where('product_id', $beef->id)->value('quantity');
 
         try {
             app(OrderService::class)->confirmOrder($order, $admin);

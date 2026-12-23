@@ -31,6 +31,7 @@ class BranchShipmentScheduleTest extends TestCase
     public function factory_dispatcher_sets_distinct_planned_times_without_forging_actual_events(): void
     {
         [$branch, $factory, $dispatcher, $receiver, $driver, $shipment] = $this->shipment();
+        \App\Models\SystemSetting::set('timezone', 'Asia/Gaza');
         $url = route('branch-shipments.schedule', $shipment);
 
         $this->actingAs($dispatcher)->patch($url, [
@@ -40,18 +41,28 @@ class BranchShipmentScheduleTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $shipment->refresh();
-        $this->assertSame('2026-10-20 07:30', $shipment->planned_loading_at->format('Y-m-d H:i'));
-        $this->assertSame('2026-10-20 09:45', $shipment->planned_receiving_at->format('Y-m-d H:i'));
+        // Stored in UTC, always presented as the wall time the dispatcher typed.
+        $this->assertSame('UTC', config('app.timezone'));
+        $local = fn ($value) => \App\Support\BusinessTime::local($value)->format('Y-m-d H:i');
+        $this->assertSame('2026-10-20 07:30', $local($shipment->planned_loading_at));
+        $this->assertSame('2026-10-20 09:45', $local($shipment->planned_receiving_at));
+        $this->assertNotSame('2026-10-20 07:30', $shipment->planned_loading_at->format('Y-m-d H:i'));
         $this->assertNull($shipment->loaded_at);
         $this->assertNull($shipment->received_at);
 
         $this->actingAs($dispatcher)->get(route('branch-shipments.index'))
             ->assertOk()
-            ->assertSee('2026-10-20 07:30')
-            ->assertSee('2026-10-20 09:45');
+            ->assertSee('20/10/2026 7:30 صباحًا')
+            ->assertSee('20/10/2026 9:45 صباحًا');
+
+        // Reopening the form must show the same time, not a shifted one.
+        $this->actingAs($dispatcher)->get(route('branch-shipments.show', $shipment))
+            ->assertOk()
+            ->assertSee('value="2026-10-20T07:30"', false)
+            ->assertSee('value="2026-10-20T09:45"', false);
 
         $this->actingAs($receiver)->get(route('branch-shipments.show', $shipment))
-            ->assertOk()->assertSee('2026-10-20 09:45');
+            ->assertOk()->assertSee('20/10/2026 9:45 صباحًا');
     }
 
     #[Test]

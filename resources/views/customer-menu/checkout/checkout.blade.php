@@ -860,7 +860,6 @@ async function attachPreparedTishPush(data) {
 let methods = [];
 let checkoutSubmitting = false;
 let checkoutSucceeded = false;
-let paymentProofPreviewUrl = null;
 
 function renderSummary() {
     const rows = CM.cartRows();

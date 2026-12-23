@@ -1083,17 +1083,7 @@ require __DIR__ . '/pwa.php';
 
 Route::get('/product-addons', [\App\Http\Controllers\Admin\TishAddonCenterController::class,'index'])->middleware(['auth','location.scope','password.changed','can:products.update'])->name('products.addons.index');
 
-Route::get('/product-addons/{modifier}/edit', function (\Illuminate\Http\Request $request, \App\Models\Modifier $modifier) {
-    abort_unless($request->user()?->isAdmin() && $request->user()->can('products.update'),403);
-    $modifier->load(['group.productLinks.product','ingredientAdjustments.ingredientProduct']);
-    $links=$modifier->group?->productLinks ?? collect();
-    abort_unless($links->count()===1 && $links->first()->product && $links->first()->product_variant_id===null,409);
-    $product=$links->first()->product;
-    $adjustments=$modifier->ingredientAdjustments;
-    abort_unless($adjustments->count()===1 && $adjustments->first()->ingredientProduct,409);
-    $raws=\App\Models\Product::query()->where('is_raw_material',true)->where('is_active',true)->orderBy('name_ar')->get();
-    return view('admin.products.addon-edit',compact('modifier','product','raws'));
-})->middleware(['auth','location.scope','password.changed','can:products.update'])->name('products.addons.edit');
+Route::get('/product-addons/{modifier}/edit', [\App\Http\Controllers\Admin\TishAddonCenterController::class,'edit'])->middleware(['auth','location.scope','password.changed','can:products.update'])->name('products.addons.edit');
 
 
 // TISH-CENTRAL-ADDON-LINKS-V3

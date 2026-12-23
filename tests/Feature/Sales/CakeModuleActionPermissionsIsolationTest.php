@@ -14,6 +14,7 @@ use Tests\TestCase;
 class CakeModuleActionPermissionsIsolationTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function cake_action_names_are_registered_and_labeled_in_separate_groups(): void

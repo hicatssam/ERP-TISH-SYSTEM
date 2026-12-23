@@ -575,7 +575,12 @@ class RestaurantMenuController extends Controller
                 })
                 ->where('c.inventory_mode','pos_deferred')
                 ->whereNull('c.restored_at')
-                ->whereRaw(
+                ->where('c.consumed_quantity', '>', 0)
+                // Settlements only exist once the reconciliation module is
+                // installed; before that every deferred quantity is pending.
+                ->when(\Illuminate\Support\Facades\Schema::hasTable(
+                    'inventory_reconciliation_deferred_settlements'
+                ), fn ($q) => $q->whereRaw(
                     'c.consumed_quantity > COALESCE((
                         SELECT SUM(s.settled_quantity)
                         FROM inventory_reconciliation_deferred_settlements s
@@ -583,7 +588,7 @@ class RestaurantMenuController extends Controller
                         AND s.location_id = c.location_id
                         AND s.product_id = c.stock_product_id
                     ), 0)'
-                )
+                ))
                 ->exists();
 
             if ($pending) {

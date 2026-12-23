@@ -21,6 +21,7 @@ use Tests\TestCase;
 class ProductionLaunchHardeningTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     private Location $branchA;
     private Location $branchB;

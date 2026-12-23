@@ -1152,7 +1152,7 @@
                                     <option
                                         value="{{ $method->id }}"
                                         data-type="{{ $method->type }}"
-                                        data-reference="{{ $method->requires_reference ? '1' : '0' }}"
+                                        data-reference="{{ $method->requiresPosReference() ? '1' : '0' }}"
                                         data-verification="{{ $method->requires_verification ? '1' : '0' }}"
                                         @selected((string) old('payment_method_id') === (string) $method->id)
                                     >
@@ -1216,7 +1216,7 @@
                                                      <option value="{{ $method->id }}"
                                                             data-type="{{ $method->type }}"
                                                             data-verification="{{ $method->requires_verification ? '1':'0' }}"
-                                                            data-reference="{{ $method->requires_reference ? '1':'0' }}">
+                                                            data-reference="{{ $method->requiresPosReference() ? '1':'0' }}">
                                                         {{ $method->name_ar ?: $method->name }}
                                                     </option>
                                             @endforeach
@@ -1224,7 +1224,7 @@
                                         <label for="rbSplitAmount{{ $i }}">المبلغ (₪)</label>
                                         <input id="rbSplitAmount{{ $i }}" data-split-amount type="number" min="0.01" step="0.01"
                                                name="split_payments[{{ $i }}][amount]" class="rb-control" disabled>
-                                        <label for="rbSplitRef{{ $i }}">رقم العملية (اختياري)</label>
+                                        <label for="rbSplitRef{{ $i }}">رقم العملية</label>
                                         <input id="rbSplitRef{{ $i }}" data-split-reference type="text" maxlength="100"
                                                name="split_payments[{{ $i }}][reference_number]" class="rb-control" disabled>
                                         <label class="rb-split-confirm"><input data-split-confirm type="checkbox" value="1"
@@ -1299,10 +1299,13 @@
                             </small>
                         </div>
 
-                        {{-- TISH-POS-REFERENCE-REMOVED-V1 --}}
-<div id="rbReferenceGroup" hidden style="display:none!important">
-    <input type="hidden" name="reference_number" value="">
-</div>
+                        {{-- TISH-POS-REFERENCE-REQUIRED-V2: shown only for the methods
+                             whose reference the server refuses to go without. --}}
+                        <div class="rb-field" id="rbReferenceGroup" hidden>
+                            <label for="rbReferenceNumber">رقم العملية / الحوالة *</label>
+                            <input type="text" name="reference_number" id="rbReferenceNumber"
+                                   class="rb-control" maxlength="100" autocomplete="off" value="">
+                        </div>
 
                         <div class="rb-field" id="rbSenderNameGroup" hidden>
                             <label>اسم المحوّل / صاحب العملية (اختياري)</label>
@@ -1420,6 +1423,8 @@
     min-height:40px;
 }
 </style>
+
+@include('restaurant.pos.partials.ask-dialog')
 
 <dialog id="tishTransferModal" dir="rtl">
     <header class="tt-head">
@@ -2234,7 +2239,7 @@ window.tishCollectionV72 = (() => {
                 );
             }
 
-            if (!window.confirm(
+            if (!await window.tishPosAsk(
                 'توجد محاولة تحصيل سابقة غير محسومة. '
                 + 'المبلغ السابق: '
                 + Number(attempt.amount).toFixed(2)
@@ -2296,7 +2301,10 @@ window.tishCollectionV72 = (() => {
         } else if (
             response.status === 422
             && data.errors
-            && !recovering
+            // Under the order lock the server looks for this token before it
+            // checks the amount. An amount error therefore proves that the
+            // earlier attempt was never recorded, and the cashier may retry.
+            && (!recovering || (data.errors.amount && !data.errors.request_token))
         ) {
 
             clear(key, attempt.request_token);
@@ -7343,6 +7351,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const dirty = unifiedEditState.busy
             || unifiedEditState.pendingPayload
             || unifiedEditCancelledIds().length
+            || unifiedEditReductions().length
             || [...cart.values()].some(row => row.unified_new);
 
         if (dirty) {
@@ -7388,6 +7397,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 <strong>
                     الإجمالي المتوقع: ${money(totals.total)}
                 </strong>
+                ${totals.discount > 0.004
+                    ? '<small>يُعاد احتساب الخصم عند الحفظ، والإجمالي المعتمد هو الظاهر بعده.</small>'
+                    : ''}
             </div>
             <button type="button"
                 data-unified-edit-exit
@@ -7420,8 +7432,10 @@ document.addEventListener('DOMContentLoaded', () => {
             || (restricted && !state.pendingPayload) ||
             (!state.pendingPayload
                 && !unifiedEditCancelledIds().length
+                && !unifiedEditReductions().length
                 && ![...cart.values()].some(row => row.unified_new));
 
+        save.style.opacity = save.disabled ? '.5' : '1';
         save.addEventListener('click', unifiedEditSave);
         banner.appendChild(save);
 
@@ -7458,6 +7472,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 'unified-original:' + item.order_item_id
             ))
             .map(item => Number(item.order_item_id));
+    }
+
+    // TISH-UNIFIED-EDIT-REDUCE-V1
+    function unifiedEditReductions() {
+        return unifiedEditState.snapshot.items
+            .map(item => ({
+                item,
+                row: cart.get('unified-original:' + item.order_item_id)
+            }))
+            .filter(({item, row}) => row
+                && Number(row.quantity) < Number(item.quantity))
+            .map(({item, row}) => ({
+                order_item_id: Number(item.order_item_id),
+                quantity: Number(row.quantity)
+            }));
+    }
+
+    // TISH-UNIFIED-EDIT-REASON-V1
+    function unifiedEditAskReason() {
+        return window.tishPosAskReason({
+            title: 'سبب تعديل الطلب',
+            accept: 'حفظ التعديلات',
+            min: 8,
+            max: 500
+        });
     }
 
     function unifiedEditCanAppend() {
@@ -7529,6 +7568,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!payload) {
             const cancelItems = unifiedEditCancelledIds();
+            const reduceItems = unifiedEditReductions();
 
             const appendItems = [...cart.values()]
                 .filter(row => row.unified_new)
@@ -7543,7 +7583,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     kitchen_notes: row.kitchen_notes || ''
                 }));
 
-            if (!cancelItems.length && !appendItems.length) return;
+            if (!cancelItems.length && !reduceItems.length
+                && !appendItems.length) return;
 
             if (appendItems.length && !unifiedEditCanAppend()) return;
 
@@ -7556,24 +7597,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const reason = window.prompt(
-                'سبب تعديل الطلب (8 أحرف على الأقل):'
-            );
+            // The cart must not change behind the open dialog.
+            state.busy = true;
+            unifiedEditBanner();
+            const reason = await unifiedEditAskReason();
+            state.busy = false;
 
+            if (unifiedEditState !== state) return;
+            unifiedEditBanner();
             if (reason === null) return;
-
-            if (reason.trim().length < 8
-                || reason.trim().length > 500) {
-                statusMessage('سبب التعديل غير صالح.', 'error');
-                return;
-            }
 
             payload = {
                 revision: state.snapshot.revision,
                 token: window.crypto.randomUUID(),
                 cancel_items: cancelItems,
+                ...(reduceItems.length ? {reduce_items: reduceItems} : {}),
                 append_items: appendItems,
-                reason: reason.trim()
+                reason
             };
         }
 
@@ -7695,12 +7735,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
             unifiedEditState.previousCart = previous;
             // TISH-ADDITIONS-PRINT-STATE-V34
+            // Additions saved earlier but not printed yet stay on the next
+            // kitchen ticket, so no added item is ever left off paper.
+            const additionTokens = state.additionPrinted
+                ? [] : [...(state.additionPrintTokens || [])];
+
             if (
                 Array.isArray(data.appended_item_ids)
                 && data.appended_item_ids.length > 0
             ) {
-                unifiedEditState.additionPrintToken = data.token;
+                additionTokens.push(data.token);
             }
+
+            unifiedEditState.additionPrintTokens = additionTokens;
 
 
             unifiedEditBanner();
@@ -7732,16 +7779,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function unifiedEditExit() {
+    async function unifiedEditExit() {
         if (!unifiedEditActive()
             || unifiedEditState.busy
             || unifiedEditState.pendingPayload) return;
 
         if ((unifiedEditCancelledIds().length
+            || unifiedEditReductions().length
             || [...cart.values()].some(row => row.unified_new))
-            && !window.confirm('تجاهل الإضافات غير المحفوظة؟')) {
+            && !await window.tishPosAsk('تجاهل التعديلات غير المحفوظة؟')) {
             return;
         }
+
+        // The state may have changed while the question was open.
+        if (!unifiedEditActive()
+            || unifiedEditState.busy
+            || unifiedEditState.pendingPayload) return;
 
         const previous = unifiedEditState.previousCart;
 
@@ -8523,10 +8576,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         for (const item of snapshot.items) {
-            const key = 'unified-original:' + item.order_item_id;
+            const row = cart.get('unified-original:' + item.order_item_id);
 
-            if (!cart.has(key)) {
+            if (!row) {
                 reductions += cents(item.line_total);
+            } else if (Number(row.quantity) < Number(item.quantity)) {
+                reductions += cents(item.line_total)
+                    - cents(Number(item.unit_price) * Number(row.quantity));
             }
         }
 
@@ -9001,7 +9057,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (ask && tishRecoveryAttempt() && !window.confirm('تحقق أولًا من نتيجة محاولة الدفع السابقة. هل تريد ترك الطلب الحالي؟')) return;
+        if (ask && tishRecoveryAttempt() && !await window.tishPosAsk('تحقق أولًا من نتيجة محاولة الدفع السابقة. هل تريد ترك الطلب الحالي؟')) return;
         if (!cart.size && !ask) return;
 
         if (ask && cart.size && !await confirmNewOrder()) {
@@ -9101,7 +9157,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Hide irrelevant transfer fields and prevent stale values from
             // being submitted after switching to a cash payment method.
             splitReferences[i].disabled = !needsReference;
-            splitReferences[i].required = false;
+            splitReferences[i].required = nonCash && option?.dataset.reference === '1';
             splitReferences[i].style.display = needsReference ? '' : 'none';
             form.querySelector('label[for="' + splitReferences[i].id + '"]').style.display =
                 needsReference ? '' : 'none';
@@ -9174,19 +9230,14 @@ document.addEventListener('DOMContentLoaded', () => {
          * حتى يمكن مراجعته لاحقاً من الطلب وسجل المدفوعات.
          */
         const requiresReference =
-            !noImmediate
-            && (
-                isNonCash
-                || methodRequiresReference
-                || methodRequiresVerification
-                || arrangement === 'pending_verification'
-            );
+            isNonCash
+            && methodRequiresReference;
 
         // Cashier POS never requires an uploaded proof document.
         // Methods requiring verification are still processed as pending.
         const requiresProof = false;
 
-        referenceGroup.hidden = true;
+        referenceGroup.hidden = !requiresReference;
         senderNameGroup.hidden = !isNonCash;
         senderPhoneGroup.hidden = !isNonCash;
         senderAccountGroup.hidden = !isNonCash;
@@ -9198,7 +9249,9 @@ document.addEventListener('DOMContentLoaded', () => {
         manualReceipt.required = cashierConfirmable;
 
         if (referenceInput) {
-            referenceInput.required = false;
+            referenceInput.required = requiresReference;
+            // Never submit a number left over from another method.
+            if (!requiresReference) referenceInput.value = '';
         }
 
         if (proofInput) {
@@ -9222,6 +9275,7 @@ document.addEventListener('DOMContentLoaded', () => {
             state.busy
             || state.pendingPayload
             || unifiedEditCancelledIds().length
+            || unifiedEditReductions().length
             || [...cart.values()].some(
                 row => row.unified_new
             )
@@ -9407,49 +9461,22 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         }
 
-        const buttons = [
-            ...document.querySelectorAll(
-                '[data-tish-transfer]'
-            )
-        ];
-
-        const trigger = buttons.find(button => {
-
-            try {
-                const url = new URL(
-                    button.dataset.tishTransfer,
-                    window.location.href
-                );
-
-                return (
-                    url.origin === window.location.origin
-                    && url.pathname.endsWith(
-                        '/orders/' + orderId
-                        + '/collect-transfer'
-                    )
-                    && Number(button.dataset.location)
-                        === branchId
-                    && !button.disabled
-                    && !button.hidden
-                    && button.getClientRects().length > 0
-                );
-
-            } catch (_) {
-                return false;
-            }
-        });
+        // TISH-UNIFIED-COLLECT-DIRECT-V1
+        // Open the collection window from the order itself. The orders list may
+        // still be loading, filtered, or showing QR orders at this moment; the
+        // server checks the permission, the invoice and the balance.
+        let trigger = document.getElementById('tishUnifiedCollectTrigger');
 
         if (!trigger) {
-
-            statusMessage(
-                'نافذة التحصيل لهذا الطلب غير متاحة. '
-                + 'تحقق من الصلاحيات وحالة الفاتورة.',
-                'error'
-            );
-
-            return true;
+            trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.id = 'tishUnifiedCollectTrigger';
+            trigger.hidden = true;
+            document.body.appendChild(trigger);
         }
 
+        trigger.dataset.tishTransfer = collectionUrl.origin + collectionUrl.pathname;
+        trigger.dataset.location = String(branchId);
         trigger.click();
 
         return true;
@@ -9471,6 +9498,7 @@ document.addEventListener('DOMContentLoaded', () => {
             state.busy ||
             state.pendingPayload ||
             unifiedEditCancelledIds().length ||
+            unifiedEditReductions().length ||
             [...cart.values()].some(
                 row => row.unified_new
             )
@@ -9535,17 +9563,19 @@ document.addEventListener('DOMContentLoaded', () => {
         url.searchParams.set('format', 'thermal');
         if (
             kind === 'kitchen'
-            && state.additionPrintToken
+            && state.additionPrintTokens?.length
         ) {
             url.searchParams.set(
                 'addition_token',
-                state.additionPrintToken
+                state.additionPrintTokens.join(',')
             );
         }
 
         url.searchParams.set('tish_direct', '1');
 
-        openPosPrint(url.href, () => {});
+        if (openPosPrint(url.href, () => {}) && kind === 'kitchen') {
+            state.additionPrinted = true;
+        }
 
         return true;
     }
@@ -9730,6 +9760,10 @@ function openCheckout(action = 'bill_payment') {
                 const option = splitMethods[i].options[splitMethods[i].selectedIndex];
                 if (option?.dataset.type !== 'cash' && !splitConfirmations[i].checked) {
                     showCheckoutError('أكد وصول الدفعة غير النقدية قبل اعتماد تحصيلها.', 'split_payments');
+                    return false;
+                }
+                if (splitReferences[i].required && !splitReferences[i].value.trim()) {
+                    showCheckoutError('أدخل رقم العملية للدفعة غير النقدية.', 'split_payments');
                     return false;
                 }
             }
@@ -10743,12 +10777,12 @@ function openCheckout(action = 'bill_payment') {
                     }
                 }
             };
-            card.querySelector('.rb-draft-delete').onclick = () => {
+            card.querySelector('.rb-draft-delete').onclick = async () => {
                 if (
                     window.tishPosLocalPermissions?.['drafts.delete_local'] === false
                 ) return;
 
-                if(draft.tish_uncertain_token && !window.confirm('هذه المسودة مرتبطة بمحاولة دفع غير محسومة. هل تحققت من الطلب والدفعة في النظام وتريد حذف النسخة المحلية فقط؟'))return;
+                if(draft.tish_uncertain_token && !await window.tishPosAsk('هذه المسودة مرتبطة بمحاولة دفع غير محسومة. هل تحققت من الطلب والدفعة في النظام وتريد حذف النسخة المحلية فقط؟'))return;
 
                 try {
                     if (draft.local_id) localStorage.setItem(savedDraftsKey, JSON.stringify(savedDrafts().filter(row => row.local_id !== draft.local_id)));
@@ -12263,6 +12297,30 @@ async function submitOrder(action) {
                 const item = cart.get(button.dataset.id);
 
                 if (item && item.unified_original) {
+                    const action = button.dataset.cartAction;
+                    const saved = Number(item.original_snapshot.quantity);
+                    const quantity = Number(item.quantity);
+
+                    // Lower a line the kitchen has not started, or undo that.
+                    if (item.capabilities?.reduce_quantity
+                        && !unifiedEditRestricted()
+                        && window.tishPosLocalPermissions?.['cart.remove_items'] !== false
+                        && ((action === 'minus' && quantity > 1)
+                            || (action === 'plus' && quantity < saved))) {
+                        item.quantity = action === 'minus'
+                            ? quantity - 1
+                            : Math.min(saved, quantity + 1);
+                        renderCart();
+                        return;
+                    }
+
+                    if (action === 'plus') {
+                        statusMessage(
+                            'لزيادة الكمية أضف الصنف من القائمة؛ يُرسل للمطبخ كإضافة جديدة فقط.',
+                            'error'
+                        );
+                        return;
+                    }
 
                     if (button.dataset.cartAction === 'remove'
                         && item.capabilities?.cancel_queued
@@ -12467,7 +12525,7 @@ async function submitOrder(action) {
             || tableOrderBtn?.disabled
             || window.tishPosLocalPermissions?.['cart.clear'] === false
         ) {
-            window.alert('لا توجد صلاحية لفتح طلب جديد.');
+            window.tishPosNotice('لا توجد صلاحية لفتح طلب جديد.');
             return false;
         }
 
@@ -12479,12 +12537,12 @@ async function submitOrder(action) {
             );
 
         if (!availableOption()) {
-            window.alert('الطاولة غير متاحة. حدّث صفحة الكاشير.');
+            window.tishPosNotice('الطاولة غير متاحة. حدّث صفحة الكاشير.');
             return false;
         }
 
         if (tishRecoveryAttempt()) {
-            window.alert(
+            window.tishPosNotice(
                 'توجد محاولة دفع سابقة تحتاج مراجعة. تحقق منها قبل فتح طلب آخر.'
             );
             return false;
@@ -12503,7 +12561,7 @@ async function submitOrder(action) {
             }
 
             if (!availableOption()) {
-                window.alert('تغيرت حالة الطاولة. حدّث الصفحة.');
+                window.tishPosNotice('تغيرت حالة الطاولة. حدّث الصفحة.');
                 return false;
             }
 
@@ -12521,7 +12579,7 @@ async function submitOrder(action) {
             );
 
             if (tableSelect.value !== id) {
-                window.alert('تعذر تحديد الطاولة المطلوبة.');
+                window.tishPosNotice('تعذر تحديد الطاولة المطلوبة.');
                 return false;
             }
 
@@ -16074,7 +16132,7 @@ iframe {
             }, 30000);
         }
 
-        function canLeave() {
+        async function canLeave() {
 
             if (submitting) {
 
@@ -16082,14 +16140,14 @@ iframe {
                     return false;
                 }
 
-                return window.confirm(
+                return await window.tishPosAsk(
                     'عملية الحفظ قد تكون قيد التنفيذ. هل تريد إغلاق النافذة؟ تحقق من الطلب قبل إعادة المحاولة.'
                 );
             }
 
             if (dirty) {
 
-                return window.confirm(
+                return await window.tishPosAsk(
                     'هناك تعديلات قد تكون غير محفوظة. هل تريد المتابعة؟'
                 );
             }
@@ -16097,13 +16155,13 @@ iframe {
             return true;
         }
 
-        function closePopup() {
+        async function closePopup() {
 
             if (!dialog.open) return;
 
-            if (!canLeave()) return;
+            if (!await canLeave()) return;
 
-            dialog.close();
+            if (dialog.open) dialog.close();
         }
 
         function openPopup(url, source) {
@@ -16224,9 +16282,9 @@ const url = safeUrl(link.href);
         );
 
         dialog.querySelector('[data-t403-home]')
-            .addEventListener('click',function () {
+            .addEventListener('click',async function () {
 
-                if (!originalUrl || !canLeave()) return;
+                if (!originalUrl || !await canLeave()) return;
 
                 dirty = false;
                 submitting = false;
@@ -16822,12 +16880,17 @@ const url = safeUrl(link.href);
                             return;
                         }
 
-                        if (
-                            dirty
-                            && !canLeave()
-                        ) {
+                        if (dirty) {
 
+                            // The answer arrives later, so hold the link
+                            // and follow it only after an approval.
                             event.preventDefault();
+
+                            void canLeave().then(leave => {
+                                if (!leave) return;
+                                dirty = false;
+                                frame.contentWindow.location.assign(link.href);
+                            });
 
                             return;
                         }

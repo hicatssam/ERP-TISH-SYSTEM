@@ -30,8 +30,10 @@ function picker({selected=null, search='', blocked=false} = {}) {
     vm.runInNewContext(source('branch-picker.js'),ctx);
     return {localStorage, destinations, links,input,empty};
 }
-test('first branch-menu visit opens chooser instead of preselected menu',()=>{
-    assert.deepEqual(enter().destinations,['/menu?choose=1']);
+test('first branch-menu visit stays on the opened branch and remembers it',()=>{
+    const result=enter();
+    assert.deepEqual(result.destinations,[]);
+    assert.equal(result.localStorage.getItem('dahab_customer_branch'),'B01');
 });
 test('explicit selection persists branch and enters without a redirect loop',()=>{
     const result=enter({search:'?branch_selected=1'});
@@ -69,6 +71,8 @@ test('branch search filters visible choices and shows empty state',()=>{
     result.input.value='مفقود';result.input.input();assert.equal(result.empty.hidden,false);
 });
 
-test('older installed app launching a different branch honors remembered preference',()=>{
-    assert.deepEqual(enter({selected:'B02',search:'?source=pwa'}).destinations,['https://example.test/menu']);
+test('opening another branch directly keeps that branch, so a table QR never changes branch',()=>{
+    const result=enter({selected:'B02',search:'?source=pwa'});
+    assert.deepEqual(result.destinations,[]);
+    assert.equal(result.localStorage.getItem('dahab_customer_branch'),'B01');
 });

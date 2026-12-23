@@ -17,6 +17,7 @@ use Tests\TestCase;
 class ShowroomSweetsProductChronologicalOrderingTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function branch_sweets_product_picker_lists_oldest_created_first_even_if_alphabetical_order_differs(): void

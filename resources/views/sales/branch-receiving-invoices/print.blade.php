@@ -7,7 +7,7 @@
 @section('pdf_mode', ($pdfMode ?? false) ? '1' : '0')
 @section('document_title', 'فاتورة استلام فرع')
 @section('document_number', $invoice->invoice_number)
-@section('document_date', $invoice->issued_at?->format('Y-m-d H:i') ?? now()->format('Y-m-d H:i'))
+@section('document_date', $invoice->issued_at?->timezone(\App\Support\BusinessTime::timezone())->format('Y-m-d H:i') ?? \App\Support\BusinessTime::now()->format('Y-m-d H:i'))
 @section('document_subtitle', ($invoice->sendingLocation?->name ?? '—') . ' ← ' . ($invoice->receivingLocation?->name ?? '—'))
 @section('document_meta', $sourceLabel . ': ' . $sourceNumber)
 @section('signature_right', 'توقيع المستلم')
@@ -60,17 +60,17 @@
         </td>
         <td>
             <span class="receiving-info-label">وقت الاستلام</span>
-            <span class="receiving-info-value">{{ $invoice->issued_at?->format('Y-m-d H:i') ?? '—' }}</span>
+            <span class="receiving-info-value">{{ $invoice->issued_at?->timezone(\App\Support\BusinessTime::timezone())->format('Y-m-d H:i') ?? '—' }}</span>
         </td>
     </tr>
     <tr>
         <td>
             <span class="receiving-info-label">وقت التحميل المخطط</span>
-            <span class="receiving-info-value">{{ $invoice->shipment?->planned_loading_at?->format('Y-m-d H:i') ?? '—' }}</span>
+            <span class="receiving-info-value">{{ \App\Support\TishDisplayTime::format($invoice->shipment?->planned_loading_at, 'Y-m-d H:i') ?? '—' }}</span>
         </td>
         <td>
             <span class="receiving-info-label">وقت الاستلام المخطط</span>
-            <span class="receiving-info-value">{{ $invoice->shipment?->planned_receiving_at?->format('Y-m-d H:i') ?? '—' }}</span>
+            <span class="receiving-info-value">{{ \App\Support\TishDisplayTime::format($invoice->shipment?->planned_receiving_at, 'Y-m-d H:i') ?? '—' }}</span>
         </td>
     </tr>
     <tr>

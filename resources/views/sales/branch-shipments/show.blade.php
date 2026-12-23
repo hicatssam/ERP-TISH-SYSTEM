@@ -110,12 +110,12 @@
                     <label class="form-group">
                         <span class="form-label">التحميل المتوقع</span>
                         <input class="form-input" type="datetime-local" name="planned_loading_at"
-                            value="{{ old('planned_loading_at', $shipment->planned_loading_at?->format('Y-m-d\\TH:i')) }}">
+                            value="{{ old('planned_loading_at', $shipment->planned_loading_at ? \App\Support\BusinessTime::local($shipment->planned_loading_at)->format('Y-m-d\\TH:i') : '') }}">
                     </label>
                     <label class="form-group">
                         <span class="form-label">استلام الفرع المتوقع</span>
                         <input class="form-input" type="datetime-local" name="planned_receiving_at"
-                            value="{{ old('planned_receiving_at', $shipment->planned_receiving_at?->format('Y-m-d\\TH:i')) }}">
+                            value="{{ old('planned_receiving_at', $shipment->planned_receiving_at ? \App\Support\BusinessTime::local($shipment->planned_receiving_at)->format('Y-m-d\\TH:i') : '') }}">
                     </label>
                 </div>
                 <p class="form-help">يمكن ترك الموعدين فارغين. يجب ألا يكون موعد الاستلام قبل التحميل.</p>

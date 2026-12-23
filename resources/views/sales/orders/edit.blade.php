@@ -295,7 +295,7 @@
 
                     <input
                         class="form-input"
-                        value="{{ $order->created_at?->format('Y-m-d H:i') ?? '—' }}"
+                        value="{{ $order->created_at?->timezone(\App\Support\BusinessTime::timezone())->format('Y-m-d H:i') ?? '—' }}"
                         disabled
                     >
 

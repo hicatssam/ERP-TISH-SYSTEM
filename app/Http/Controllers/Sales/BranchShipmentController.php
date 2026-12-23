@@ -161,6 +161,13 @@ class BranchShipmentController extends Controller
             ],
         ]);
 
+        // The form sends branch-local wall time; storage is UTC.
+        foreach (['planned_loading_at', 'planned_receiving_at'] as $field) {
+            if (filled($data[$field] ?? null)) {
+                $data[$field] = \App\Support\BusinessTime::fromLocal((string) $data[$field]);
+            }
+        }
+
         DB::transaction(function () use ($branchShipment, $data, $request): void {
             $locked = BranchShipment::query()
                 ->lockForUpdate()

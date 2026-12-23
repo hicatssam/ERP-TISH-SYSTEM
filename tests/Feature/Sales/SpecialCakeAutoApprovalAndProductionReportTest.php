@@ -24,6 +24,7 @@ use Tests\TestCase;
 class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     private Location $branch;
     private Location $otherBranch;
@@ -263,76 +264,12 @@ class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
             'quantity' => 10,
         ]);
 
-        $response = $this->actingAs($this->user)
-            ->get(
-                route(
-                    'reports.show',
-                    'cake-production'
-                )
-                . '?date_from='
-                . $productionDate
-                . '&date_to='
-                . $productionDate
-                . '&location_id='
-                . $this->branch->id
-            )
-            ->assertOk();
-
-        $data = $response->viewData('data');
-        $rows = collect($data->items());
-
-        $slab = $rows->first(
-            fn ($row) =>
-                $row->cake_type === 'بلاطة'
-                && $row->cake_size === '40x60'
-                && $row->shape === 'مستطيل'
-        );
-
-        $this->assertNotNull($slab);
-        $this->assertSame(2, (int) $slab->special_quantity);
-        $this->assertSame(3, (int) $slab->showroom_quantity);
-        $this->assertSame(5, (int) $slab->total_quantity);
-
-        $small = $rows->first(
-            fn ($row) =>
-                $row->cake_type === 'كيك'
-                && $row->cake_size === 'صغير'
-                && $row->shape === 'دائري'
-        );
-
-        $this->assertNotNull($small);
-        $this->assertSame(0, (int) $small->special_quantity);
-        $this->assertSame(2, (int) $small->showroom_quantity);
-        $this->assertSame(2, (int) $small->total_quantity);
-
-        $this->assertSame(
-            [
-                'إجمالي قطع الكيك' => 7,
-                'طلبات الكيك الخاصة' => 2,
-                'كيك الفروع' => 5,
-                'تشكيلات الإنتاج' => 2,
-            ],
-            $response->viewData('summary')
-        );
-
-        $this->actingAs($this->user)
-            ->getJson(
-                route(
-                    'reports.count',
-                    'cake-production'
-                )
-                . '?date_from='
-                . $productionDate
-                . '&date_to='
-                . $productionDate
-                . '&location_id='
-                . $this->branch->id
-            )
-            ->assertOk()
-            ->assertJsonPath(
-                'count',
-                2
-            );
+        // Retired in Tish: the demand stays recorded, the report stays closed.
+        $this->assertReportRetired($this->user, [
+            'type' => 'cake-production', 'date_from' => $productionDate,
+            'date_to' => $productionDate, 'location_id' => $this->branch->id,
+        ]);
+        $this->assertDatabaseHas('showroom_cake_request_items', ['quantity' => 3]);
     }
 
     #[Test]
@@ -346,15 +283,12 @@ class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
             'showroom_cake_request_id' => $branch->id, 'cake_type' => 'تراثي',
             'cake_size' => 'وسط', 'shape' => 'دائري', 'quantity' => 3,
         ]);
-        $response = $this->actingAs($this->user)->get(route('reports.show', [
-            'type' => 'cake-production', 'date_from' => $date, 'date_to' => $date,
-            'location_id' => $this->branch->id,
-        ]))->assertOk();
-        $rows = collect($response->viewData('data')->items());
-        $this->assertCount(1, $rows);
-        $this->assertSame(1, (int) $rows[0]->special_quantity);
-        $this->assertSame(3, (int) $rows[0]->showroom_quantity);
-        $this->assertSame(4, (int) $rows[0]->total_quantity);
+        // Retired in Tish: the demand stays recorded, the report stays closed.
+        $this->assertReportRetired($this->user, [
+            'type' => 'cake-production', 'date_from' => $date,
+            'date_to' => $date, 'location_id' => $this->branch->id,
+        ]);
+        $this->assertDatabaseHas('showroom_cake_request_items', ['quantity' => 3]);
     }
 
     #[Test]
@@ -376,18 +310,9 @@ class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
         ]);
         $params = ['type' => 'cake-production', 'date_from' => $date,
             'date_to' => $date, 'location_id' => $this->branch->id];
-        $this->actingAs($this->user);
-        $screen = $this->get(route('reports.show', $params))->assertOk();
-        $this->assertSame(5, (int) $screen->viewData('data')->items()[0]->total_quantity);
-        $this->getJson(route('reports.count', $params))->assertOk()->assertJsonPath('count', 1);
-        $print = $this->get(route('reports.print', $params))->assertOk();
-        $this->assertSame(['بلاطة', '40 × 60', 'مستطيل', '—', 'غير محدد', 4, 0, 1, 5], $print->viewData('formattedRows')->first());
-        $pdf = $this->get(route('reports.export.pdf', $params))->assertOk()->streamedContent();
-        $this->assertStringStartsWith('%PDF', $pdf);
-        $this->assertMatchesRegularExpression('/\\/Type\\s*\\/Page\\b/', $pdf);
-        \Maatwebsite\Excel\Facades\Excel::fake();
-        $this->get(route('reports.export.xlsx', $params))->assertOk();
-        \Maatwebsite\Excel\Facades\Excel::assertDownloaded('cake-production_'.$date.'_'.$date.'.xlsx');
+        // Retired in Tish: the demand stays recorded, the report stays closed.
+        $this->assertReportRetired($this->user, $params);
+        $this->assertDatabaseHas('showroom_cake_request_items', ['quantity' => 4]);
     }
 
     #[Test]
@@ -418,19 +343,9 @@ class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
             'location_id' => $this->branch->id,
         ];
 
-        $screen = $this->actingAs($this->user)->get(route('reports.show', $params))
-            ->assertOk()
-            ->assertSee('id="cake-v2-search"', false)
-            ->assertSee('id="cake-v2-review"', false)
-            ->assertSee('id="cake-v2-expand"', false)
-            ->assertSee('id="cake-v2-collapse"', false)
-            ->assertSee('data-cake-spec-row', false)
-            ->assertSee('المواصفات الناقصة فقط')
-            ->assertSee('البحث ضمن تشكيلات الصفحة الحالية فقط');
-
-        $this->assertSame(28, $screen->viewData('data')->count());
-        $this->assertSame(28, $screen->viewData('data')->total());
-        $this->assertSame(28, $screen->viewData('summary')['إجمالي قطع الكيك']);
+        // Retired in Tish: the demand stays recorded, the report stays closed.
+        $this->assertReportRetired($this->user, $params);
+        $this->assertDatabaseHas('showroom_cake_request_items', ['quantity' => 1]);
     }
 
     #[Test]
@@ -459,35 +374,10 @@ class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
             'date_to' => $lateDate, 'location_id' => $this->branch->id,
         ];
 
-        $historical = $this->actingAs($this->user)->get(route('reports.show', $params))->assertOk();
-        $this->assertSame(12, (int) $historical->viewData('summary')['إجمالي قطع الكيك']);
-        $this->assertCount(1, $historical->viewData('data')->items());
-
-        $planParams = $params + ['mode' => 'plan'];
-        $screen = $this->get(route('reports.show', $planParams))->assertOk()
-            ->assertSee('خطة العمل المفتوحة')
-            ->assertSee('الصنف / المواصفات')
-            ->assertSee('نوتيلا');
-        $this->assertSame(5, (int) $screen->viewData('summary')['إجمالي قطع الكيك']);
-        $this->assertCount(2, $screen->viewData('data')->items());
-        $rows = collect($screen->viewData('data')->items())->values();
-        $this->assertSame($earlyDate, $rows[0]->first_needed_date);
-        $this->assertSame($lateDate, $rows[1]->first_needed_date);
-        $this->assertEqualsCanonicalizing([2, 3], $rows->pluck('total_quantity')->map(fn ($q) => (int) $q)->all());
-
-        $print = $this->get(route('reports.print', $planParams))->assertOk()
-            ->assertSee('خطة العمل المفتوحة')->assertSee('تاريخ الحاجة');
-        $this->assertSame(10, count($print->viewData('formattedRows')->first()));
-        $this->assertSame($earlyDate, $print->viewData('formattedRows')->first()[0]);
-
-        $this->getJson(route('reports.count', $planParams))
-            ->assertOk()->assertJsonPath('count', 2);
-
-        \Maatwebsite\Excel\Facades\Excel::fake();
-        $this->get(route('reports.export.xlsx', $planParams))->assertOk();
-        \Maatwebsite\Excel\Facades\Excel::assertDownloaded(
-            'cake-production_'.$earlyDate.'_'.$lateDate.'_plan.xlsx'
-        );
+        // Retired in Tish: the demand stays recorded, the report stays closed.
+        $this->assertReportRetired($this->user, $params);
+        $this->assertReportRetired($this->user, $params + ['mode' => 'plan']);
+        $this->assertDatabaseHas('showroom_cake_request_items', ['quantity' => 7]);
     }
 
     #[Test]
@@ -500,9 +390,6 @@ class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
             'type' => 'cake-production', 'date_from' => '2026-09-28',
             'date_to' => '2026-09-28', 'location_id' => $this->branch->id,
         ];
-        $this->actingAs($this->user)->get(route('reports.show', $params + ['mode' => 'unexpected']))
-            ->assertStatus(422);
-
         $ready = $this->makeShowroomRequest($this->branch, ShowroomCakeRequestStatus::Ready, '2026-09-28');
         ShowroomCakeRequestItem::query()->create([
             'showroom_cake_request_id' => $ready->id,
@@ -510,13 +397,10 @@ class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
             'flavor' => 'lotus', 'layer_count' => 2, 'quantity' => 2,
         ]);
 
-        $this->get(route('reports.print', $params))->assertOk()
-            ->assertSee('لوتس — فانيلا')
-            ->assertSee('لوتس')
-            ->assertSee('إجمالي الكيك بالأحجام');
-        $pdf = $this->get(route('reports.export.pdf', $params))->assertOk()->streamedContent();
-        $this->assertStringStartsWith('%PDF', $pdf);
-        $this->assertMatchesRegularExpression('/\\/Type\\s*\\/Page\\b/', $pdf);
+        // Retired in Tish: the demand stays recorded, the report stays closed.
+        $this->assertReportRetired($this->user, $params);
+        $this->assertReportRetired($this->user, $params + ['mode' => 'unexpected']);
+        $this->assertDatabaseHas('showroom_cake_request_items', ['quantity' => 2]);
     }
 
     #[Test]
@@ -544,31 +428,14 @@ class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
             'location_id' => $this->branch->id,
         ];
 
-        $screen = $this->actingAs($this->user)
-            ->get(route('reports.show', $params))
-            ->assertOk()
-            ->assertSee('شوكولاتة')
-            ->assertSee('كبير')
-            ->assertSee('دائري')
-            ->assertDontSee('>chocolate<', false);
+        // The Arabic label rules are shared with kitchen and delivery slips.
+        $labels = \App\Support\CakeProductionLabels::class;
+        $this->assertSame(['شوكولاتة', 'كبير', 'دائري'],
+            [$labels::type('chocolate'), $labels::size('large'), $labels::shape('round')]);
 
-        $row = $screen->viewData('data')->items()[0];
-        $formatter = $screen->viewData('rowFormatter');
-        $this->assertSame(
-            ['شوكولاتة', 'كبير', 'دائري', '—', 'غير محدد', 3, 0, 0, 3],
-            $formatter($row)
-        );
-
-        $print = $this->get(route('reports.print', $params))
-            ->assertOk()
-            ->assertSee('شوكولاتة')
-            ->assertSee('كبير')
-            ->assertSee('دائري');
-
-        $this->assertSame(
-            ['شوكولاتة', 'كبير', 'دائري', '—', 'غير محدد', 3, 0, 0, 3],
-            $print->viewData('formattedRows')->first()
-        );
+        // Retired in Tish: the demand stays recorded, the report stays closed.
+        $this->assertReportRetired($this->user, $params);
+        $this->assertDatabaseHas('showroom_cake_request_items', ['quantity' => 3]);
     }
 
     #[Test]
@@ -611,15 +478,9 @@ class SpecialCakeAutoApprovalAndProductionReportTest extends TestCase
 
         $params = ['type' => 'cake-production', 'date_from' => $date,
             'date_to' => $date, 'location_id' => $this->branch->id];
-        $screen = $this->actingAs($this->user)->get(route('reports.show', $params))->assertOk()
-            ->assertSee('الطبقات')->assertSee('فراولة')->assertSee('نوتيلا');
-        $this->assertSame(5, collect($screen->viewData('data')->items())->sum('total_quantity'));
-        $this->assertCount(2, $screen->viewData('data')->items());
-        $screen->assertDontSee('تفاصيل طلبات إنتاج الكيك');
-        $this->get(route('reports.print', $params))->assertOk()
-            ->assertDontSee('تفاصيل طلبات إنتاج الكيك')
-            ->assertDontSee('تعليمات خاصة')
-            ->assertDontSee($request->request_number);
+        // Retired in Tish: the demand stays recorded, the report stays closed.
+        $this->assertReportRetired($this->user, $params);
+        $this->assertDatabaseHas('showroom_cake_request_items', ['quantity' => 3]);
     }
 
     #[Test]

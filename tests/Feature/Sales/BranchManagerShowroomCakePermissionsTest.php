@@ -16,6 +16,7 @@ use Tests\TestCase;
 class BranchManagerShowroomCakePermissionsTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function branch_manager_gets_showroom_cake_access_without_factory_or_all_branch_permissions(): void

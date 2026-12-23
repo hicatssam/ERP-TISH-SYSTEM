@@ -20,6 +20,7 @@ use Tests\TestCase;
 class SpecialCakePriorityBoardTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     private Location $branch;
     private Location $factory;

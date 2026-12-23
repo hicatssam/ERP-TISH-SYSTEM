@@ -7,7 +7,7 @@ const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const vm = require('node:vm');
 const component = readFileSync(resolve(__dirname, '../../public/assets/js/customer-menu/tish-product-circle-card-v8.js'), 'utf8');
-function mock() {
+function mock(lang = 'ar') {
   const state = { added: [], favorites: new Set(['11']) };
   const cm = {
     esc: text => String(text ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])),
@@ -17,7 +17,7 @@ function mock() {
     addToCart: (id, qty) => { state.added.push({ id, qty }); return true; },
   };
   const window = { CustomerMenu: cm, location: { href: '' }, setTimeout: callback => callback() };
-  vm.runInNewContext(component, { window });
+  vm.runInNewContext(component, { window, document: { documentElement: { lang } } });
   return { api: window.TishProductCircleCard, window, state };
 }
 function sample(overrides = {}) {
@@ -41,6 +41,10 @@ test('popular badge only appears for actually ranked available products', () => 
   assert.match(api.render(sample(), { isPopular: true }), /الأكثر طلبًا/);
   assert.doesNotMatch(api.render(sample({available:false}), {isPopular:true}), /الأكثر طلبًا/);
   assert.match(api.render(sample({available:false})), /disabled/);
+});
+test('popular badge follows the page language', () => {
+  const { api } = mock('en-GB');
+  assert.match(api.render(sample(), { isPopular: true }), /Most popular/);
 });
 test('long and hostile names escape correctly', () => {
   const { api } = mock();

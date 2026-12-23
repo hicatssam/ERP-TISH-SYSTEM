@@ -15,8 +15,9 @@ class MenuCheckoutAuditTest extends TestCase
         $this->assertStringContainsString('id="paymentAccountSelect" aria-required="true"', $view);
         $this->assertStringContainsString('configuredAccounts.length > 0', $view);
         $this->assertStringContainsString('اختر حساب الدفع أو التحويل قبل تأكيد الطلب.', $view);
-        $this->assertStringContainsString('paymentProofPreviewUrl', $view);
-        $this->assertStringContainsString('URL.revokeObjectURL(paymentProofPreviewUrl)', $view);
+        // Several proofs can be attached; every preview is released.
+        $this->assertStringContainsString('tishProofUrls.push(url)', $view);
+        $this->assertStringContainsString('tishProofUrls.forEach(url => URL.revokeObjectURL(url))', $view);
     }
 
     #[Test]

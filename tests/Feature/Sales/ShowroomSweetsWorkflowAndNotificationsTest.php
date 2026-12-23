@@ -18,6 +18,7 @@ use Tests\TestCase;
 class ShowroomSweetsWorkflowAndNotificationsTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
     use \Tests\Concerns\PreparesBranchShipment;
 
     #[Test]

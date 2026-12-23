@@ -17,6 +17,7 @@ use Tests\TestCase;
 class ShowroomDailyReportPricingTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\LegacyCakeModules;
 
     #[Test]
     public function branch_prices_are_saved_and_visible_to_the_general_accountant(): void

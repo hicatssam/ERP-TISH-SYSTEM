@@ -97,7 +97,7 @@ class UnifiedReportBrandingTest extends TestCase
                     'reports.print',
                     [
                         'type' =>
-                            'cake-production',
+                            'daily-sales',
                         'date_from' =>
                             '2026-09-26',
                         'date_to' =>

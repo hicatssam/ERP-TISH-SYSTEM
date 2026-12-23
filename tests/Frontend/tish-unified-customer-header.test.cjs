@@ -10,7 +10,6 @@ const css = read('public/assets/css/customer-menu/tish-unified-header-v1.css');
 const i18n = read('public/assets/js/customer-menu/i18n.js');
 
 const pages = [
- 'cart/cart.blade.php',
  'favorites.blade.php',
  'checkout/checkout.blade.php',
  'products.blade.php',
@@ -23,9 +22,16 @@ test('all navigable public TISH product/cart pages use one shared header', () =>
   const file = read('resources/views/customer-menu/' + page);
   assert.match(file, /partials\.topbar/, page + ' must use shared header');
  }
- for (const page of ['my-orders.blade.php','track.blade.php']) {
+ assert.match(read('resources/views/customer-menu/my-orders.blade.php'), /partials\.unified-header/);
+});
+test('cart and tracking have their own header with branch home link and language switch', () => {
+ for (const [page, header] of [['cart/cart.blade.php','cart-reference-header'],['track.blade.php','wrap track-header']]) {
   const file = read('resources/views/customer-menu/' + page);
-  assert.match(file, /partials\.unified-header/, page + ' must use the same header');
+  const start = file.indexOf('class="' + header + '"');
+  assert.ok(start > 0, page + ' must render ' + header);
+  const markup = file.slice(start, start + 1600);
+  assert.match(markup, /route\('customer-menu\.show', \$location->code\)/, page);
+  assert.match(markup, /data-cm-language-host/, page);
  }
 });
 test('brand is fixed left, language above back on right, irrespective of RTL/LTR', () => {
@@ -47,6 +53,7 @@ test('language behavior still targets the shared button host before legacy heade
 test('tracking continues back to orders; checkout continues back to cart', () => {
  const tracking = read('resources/views/customer-menu/track.blade.php');
  const checkout = read('resources/views/customer-menu/checkout/checkout.blade.php');
- assert.match(tracking, /backUrl' => route\('customer-menu\.my-orders'/);
+ assert.match(tracking, /partials\.bottom-nav/);
+ assert.match(read('resources/views/customer-menu/partials/bottom-nav.blade.php'), /customer-menu\.my-orders/);
  assert.match(checkout, /backUrl' => route\('customer-menu\.cart'/);
 });

@@ -85,7 +85,7 @@
             @forelse($customer->invoices as $invoice)
                 <tr>
                     <td>{{ $invoice->invoice_number }}</td><td>{{ $invoice->location?->name ?? '—' }}</td>
-                    <td>{{ $invoice->issued_at?->format('Y-m-d') }}</td>
+                    <td>{{ $invoice->issued_at?->timezone(\App\Support\BusinessTime::timezone())->format('Y-m-d') }}</td>
                     <td>{{ $invoice->due_at?->format('Y-m-d') ?? '—' }}</td>
                     <td>₪{{ number_format((float)$invoice->total_amount,2) }}</td>
                     <td><strong>₪{{ number_format((float)$invoice->remaining_amount,2) }}</strong></td>
