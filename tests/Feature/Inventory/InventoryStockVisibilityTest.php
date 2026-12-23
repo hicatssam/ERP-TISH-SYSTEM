@@ -49,6 +49,12 @@ class InventoryStockVisibilityTest extends TestCase
             'total_amount' => 10, 'created_by' => $user->id]);
         OrderItem::create(['order_id' => $draft->id, 'product_id' => $fromDraft->id,
             'product_name' => 'Draft Burger', 'quantity' => 1, 'unit_price' => 10, 'line_total' => 10]);
+        // An order of the other branch must not add its material to this branch.
+        $foreignDraft = Order::create(['order_number' => 'ORD-STOCK-OTHER', 'location_id' => $other->id,
+            'status' => 'draft', 'payment_arrangement' => 'pay_now', 'subtotal' => 10,
+            'total_amount' => 10, 'created_by' => $user->id]);
+        OrderItem::create(['order_id' => $foreignDraft->id, 'product_id' => $make('Foreign Ordered')->id,
+            'product_name' => 'Foreign Ordered', 'quantity' => 1, 'unit_price' => 10, 'line_total' => 10]);
 
         // The same measurement unit stored on a product must be visible in stock rows.
         $this->actingAs($user)->get(route('inventory.index'))
@@ -58,10 +64,11 @@ class InventoryStockVisibilityTest extends TestCase
             ->get(route('inventory.index', $query))->assertOk()
             ->assertDontSee('Foreign')->viewData('paginator')->items())->pluck('name')->sort()->values()->all();
 
-        // Raw materials: the exhausted one, and the one linked without a stock row.
-        $this->assertSame(['Empty', 'Missing'], $names(['stock' => 'out', 'kind' => 'raw']));
-        // Finished goods have their own filter. A product that only appears in a
-        // draft order is not part of the branch stock.
+        // Raw materials: the exhausted one, the one linked without a stock row, and
+        // (TISH V40 STOCK CANDIDATES) one the branch ordered but never received.
+        $this->assertSame(['Draft Burger', 'Empty', 'Missing'], $names(['stock' => 'out', 'kind' => 'raw']));
+        // Finished goods without any stock are only listed under their own filter.
+        $this->assertSame(['Draft Burger', 'Empty', 'Missing'], $names(['stock' => 'out']));
         $this->assertSame(['Finished Cake'], $names(['stock' => 'out', 'kind' => 'finished']));
     }
 }

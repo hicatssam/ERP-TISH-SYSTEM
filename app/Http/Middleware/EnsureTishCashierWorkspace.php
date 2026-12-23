@@ -65,7 +65,7 @@ final class EnsureTishCashierWorkspace
                 abort_unless(
                     in_array(
                         $request->input('stock_disposition'),
-                        ['restore','retain','waste','split'],
+                        ['auto','restore','retain','waste','split'],
                         true
                     ),
                     422,

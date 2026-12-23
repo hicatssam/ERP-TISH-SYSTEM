@@ -40,7 +40,9 @@
     $sourceOrder = $sourceOrder ?? $order ?? null;
     $sourceOrder?->loadMissing(['restaurantTable', 'customer', 'salesChannel', 'payments.paymentMethod']);
     $invoice->loadMissing(['location', 'customer', 'issuedBy.employee', 'items.product']);
+    // Stored in UTC; a sale after midnight must carry the branch's own date.
     $issueTime = $invoice->issued_at ?? $invoice->created_at;
+    $issueTime = $issueTime ? \App\Support\BusinessTime::local($issueTime) : null;
     $invoiceNumber = $invoice->invoice_number ?? ('INV-' . $invoice->id);
     $currencySymbol = $invoice->currency?->symbol ?: ($theme['currency_symbol'] ?? '₪');
     $customerName = ($invoice->customer?->name ?? $sourceOrder?->customer?->name ?? $sourceOrder?->guest_name) ?: 'عميل نقدي';

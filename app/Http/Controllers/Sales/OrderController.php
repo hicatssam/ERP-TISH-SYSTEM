@@ -743,13 +743,15 @@ class OrderController extends Controller
         );
 
         // TISH-V130-INLINE-CANCEL
+        // The cashier window submits this form with fetch() and only accepts
+        // an explicit confirmation of the cancelled order.
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
                 'order_id' => (int) $updatedOrder->id,
                 'status' => $updatedOrder->statusValue(),
                 'message' => 'تم إلغاء الطلب.',
-            ]);
+            ])->header('Cache-Control', 'no-store, private');
         }
 
         return back()->with(

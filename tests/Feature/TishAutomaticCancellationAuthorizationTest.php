@@ -308,7 +308,8 @@ class TishAutomaticCancellationAuthorizationTest extends TestCase
             'stock_disposition' => 'auto',
         ])->assertOk()->assertExactJson([
             'ok' => true, 'order_id' => $order->id, 'status' => 'cancelled',
-        ]);
+            'message' => 'تم إلغاء الطلب.',
+        ])->assertHeader('Cache-Control', 'no-store, private');
 
         // A repeated click must not reverse the stock a second time.
         $stock = $this->stock($branch->id);
@@ -317,5 +318,36 @@ class TishAutomaticCancellationAuthorizationTest extends TestCase
             'stock_disposition' => 'auto',
         ])->assertUnprocessable();
         $this->assertSame($stock, $this->stock($branch->id));
+    }
+
+    public function test_cashier_account_can_cancel_automatically_only_when_permitted(): void
+    {
+        [$branch, , $order, $before] = $this->fixture();
+        $cashier = User::factory()->create();
+        $cashier->employee->locations()->attach($branch->id, ['is_primary' => true]);
+        $cashier->assignRole(\Spatie\Permission\Models\Role::findOrCreate('كاشير', 'web'));
+        $grant = function (string ...$names) use ($cashier): User {
+            foreach ($names as $name) {
+                $cashier->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate($name, 'web'));
+            }
+            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+            return $cashier->fresh();
+        };
+        $request = ['cancellation_reason' => 'طلب الزبون إلغاء الطلب', 'stock_disposition' => 'auto'];
+
+        $user = $grant('restaurant_pos.use', 'orders.cancel');
+        $this->assertTrue(\App\Support\TishCashierMode::applies($user));
+        $this->actingAs($user)->postJson(route('orders.cancel', $order), $request)->assertForbidden();
+        $this->assertSame('confirmed', $order->fresh()->statusValue());
+
+        $user = $grant('restaurant_pos.cancellation.confirmed', 'restaurant_pos.cancellation.restore');
+        $this->actingAs($user)->postJson(route('orders.cancel', $order),
+            ['stock_disposition' => 'unknown'] + $request)->assertUnprocessable();
+        $this->assertSame('confirmed', $order->fresh()->statusValue());
+
+        $this->actingAs($user)->postJson(route('orders.cancel', $order), $request)
+            ->assertOk()->assertJsonPath('status', 'cancelled');
+        $this->assertSame($before, $this->stock($branch->id));
     }
 }

@@ -8,10 +8,12 @@ use Tests\TestCase;
 class MenuMotionIntegrationTest extends TestCase
 {
     #[Test]
-    public function intro_uses_admin_mode_and_reveals_the_order_button_at_the_video_cue(): void
+    public function intro_stays_switched_off_and_its_script_keeps_the_video_cue(): void
     {
         $view = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
-        $this->assertStringContainsString("customer_menu_intro_mode", $view);
+        // The restaurant switched the intro off on the live menu for everyone.
+        $this->assertStringContainsString('$introMode = \'off\';', $view);
+        $this->assertMatchesRegularExpression('/@if\(false\)\s*<!-- TISH-INTRO-24H-FIX-V2 -->/', $view);
         $this->assertStringContainsString('assets/tish-paper/intro/menu-reel.mp4', $view);
         $this->assertStringContainsString('object-fit:cover', $view);
         $this->assertStringContainsString('checkOrderButtonCue(frame.mediaTime)', $view);

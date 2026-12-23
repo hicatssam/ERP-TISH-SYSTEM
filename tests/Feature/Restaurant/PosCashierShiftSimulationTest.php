@@ -745,16 +745,22 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_18_wallet_without_reference_number_is_rejected(): void
+    public function pos_18_wallet_without_reference_number_needs_the_cashier_confirmation(): void
     {
         $f = $this->fixture();
         $payload = $this->orderPayload($f, [
             ['product_id' => $f['products'][0]->id, 'quantity' => 1],
         ]);
         unset($payload['reference_number']);
-        $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'), $payload)
-            ->assertUnprocessable()->assertJsonValidationErrors('reference_number');
+        $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'),
+            ['payment_received_confirmed' => 0] + $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('payment_received_confirmed');
         $this->assertDatabaseCount('payments', 0);
+
+        $this->postJson(route('restaurant.pos.orders.store'), $payload)->assertCreated();
+        $payment = \App\Models\Payment::query()->sole();
+        $this->assertNull($payment->reference_number);
+        $this->assertSame('confirmed', $payment->statusValue());
     }
 
     #[Test]
@@ -4619,7 +4625,7 @@ class PosCashierShiftSimulationTest extends TestCase
 
 
     #[Test]
-    public function pos_payment_reference_policy_is_atomic(): void
+    public function pos_payment_confirmation_policy_is_atomic(): void
     {
         $f = $this->fixture();
 
@@ -4641,6 +4647,7 @@ class PosCashierShiftSimulationTest extends TestCase
                 ]);
 
                 $payload['reference_number'] = $reference;
+                unset($payload['payment_received_confirmed']);
 
                 $this->actingAs($f['cashier'])
                     ->postJson(
@@ -4648,7 +4655,7 @@ class PosCashierShiftSimulationTest extends TestCase
                         $payload
                     )
                     ->assertUnprocessable()
-                    ->assertJsonValidationErrors('reference_number');
+                    ->assertJsonValidationErrors('payment_received_confirmed');
 
                 $this->assertDatabaseCount('orders', 0);
                 $this->assertDatabaseCount('invoices', 0);
@@ -5099,16 +5106,17 @@ class PosCashierShiftSimulationTest extends TestCase
 
         $page = $this->actingAs($f['cashier'])
             ->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id]))->assertOk()->getContent();
-        // The server refuses a wallet payment without its number, so the
-        // cashier must have a visible field to enter it in.
-        $this->assertMatchesRegularExpression('/<input type="text" name="reference_number" id="rbReferenceNumber"/', $page);
-        $this->assertMatchesRegularExpression('/value="'.$f['method']->id.'"\s+data-type="electronic_wallet"\s+data-reference="1"/', $page);
+        // The page has no visible field for the number of a single payment and
+        // sends it empty, so the server must accept exactly that request.
+        $this->assertStringContainsString('<input type="hidden" name="reference_number" value="">', $page);
+        $this->assertStringNotContainsString('id="rbReferenceNumber"', $page);
 
-        $this->postJson(route('restaurant.pos.orders.store'), ['reference_number' => ' '] + $payload)
-            ->assertUnprocessable()->assertJsonValidationErrors('reference_number');
-        $this->assertDatabaseCount('orders', 0);
-        $this->postJson(route('restaurant.pos.orders.store'), $payload)->assertCreated();
-        $this->assertSame($payload['reference_number'], \App\Models\Payment::query()->sole()->reference_number);
+        $this->postJson(route('restaurant.pos.orders.store'), ['reference_number' => ''] + $payload)->assertCreated();
+        $this->assertNull(\App\Models\Payment::query()->sole()->reference_number);
+        // A number that is sent anyway is still recorded.
+        $second = $this->orderPayload($f, [['product_id' => $f['products'][0]->id, 'quantity' => 1]]);
+        $this->postJson(route('restaurant.pos.orders.store'), $second)->assertCreated();
+        $this->assertDatabaseHas('payments', ['reference_number' => $second['reference_number']]);
     }
 
     #[Test]

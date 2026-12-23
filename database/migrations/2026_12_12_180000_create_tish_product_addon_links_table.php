@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Schema;
 // TISH-LINKED-PRODUCTS-V5087
 return new class extends Migration {
     public function up(): void {
+        if (Schema::hasTable('tish_product_addon_links')) return;
         Schema::create('tish_product_addon_links',function(Blueprint $t){
             $t->id();
             $t->foreignId('source_product_id')->constrained('products')->cascadeOnDelete();

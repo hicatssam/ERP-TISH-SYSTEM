@@ -22,6 +22,22 @@ class CustomerMenuBranchIsolationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Customers get a general message; these tests check which rule refused the order. */
+    private function showMenuErrorDetails(): void
+    {
+        $this->withoutMiddleware(\App\Http\Middleware\TishPublicMenuErrors::class);
+    }
+
+    public function test_customer_sees_a_general_message_instead_of_internal_error_details(): void
+    {
+        [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
+        $payload['items'] = array_fill(0, 2, ['product_id' => $product->id, 'quantity' => 30]);
+        $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)
+            ->assertUnprocessable()->assertExactJson(['ok' => false,
+                'message' => 'تعذر إتمام الطلب. يرجى مراجعة اختياراتك والمحاولة مرة أخرى.']);
+        $this->assertDatabaseCount('orders', 0);
+    }
+
     public function test_all_branch_menu_pages_render_and_keep_branch_links(): void
     {
         $branch = $this->branch();
@@ -181,6 +197,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
 
     public function test_order_rejects_products_tables_and_payment_methods_from_another_branch(): void
     {
+        $this->showMenuErrorDetails();
         $a = $this->branch();
         $b = $this->branch();
         $productA = $this->product($a, 10);
@@ -204,6 +221,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
 
     public function test_request_token_cannot_expose_or_modify_an_order_from_another_branch(): void
     {
+        $this->showMenuErrorDetails();
         $a = $this->branch();
         $b = $this->branch();
         $productB = $this->product($b, 20);
@@ -418,6 +436,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
 
     public function test_failed_proof_upload_rolls_back_order_customer_and_table_reservation(): void
     {
+        $this->showMenuErrorDetails();
         [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
         $bank = PaymentMethod::create(['name' => 'Bank', 'name_ar' => 'تحويل بنكي', 'code' => 'bank', 'type' => 'bank_transfer',
             'is_active' => true, 'requires_verification' => true]);
@@ -438,6 +457,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
 
     public function test_duplicate_lines_over_quantity_limit_are_rejected_without_silent_truncation(): void
     {
+        $this->showMenuErrorDetails();
         [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
         $payload['items'] = array_fill(0, 2, ['product_id' => $product->id, 'quantity' => 30]);
         $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)
@@ -447,6 +467,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
 
     public function test_variant_specific_required_choices_render_and_price_correctly_at_checkout(): void
     {
+        $this->showMenuErrorDetails();
         [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
         $product->update(['product_type' => 'variant']);
         $variant = \App\Models\ProductVariant::create(['product_id' => $product->id, 'name' => 'Large',
@@ -547,6 +568,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
 
     public function test_dine_in_rejects_missing_and_invalid_qr_tokens(): void
     {
+        $this->showMenuErrorDetails();
         [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
         $table = $this->table($branch);
 
@@ -574,6 +596,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
 
     public function test_delivery_address_and_channel_availability_are_enforced(): void
     {
+        $this->showMenuErrorDetails();
         [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
         SystemSetting::set('customer_menu_allow_delivery', true);
         $payload['service_type'] = 'delivery';

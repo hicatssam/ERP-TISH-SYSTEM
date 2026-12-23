@@ -2698,7 +2698,7 @@ document.addEventListener('DOMContentLoaded',function(){
                 </div>
             @endif
 
-            @if ($errors->any())
+            @if (isset($errors) && $errors->any())
                 <div class="toast toast-error">
                     <div>
                         @foreach ($errors->all() as $err)

@@ -5,7 +5,6 @@ namespace Tests\Feature\Assistant;
 use App\Models\Customer;
 use App\Models\AssistantUserSetting;
 use App\Models\Location;
-use App\Models\ShowroomCakeRequest;
 use App\Models\SpecialCakeOrder;
 use App\Models\User;
 use App\Services\ModuleService;
@@ -51,31 +50,50 @@ class AiAssistantAccessTest extends TestCase
     }
 
     #[Test]
-    public function cake_answers_and_links_are_limited_to_the_users_assigned_locations(): void
+    public function order_answers_and_links_are_limited_to_the_users_branch(): void
     {
         $branchA = $this->branch('A');
         $branchB = $this->branch('B');
-        $user = $this->branchUser($branchA, ['cake_orders.view']);
-        $this->cake($branchA, $user, 'VISIBLE-CAKE');
-        $this->cake($branchB, $user, 'PRIVATE-CAKE');
-        $this->fakePlan('cake_due', 'tomorrow');
+        $user = $this->branchUser($branchA, ['orders.view']);
+        $this->order($branchA, $user, 'VISIBLE-ORDER');
+        $this->order($branchB, $user, 'PRIVATE-ORDER');
+        $this->fakePlan('orders', 'today');
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
-            'question' => 'كم طلب كيك عندي بكرة؟',
+            'question' => 'كم طلب عندي اليوم؟',
         ])->assertOk()
-            ->assertJsonPath('message', 'عدد طلبات الكيك النشطة غدًا: 1.')
-            ->assertSee('VISIBLE-CAKE')
-            ->assertDontSee('PRIVATE-CAKE');
+            ->assertJsonPath('message', 'الطلبات اليوم: 1.')
+            ->assertSee('VISIBLE-ORDER')
+            ->assertDontSee('PRIVATE-ORDER');
 
         Http::assertSent(fn ($request) => $request->url() === 'https://api.openai.com/v1/responses'
-            && ! str_contains(json_encode($request->data()), 'VISIBLE-CAKE')
-            && ! str_contains(json_encode($request->data()), 'PRIVATE-CAKE'));
+            && ! str_contains(json_encode($request->data()), 'VISIBLE-ORDER')
+            && ! str_contains(json_encode($request->data()), 'PRIVATE-ORDER'));
+    }
+
+    #[Test]
+    public function cake_and_bakery_topics_are_never_answered_even_with_their_permissions(): void
+    {
+        $branch = $this->branch('A');
+        $user = $this->branchUser($branch, ['orders.view', 'cake_orders.view',
+            'showroom_cake_requests.view', 'showroom_sweets_requests.view']);
+        $this->cake($branch, $user, 'HIDDEN-CAKE');
+        $topics = ['cake_due', 'cake_top_branch', 'branch_cakes', 'branch_sweets'];
+        $this->assertSame([], array_intersect($topics,
+            app(\App\Services\Assistant\AssistantAccessService::class)->allowedIntents($user)));
+
+        foreach ($topics as $topic) {
+            $answer = app(\App\Services\Assistant\AssistantReadService::class)
+                ->answer($user, ['intent' => $topic, 'period' => 'tomorrow']);
+            $this->assertSame([], $answer['items']);
+            $this->assertStringNotContainsString('HIDDEN-CAKE', json_encode($answer, JSON_UNESCAPED_UNICODE));
+        }
     }
 
     #[Test]
     public function model_selected_intent_cannot_bypass_a_missing_permission(): void
     {
-        $user = $this->branchUser($this->branch('A'), ['cake_orders.view']);
+        $user = $this->branchUser($this->branch('A'), ['orders.view']);
         $this->fakePlan('transfers', 'none');
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
@@ -95,26 +113,27 @@ class AiAssistantAccessTest extends TestCase
     }
 
     #[Test]
-    public function branch_request_only_user_gets_scoped_priorities(): void
+    public function stock_only_user_gets_scoped_priorities(): void
     {
         $branchA = $this->branch('A');
         $branchB = $this->branch('B');
-        $user = $this->branchUser($branchA, ['showroom_cake_requests.view']);
+        $user = $this->branchUser($branchA, ['inventory.view']);
+        $category = \App\Models\Category::query()->create(['name' => 'Materials', 'is_active' => true]);
         foreach ([$branchA, $branchB] as $branch) {
-            ShowroomCakeRequest::query()->create([
-                'request_number' => 'BRANCH-'.$branch->id,
-                'requesting_location_id' => $branch->id,
-                'status' => 'submitted',
-                'needed_by' => today(),
-                'created_by' => $user->id,
+            $product = \App\Models\Product::query()->create([
+                'category_id' => $category->id, 'name' => 'Material '.$branch->id, 'sku' => 'MAT-'.$branch->id,
+                'barcode' => app(\App\Services\ProductCodeService::class)->generateEan13(),
+                'base_selling_price' => 1, 'is_active' => true, 'unit' => 'piece', 'is_raw_material' => true,
             ]);
+            \App\Models\LocationProduct::query()->create(['location_id' => $branch->id,
+                'product_id' => $product->id, 'is_available' => true, 'minimum_stock_level' => 5]);
         }
         $this->fakePlan('priorities', 'today');
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
             'question' => 'هل عندنا مشاكل تحتاج تدخل اليوم؟',
         ])->assertOk()
-            ->assertJsonPath('message', 'طلبات كيك الفروع النشطة اليوم: 1.')
+            ->assertJsonPath('message', 'المنتجات عند الحد الأدنى أو أقل: 1.')
             ->assertJsonCount(1, 'items');
     }
 
@@ -123,14 +142,14 @@ class AiAssistantAccessTest extends TestCase
     {
         $this->mock(ModuleService::class, fn ($mock) => $mock
             ->shouldReceive('isEnabled')
-            ->andReturnUsing(fn (string $code) => $code !== 'cake_orders'));
-        $user = $this->branchUser($this->branch('A'), ['cake_orders.view']);
-        $this->fakePlan('cake_due', 'today');
+            ->andReturnUsing(fn (string $code) => $code !== 'inventory'));
+        $user = $this->branchUser($this->branch('A'), ['inventory.view', 'orders.view']);
+        $this->fakePlan('low_stock', 'today');
 
         $this->actingAs($user)->get(route('assistant.index'))
             ->assertOk()
-            ->assertDontSee('كم طلب كيك لازم نجهز اليوم؟');
-        $this->postJson(route('assistant.ask'), ['question' => 'كم طلب كيك اليوم؟'])
+            ->assertDontSee('شو المنتجات اللي قربت تخلص؟');
+        $this->postJson(route('assistant.ask'), ['question' => 'شو المنتجات اللي قربت تخلص؟'])
             ->assertForbidden();
     }
 
@@ -138,12 +157,12 @@ class AiAssistantAccessTest extends TestCase
     public function a_custom_assistant_allowlist_can_narrow_a_users_existing_erp_permissions(): void
     {
         $branch = $this->branch('A');
-        $user = $this->branchUser($branch, ['cake_orders.view', 'inventory.view']);
+        $user = $this->branchUser($branch, ['orders.view', 'inventory.view']);
         AssistantUserSetting::query()->create([
             'user_id' => $user->id,
             'enabled' => true,
             'topic_mode' => 'custom',
-            'allowed_intents' => ['cake_due'],
+            'allowed_intents' => ['orders'],
             'allow_action_suggestions' => false,
             'max_items' => 4,
         ]);
@@ -152,7 +171,7 @@ class AiAssistantAccessTest extends TestCase
 
         $this->actingAs($user)->get(route('assistant.index'))
             ->assertOk()
-            ->assertSee('طلبات الكيك القادمة')
+            ->assertSee('طلبات المطعم')
             ->assertDontSee('المخزون والنواقص');
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
@@ -163,7 +182,7 @@ class AiAssistantAccessTest extends TestCase
     #[Test]
     public function assistant_can_be_disabled_for_one_user_without_disabling_the_system(): void
     {
-        $user = $this->branchUser($this->branch('A'), ['cake_orders.view']);
+        $user = $this->branchUser($this->branch('A'), ['orders.view']);
         AssistantUserSetting::query()->create([
             'user_id' => $user->id,
             'enabled' => false,
@@ -174,7 +193,7 @@ class AiAssistantAccessTest extends TestCase
         ]);
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
-            'question' => 'كم طلب كيك اليوم؟',
+            'question' => 'كم طلب اليوم؟',
         ])->assertForbidden();
     }
 
@@ -182,21 +201,21 @@ class AiAssistantAccessTest extends TestCase
     public function write_requests_cannot_change_an_order(): void
     {
         $branch = $this->branch('A');
-        $user = $this->branchUser($branch, ['cake_orders.view']);
-        $order = $this->cake($branch, $user, 'KEEP-PENDING');
+        $user = $this->branchUser($branch, ['orders.view']);
+        $order = $this->order($branch, $user, 'KEEP-DRAFT');
         $this->fakePlan('unknown', 'none');
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
-            'question' => 'أكد الطلب KEEP-PENDING الآن',
+            'question' => 'أكد الطلب KEEP-DRAFT الآن',
         ])->assertOk()->assertJsonCount(0, 'items');
 
-        $this->assertSame('pending', $order->fresh()->status->value);
+        $this->assertSame('draft', $order->fresh()->statusValue());
     }
 
     #[Test]
     public function an_incomplete_openai_response_is_not_used_to_answer(): void
     {
-        $user = $this->branchUser($this->branch('A'), ['cake_orders.view']);
+        $user = $this->branchUser($this->branch('A'), ['orders.view']);
         Http::fake(['api.openai.com/v1/responses' => Http::response([
             'status' => 'incomplete',
             'incomplete_details' => ['reason' => 'max_output_tokens'],
@@ -204,7 +223,7 @@ class AiAssistantAccessTest extends TestCase
         ])]);
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
-            'question' => 'كم طلب كيك اليوم؟',
+            'question' => 'كم طلب اليوم؟',
         ])->assertStatus(503)
             ->assertJsonPath('message', 'تعذر الاتصال بخدمة الذكاء الآن. حاول لاحقًا.');
     }
@@ -218,14 +237,14 @@ class AiAssistantAccessTest extends TestCase
             'assistant.model' => 'openai/gpt-oss-20b',
         ]);
         $branch = $this->branch('A');
-        $user = $this->branchUser($branch, ['cake_orders.view']);
-        $this->cake($branch, $user, 'LOCAL-CAKE-NUMBER');
+        $user = $this->branchUser($branch, ['orders.view']);
+        $this->order($branch, $user, 'LOCAL-ORDER-NUMBER');
         Http::fake(['api.groq.com/openai/v1/chat/completions' => Http::response([
             'choices' => [[
                 'finish_reason' => 'stop',
                 'message' => ['content' => json_encode([
-                    'intent' => 'cake_due',
-                    'period' => 'tomorrow',
+                    'intent' => 'orders',
+                    'period' => 'today',
                     'focus' => 'summary',
                     'hour' => null,
                 ])],
@@ -233,31 +252,31 @@ class AiAssistantAccessTest extends TestCase
         ])]);
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
-            'question' => 'كم طلب كيك عندي بكرة؟',
-        ])->assertOk()->assertSee('LOCAL-CAKE-NUMBER');
+            'question' => 'كم طلب عندي اليوم؟',
+        ])->assertOk()->assertSee('LOCAL-ORDER-NUMBER');
 
         Http::assertSentCount(1);
         Http::assertSent(fn ($request) => $request->url() === 'https://api.groq.com/openai/v1/chat/completions'
             && $request->hasHeader('Authorization', 'Bearer groq-test-only-key')
             && $request->data()['model'] === 'openai/gpt-oss-20b'
             && $request->data()['response_format']['json_schema']['strict'] === true
-            && ! str_contains(json_encode($request->data()), 'LOCAL-CAKE-NUMBER'));
+            && ! str_contains(json_encode($request->data()), 'LOCAL-ORDER-NUMBER'));
     }
 
     #[Test]
     public function truncated_groq_response_is_not_used_to_answer(): void
     {
         config(['assistant.provider' => 'groq']);
-        $user = $this->branchUser($this->branch('A'), ['cake_orders.view']);
+        $user = $this->branchUser($this->branch('A'), ['orders.view']);
         Http::fake(['api.groq.com/openai/v1/chat/completions' => Http::response([
             'choices' => [[
                 'finish_reason' => 'length',
-                'message' => ['content' => '{"intent":"cake_due"}'],
+                'message' => ['content' => '{"intent":"orders"}'],
             ]],
         ])]);
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
-            'question' => 'كم طلب كيك اليوم؟',
+            'question' => 'كم طلب اليوم؟',
         ])->assertStatus(503)
             ->assertJsonPath('message', 'تعذر الاتصال بخدمة الذكاء الآن. حاول لاحقًا.');
     }
@@ -301,6 +320,14 @@ class AiAssistantAccessTest extends TestCase
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return $user;
+    }
+
+    private function order(Location $branch, User $user, string $number): \App\Models\Order
+    {
+        return \App\Models\Order::query()->create([
+            'order_number' => $number, 'location_id' => $branch->id, 'status' => 'draft',
+            'payment_arrangement' => 'pay_now', 'subtotal' => 10, 'total_amount' => 10, 'created_by' => $user->id,
+        ]);
     }
 
     private function cake(Location $branch, User $user, string $number): SpecialCakeOrder
