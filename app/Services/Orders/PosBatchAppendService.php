@@ -150,7 +150,7 @@ class PosBatchAppendService
                 ]);
             }
 
-
+            
             if (isset($meta['pos_batch_cancelled'][$token])) {
                 throw ValidationException::withMessages([
                     'batch_token' =>
