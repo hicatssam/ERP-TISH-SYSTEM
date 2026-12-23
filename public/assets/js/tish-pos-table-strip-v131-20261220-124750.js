@@ -402,7 +402,7 @@
                     if (tishV122Job.queue.length < 100) {
                         tishV122Job.queue.push(productId);
                     } else {
-                        alert('انتظر قليلاً حتى تكتمل الإضافات.');
+                        window.tishPosNotice('انتظر قليلاً حتى تكتمل الإضافات.');
                     }
                 }
 
@@ -410,7 +410,7 @@
             }
 
             if (!document.getElementById('ta36Dialog')) {
-                alert('نافذة الإضافة غير متاحة.');
+                window.tishPosNotice('نافذة الإضافة غير متاحة.');
                 return true;
             }
 
@@ -421,7 +421,7 @@
 
             if (typeof window.tishOpenAppendProductV122 !== 'function' ||
                 typeof window.tishTryFastAppendV122 !== 'function') {
-                alert('حدّث صفحة الكاشير لإكمال التحديث.');
+                window.tishPosNotice('حدّث صفحة الكاشير لإكمال التحديث.');
                 return true;
             }
 
@@ -512,7 +512,7 @@ let order = null;
 
                     } else {
 
-                        alert(
+                        window.tishPosNotice(
                             'اختر الفاتورة المطلوبة من السلة الجانبية أولاً.'
                         );
                         return;
@@ -573,7 +573,7 @@ let order = null;
                         }
 
                         if (job.queue.length) {
-                            alert(
+                            window.tishPosNotice(
                                 'أكمل خيارات المنتج الحالي، ثم اختر المنتجات المتبقية.'
                             );
                         }
@@ -582,7 +582,7 @@ let order = null;
                     }
 
                 } catch(error) {
-                    alert(error.message || 'تعذر فتح الإضافة.');
+                    window.tishPosNotice(error.message || 'تعذر فتح الإضافة.');
                 } finally {
                     tishV122Job = null;
                     routingProduct = false;
@@ -923,7 +923,7 @@ let order = null;
 
                 }catch(error){
 
-                    alert(
+                    window.tishPosNotice(
                         'تعذر تحديث عرض الحساب. أعد اختيار الطاولة قبل متابعة العمل.'
                     );
 
@@ -1132,7 +1132,7 @@ let order = null;
                 try {
                     appendUrl = hospitalityAppendUrl(order);
                 } catch (_) {
-                    alert('تعذر التحقق من مسار استعادة الطلب.');
+                    window.tishPosNotice('تعذر التحقق من مسار استعادة الطلب.');
                     return;
                 }
 
@@ -1143,13 +1143,13 @@ let order = null;
                 try {
                     previous = hospitalityPending(order);
                 } catch (_) {
-                    alert('تعذر قراءة سجل العملية المعلقة.');
+                    window.tishPosNotice('تعذر قراءة سجل العملية المعلقة.');
                     return;
                 }
 
                 if (!previous &&
                     window.tishDraftSummaryV97?.(appendUrl.href)) {
-                    alert('احفظ مسودة الإضافات أولاً.');
+                    window.tishPosNotice('احفظ مسودة الإضافات أولاً.');
                     return;
                 }
 
@@ -1387,10 +1387,13 @@ let order = null;
                         return;
                     }
 
-                    if (cancel && !confirm(
+                    if (cancel && !await window.tishPosAsk(
                         'إلغاء المحاولة غير المنفذة؟ ' +
                         'إذا كانت معتمدة بالفعل فلن يتم عكسها.'
                     )) return;
+
+                    if (previous !== record || sending || busy ||
+                        routingProduct) return;
 
                     const recoveryUrl = new URL(
                         endpoint.href
@@ -1525,7 +1528,7 @@ let order = null;
                             )
                         );
 
-                        alert(
+                        window.tishPosNotice(
                             result.state === 'committed'
                                 ? 'الضيافة معتمدة بالفعل. تم استعادة نتيجتها.'
                                 : 'تم إلغاء المحاولة غير المنفذة بأمان.'
@@ -2006,7 +2009,7 @@ const content = el('div', undefined, 'tish11-content');
 
                 if(hasPendingHospitality(table)){
 
-                    alert(
+                    window.tishPosNotice(
                         'توجد عملية ضيافة معلقة. استعدها قبل الدفع أو إغلاق الطاولة.'
                     );
 
@@ -2015,7 +2018,7 @@ const content = el('div', undefined, 'tish11-content');
 
                 if(hasDrafts(table)){
 
-                    alert(
+                    window.tishPosNotice(
                         'احفظ الإضافات أو عالج محاولة الحفظ المعلقة أولاً.'
                     );
 
@@ -2219,7 +2222,7 @@ const content = el('div', undefined, 'tish11-content');
                 }
             }
 
-            alert(
+            window.tishPosNotice(
                 result.departed && fresh &&
                 fresh.occupied &&
                 fresh.session_id===current.session_id
@@ -2228,7 +2231,7 @@ const content = el('div', undefined, 'tish11-content');
             );
 
         }catch(error){
-            alert('تم إلغاء الطلب، لكن تعذر تحديث الحساب. حدّث الواجهة.');
+            window.tishPosNotice('تم إلغاء الطلب، لكن تعذر تحديث الحساب. حدّث الواجهة.');
         }
     }
 
@@ -2275,7 +2278,7 @@ const content = el('div', undefined, 'tish11-content');
 
                 }catch(error){
 
-                    alert(
+                    window.tishPosNotice(
                         error.message ||
                         'تعذر تنفيذ العملية.'
                     );
@@ -3016,7 +3019,7 @@ if (!table.close_url) {
                 markSelected();
 
             } catch (error) {
-                window.alert(error.message || 'تعذر اختيار الطاولة.');
+                window.tishPosNotice(error.message || 'تعذر اختيار الطاولة.');
             } finally {
                 busy = false;
                 await load();
@@ -3359,7 +3362,7 @@ if (!table.close_url) {
             }
         }
 
-        grid.addEventListener('click',event=>{
+        grid.addEventListener('click',async event=>{
             const btn = event.target.closest(
                 '.tish126-card-action'
             );
@@ -3383,26 +3386,19 @@ if (!table.close_url) {
             let selected = rows[0];
 
             if(rows.length > 1){
-                const options = rows.map((r,i)=>
-                    (i+1)+'. '+r.line.name+
-                    ' × '+r.line.quantity+
-                    (r.line.kitchen_notes
-                        ? ' — '+r.line.kitchen_notes : '')
-                ).join('\n');
-
-                const choice = window.prompt(
-                    'اختر الإضافة المطلوبة:\n'+options,
-                    '1'
-                );
+                const choice = await window.tishPosAskChoice({
+                    title:'اختر الإضافة المطلوبة',
+                    choices:rows.map(r=>
+                        r.line.name+
+                        ' × '+r.line.quantity+
+                        (r.line.kitchen_notes
+                            ? ' — '+r.line.kitchen_notes : '')
+                    )
+                });
 
                 if(choice===null)return;
 
-                const n = Number(choice);
-
-                if(!Number.isInteger(n) ||
-                   n<1 || n>rows.length)return;
-
-                selected = rows[n-1];
+                selected = rows[choice];
             }
 
             const detail = {
@@ -3413,22 +3409,31 @@ if (!table.close_url) {
             };
 
             if(detail.action==='note'){
-                const note = window.prompt(
-                    'ملاحظة للمطبخ',
-                    selected.line.kitchen_notes || ''
-                );
+                const note = await window.tishPosAskText({
+                    title:'ملاحظة للمطبخ',
+                    accept:'حفظ الملاحظة',
+                    value:selected.line.kitchen_notes || '',
+                    max:500
+                });
 
                 if(note===null)return;
-
-                if(note.length>500){
-                    window.alert('الملاحظة طويلة جداً');
-                    return;
-                }
 
                 detail.note = note;
             }
 
-            if(current()!==d)return;
+            // The account may refresh while a question is open: change the
+            // line only if the same one is still at the same place.
+            const latest = current();
+
+            if(latest!==d &&
+               (latest?.orderPath!==d.orderPath ||
+                !matches(card,latest).some(r=>
+                    r.index===selected.index &&
+                    r.line.product_id===selected.line.product_id &&
+                    r.line.quantity===selected.line.quantity))){
+                window.tishPosNotice('تغيرت الإضافات. أعد المحاولة.');
+                return;
+            }
 
             document.dispatchEvent(
                 new CustomEvent(
@@ -4133,12 +4138,16 @@ if (!table.close_url) {
 
         if(!departureConfirmed){
 
-            const accepted=window.confirm(
+            const accepted=await window.tishPosAsk(
                 'هل تؤكد مغادرة الضيوف وإخلاء '+
                 (table.name||'الطاولة')+'؟'
             );
 
             if(!accepted)return false;
+
+            if(pending.has(session)){
+                throw Error('جاري إخلاء الطاولة بالفعل.');
+            }
         }
 
         pending.add(session);

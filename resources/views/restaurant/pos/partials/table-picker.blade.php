@@ -1168,11 +1168,12 @@
                 return;
             }
 
-            if(!window.confirm(
+            // The server compares expected_session_id with the current session.
+            if(!await window.tishPosAsk(
                 state.group_id
                     ? 'هل غادر جميع ضيوف المجموعة؟ سيتم إخلاء جميع الطاولات المرتبطة.'
                     : 'هل غادر الزبائن الطاولة؟ سيتم إغلاق الجلسة مع حفظ جميع الطلبات والفواتير.'
-            ))return;
+            ) || releasing)return;
 
             releasing=true;
             release.disabled=true;
@@ -1210,7 +1211,7 @@
                 message.textContent='تم إخلاء الطاولة بنجاح.';
 
             }catch(error){
-                window.alert(
+                window.tishPosNotice(
                     (error.message||'تعذر الاتصال.')
                     +' تحقق من الحالة قبل إعادة المحاولة.'
                 );

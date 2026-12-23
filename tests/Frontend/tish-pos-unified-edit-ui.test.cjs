@@ -43,8 +43,22 @@ test('additions saved before printing stay on the next kitchen ticket', () => {
 });
 
 test('the cashier screen never opens a blocking browser dialog', () => {
-    assert.doesNotMatch(view, /window\.(confirm|alert|prompt)\(/);
+    const blocking = /(?<![\w.])(?:window\.)?(?:confirm|alert|prompt)\(/;
+    assert.doesNotMatch(view, blocking);
     assert.match(view, /restaurant\.pos\.partials\.ask-dialog/);
+    for (const name of [
+        'resources/views/restaurant/pos/partials/live-alerts.blade.php',
+        'resources/views/restaurant/pos/partials/order-preview.blade.php',
+        'resources/views/restaurant/pos/partials/table-picker.blade.php',
+        'public/assets/js/tish-pos-append-v127.js',
+        'public/assets/js/tish-pos-table-strip-v131-20261220-124750.js',
+        'public/assets/js/tish-table-center-v4032.js',
+    ]) {
+        const partial = read(name);
+        assert.doesNotMatch(partial, blocking, name);
+        // An answer that is not awaited is a truthy promise: every "no" becomes "yes".
+        for (const [call] of partial.matchAll(/.*tishPosAsk(?:Reason|Text|Choice)?\(/g)) assert.match(call, /await window\./, name);
+    }
 });
 
 test('every inline script of the cashier partials is closed correctly', () => {

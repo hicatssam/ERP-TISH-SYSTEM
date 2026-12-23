@@ -2124,7 +2124,7 @@
 
 </style>
 
-<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=106" defer></script>
+<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=107" defer></script>
 
 
 
@@ -2386,6 +2386,14 @@ window.tishCollectionV72 = (() => {
     }
 
     function validate() {
+
+        // TISH-CASH-AMOUNT-LOCK-V1
+        // The loaded balance fills the amount, so nothing may be typed or
+        // confirmed before it arrives: it would be replaced silently.
+        const locked=busy || completed || !state;
+
+        amount.disabled=locked;
+        received.disabled=locked;
 
         const value=Number(amount.value);
 
@@ -2790,6 +2798,8 @@ window.tishCollectionV72 = (() => {
             : '';
         $('ttAmount').max=b.remaining;
         $('ttAmount').value=Number(b.remaining).toFixed(2);
+        $('ttAmount').disabled=false;
+        $('ttConfirmed').disabled=false;
         $('ttSave').disabled=b.remaining<=0;
     }
 
@@ -2849,6 +2859,9 @@ window.tishCollectionV72 = (() => {
 
         form.reset();
         balance=null;
+        // Locked until renderBalance(): it replaces the amount.
+        $('ttAmount').disabled=true;
+        $('ttConfirmed').disabled=true;
         $('ttSave').disabled=true;
         $('ttFeedback').textContent='جارٍ تحميل بيانات الطلب...';
 
@@ -9645,22 +9658,22 @@ function openCheckout(action = 'bill_payment') {
     // TISH-POS-UNIFIED-V51
     window.tishCanViewSavedAccountV51 = function() {
         if (rbSubmitting || rbCheckoutSucceeded) {
-            alert('انتظر انتهاء العملية الحالية.');
+            window.tishPosNotice('انتظر انتهاء العملية الحالية.');
             return false;
         }
 
         if (tishRecoveryAttempt()) {
-            alert('راجع محاولة الدفع السابقة أولاً.');
+            window.tishPosNotice('راجع محاولة الدفع السابقة أولاً.');
             return false;
         }
 
         if (cart.size) {
-            alert('احفظ الطلب الحالي كمسودة أو أكمله قبل فتح حساب طاولة.');
+            window.tishPosNotice('احفظ الطلب الحالي كمسودة أو أكمله قبل فتح حساب طاولة.');
             return false;
         }
 
         if (!checkoutModal.hidden) {
-            alert('أغلق نافذة الدفع أولاً.');
+            window.tishPosNotice('أغلق نافذة الدفع أولاً.');
             return false;
         }
 
@@ -11536,7 +11549,7 @@ document.getElementById('rbRefreshPageBtn')
     ?.addEventListener('click', () => {
 
         if (rbSubmitting) {
-            alert('يرجى انتظار انتهاء عملية الدفع أو حفظ الطلب.');
+            window.tishPosNotice('يرجى انتظار انتهاء عملية الدفع أو حفظ الطلب.');
             return;
         }
 

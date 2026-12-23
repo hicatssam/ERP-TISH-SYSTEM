@@ -307,9 +307,14 @@
                     return;
                 }
 
-                if (!window.confirm(
+                if (!await window.tishPosAsk(
                     'نقل '+order.number+' إلى '+target.name+'؟'
                 )) return;
+
+                if (busy || stale || !form.isConnected) {
+                    say('تغيرت البيانات. راجعها ثم أعد النقل.');
+                    return;
+                }
 
                 busy = true;
                 submit.disabled = true;
@@ -344,11 +349,11 @@
 
             if (busy || stale || !table.close_url) return;
 
-            const accepted = window.confirm(
+            const accepted = await window.tishPosAsk(
                 'هل تؤكد مغادرة الضيوف وإخلاء '+table.name+' بعد تسوية الحساب؟'
             );
 
-            if (!accepted) return;
+            if (!accepted || busy) return;
 
             busy = true;
 

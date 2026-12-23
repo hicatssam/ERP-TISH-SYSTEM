@@ -37,7 +37,7 @@ final class ActivityModules
 
     public static function scoped(): bool
     {
-        return \Illuminate\Support\Facades\Schema::hasTable('system_settings')
+        return InstalledTables::has('system_settings')
             && (bool) SystemSetting::get('activity_modules_scoped', false);
     }
 

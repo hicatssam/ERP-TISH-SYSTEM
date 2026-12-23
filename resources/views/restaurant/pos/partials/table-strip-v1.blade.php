@@ -96,7 +96,7 @@
 }
 </style>
 
-<script defer src="{{ asset('assets/js/tish-pos-table-strip-v131-20261220-124750.js') }}?v=132"></script>
+<script defer src="{{ asset('assets/js/tish-pos-table-strip-v131-20261220-124750.js') }}?v=133"></script>
 
 <style>
 /* TISH-TABLE-STRIP-COMPACT-V2 */

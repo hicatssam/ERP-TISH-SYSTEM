@@ -1122,9 +1122,12 @@
             approval.onclick=async()=>{
                 if(approval.disabled||!latest.can_confirm)return;
 
-                if(!window.confirm(
+                if(!await window.tishPosAsk(
                     'هل تريد اعتماد الطلب '+latest.number+'؟'
                 ))return;
+
+                // The order may have changed while the question was open.
+                if(approval.disabled||!latest.can_confirm)return;
 
                 approval.disabled=true;
                 approval.textContent='جاري اعتماد الطلب...';
@@ -1628,37 +1631,36 @@ function tishPaymentActionsV376(payment){
                         }
                     }
 
-                    approve.onclick=()=>{
+                    approve.onclick=async()=>{
 
                         if(!paymentActions.verify||
                            !checkbox.checked||
                            approve.disabled)return;
 
-                        if(!window.confirm(
+                        if(!await window.tishPosAsk(
                             'تأكيد وصول واعتماد مبلغ '+money(payment.amount)
                         ))return;
+
+                        if(!checkbox.checked||approve.disabled)return;
 
                         processPayment('approve_qr_transfer');
                     };
 
-                    reject.onclick=()=>{
+                    reject.onclick=async()=>{
 
                         if(!paymentActions.reject||
                            reject.disabled)return;
 
-                        const reason=window.prompt('سبب رفض التحويل:');
+                        const reason=await window.tishPosAskReason({
+                            title:'سبب رفض التحويل',
+                            accept:'رفض التحويل',
+                            min:8,
+                            max:500
+                        });
 
-                        if(reason===null)return;
+                        if(reason===null||reject.disabled)return;
 
-                        if(reason.trim().length<8){
-
-                            resultBox.textContent=
-                                'اكتب سبب الرفض بثمانية أحرف على الأقل.';
-
-                            return;
-                        }
-
-                        processPayment('reject_qr_transfer',reason.trim());
+                        processPayment('reject_qr_transfer',reason);
                     };
 
                     if(paymentActions.verify){
@@ -1741,7 +1743,7 @@ toast.append(head,detail,approval,feedback,open);
             }catch(_){
 
                 console.error('TISH QR details failed', _);
-                window.alert('تعذر تحميل تفاصيل الطلب. حاول مجددًا.');
+                window.tishPosNotice('تعذر تحميل تفاصيل الطلب. حاول مجددًا.');
             }finally
 {
                 button.disabled=false;

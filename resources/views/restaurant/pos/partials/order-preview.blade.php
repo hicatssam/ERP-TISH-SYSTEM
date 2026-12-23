@@ -648,8 +648,9 @@ html body dialog#tishPosOrderPreview[open].topv-managing{width:min(1180px,calc(1
         nav.className='topv-manage-nav';
         const back=document.createElement('button');
         back.type='button';back.className='topv-btn';back.textContent='العودة لتفاصيل الطلب';
-        back.addEventListener('click',()=>{
-            if(!window.confirm('العودة للتفاصيل؟ تأكد من حفظ أي تغييرات أولًا.'))return;
+        back.addEventListener('click',async()=>{
+            if(!await window.tishPosAsk('العودة للتفاصيل؟ تأكد من حفظ أي تغييرات أولًا.'))return;
+            if(!nav.isConnected)return;
             leaveManagement();message('');load();
         });
         const fallback=document.createElement('a');
@@ -714,7 +715,8 @@ html body dialog#tishPosOrderPreview[open].topv-managing{width:min(1180px,calc(1
         if(!button || button.disabled || statusBusy)return;
         const action=button.dataset.topvStatus;
         if(!['confirm','complete','serve_complete'].includes(action))return;
-        if(!window.confirm('هل تريد تنفيذ العملية: '+button.textContent.trim()+'؟'))return;
+        if(!await window.tishPosAsk('هل تريد تنفيذ العملية: '+button.textContent.trim()+'؟'))return;
+        if(!button.isConnected || button.disabled || statusBusy)return;
         const dest=new URL(button.dataset.topvUrl,location.href);
         if(dest.origin!==location.origin)return;
         statusBusy=true;

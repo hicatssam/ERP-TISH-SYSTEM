@@ -7,9 +7,9 @@ use App\Models\Module;
 use App\Models\ModuleBundle;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Support\InstalledTables;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class ModuleService
@@ -23,10 +23,29 @@ class ModuleService
 
     public function all(): Collection
     {
-        if (! Schema::hasTable('modules')) {
+        if (! InstalledTables::has('modules')) {
             return collect();
         }
 
+        // One page asks for the registry about a thousand times, and unpacking
+        // it from the cache each time took most of the page's load. Keep it for
+        // the current HTTP request only: queue workers and commands have no
+        // route, live long, and must always see the latest state.
+        $request = request();
+
+        if ($request->route() === null) {
+            return $this->registry();
+        }
+
+        if (! $request->attributes->has(self::CACHE_KEY)) {
+            $request->attributes->set(self::CACHE_KEY, $this->registry());
+        }
+
+        return $request->attributes->get(self::CACHE_KEY);
+    }
+
+    private function registry(): Collection
+    {
         return Cache::rememberForever(
             self::CACHE_KEY,
             fn () => Module::query()
@@ -71,7 +90,7 @@ class ModuleService
          * This preserves the existing Dahab installation while migration/seeding
          * is not yet complete. Chat keeps its old toggle during that window.
          */
-        if (! Schema::hasTable('modules')) {
+        if (! InstalledTables::has('modules')) {
             if ($moduleCode === 'chat') {
                 return (bool) SystemSetting::get('chat_enabled', true);
             }
@@ -298,6 +317,7 @@ class ModuleService
     public function invalidate(): void
     {
         Cache::forget(self::CACHE_KEY);
+        request()->attributes->remove(self::CACHE_KEY);
     }
 
     private function enableRecursively(

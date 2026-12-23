@@ -415,7 +415,7 @@ document.addEventListener(
 
         }catch(error){
 
-            alert(error.message);
+            window.tishPosNotice(error.message);
 
         }finally{
 
@@ -432,18 +432,24 @@ document.addEventListener(
 
 // TISH-DRAFT-DISCARD-V92
 
-document.addEventListener('tish:inline-batch-discard',event=>{
+document.addEventListener('tish:inline-batch-discard',async event=>{
     const d=event.detail;
 
     if(!d || !batchEnabled || !url ||
        !data || busy || pending || completed ||
        d.orderPath!==url.pathname)return;
 
-    try{if(sessionStorage.getItem(storageKey)){clearPending();}}catch(_){}
+    const discardKey=storageKey;
 
-    if(!confirm('هل تريد تجاهل الإضافات غير المحفوظة؟')){
+    if(!await window.tishPosAsk('هل تريد تجاهل الإضافات غير المحفوظة؟')){
         return;
     }
+
+    // Another order or a running save may have replaced this draft meanwhile.
+    if(storageKey!==discardKey || !batchEnabled || !data ||
+       busy || pending || completed)return;
+
+    try{if(sessionStorage.getItem(storageKey)){clearPending();}}catch(_){}
 
     batchDrafts.delete(storageKey);
     batchCart.length=0;
@@ -1044,7 +1050,7 @@ async function tishOpenAppendV122(btn){
 
         if (record && !btn.dataset.tishHospitalityUrl) {
 
-            alert('استعد عملية الضيافة المعلقة أولاً.');
+            window.tishPosNotice('استعد عملية الضيافة المعلقة أولاً.');
             return 'blocked';
         }
 
@@ -1065,7 +1071,7 @@ async function tishOpenAppendV122(btn){
                 (record.endpoint !== endpoint.href ||
                  record.payload?.mode !== 'append_item')) {
 
-                alert('توجد عملية ضيافة أخرى معلقة.');
+                window.tishPosNotice('توجد عملية ضيافة أخرى معلقة.');
                 return 'blocked';
             }
 
@@ -1073,7 +1079,7 @@ async function tishOpenAppendV122(btn){
                 requestedUrl.href
             )) {
 
-                alert('احفظ مسودة الإضافات العادية أولاً.');
+                window.tishPosNotice('احفظ مسودة الإضافات العادية أولاً.');
                 return 'blocked';
             }
 
@@ -1094,7 +1100,7 @@ async function tishOpenAppendV122(btn){
 
     } catch (_) {
 
-        alert('تعذر قراءة سجل العمليات المعلقة.');
+        window.tishPosNotice('تعذر قراءة سجل العمليات المعلقة.');
         return 'blocked';
     }
 
@@ -1388,9 +1394,14 @@ async function recoverBatchV96(action){
 
     if(busy || !pending?.batch_token || !url)return;
 
-    if(action==='cancel' &&
-       !confirm('إلغاء محاولة الحفظ غير المؤكدة؟')){
-        return;
+    if(action==='cancel'){
+        const token=pending.batch_token;
+
+        if(!await window.tishPosAsk('إلغاء محاولة الحفظ غير المؤكدة؟')){
+            return;
+        }
+
+        if(busy || !url || pending?.batch_token!==token)return;
     }
 
     busy=true;
