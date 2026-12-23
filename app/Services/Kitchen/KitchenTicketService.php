@@ -302,29 +302,30 @@ class KitchenTicketService
                 'kitchen_station_id',$station->id
             );
 
-            if ($matching->count()>1) {
-                throw ValidationException::withMessages([
-                    'kitchen'=>'توجد عدة تذاكر لهذه المحطة. راجع مسؤول المطبخ.'
-                ]);
-            }
 
-            $ticket=$matching->first();
+            // TISH-KITCHEN-ADDITIONAL-TICKETS-V1
+            // Never modify a ticket that has started preparation.
 
-            if ($ticket &&
-                $ticket->statusValue()!=='queued') {
-
-                throw ValidationException::withMessages([
-                    'kitchen'=>'بدأ تحضير الطلب في محطة هذا الصنف. لا يمكن تغيير التذكرة الحالية.'
-                ]);
-            }
+            $ticket = $matching
+                ->filter(fn ($candidate) =>
+                    $candidate->statusValue() === 'queued'
+                    && !$candidate->started_at
+                    && !$candidate->ready_at
+                    && !$candidate->served_at
+                    && !$candidate->cancelled_at
+                )
+                ->sortByDesc('id')
+                ->first();
 
             if (!$ticket) {
 
                 $ticket=KitchenTicket::query()->create([
                     'order_id'=>$order->id,
                     'kitchen_station_id'=>$station->id,
-                    'ticket_number'=>$this->ticketNumber(
-                        $order->id,$station->id
+                    'ticket_number'=>sprintf(
+                        'KDS-A-%d-%d',
+                        $order->id,
+                        $item->id
                     ),
                     'location_id'=>$order->location_id,
                     'status'=>KitchenTicketStatus::QUEUED->value,

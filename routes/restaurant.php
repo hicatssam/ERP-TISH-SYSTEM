@@ -175,6 +175,19 @@ Route::middleware([
                 ->name('pos.menu-availability.set');
             Route::get('/pos/receipt-search', [RestaurantPosController::class, 'receiptSearch'])
                 ->name('pos.receipt-search');
+
+            // TISH-UNIFIED-EDIT-ROUTES-V1
+
+            Route::get(
+                '/pos/orders/{order}/unified-edit',
+                [RestaurantPosController::class, 'unifiedEditSnapshot']
+            )->name('pos.orders.unified-edit.snapshot');
+
+            Route::post(
+                '/pos/orders/{order}/unified-edit',
+                [RestaurantPosController::class, 'unifiedEditSave']
+            )->name('pos.orders.unified-edit.save');
+
             Route::get('/pos/orders/{order}/queued-lines', [RestaurantPosController::class, 'queuedKitchenLines'])
                 ->name('pos.orders.queued-lines');
             Route::post('/pos/orders/{order}/cancel-queued-line', [RestaurantPosController::class, 'cancelQueuedKitchenLine'])

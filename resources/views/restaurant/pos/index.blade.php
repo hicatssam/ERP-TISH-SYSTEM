@@ -1299,16 +1299,10 @@
                             </small>
                         </div>
 
-                        <div class="rb-field rb-field-wide" id="rbReferenceGroup" hidden>
-                            <label>رقم الحوالة / العملية (اختياري)</label>
-                            <small class="rb-field-hint">هذه الحوالة جزء من دفع الطلب الحالي، وتسجَّل باسم مستخدم الكاشير {{ $cashierName }}. لا يلزم إرفاق إشعار.</small>
-                            <input
-                                type="text"
-                                name="reference_number"
-                                value="{{ old('reference_number') }}"
-                                class="rb-control"
-                            >
-                        </div>
+                        {{-- TISH-POS-REFERENCE-REMOVED-V1 --}}
+<div id="rbReferenceGroup" hidden style="display:none!important">
+    <input type="hidden" name="reference_number" value="">
+</div>
 
                         <div class="rb-field" id="rbSenderNameGroup" hidden>
                             <label>اسم المحوّل / صاحب العملية (اختياري)</label>
@@ -1347,7 +1341,7 @@
                                 placeholder="رقم الحساب أو المحفظة (اختياري)"
                             >
                             <small class="rb-field-hint">
-                                يمكن إضافة بيانات المرسل عندما يقدمها العميل؛ رقم العملية يوثق التحصيل.
+                                يمكن إضافة بيانات المرسل عندما يقدمها العميل.
                             </small>
                         </div>
 
@@ -2160,6 +2154,194 @@
 }
 </style>
 
+<!-- TISH-POS-COLLECTION-IDEMPOTENCY-V72 -->
+<script>
+window.tishCollectionV72 = (() => {
+
+    // TISH-COLLECTION-ACTOR-SCOPE-V31
+    const actorId = Number(@json((int) auth()->id()));
+    const prefix = 'tish-pos-collection-v72:';
+
+    if (!Number.isSafeInteger(actorId) || actorId <= 0) {
+        throw new Error('تعذر تحديد مستخدم التحصيل.');
+    }
+
+    function storageKey(endpoint, location) {
+
+        const url = new URL(
+            endpoint,
+            window.location.href
+        );
+
+        if (url.origin !== window.location.origin) {
+            throw new Error('مسار التحصيل غير صالح.');
+        }
+
+        return prefix
+            + url.pathname
+            + ':'
+            + Number(location)
+            + ':actor:' + actorId;
+    }
+
+    function read(key) {
+
+        const raw = sessionStorage.getItem(key);
+
+        return raw ? JSON.parse(raw) : null;
+    }
+
+    function clear(key, token) {
+
+        const attempt = read(key);
+
+        if (attempt?.request_token === token) {
+            sessionStorage.removeItem(key);
+        }
+    }
+
+    async function submit(endpoint, options) {
+
+        const proposed = JSON.parse(options.body);
+
+        const key = storageKey(
+            endpoint,
+            proposed.location_id
+        );
+
+        let attempt = read(key);
+
+        // TISH-LEGACY-COLLECTION-SAFETY-V34
+        const legacyKey = key.replace(/:actor:[0-9]+$/, '');
+
+        if (legacyKey !== key && sessionStorage.getItem(legacyKey)) {
+            throw new Error(
+                'توجد محاولة تحصيل قديمة غير محسومة. '
+                + 'يجب التحقق من الدفعة السابقة قبل تسجيل دفعة جديدة.'
+            );
+        }
+
+        const recovering = Boolean(attempt);
+
+        if (attempt) {
+
+            if (
+                Number(attempt.location_id)
+                    !== Number(proposed.location_id)
+            ) {
+                throw new Error(
+                    'بيانات محاولة التحصيل السابقة غير صالحة.'
+                );
+            }
+
+            if (!window.confirm(
+                'توجد محاولة تحصيل سابقة غير محسومة. '
+                + 'المبلغ السابق: '
+                + Number(attempt.amount).toFixed(2)
+                + ' — هل تريد استعادة المحاولة السابقة؟'
+            )) {
+                throw new Error(
+                    'يجب تسوية محاولة التحصيل السابقة أولاً.'
+                );
+            }
+
+        } else {
+
+            if (!window.crypto?.randomUUID) {
+                throw new Error(
+                    'يتطلب التحصيل الآمن اتصال HTTPS.'
+                );
+            }
+
+            attempt = {
+                ...proposed,
+                request_token: window.crypto.randomUUID()
+            };
+
+            sessionStorage.setItem(
+                key,
+                JSON.stringify(attempt)
+            );
+        }
+
+        // TISH-COLLECTION-JSON-CONTRACT-V30
+        const headers = new Headers(options.headers || {});
+        headers.set('Accept', 'application/json');
+
+        const response = await fetch(endpoint, {
+            ...options,
+            headers,
+            credentials: 'same-origin',
+            redirect: 'error',
+            body: JSON.stringify(attempt)
+        });
+
+        let data;
+
+        try {
+            data = await response.clone().json();
+        } catch (_) {
+            return response;
+        }
+
+        if (
+            response.ok
+            && data.ok === true
+            && Number(data.payment_id) > 0
+            && data.balance
+        ) {
+
+            clear(key, attempt.request_token);
+
+        } else if (
+            response.status === 422
+            && data.errors
+            && !recovering
+        ) {
+
+            clear(key, attempt.request_token);
+        }
+
+        return response;
+    }
+
+    function pending(endpoint, location) {
+        const attempt = read(storageKey(endpoint, location));
+
+        if (!attempt) return null;
+
+        return {
+            amount: Number(attempt.amount),
+            request_token: attempt.request_token
+        };
+    }
+
+    async function recover(endpoint, location, csrf) {
+        const key = storageKey(endpoint, location);
+        const attempt = read(key);
+
+        if (!attempt) return null;
+
+        if (!csrf) {
+            throw new Error('تعذر التحقق من جلسة التحصيل.');
+        }
+
+        return submit(endpoint, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf
+            },
+            body: JSON.stringify(attempt)
+        });
+    }
+
+    return {submit, pending, recover};
+
+})();
+
+</script>
 <script>
 
 (function () {
@@ -2386,7 +2568,7 @@
 
         try {
 
-            const response=await fetch(
+            const response=await window.tishCollectionV72.submit(
                 endpoint(currentTrigger),
                 {
                     method:'POST',
@@ -2746,7 +2928,8 @@
                 'input[name="_token"]'
             )?.value;
 
-            const data=await request(endpoint,{
+            const collectionResponse=
+                await window.tishCollectionV72.submit(endpoint,{
                 method:'POST',
                 headers:{
                     'Content-Type':'application/json',
@@ -2763,6 +2946,16 @@
                     payment_received_confirmed:$('ttConfirmed').checked
                 })
             });
+
+            const data = await collectionResponse.json();
+
+            if (!collectionResponse.ok || data.ok !== true) {
+                throw new Error(
+                    Object.values(data.errors || {}).flat()[0]
+                    || data.message
+                    || 'تعذر تسجيل الدفعة.'
+                );
+            }
 
             renderBalance(data.balance);
 
@@ -6804,6 +6997,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let queuedCancelOrderId = null;
     let queuedCancelPending = false;
     async function checkCartAvailability() {
+        if (unifiedEditActive()) { return; }
+
         const ids = [...new Set([...cart.values()].map(item => Number(item.product_id || item.id)).filter(Boolean))];
         if (!ids.length) return true;
         const url = new URL(cartAvailabilityUrl, window.location.origin);
@@ -7110,6 +7305,630 @@ document.addEventListener('DOMContentLoaded', () => {
         return [...groups.values()];
     }
 
+    // TISH-UNIFIED-EDIT-CART-STATE-V1
+
+    let unifiedEditState = null;
+
+    function unifiedEditActive() {
+        return unifiedEditState !== null;
+    }
+
+    function unifiedEditBlockedAction() {
+        statusMessage(
+            'أنت في وضع تعديل طلب سابق. احفظ التعديلات أو اخرج من وضع التعديل أولاً.',
+            'error'
+        );
+    }
+
+    // TISH-UNIFIED-EDIT-LOAD-V1
+
+    const unifiedEditStyle = document.createElement('style');
+
+    unifiedEditStyle.textContent = `
+        .rb-product-card.tish-unified-original-product {
+            border-color:#36956a !important;
+            background:#eaf5ee !important;
+            box-shadow:inset 0 0 0 1px #36956a;
+        }
+    `;
+
+    document.head.appendChild(unifiedEditStyle);
+
+
+    let unifiedEditLoading = false;
+
+    window.addEventListener('beforeunload', event => {
+        if (!unifiedEditActive()) return;
+
+        const dirty = unifiedEditState.busy
+            || unifiedEditState.pendingPayload
+            || unifiedEditCancelledIds().length
+            || [...cart.values()].some(row => row.unified_new);
+
+        if (dirty) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
+
+    function unifiedEditBanner() {
+        let banner = document.getElementById('rbUnifiedEditBanner');
+
+        if (!banner) {
+            banner = document.createElement('section');
+            banner.id = 'rbUnifiedEditBanner';
+            banner.style.cssText =
+                'padding:12px;margin:8px 0;border:1px solid #86b89b;'+
+                'border-radius:10px;background:#eaf5ee;color:#166534';
+
+            cartItems.before(banner);
+        }
+
+        banner.hidden = !unifiedEditActive();
+
+        if (!unifiedEditActive()) {
+            banner.replaceChildren();
+            return;
+        }
+
+        const state = unifiedEditState;
+        const totals = unifiedEditTotals();
+
+        banner.innerHTML = `
+            <strong>وضع تعديل الطلب</strong>
+            <div>${escapeHtml(state.snapshot.order_number)}</div>
+            <div style="font-size:12px;margin:6px 0">
+                الإجمالي السابق:
+                ${money(Number(state.snapshot.total))}
+            </div>
+            <div style="display:grid;gap:5px;font-size:12px">
+                <div>الإضافات: ${money(totals.additions)}</div>
+                <div>الإلغاءات: ${money(totals.reductions)}</div>
+                <div>فرق التعديل: ${money(totals.delta)}</div>
+                <strong>
+                    الإجمالي المتوقع: ${money(totals.total)}
+                </strong>
+            </div>
+            <button type="button"
+                data-unified-edit-exit
+                style="margin-top:8px;padding:7px 12px;
+                border:1px solid #86b89b;border-radius:6px;
+                background:white;color:#166534">
+                الخروج من التعديل
+            </button>
+        `;
+
+        banner.querySelector('[data-unified-edit-exit]')
+            .addEventListener('click', unifiedEditExit);
+
+        const restricted = unifiedEditRestricted();
+
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.textContent = state.busy
+            ? 'جار حفظ التعديلات...'
+            : state.pendingPayload
+                ? 'التحقق بإعادة نفس محاولة الحفظ'
+                : 'حفظ تعديلات الطلب';
+
+        save.style.cssText =
+            'display:block;width:100%;padding:12px;margin-top:8px;'+
+            'border:0;border-radius:8px;background:#166534;'+
+            'color:white;font-weight:800';
+
+        save.disabled = state.busy
+            || (restricted && !state.pendingPayload) ||
+            (!state.pendingPayload
+                && !unifiedEditCancelledIds().length
+                && ![...cart.values()].some(row => row.unified_new));
+
+        save.addEventListener('click', unifiedEditSave);
+        banner.appendChild(save);
+
+        banner.querySelector('[data-unified-edit-exit]').disabled =
+            state.busy || Boolean(state.pendingPayload);
+
+        if (restricted || state.pendingPayload) {
+            const notice = document.createElement('p');
+
+            notice.textContent = restricted
+                ? 'هذا الحساب يحتاج إلى إجراءات التسوية المخصصة.'
+                : 'نتيجة الحفظ غير مؤكدة. أعد نفس المحاولة دون تغيير البيانات.';
+
+            notice.style.cssText = 'color:#92400e;font-size:12px';
+            banner.appendChild(notice);
+        }
+    }
+
+    // TISH-UNIFIED-EDIT-SUBMIT-V1
+
+    function unifiedEditRestricted() {
+        const snapshot = unifiedEditState.snapshot;
+
+        return Boolean(
+            snapshot.has_payments
+            || snapshot.has_allocations
+            || snapshot.has_hospitality
+        );
+    }
+
+    function unifiedEditCancelledIds() {
+        return unifiedEditState.snapshot.items
+            .filter(item => !cart.has(
+                'unified-original:' + item.order_item_id
+            ))
+            .map(item => Number(item.order_item_id));
+    }
+
+    function unifiedEditCanAppend() {
+        return !unifiedEditRestricted()
+            && unifiedEditState.snapshot.items.some(
+                item => item.capabilities?.append_additional_quantity
+            );
+    }
+
+
+    // TISH-UNIFIED-EDIT-RECOVERY-V1
+
+    function unifiedEditRecoveryKey() {
+        return 'tish_unified_edit_pending_v1_'
+            + cashierUserId + '_' + locationId;
+    }
+
+    function unifiedEditReadPending() {
+        const raw = localStorage.getItem(
+            unifiedEditRecoveryKey()
+        );
+
+        return raw ? JSON.parse(raw) : null;
+    }
+
+    function unifiedEditPersistPending(state, payload) {
+        const existing = unifiedEditReadPending();
+
+        if (existing && existing.payload?.token !== payload.token) {
+            throw Error(
+                'توجد محاولة تعديل سابقة تحتاج إلى تحقق.'
+            );
+        }
+
+        localStorage.setItem(
+            unifiedEditRecoveryKey(),
+            JSON.stringify({
+                version: 1,
+                actor_id: String(cashierUserId),
+                location_id: Number(locationId),
+                order_id: Number(state.snapshot.order_id),
+                invoice_id: Number(state.snapshot.invoice_id),
+                endpoint: state.endpoint,
+                payload,
+                created_at: new Date().toISOString()
+            })
+        );
+    }
+
+    function unifiedEditClearPending(token) {
+        const existing = unifiedEditReadPending();
+
+        if (existing?.payload?.token === token) {
+            localStorage.removeItem(
+                unifiedEditRecoveryKey()
+            );
+        }
+    }
+
+    async function unifiedEditSave() {
+        if (!unifiedEditActive()) return;
+
+        const state = unifiedEditState;
+
+        if (state.busy
+            || (unifiedEditRestricted() && !state.pendingPayload)) return;
+
+        let payload = state.pendingPayload;
+
+        if (!payload) {
+            const cancelItems = unifiedEditCancelledIds();
+
+            const appendItems = [...cart.values()]
+                .filter(row => row.unified_new)
+                .map(row => ({
+                    product_id: Number(row.id),
+                    product_variant_id: row.variant_id || null,
+                    quantity: Number(row.quantity),
+                    modifiers: row.modifiers.map(modifier => ({
+                        modifier_id: Number(modifier.modifier_id),
+                        quantity: Number(modifier.quantity)
+                    })),
+                    kitchen_notes: row.kitchen_notes || ''
+                }));
+
+            if (!cancelItems.length && !appendItems.length) return;
+
+            if (appendItems.length && !unifiedEditCanAppend()) return;
+
+            if (appendItems.some(row =>
+                !Number.isFinite(row.quantity)
+                || row.quantity <= 0
+                || row.quantity > 9999
+            )) {
+                statusMessage('توجد كمية غير صالحة.', 'error');
+                return;
+            }
+
+            const reason = window.prompt(
+                'سبب تعديل الطلب (8 أحرف على الأقل):'
+            );
+
+            if (reason === null) return;
+
+            if (reason.trim().length < 8
+                || reason.trim().length > 500) {
+                statusMessage('سبب التعديل غير صالح.', 'error');
+                return;
+            }
+
+            payload = {
+                revision: state.snapshot.revision,
+                token: window.crypto.randomUUID(),
+                cancel_items: cancelItems,
+                append_items: appendItems,
+                reason: reason.trim()
+            };
+        }
+
+        try {
+            unifiedEditPersistPending(state, payload);
+        } catch (error) {
+            statusMessage(
+                error.message || 'تعذر حفظ رمز الاسترداد محليًا.',
+                'error'
+            );
+            return;
+        }
+
+        const retrying = Boolean(state.pendingPayload);
+
+        state.pendingPayload = payload;
+        state.busy = true;
+        unifiedEditBanner();
+
+        try {
+            const response = await fetch(state.endpoint, {
+                method: 'POST',
+                credentials: 'same-origin',
+                redirect: 'error',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN':
+                        form.querySelector('[name="_token"]').value
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                if ([403, 422].includes(response.status)
+                    && !state.recoveredPending
+                    && !retrying) {
+
+                    unifiedEditClearPending(payload.token);
+                    state.pendingPayload = null;
+                }
+
+                throw Error(
+                    Object.values(data.errors || {}).flat()[0]
+                    || data.message
+                    || 'تعذر حفظ التعديلات.'
+                );
+            }
+
+            const snapshot = data.snapshot;
+
+            if (data.ok !== true
+                || data.token !== payload.token
+                || !snapshot
+                || Number(snapshot.order_id) !==
+                    Number(state.snapshot.order_id)
+                || Number(snapshot.invoice_id) !==
+                    Number(state.snapshot.invoice_id)
+                || !Number.isFinite(Number(snapshot.total))) {
+
+                throw Error('تعذر التحقق من نتيجة الحفظ.');
+            }
+
+            unifiedEditClearPending(payload.token);
+
+
+            // TISH-UNIFIED-SAVE-KEEP-OPEN-V9
+
+            const previous = state.previousCart;
+            const savedEndpoint = state.endpoint;
+            const savedOrderId = Number(snapshot.order_id);
+
+            state.pendingPayload = null;
+
+            cart.clear();
+
+            previous.forEach((row, key) => {
+                cart.set(key, row);
+            });
+
+            unifiedEditState = null;
+
+            unifiedEditBanner();
+            renderCart();
+
+            await unifiedEditLoad(
+                savedEndpoint,
+                savedOrderId
+            );
+
+            const reopened =
+                unifiedEditActive()
+                && Number(
+                    unifiedEditState.snapshot.order_id
+                ) === savedOrderId
+                && Number(
+                    unifiedEditState.snapshot.invoice_id
+                ) === Number(snapshot.invoice_id);
+
+            if (!reopened) {
+
+                statusMessage(
+                    'تم حفظ التعديلات بنجاح، '
+                    + 'لكن تعذر إعادة فتح الطلب. '
+                    + 'افتح الطلب نفسه مجددًا.',
+                    'error'
+                );
+
+                void refreshRecentOrders();
+
+                window.dispatchEvent(
+                    new CustomEvent('tish:account-refresh')
+                );
+
+                return;
+            }
+
+            unifiedEditState.previousCart = previous;
+            // TISH-ADDITIONS-PRINT-STATE-V34
+            if (
+                Array.isArray(data.appended_item_ids)
+                && data.appended_item_ids.length > 0
+            ) {
+                unifiedEditState.additionPrintToken = data.token;
+            }
+
+
+            unifiedEditBanner();
+            renderCart();
+
+
+            statusMessage(
+                'تم حفظ تعديلات الطلب. الإجمالي المعتمد: '
+                + money(Number(snapshot.total))
+            );
+
+            void refreshRecentOrders();
+
+            window.dispatchEvent(
+                new CustomEvent('tish:account-refresh')
+            );
+
+        } catch (error) {
+            statusMessage(
+                (error.message || 'تعذر تأكيد الحفظ.')
+                + (state.pendingPayload
+                    ? ' — أعد نفس محاولة الحفظ.'
+                    : ''),
+                'error'
+            );
+        } finally {
+            state.busy = false;
+            if (unifiedEditActive()) unifiedEditBanner();
+        }
+    }
+
+    function unifiedEditExit() {
+        if (!unifiedEditActive()
+            || unifiedEditState.busy
+            || unifiedEditState.pendingPayload) return;
+
+        if ((unifiedEditCancelledIds().length
+            || [...cart.values()].some(row => row.unified_new))
+            && !window.confirm('تجاهل الإضافات غير المحفوظة؟')) {
+            return;
+        }
+
+        const previous = unifiedEditState.previousCart;
+
+        cart.clear();
+
+        previous.forEach((row, key) => cart.set(key, row));
+
+        unifiedEditState = null;
+
+        unifiedEditBanner();
+        renderCart();
+
+        statusMessage('تم استعادة سلة البيع السابقة.');
+    }
+
+    async function unifiedEditLoad(endpoint, orderId) {
+        if (unifiedEditLoading || unifiedEditActive()) {
+            unifiedEditBlockedAction();
+            return;
+        }
+
+        if (rbSubmitting || tishRecoveryAttempt()
+            || window.tishSavedAccountActiveV51) {
+            statusMessage(
+                'أنهِ العملية الحالية قبل تعديل طلب سابق.',
+                'error'
+            );
+            return;
+        }
+
+        unifiedEditLoading = true;
+
+        try {
+            const url = new URL(endpoint, window.location.href);
+
+            if (url.origin !== window.location.origin) {
+                throw Error('مسار تعديل غير صالح.');
+            }
+
+            const response = await fetch(url.href, {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: {Accept: 'application/json'}
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || data.ok !== true) {
+                throw Error(
+                    Object.values(data.errors || {}).flat()[0]
+                    || data.message
+                    || 'تعذر تحميل الطلب.'
+                );
+            }
+
+            const snapshot = data.snapshot;
+
+            if (!snapshot
+                || Number(snapshot.order_id) !== Number(orderId)
+                || Number(snapshot.location_id) !== Number(locationId)
+                || snapshot.status !== 'confirmed'
+                || !Array.isArray(snapshot.items)
+                || !snapshot.items.length) {
+                throw Error('بيانات الطلب غير صالحة للتعديل.');
+            }
+
+            if (rbSubmitting || tishRecoveryAttempt()
+                || window.tishSavedAccountActiveV51) {
+                throw Error('تغيرت حالة الكاشير أثناء التحميل.');
+            }
+
+            const pending = unifiedEditReadPending();
+
+            if (pending && (
+                pending.version !== 1
+                || pending.actor_id !== String(cashierUserId)
+                || Number(pending.location_id) !== Number(locationId)
+                || Number(pending.order_id) !== Number(orderId)
+                || Number(pending.invoice_id) !== Number(snapshot.invoice_id)
+                || pending.endpoint !== url.href
+                || !pending.payload?.token
+            )) {
+                throw Error(
+                    'توجد محاولة حفظ سابقة. افتح الطلب المرتبط بها أولاً.'
+                );
+            }
+
+            const originalRows = new Map();
+
+            for (const item of snapshot.items) {
+                const id = Number(item.order_item_id);
+                const productId = Number(item.product_id);
+                const quantity = Number(item.quantity);
+                const price = Number(item.unit_price);
+
+                if (!Number.isInteger(id) || id <= 0
+                    || !Number.isInteger(productId) || productId <= 0
+                    || !Number.isFinite(quantity) || quantity <= 0
+                    || !Number.isFinite(price) || price < 0
+                    || originalRows.has('unified-original:' + id)) {
+                    throw Error('بيانات أحد الأصناف غير صالحة.');
+                }
+
+                const key = 'unified-original:' + id;
+
+                originalRows.set(key, {
+                    ...(productCache.get(productId) || {}),
+                    id: productId,
+                    key,
+                    name: String(item.name || ''),
+                    variant_id: item.product_variant_id
+                        ?? item.variant_id ?? null,
+                    quantity,
+                    price,
+                    modifiers: Array.isArray(item.modifiers)
+                        ? item.modifiers : [],
+                    kitchen_notes: item.kitchen_notes || '',
+                    unified_original: true,
+                    order_item_id: id,
+                    capabilities: item.capabilities || {},
+                    original_snapshot: item
+                });
+            }
+
+            const previousCart = new Map(
+                [...cart.entries()].map(([key, row]) => [
+                    key, structuredClone(row)
+                ])
+            );
+
+            unifiedEditState = {
+                snapshot,
+                endpoint: url.href,
+                previousCart: rbCheckoutSucceeded
+                    ? new Map()
+                    : previousCart,
+                busy: false,
+                pendingPayload: pending?.payload || null,
+                recoveredPending: Boolean(pending)
+            };
+
+            try {
+                cart.clear();
+
+                originalRows.forEach((row, key) => {
+                    cart.set(key, row);
+                });
+
+                closeDrawer();
+                unifiedEditBanner();
+                renderCart();
+
+            } catch (error) {
+                cart.clear();
+                previousCart.forEach((row, key) => cart.set(key, row));
+                unifiedEditState = null;
+                unifiedEditBanner();
+                renderCart();
+                throw error;
+            }
+
+            statusMessage('تم تحميل الطلب داخل سلة التعديل.');
+
+        } catch (error) {
+            statusMessage(
+                error.message || 'تعذر تحميل الطلب.',
+                'error'
+            );
+        } finally {
+            unifiedEditLoading = false;
+        }
+    }
+
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-unified-edit-url]');
+
+        if (!button) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        void unifiedEditLoad(
+            button.dataset.unifiedEditUrl,
+            button.dataset.unifiedEditOrder
+        );
+    }, true);
+
     function makeCartItem(product, variantId = null, modifierRows = [], quantity = 1, note = '') {
         const variant = product.variants.find(option => Number(option.id) === Number(variantId)) || null;
         if ((variantId && !variant) || (product.requires_variant && !variant)) return null;
@@ -7149,7 +7968,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    
+
     // TISH-POS-UI-SOUNDS-V298
     // TISH-POS-UI-SOUNDS-REPAIR-V2982
     // TISH-POS-PERSISTENT-AUDIO-V29125
@@ -7240,6 +8059,36 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('pageshow',()=>{if(tishUiSoundEnabled)void tishUnlockUiSound();});
 
     function addCartItem(row) {
+
+        if (unifiedEditActive()) {
+            if (!row || unifiedEditState.busy
+                || unifiedEditState.pendingPayload) return;
+
+            if (!unifiedEditCanAppend()) {
+                statusMessage(
+                    'هذا الطلب يحتاج إلى مسار التسوية المخصص.',
+                    'error'
+                );
+                return;
+            }
+
+            const key = 'unified-new:' + row.key;
+
+            if (cart.has(key)) {
+                cart.get(key).quantity += row.quantity;
+            } else {
+                cart.set(key, {
+                    ...row,
+                    key,
+                    unified_new: true
+                });
+            }
+
+            renderCart();
+            tishPlayUiSound('add');
+            return;
+        }
+
         if (!row) return;
         if (cart.has(row.key)) {
             cart.get(row.key).quantity += row.quantity;
@@ -7653,7 +8502,53 @@ document.addEventListener('DOMContentLoaded', () => {
         return 0;
     }
 
+    // TISH-UNIFIED-EDIT-TOTALS-V1
+
+    function unifiedEditTotals() {
+        const snapshot = unifiedEditState.snapshot;
+        const cents = value => Math.round(Number(value) * 100);
+
+        const originalTotal = cents(snapshot.total);
+        const originalSubtotal = cents(snapshot.subtotal);
+
+        let additions = 0;
+        let reductions = 0;
+
+        for (const row of cart.values()) {
+            if (row.unified_new) {
+                additions += cents(
+                    Number(row.price) * Number(row.quantity)
+                );
+            }
+        }
+
+        for (const item of snapshot.items) {
+            const key = 'unified-original:' + item.order_item_id;
+
+            if (!cart.has(key)) {
+                reductions += cents(item.line_total);
+            }
+        }
+
+        const total = originalTotal + additions - reductions;
+
+        return {
+            originalTotal: originalTotal / 100,
+            additions: additions / 100,
+            reductions: reductions / 100,
+            delta: (additions - reductions) / 100,
+            subtotal: (originalSubtotal + additions - reductions) / 100,
+            discount: Number(snapshot.discount_amount || 0),
+            channelDiscount: 0,
+            total: total / 100
+        };
+    }
+
     function getTotals() {
+        if (unifiedEditActive()) {
+            return unifiedEditTotals();
+        }
+
         const rows = [...cart.values()];
         const subtotal = rows.reduce(
             (sum, item) => sum + Number(item.price) * Number(item.quantity),
@@ -7771,6 +8666,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         for (const card of productGrid.querySelectorAll('.rb-product-card[data-product-id]')) {
             const id = String(card.dataset.productId);
+            const original = unifiedEditActive()
+                && unifiedEditState.snapshot.items.some(
+                    item => String(item.product_id) === id
+                );
+
+            card.classList.toggle(
+                'tish-unified-original-product',
+                original
+            );
+
             const qty = quantities.get(id) || 0;
             const badge = card.querySelector('.rb-product-qty-badge');
             if (!badge) continue;
@@ -7923,6 +8828,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function syncHiddenItems() {
+        if (unifiedEditActive()) {
+            hiddenItems.replaceChildren();
+            return;
+        }
+
         hiddenItems.innerHTML = [...cart.values()].map((item, index) => `
             <input type="hidden" name="items[${index}][product_id]" value="${item.id}">
             ${item.variant_id ? `<input type="hidden" name="items[${index}][product_variant_id]" value="${item.variant_id}">` : ''}
@@ -7988,7 +8898,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const hasNote = Boolean(item.kitchen_notes);
 
             return `
-                <div class="rb-cart-item" data-cart-row="${item.key}">
+                <div class="rb-cart-item" data-cart-row="${item.key}"
+                    ${item.unified_original
+                        ? 'style="background:#eaf5ee;border-color:#86b89b"'
+                        : ''}>
+                    ${item.unified_original
+                        ? '<small style="color:#166534">صنف أصلي محفوظ</small>'
+                        : item.unified_new
+                            ? '<small style="color:#166534">إضافة جديدة</small>'
+                            : ''}
                     <div class="rb-cart-item-head">
                         <div class="rb-cart-item-name">
                             <strong>${escapeHtml(item.name)}</strong>
@@ -8048,6 +8966,10 @@ document.addEventListener('DOMContentLoaded', () => {
         renderSummary();
         tishRefreshProductBadges();
 
+        if (unifiedEditActive()) {
+            unifiedEditBanner();
+        }
+
         // Product quantity feedback is updated in-place by V29.10.
 
     }
@@ -8070,6 +8992,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function clearOrder(ask = true) {
+        if (unifiedEditActive()) { unifiedEditBlockedAction(); return; }
+
         if (
             ask &&
             window.tishPosLocalPermissions?.['cart.clear'] === false
@@ -8262,7 +9186,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Methods requiring verification are still processed as pending.
         const requiresProof = false;
 
-        referenceGroup.hidden = !requiresReference;
+        referenceGroup.hidden = true;
         senderNameGroup.hidden = !isNonCash;
         senderPhoneGroup.hidden = !isNonCash;
         senderAccountGroup.hidden = !isNonCash;
@@ -8284,7 +9208,359 @@ document.addEventListener('DOMContentLoaded', () => {
         clearCheckoutError();
     }
 
-    function openCheckout(action = 'bill_payment') {
+
+    // TISH-UNIFIED-PAYMENT-BRIDGE-V8
+    function tishUnifiedCollectV8() {
+
+        if (!unifiedEditActive()) {
+            return false;
+        }
+
+        const state = unifiedEditState;
+
+        if (
+            state.busy
+            || state.pendingPayload
+            || unifiedEditCancelledIds().length
+            || [...cart.values()].some(
+                row => row.unified_new
+            )
+        ) {
+            statusMessage(
+                'احفظ تعديلات الطلب أولاً قبل تحصيل الدفع.',
+                'error'
+            );
+            return true;
+        }
+
+        const snapshot = state.snapshot;
+
+        const orderId = Number(snapshot.order_id);
+        const branchId = Number(snapshot.location_id);
+
+        if (
+            !Number.isInteger(orderId)
+            || orderId <= 0
+            || branchId !== Number(locationId)
+        ) {
+            statusMessage(
+                'تعذر التحقق من الطلب المفتوح.',
+                'error'
+            );
+            return true;
+        }
+
+
+        // TISH-FULL-COLLECTION-RECOVERY-V32
+        const collectionUrl = new URL(
+            state.endpoint,
+            window.location.href
+        );
+
+        if (
+            collectionUrl.origin !== window.location.origin
+            || !collectionUrl.pathname.endsWith(
+                '/orders/' + orderId + '/unified-edit'
+            )
+        ) {
+            statusMessage('مسار التحصيل غير صالح.', 'error');
+            return true;
+        }
+
+        collectionUrl.pathname =
+            collectionUrl.pathname.replace(
+                /\/unified-edit$/,
+                '/collect-transfer'
+            );
+
+        collectionUrl.search = '';
+        collectionUrl.hash = '';
+
+        collectionUrl.searchParams.set(
+            'location_id',
+            String(branchId)
+        );
+
+        const collection = window.tishCollectionV72;
+
+        if (!collection?.pending || !collection?.recover) {
+            statusMessage(
+                'خدمة استرجاع التحصيل غير متاحة.',
+                'error'
+            );
+            return true;
+        }
+
+        let pending;
+
+        try {
+            pending = collection.pending(
+                collectionUrl.href,
+                branchId
+            );
+        } catch (error) {
+            statusMessage(
+                error.message || 'تعذر قراءة محاولة التحصيل.',
+                'error'
+            );
+            return true;
+        }
+
+        if (pending) {
+
+            state.busy = true;
+            unifiedEditBanner();
+
+            void (async () => {
+                try {
+
+                    const csrf = form.querySelector(
+                        '[name="_token"]'
+                    )?.value;
+
+                    const response = await collection.recover(
+                        collectionUrl.href,
+                        branchId,
+                        csrf
+                    );
+
+                    if (!response) {
+                        throw Error('محاولة التحصيل غير متاحة.');
+                    }
+
+                    const data = await response.json();
+
+                    if (
+                        !response.ok
+                        || data.ok !== true
+                        || Number(data.payment_id) <= 0
+                        || !data.balance
+                        || !Number.isFinite(
+                            Number(data.balance.remaining)
+                        )
+                    ) {
+                        throw Error(
+                            Object.values(data.errors || {})
+                                .flat()[0]
+                            || data.message
+                            || 'تعذر تأكيد الدفعة السابقة.'
+                        );
+                    }
+
+                    const previous = state.previousCart;
+                    const endpoint = state.endpoint;
+                    const invoiceId = Number(snapshot.invoice_id);
+
+                    cart.clear();
+
+                    previous.forEach((row,key) => {
+                        cart.set(key,row);
+                    });
+
+                    unifiedEditState = null;
+
+                    unifiedEditBanner();
+                    renderCart();
+
+                    await unifiedEditLoad(endpoint,orderId);
+
+                    if (
+                        unifiedEditActive()
+                        && Number(unifiedEditState.snapshot.order_id)
+                            === orderId
+                        && Number(unifiedEditState.snapshot.invoice_id)
+                            === invoiceId
+                    ) {
+                        unifiedEditState.previousCart = previous;
+                        unifiedEditBanner();
+                        renderCart();
+                    }
+
+                    statusMessage(
+                        'تم تأكيد الدفعة السابقة. المتبقي: '
+                        + money(Number(data.balance.remaining))
+                    );
+
+                    void refreshRecentOrders();
+
+                    window.dispatchEvent(
+                        new CustomEvent('tish:account-refresh')
+                    );
+
+                } catch (error) {
+
+                    statusMessage(
+                        error.message || 'تعذر استرجاع الدفعة.',
+                        'error'
+                    );
+
+                } finally {
+
+                    state.busy = false;
+
+                    if (unifiedEditActive()) {
+                        unifiedEditBanner();
+                    }
+                }
+            })();
+
+            return true;
+        }
+
+        const buttons = [
+            ...document.querySelectorAll(
+                '[data-tish-transfer]'
+            )
+        ];
+
+        const trigger = buttons.find(button => {
+
+            try {
+                const url = new URL(
+                    button.dataset.tishTransfer,
+                    window.location.href
+                );
+
+                return (
+                    url.origin === window.location.origin
+                    && url.pathname.endsWith(
+                        '/orders/' + orderId
+                        + '/collect-transfer'
+                    )
+                    && Number(button.dataset.location)
+                        === branchId
+                    && !button.disabled
+                    && !button.hidden
+                    && button.getClientRects().length > 0
+                );
+
+            } catch (_) {
+                return false;
+            }
+        });
+
+        if (!trigger) {
+
+            statusMessage(
+                'نافذة التحصيل لهذا الطلب غير متاحة. '
+                + 'تحقق من الصلاحيات وحالة الفاتورة.',
+                'error'
+            );
+
+            return true;
+        }
+
+        trigger.click();
+
+        return true;
+    }
+
+
+    // TISH-UNIFIED-PRINT-BRIDGE-V19
+
+    function tishUnifiedPrintV19(kind) {
+
+        if (!unifiedEditActive()) {
+            return false;
+        }
+
+        const state = unifiedEditState;
+
+        if (
+            !state ||
+            state.busy ||
+            state.pendingPayload ||
+            unifiedEditCancelledIds().length ||
+            [...cart.values()].some(
+                row => row.unified_new
+            )
+        ) {
+            statusMessage(
+                'احفظ تعديلات الطلب قبل الطباعة.',
+                true
+            );
+
+            return true;
+        }
+
+        if (!['invoice', 'kitchen'].includes(kind)) {
+            return true;
+        }
+
+        const snapshot = state.snapshot;
+
+        const orderId = Number(snapshot.order_id);
+
+        if (
+            !Number.isSafeInteger(orderId) ||
+            orderId <= 0 ||
+            Number(snapshot.location_id) !==
+                Number(locationId)
+        ) {
+            statusMessage(
+                'تعذر تحديد الطلب الحالي للطباعة.',
+                true
+            );
+
+            return true;
+        }
+
+        const url = new URL(
+            state.endpoint,
+            window.location.href
+        );
+
+        if (
+            url.origin !== window.location.origin ||
+            !url.pathname.endsWith(
+                '/orders/' + orderId + '/unified-edit'
+            )
+        ) {
+            statusMessage(
+                'مسار الطلب غير صالح للطباعة.',
+                true
+            );
+
+            return true;
+        }
+
+        url.pathname = url.pathname.replace(
+            /\/unified-edit$/,
+            '/' + kind + '-print'
+        );
+
+        url.search = '';
+        url.hash = '';
+
+        url.searchParams.set('format', 'thermal');
+        if (
+            kind === 'kitchen'
+            && state.additionPrintToken
+        ) {
+            url.searchParams.set(
+                'addition_token',
+                state.additionPrintToken
+            );
+        }
+
+        url.searchParams.set('tish_direct', '1');
+
+        openPosPrint(url.href, () => {});
+
+        return true;
+    }
+
+
+function openCheckout(action = 'bill_payment') {
+        if (
+            action === 'bill_payment'
+            && tishUnifiedCollectV8()
+        ) {
+            return;
+        }
+
+        if (unifiedEditActive()) { unifiedEditBlockedAction(); return; }
+
         if (window.tishSavedAccountActiveV51) {
             statusMessage('استخدم إدارة حساب الطاولة.', 'error');
             return;
@@ -8558,10 +9834,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Saving a cart locally is never a payment confirmation or a server order.
     function preserveUnfinishedCart() {
+        if (unifiedEditActive()) { return; }
+
         return tishAutoSave();
     }
 
     function saveLocalDraft() {
+        if (unifiedEditActive()) { unifiedEditBlockedAction(); return; }
+
         if (
             window.tishPosLocalPermissions?.['drafts.save_local'] === false
         ) {
@@ -8601,6 +9881,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function restoreLocalDraft(draft = loadLocalDraft()) {
+        if (unifiedEditActive()) { unifiedEditBlockedAction(); return; }
+
         if (
             window.tishPosLocalPermissions?.['drafts.restore_local'] === false
         ) {
@@ -10163,6 +11445,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return next;
     }
     function tishAutoSave() {
+        if (unifiedEditActive()) return false;
+
         if(!tishRecoveryReady || rbCheckoutSucceeded) return false;
         try {
             if(!cart.size) {
@@ -10404,6 +11688,8 @@ function openPosPrint(url, onClose = () => {}) {
 }
 
 async function submitOrder(action) {
+        if (unifiedEditActive()) { unifiedEditBlockedAction(); return; }
+
     tishClearCartUndo();
     if (rbSubmitting || rbCheckoutSucceeded) {
         return;
@@ -10660,6 +11946,81 @@ async function submitOrder(action) {
         const printUrl = action === 'bill_print'
             ? (data?.combined_print_url || data?.invoice_print_url)
             : (data?.kitchen_dispatched ? (data?.thermal_kitchen_print_url || data?.kitchen_print_url) : null);
+        // TISH-KOT-KEEP-OPEN-V1
+        // The sale is already committed. Never submit it again
+        // merely because loading the saved order or printing fails.
+        if (action === 'kot_print'
+            && data.status === 'confirmed'
+            && data.kitchen_dispatched
+            && data.unified_edit_url) {
+
+            let opened = false;
+
+            try {
+                rbSubmitting = false;
+
+                await unifiedEditLoad(
+                    data.unified_edit_url,
+                    data.order_id
+                );
+
+                opened = unifiedEditActive()
+                    && Number(unifiedEditState.snapshot.order_id)
+                        === Number(data.order_id);
+
+                if (opened) {
+                    // This cart has already been committed.
+                    // Exiting edit mode must not restore it as a new sale.
+                    unifiedEditState.previousCart = new Map();
+                    unifiedEditState.keepOpenAfterKitchen = true;
+
+                    rbCheckoutSucceeded = false;
+
+                    statusMessage(
+                        'تم إرسال الطلب للمطبخ. الطلب مفتوح.'
+                    );
+                }
+
+            } catch (error) {
+                console.warn(
+                    'Committed kitchen order could not be opened:',
+                    error
+                );
+            }
+
+            let printStarted = false;
+
+            try {
+                if (printUrl) {
+                    printStarted = openPosPrint(
+                        printUrl,
+                        () => {}
+                    );
+                }
+            } catch (error) {
+                console.warn('Kitchen print failed:', error);
+            }
+
+            if (!opened) {
+                rbCheckoutSucceeded = true;
+
+                statusMessage(
+                    'تم حفظ الطلب وإرساله للمطبخ، لكن تعذر فتحه للتعديل. افتحه من الطلبات ولا تسجله مرة أخرى.',
+                    'error'
+                );
+
+            } else if (!printStarted) {
+                statusMessage(
+                    'الطلب محفوظ ومفتوح. تعذر بدء الطباعة؛ أعد طباعة التذكرة من الطلبات.',
+                    'error'
+                );
+            }
+
+            void refreshRecentOrders();
+
+            return;
+        }
+
         const nextOrder = () => {
             const url = new URL(cashierPosUrl, window.location.origin);
             url.searchParams.set('order_created', data.order_number || data.order_id);
@@ -10845,6 +12206,8 @@ async function submitOrder(action) {
         try { return !sessionStorage.getItem(posAttemptKey); } catch (_) { return false; }
     }
     function tishCaptureCartUndo(key, item, action) {
+        if (unifiedEditActive()) return null;
+
         if (!['minus','remove'].includes(action) || !tishUndoAllowed()) return null;
         // Snapshot only the affected row, not payment or customer fields.
         return {
@@ -10858,6 +12221,8 @@ async function submitOrder(action) {
         return JSON.stringify([...cart.values()].map(row=>[row.key,row.quantity,row.price,row.kitchen_notes]));
     }
     function tishShowCartUndo(state) {
+        if (unifiedEditActive()) return;
+
         if (!state || !tishUndoAllowed()) return;
         state.signature = tishCartUndoSignature();
         tishUndoState = state;
@@ -10867,6 +12232,11 @@ async function submitOrder(action) {
         tishUndoTimer = setTimeout(tishClearCartUndo,10000);
     }
     tishUndoButton.addEventListener('click',()=>{
+        if (unifiedEditActive() || unifiedEditLoading) {
+            tishClearCartUndo();
+            return;
+        }
+
         const state=tishUndoState;
         if (!state || !tishUndoAllowed() || state.signature!==tishCartUndoSignature()) {
             tishClearCartUndo();
@@ -10882,6 +12252,55 @@ async function submitOrder(action) {
     });
 
     cartItems.addEventListener('click', event => {
+
+        if (unifiedEditActive()) {
+            if (unifiedEditState.busy
+                || unifiedEditState.pendingPayload) return;
+
+            const button = event.target.closest('[data-cart-action]');
+
+            if (button) {
+                const item = cart.get(button.dataset.id);
+
+                if (item && item.unified_original) {
+
+                    if (button.dataset.cartAction === 'remove'
+                        && item.capabilities?.cancel_queued
+                        && !unifiedEditRestricted()
+                        && window.tishPosLocalPermissions?.['cart.remove_items'] !== false) {
+
+                        const remaining = [...cart.values()]
+                            .filter(row => row.unified_original);
+
+                        if (remaining.length <= 1) {
+                            statusMessage(
+                                'لا يمكن حذف آخر صنف أصلي من الطلب.',
+                                'error'
+                            );
+                            return;
+                        }
+
+                        cart.delete(item.key);
+                        renderCart();
+                        return;
+                    }
+
+                    statusMessage(
+                        'لا يمكن تعديل هذا الصنف مباشرة وفق حالته الحالية.',
+                        'error'
+                    );
+                    return;
+                }
+            }
+
+            const note = event.target.closest('[data-note-toggle]');
+
+            if (note && cart.get(note.dataset.noteToggle)?.unified_original) {
+                unifiedEditBlockedAction();
+                return;
+            }
+        }
+
         const actionButton = event.target.closest('[data-cart-action]');
 
         if (
@@ -10930,6 +12349,21 @@ async function submitOrder(action) {
     });
 
     cartItems.addEventListener('input', event => {
+
+        if (unifiedEditActive()) {
+            const input = event.target.closest('[data-kitchen-note]');
+
+            if (input) {
+                const item = cart.get(input.dataset.kitchenNote);
+
+                if (item && (item.unified_original || unifiedEditState.busy
+                    || unifiedEditState.pendingPayload)) {
+                    input.value = item.kitchen_notes || '';
+                    return;
+                }
+            }
+        }
+
         const noteInput = event.target.closest('[data-kitchen-note]');
         if (!noteInput) return;
 
@@ -11300,8 +12734,14 @@ async function submitOrder(action) {
         checkoutModal.classList.remove('rb-quick-cash');
         quickCashExpand.hidden = true;
     });
-    billPrintBtn.addEventListener('click', () => openCheckout('bill_print'));
-    kotPrintBtn.addEventListener('click', () => submitOrder('kot_print'));
+    billPrintBtn.addEventListener('click', () => {
+        if (tishUnifiedPrintV19('invoice')) return;
+        openCheckout('bill_print');
+    });
+    kotPrintBtn.addEventListener('click', () => {
+        if (tishUnifiedPrintV19('kitchen')) return;
+        submitOrder('kot_print');
+    });
 
     checkoutContinueBtn.addEventListener(
         'click',
@@ -12058,8 +13498,18 @@ async function submitOrder(action) {
     });
 
     // Keep every POS submission inside the single AJAX flow.
+    // TISH-UNIFIED-EDIT-SAFETY-V1
     form.addEventListener('submit', event => {
         event.preventDefault();
+
+        if (unifiedEditActive() || unifiedEditLoading) {
+            event.stopImmediatePropagation();
+            statusMessage(
+                'استخدم زر حفظ تعديلات الطلب.',
+                'error'
+            );
+            return;
+        }
 
         if (rbSubmitting) {
             return;
@@ -12260,6 +13710,8 @@ async function submitOrder(action) {
     const customerScreenButton = document.getElementById('rbCustomerScreenBtn');
 
     function publishCustomerScreen(confirmation = null) {
+        if (unifiedEditActive()) return;
+
         if (confirmation) customerScreenConfirmed = confirmation;
         if (!customerScreenWindow || customerScreenWindow.closed || !customerScreenToken) return;
         try {
@@ -12494,6 +13946,14 @@ async function submitOrder(action) {
     if (Array.isArray(oldItems) && oldItems.length) {
         loadProductsByIds(oldItems.map(item => item.product_id))
             .then(availableProducts => {
+                if (unifiedEditActive() || unifiedEditLoading) {
+                    statusMessage(
+                        'لم يتم دمج أصناف البيع السابق مع الطلب الجاري تعديله.',
+                        'error'
+                    );
+                    return;
+                }
+
                 const available = new Map(availableProducts.map(product => [Number(product.id), product]));
                 oldItems.forEach(item => {
                     const product = available.get(Number(item.product_id));
@@ -14387,6 +15847,39 @@ function tishConvertVisibleTimeV3811(value){
 
 </style>
 
+
+<style>
+/* TISH-DIRECT-CANCEL-WINDOW-V1 */
+
+#tishPosOrderPopupV403[data-cancel-only="true"] {
+    width: min(440px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    height: min(720px, calc(100dvh - 24px)) !important;
+    max-height: calc(100dvh - 24px) !important;
+    overflow: hidden !important;
+}
+
+#tishPosOrderPopupV403[data-cancel-only="true"]
+.t403-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+#tishPosOrderPopupV403[data-cancel-only="true"]
+iframe {
+    width: 100% !important;
+    height: 100% !important;
+    border: 0 !important;
+}
+
+#tishPosOrderPopupV403[data-cancel-only="true"]
+[data-t403-home],
+#tishPosOrderPopupV403[data-cancel-only="true"]
+.t403-footer {
+    display: none !important;
+}
+</style>
 <script>
 
 (function () {
@@ -14585,6 +16078,10 @@ function tishConvertVisibleTimeV3811(value){
 
             if (submitting) {
 
+                if (dialog.dataset.cancelOnly === 'true') {
+                    return false;
+                }
+
                 return window.confirm(
                     'عملية الحفظ قد تكون قيد التنفيذ. هل تريد إغلاق النافذة؟ تحقق من الطلب قبل إعادة المحاولة.'
                 );
@@ -14622,6 +16119,11 @@ function tishConvertVisibleTimeV3811(value){
 
 
 
+            // TISH-DIRECT-CANCEL-FOCUS-V1
+            dialog.dataset.cancelOnly = String(
+                url.searchParams.get('pos_cancel') === '1'
+                && /^\/orders\/\d+\/?$/.test(url.pathname)
+            );
             originalUrl = url.href;
             opener = source || null;
 
@@ -14635,6 +16137,10 @@ function tishConvertVisibleTimeV3811(value){
                     : 'إدارة الطلب';
 
             startLoading();
+
+            frame.style.visibility =
+                dialog.dataset.cancelOnly === 'true'
+                    ? 'hidden' : 'visible';
 
             frame.src = url.href;
 
@@ -14849,6 +16355,386 @@ const url = safeUrl(link.href);
 
                 doc.head.appendChild(style);
 
+                if (dialog.dataset.cancelOnly === 'true') {
+                    const modal = doc.getElementById('cancelOrderModal');
+
+                    if (!modal || !modal.querySelector('form')) {
+                        frame.style.visibility = 'hidden';
+                        showStatus(
+                            'نموذج الإلغاء غير متاح. تحقق من حالة الطلب وصلاحيات الإلغاء.'
+                        );
+                        return;
+                    }
+
+                    // Preserve the original form and its handlers.
+                    doc.body.appendChild(modal);
+
+                    modal.classList.add('is-open');
+                    modal.setAttribute('aria-hidden','false');
+
+                    const cancelStyle = doc.createElement('style');
+                    cancelStyle.textContent = `
+                        html, body {
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            height: 100% !important;
+                            overflow: hidden !important;
+                            background: #fff !important;
+                        }
+
+                        body > :not(#cancelOrderModal) {
+                            display: none !important;
+                        }
+
+                        #cancelOrderModal {
+                            display: flex !important;
+                            position: fixed !important;
+                            inset: 0 !important;
+                            padding: 0 !important;
+                            margin: 0 !important;
+                            background: #fff !important;
+                            align-items: stretch !important;
+                            justify-content: stretch !important;
+                            overflow: hidden !important;
+                        }
+
+                        #cancelOrderModal .order-modal-dialog {
+                            display: flex !important;
+                            flex-direction: column !important;
+                            width: 100% !important;
+                            max-width: none !important;
+                            height: 100% !important;
+                            max-height: none !important;
+                            min-height: 0 !important;
+                            margin: 0 !important;
+                            border: 0 !important;
+                            border-radius: 0 !important;
+                            box-shadow: none !important;
+                            overflow: hidden !important;
+                            transform: none !important;
+                            box-sizing: border-box !important;
+                        }
+
+                        #cancelOrderModal .order-modal-header {
+                            flex: 0 0 auto !important;
+                            padding: 12px 16px !important;
+                        }
+
+                        #cancelOrderModal .order-current-box {
+                            flex: 0 0 auto !important;
+                            margin: 6px 16px !important;
+                            padding: 8px 12px !important;
+                        }
+
+                        #cancelOrderModal form {
+                            display: flex !important;
+                            flex-direction: column !important;
+                            flex: 1 1 auto !important;
+                            min-height: 0 !important;
+                            margin: 0 !important;
+                            overflow: hidden !important;
+                        }
+
+                        #cancelOrderModal .order-modal-body {
+                            flex: 1 1 auto !important;
+                            min-height: 0 !important;
+                            max-height: none !important;
+                            overflow-y: auto !important;
+                            padding: 10px 16px !important;
+                            overscroll-behavior: contain;
+                        }
+
+                        #cancelOrderModal .form-group {
+                            margin-bottom: 10px !important;
+                        }
+
+                        #cancelOrderModal textarea {
+                            min-height: 64px !important;
+                            height: 64px !important;
+                            resize: vertical;
+                        }
+
+                        #cancelOrderModal .form-select {
+                            width: 100% !important;
+                            min-height: 36px !important;
+                        }
+
+                        #cancelOrderModal .order-modal-footer {
+                            flex: 0 0 auto !important;
+                            position: static !important;
+                            display: flex !important;
+                            gap: 10px !important;
+                            padding: 12px 16px !important;
+                            background: #fff !important;
+                            border-top: 1px solid #e2e8f0 !important;
+                        }
+
+                        #cancelOrderModal .order-modal-footer button {
+                            min-height: 42px !important;
+                            flex: 1 !important;
+                        }
+
+                        #cancelOrderModal .order-modal-footer
+                        button[type="submit"] {
+                            flex: 2 !important;
+                        }
+                    `;
+
+
+
+                    /* TISH-AUTO-CANCEL-UI-V1 */
+
+                    const cancelForm = modal.querySelector('form');
+                    const stockSelect = cancelForm.querySelector(
+                        '[name="stock_disposition"]'
+                    );
+
+                    if (stockSelect) {
+                        const group = stockSelect.closest('.form-group');
+
+                        const automatic = doc.createElement('input');
+                        automatic.type = 'hidden';
+                        automatic.name = 'stock_disposition';
+                        automatic.value = 'auto';
+
+                        stockSelect.disabled = true;
+
+                        if (group) {
+                            group.style.setProperty(
+                                'display','none','important'
+                            );
+                        } else {
+                            stockSelect.hidden = true;
+                        }
+
+                        cancelForm.appendChild(automatic);
+
+                        cancelForm.querySelectorAll(
+                            '[name^="line_dispositions"]'
+                        ).forEach(field => {
+                            field.disabled = true;
+                            field.required = false;
+                        });
+
+                        const lines = modal.querySelector(
+                            '#lineStockDispositions'
+                        );
+
+                        if (lines) {
+                            lines.hidden = true;
+                            lines.style.setProperty(
+                                'display','none','important'
+                            );
+                        }
+
+                        const note = doc.createElement('div');
+                        note.textContent =
+                            'تتم معالجة إرجاع المخزون تلقائياً حسب حالة التحضير.';
+                        note.style.cssText =
+                            'font-size:12px;color:#475569;line-height:1.6;padding:8px 0';
+
+                        modal.querySelector(
+                            '.order-modal-body'
+                        ).appendChild(note);
+                    }
+
+                    cancelStyle.textContent += `
+                        #cancelOrderModal .order-modal-eyebrow,
+                        #cancelOrderModal .order-modal-header h3,
+                        #cancelOrderModal .order-modal-close {
+                            display:none !important;
+                        }
+
+                        #cancelOrderModal .order-modal-header {
+                            padding:8px 12px !important;
+                        }
+
+                        #cancelOrderModal .order-modal-body {
+                            display:flex !important;
+                            flex-direction:column !important;
+                            justify-content:flex-start !important;
+                            gap:8px !important;
+                            padding:8px 12px !important;
+                        }
+
+                        #cancelOrderModal .form-group {
+                            flex:0 0 auto !important;
+                            margin:0 !important;
+                        }
+
+                        #cancelOrderModal textarea {
+                            height:64px !important;
+                            min-height:64px !important;
+                        }
+
+                        #cancelOrderModal .order-modal-footer {
+                            padding:8px 12px !important;
+                        }
+                    `;
+
+                    doc.head.appendChild(cancelStyle);
+
+                    dialog.style.setProperty(
+                        'height',
+                        'min(380px, calc(100dvh - 24px))',
+                        'important'
+                    );
+
+
+
+
+                    /* TISH-DIRECT-AUTO-CANCEL-SUBMIT-V1 */
+
+                    const cancelError = doc.createElement('div');
+
+                    cancelError.setAttribute('role','alert');
+                    cancelError.style.cssText =
+                        'color:#b91c1c;font-size:12px;white-space:pre-line';
+
+                    modal.querySelector(
+                        '.order-modal-body'
+                    ).appendChild(cancelError);
+
+                    let cancelSending = false;
+                    let cancelBlocked = false;
+
+                    cancelForm.addEventListener('submit', async function(event) {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+
+                        if (cancelSending || cancelBlocked) return;
+
+                        const reason = cancelForm.querySelector(
+                            '[name="cancellation_reason"]'
+                        );
+
+                        reason.value = reason.value.trim();
+
+                        if (reason.value.length < 5 || reason.value.length > 500) {
+                            cancelError.textContent =
+                                'سبب الإلغاء يجب أن يكون بين 5 و500 حرف.';
+                            return;
+                        }
+
+                        const endpoint = new URL(
+                            cancelForm.action, doc.location.href
+                        );
+
+                        const expected = new URL(originalUrl);
+
+                        const orderMatch = expected.pathname.match(
+                            /^[/]orders[/]([0-9]+)[/]?$/
+                        );
+
+                        if (
+                            endpoint.origin !== window.location.origin ||
+                            !orderMatch ||
+                            endpoint.pathname.replace(/[/]$/, '') !==
+                                '/orders/' + orderMatch[1] + '/cancel'
+                        ) {
+                            cancelError.textContent =
+                                'مسار الإلغاء غير صالح.';
+                            return;
+                        }
+
+                        const payload = new FormData(cancelForm);
+
+                        if (stockSelect) {
+                            payload.set('stock_disposition','auto');
+                        }
+
+                        const buttons = Array.from(
+                            cancelForm.querySelectorAll('button')
+                        );
+
+                        cancelSending = true;
+                        submitting = true;
+                        cancelError.textContent = '';
+
+                        buttons.forEach(button => button.disabled = true);
+
+                        try {
+                            const response = await fetch(endpoint.href, {
+                                method:'POST',
+                                credentials:'same-origin',
+                                redirect:'error',
+                                headers:{
+                                    Accept:'application/json',
+                                    'X-Requested-With':'XMLHttpRequest'
+                                },
+                                body:payload
+                            });
+
+                            const json = await response.json();
+
+                            if (!response.ok) {
+                                cancelBlocked = ![403,422].includes(
+                                    response.status
+                                );
+
+                                throw Error(
+                                    Object.values(json.errors || {})
+                                        .flat().join(' / ') ||
+                                    json.message ||
+                                    'تعذر إلغاء الطلب.'
+                                );
+                            }
+
+                            if (
+                                json.ok !== true ||
+                                Number(json.order_id) !== Number(orderMatch[1]) ||
+                                json.status !== 'cancelled'
+                            ) {
+                                cancelBlocked = true;
+                                throw Error('تعذر التحقق من نتيجة الإلغاء.');
+                            }
+
+                            dirty = false;
+                            submitting = false;
+
+                            dialog.close();
+
+                        } catch(error) {
+                            if (error instanceof TypeError ||
+                                error instanceof SyntaxError) {
+                                cancelBlocked = true;
+                            }
+
+                            cancelError.textContent =
+                                (error.message || 'تعذر تأكيد النتيجة.') +
+                                (cancelBlocked
+                                    ? ' — حدّث الطلب قبل إعادة المحاولة.'
+                                    : '');
+
+                        } finally {
+                            cancelSending = false;
+                            submitting = false;
+
+                            buttons.forEach(button => {
+                                button.disabled =
+                                    cancelBlocked &&
+                                    button.type === 'submit';
+                            });
+                        }
+
+                    }, true);
+
+                    modal.addEventListener('click', function(event) {
+                        const button = event.target.closest('button');
+
+                        if (button && (
+                            button.matches('.order-modal-close')
+                            || button.matches('.order-modal-footer button[type="button"]')
+                        )) {
+                            event.preventDefault();
+                            event.stopImmediatePropagation();
+                            closePopup();
+                        }
+                    }, true);
+
+                    frame.style.visibility = 'visible';
+                }
+
                 doc.addEventListener(
                     'input',
                     function (event) {
@@ -15000,6 +16886,9 @@ const url = safeUrl(link.href);
                 submitting = false;
 
                 frame.src = 'about:blank';
+                frame.style.visibility = 'visible';
+                dialog.style.removeProperty('height');
+                delete dialog.dataset.cancelOnly;
 
                 const previous = opener;
 
