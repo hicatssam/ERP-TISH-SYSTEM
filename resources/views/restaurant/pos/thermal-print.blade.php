@@ -48,6 +48,47 @@
         default => 'غير مدفوعة',
     };
     $tickets = $includeKitchen ? $order->kitchenTickets : collect();
+
+    // TISH-ADDITIONS-PRINT-FILTER-V34
+    $tishAdditionIds = null;
+
+    if ($includeKitchen && request()->filled('addition_token')) {
+        $tishToken = (string) request()->query('addition_token');
+
+        abort_unless(
+            \Illuminate\Support\Str::isUuid($tishToken),
+            422
+        );
+
+        $tishMeta = $order->public_order_meta ?? [];
+
+        if (is_string($tishMeta)) {
+            $tishMeta = json_decode($tishMeta, true);
+        }
+
+        $tishEdit = $tishMeta['pos_unified_edits'][$tishToken] ?? null;
+
+        abort_unless(is_array($tishEdit), 404);
+
+        abort_unless(
+            (int) ($tishEdit['user_id'] ?? 0) === (int) auth()->id(),
+            403
+        );
+
+        $tishAdditionIds = collect(
+            $tishEdit['appended_item_ids'] ?? []
+        )->map(fn ($id) => (int) $id)->unique()->values();
+
+        abort_if($tishAdditionIds->isEmpty(), 422);
+
+        $tickets = $tickets->filter(
+            fn ($ticket) => $ticket->items->contains(
+                fn ($item) => $tishAdditionIds->contains(
+                    (int) $item->order_item_id
+                )
+            )
+        )->values();
+    }
     // Count printed rows, not units: ten burgers on one row do not require ten rows.
     $densityFor = static fn (int $rows): string => match (true) {
         $rows >= 10 => 'dense',
@@ -1969,8 +2010,10 @@ if (
         <bdi>0.00</bdi>
     </div>
 
-<?php endif; ?>
+<?php else: ?>
 
+    <div class="status">{{ $paymentLabel }} / <span class="en" lang="en">{{ $paymentEn }}</span></div>
+<?php endif; ?>
 <div class="line" style="border-top:1px dashed #111;
         padding:2px 0;font-size:8.5px;font-weight:700;">
     <span>الكاشير / Cashier</span>
@@ -2036,7 +2079,7 @@ if (
 
 </section>
 @endif
-@if($tickets->isNotEmpty())
+@if($tickets->isNotEmpty() || ($includeKitchen && $tishAdditionIds !== null))
 <section class="receipt kitchen-copy tish50983" data-document="kitchen" data-density="{{ $kitchenDensity }}">
 
 <?php
@@ -2132,6 +2175,7 @@ if ($kitchenAt) {
 
 
 @foreach($ticket->items as $item)
+        @continue($tishAdditionIds !== null && !$tishAdditionIds->contains((int) $item->order_item_id))
                 @php($cancelled = $item->status === \App\Enums\KitchenTicketStatus::CANCELLED)
                 <tr class="kitchen-item">
                     <td>
@@ -2228,7 +2272,13 @@ if (
 $k83Other = [];
 
 foreach ($order->items as $k83Item) {
-    if (!isset($k83Routed[(int) $k83Item->id])) {
+    if (
+        !isset($k83Routed[(int) $k83Item->id])
+        && (
+            $tishAdditionIds === null
+            || $tishAdditionIds->contains((int) $k83Item->id)
+        )
+    ) {
         $k83Other[] = $k83Item;
     }
 }

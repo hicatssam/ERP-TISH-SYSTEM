@@ -424,6 +424,8 @@ class RestaurantPosController extends Controller
         $recentOrders = Order::query()->when(!\App\Support\PosPermissions::allows($request->user(), 'orders.recent'), fn ($q) => $q->whereRaw('1 = 0'))
             ->where('location_id', $location->id)
             ->whereNotNull('restaurant_service_type')
+            // TISH-POS-HIDE-CANCELLED-V1
+            ->where('status', '!=', 'cancelled')
             ->with([
                 'restaurantTable.area',
                 'customer',
@@ -650,6 +652,82 @@ class RestaurantPosController extends Controller
      * Preview the current KDS line states. Only a privileged user may cancel
      * an unpaid queued line; preparing and paid items are read-only.
      */
+
+    // TISH-UNIFIED-EDIT-API-V1
+
+    public function unifiedEditSnapshot(
+        Request $request,
+        Order $order,
+        \App\Services\Restaurant\PosUnifiedEditService $service
+    ): \Illuminate\Http\JsonResponse {
+        \App\Support\PosPermissions::require(
+            $request->user(),
+            'drafts.update'
+        );
+
+        $location = $this->context->resolveLocation(
+            $request->user(),
+            (int) $order->location_id
+        );
+
+        abort_unless(
+            $order->isRestaurantOrder()
+            && (int) $order->location_id === (int) $location->id,
+            403
+        );
+
+        $this->authorize('view', $order);
+        $this->authorize('update', $order);
+
+        return response()->json([
+            'ok' => true,
+            'snapshot' => $service->snapshot(
+                $order,
+                $request->user()
+            ),
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
+    public function unifiedEditSave(
+        Request $request,
+        Order $order,
+        \App\Services\Restaurant\PosUnifiedEditService $service
+    ): \Illuminate\Http\JsonResponse {
+        \App\Support\PosPermissions::require(
+            $request->user(),
+            'drafts.update'
+        );
+
+        $location = $this->context->resolveLocation(
+            $request->user(),
+            (int) $order->location_id
+        );
+
+        abort_unless(
+            $order->isRestaurantOrder()
+            && (int) $order->location_id === (int) $location->id,
+            403
+        );
+
+        $this->authorize('view', $order);
+        $this->authorize('update', $order);
+
+        $result = $service->save(
+            $order,
+            $request->user(),
+            $request->only([
+                'revision',
+                'token',
+                'cancel_items',
+                'append_items',
+                'reason',
+            ])
+        );
+
+        return response()->json($result)
+            ->header('Cache-Control', 'no-store, private');
+    }
+
     public function queuedKitchenLines(Request $request, Order $order): \Illuminate\Http\JsonResponse
     {
         \App\Support\PosPermissions::require($request->user(), 'kitchen.view_queued');
@@ -865,6 +943,8 @@ if (!$actor->isAdmin() &&
         $query = Order::query()
             ->where('location_id', $location->id)
             ->whereNotNull('restaurant_service_type')
+            // TISH-POS-HIDE-CANCELLED-V1
+            ->where('status', '!=', 'cancelled')
             ->whereHas('invoice');
         if (! $request->user()->can('invoices.view')) {
             $query->where('created_by', $request->user()->id);
@@ -1367,6 +1447,129 @@ if (!$actor->isAdmin() &&
             'last_page'=>$orders->lastPage()])->header('Cache-Control','private, no-store');
     }
 
+
+    // TISH-KITCHEN-READY-FEED-V1
+    public function kitchenReadyOrders(
+        Request $request
+    ): \Illuminate\Http\JsonResponse {
+
+        $actor = $request->user();
+
+        $request->validate([
+            'location_id' => [
+                'nullable', 'integer', 'min:1'
+            ],
+        ]);
+
+        $this->authorize('viewAny', Order::class);
+
+        $location = $this->context->resolveLocation(
+            $actor,
+            $request->integer('location_id') ?: null
+        );
+
+        $orders = Order::query()
+            ->where('location_id', $location->id)
+            ->whereNotNull('restaurant_service_type')
+            ->whereIn('status', ['confirmed', 'completed'])
+            ->whereHas('kitchenTickets', fn ($query) =>
+                $query->where('status', 'ready')
+                    ->where('location_id', $location->id)
+            )
+            ->whereDoesntHave('kitchenTickets', fn ($query) =>
+                $query->where(function ($ticket) use ($location) {
+                    $ticket->whereNotIn('status', [
+                        'ready', 'served', 'cancelled'
+                    ])->orWhere(
+                        'location_id', '!=', $location->id
+                    );
+                })
+            )
+            ->with([
+                'restaurantTable.area',
+                'kitchenTickets.station',
+            ])
+            ->orderBy('id')
+            ->get();
+
+        $rows = $orders
+            ->filter(fn ($order) =>
+                $actor->can('view', $order)
+            )
+            ->map(function ($order) {
+
+                $ready = $order->kitchenTickets
+                    ->filter(fn ($ticket) =>
+                        $ticket->statusValue() === 'ready'
+                    );
+
+                if ($ready->isEmpty() ||
+                    !$order->kitchenTickets->every(
+                        fn ($ticket) => in_array(
+                            $ticket->statusValue(),
+                            ['ready', 'served', 'cancelled'],
+                            true
+                        )
+                    )) {
+                    return null;
+                }
+
+                $table = $order->restaurantTable;
+
+                $stations = $ready
+                    ->map(fn ($ticket) =>
+                        $ticket->station?->name
+                    )
+                    ->filter()
+                    ->unique()
+                    ->values();
+
+                // TISH-KITCHEN-READY-STABLE-KEY-V1
+                $signature = $order->kitchenTickets
+                    ->filter(fn ($ticket) =>
+                        in_array(
+                            $ticket->statusValue(),
+                            ['ready', 'served'],
+                            true
+                        )
+                    )
+                    ->sortBy('id')
+                    ->map(fn ($ticket) =>
+                        $ticket->id . ':' .
+                        ($ticket->ready_at?->timestamp ?? 0)
+                    )
+                    ->implode('|');
+
+                return [
+                    'id' => (int) $order->id,
+                    'number' => $order->order_number,
+                    'table' => $table?->displayName(),
+                    'area' => $table?->area?->name,
+                    'service' =>
+                        $order->restaurant_service_type?->label(),
+                    'stations' => $stations,
+                    'ready_at' => $ready
+                        ->max('ready_at')?->toIso8601String(),
+                    'ready_key' => hash(
+                        'sha256',
+                        $order->id . ':' . $signature
+                    ),
+                    'url' => route(
+                        'orders.show', $order, false
+                    ),
+                ];
+            })
+            ->filter()
+            ->values();
+
+        return response()->json([
+            'ok' => true,
+            'location_id' => (int) $location->id,
+            'count' => $rows->count(),
+            'orders' => $rows,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function qrOrders(Request $request)
     {
         \App\Support\PosPermissions::require($request->user(), 'qr.view');
@@ -1702,7 +1905,7 @@ if (!$actor->isAdmin() &&
         abort_unless(
             $actor
             && $actor->can('update', $order)
-            && \App\Support\PosComplimentaryGuard::allows($actor)
+            && \App\Services\Restaurant\Hospitality\HospitalityPolicy::allowsRecovery($actor)
             && \App\Support\TishPosNegativeStock::order(
                 $order, $actor
             ),
@@ -1762,7 +1965,6 @@ if (!$actor->isAdmin() &&
         abort_unless(
             $actor
             && $actor->can('update', $order)
-            && \App\Support\PosComplimentaryGuard::allows($actor)
             && \App\Support\TishPosNegativeStock::order(
                 $order,
                 $actor
@@ -1818,6 +2020,14 @@ if (!$actor->isAdmin() &&
                 'integer', 'min:1', 'distinct',
             ],
         ]);
+
+        abort_unless(
+            \App\Services\Restaurant\Hospitality\HospitalityPolicy::allows(
+                $actor,
+                $data['mode']
+            ),
+            403
+        );
 
         $token = $data['operation_token'];
         $reason = trim($data['reason']);
@@ -2176,6 +2386,7 @@ if (!$actor->isAdmin() &&
             'location_payment_account_id' => ['nullable','integer'],
             'amount' => ['required','numeric','min:0.01','decimal:0,2'],
             'expected_remaining' => ['required','numeric','min:0'],
+            'request_token' => ['nullable','uuid'],
             'reference_number' => ['nullable','string','max:100'],
             'sender_phone' => ['nullable','string','max:50'],
             'payment_received_confirmed' => ['accepted'],
@@ -2188,6 +2399,54 @@ if (!$actor->isAdmin() &&
                     ->lockForUpdate()->findOrFail($order->id);
 
                 abort_if($locked->statusValue() === 'cancelled',422);
+
+                // TISH-POS-COLLECTION-IDEMPOTENCY-V1
+
+                $token = $data['request_token'] ?? null;
+
+                $requestHash = hash('sha256', json_encode([
+                    'order_id' => (int) $locked->id,
+                    'user_id' => (int) $user->id,
+                    'method_id' => (int) $data['payment_method_id'],
+                    'account_id' => (int) ($data['location_payment_account_id'] ?? 0),
+                    'amount_cents' => (int) round((float) $data['amount'] * 100),
+                    'expected_cents' => (int) round((float) $data['expected_remaining'] * 100),
+                    'reference' => $data['reference_number'] ?? null,
+                    'sender_phone' => $data['sender_phone'] ?? null,
+                ], JSON_THROW_ON_ERROR));
+
+                if ($token !== null) {
+                    $existing = \App\Models\Payment::query()
+                        ->where('order_type', 'order')
+                        ->where('order_id', $locked->id)
+                        ->where('pos_collection_token', $token)
+                        ->first();
+
+                    if ($existing) {
+                        abort_unless(
+                            (int) $existing->received_by === (int) $user->id,
+                            403
+                        );
+
+                        if (! hash_equals(
+                            (string) $existing->pos_collection_hash,
+                            $requestHash
+                        )) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                'request_token' =>
+                                    'تم استخدام رمز التحصيل مع بيانات مختلفة.',
+                            ]);
+                        }
+
+                        return response()->json([
+                            'ok' => true,
+                            'replayed' => true,
+                            'payment_id' => $existing->id,
+                            'status' => $existing->statusValue(),
+                            'balance' => $this->posTransferBalance($locked->fresh()),
+                        ]);
+                    }
+                }
 
                 $balance = $this->posTransferBalance($locked);
 
@@ -2256,7 +2515,10 @@ if (!$actor->isAdmin() &&
                     }
                 }
 
-                unset($data['expected_remaining']);
+                unset(
+                    $data['expected_remaining'],
+                    $data['request_token']
+                );
 
                 $data['order_type'] = 'order';
                 $data['order_id'] = $locked->id;
@@ -2269,8 +2531,18 @@ if (!$actor->isAdmin() &&
                         internalCollection: true
                     );
 
+                if ($token !== null) {
+                    \Illuminate\Support\Facades\DB::table('payments')
+                        ->where('id', $payment->id)
+                        ->update([
+                            'pos_collection_token' => $token,
+                            'pos_collection_hash' => $requestHash,
+                        ]);
+                }
+
                 return response()->json([
                     'ok' => true,
+                    'replayed' => false,
                     'payment_id' => $payment->id,
                     'status' => $payment->statusValue(),
                     'balance' => $this->posTransferBalance($locked),
@@ -2471,6 +2743,11 @@ if (!$actor->isAdmin() &&
                     $order->order_number,
 
                 'status' => $status,
+
+                // TISH-KOT-KEEP-OPEN-V1
+                'unified_edit_url' => $status === 'confirmed'
+                    ? route('restaurant.pos.orders.unified-edit.snapshot', ['order' => $order])
+                    : null,
 
                 'kitchen_dispatched' => $order->kitchenTickets->isNotEmpty(),
 
