@@ -407,13 +407,6 @@ body.tish-checkout-page .checkout-install {
         <label class="tish-proof-pill-v282 tish-evidence-option">
             <input type="radio"
                 name="payment_evidence_mode"
-                value="reference" disabled>
-            <span>لدي رقم مرجع العملية</span>
-        </label>
-
-        <label class="tish-proof-pill-v282 tish-evidence-option">
-            <input type="radio"
-                name="payment_evidence_mode"
                 value="manual" disabled>
             <span>ليس لدي إشعار تحويل</span>
         </label>
@@ -606,7 +599,7 @@ body.tish-checkout-page .checkout-install {
         accent-color:#fff7e6!important;
     }
 
-    body.tish-paper #checkoutForm :is(#tishSenderName,#paymentReferenceInput) {
+    body.tish-paper #checkoutForm #tishSenderName {
         width:100%!important;
         min-height:54px!important;
         border:0!important;
@@ -620,7 +613,7 @@ body.tish-checkout-page .checkout-install {
         box-sizing:border-box!important;
     }
 
-    body.tish-paper #checkoutForm :is(#tishSenderName,#paymentReferenceInput):focus-visible,
+    body.tish-paper #checkoutForm #tishSenderName:focus-visible,
     body.tish-paper #checkoutForm .tish-evidence-option:focus-within {
         outline:2px dashed #a4211e!important;
         outline-offset:2px!important;
@@ -634,12 +627,6 @@ body.tish-checkout-page .checkout-install {
     }
 
 </style>
-
-    <div id="paymentReferenceField" hidden>
-    <label>رقم مرجع العملية
-     <input type="text" name="payment_reference" id="paymentReferenceInput" maxlength="150" placeholder="مثال: اسم المحوّل أو رقم المرجع">
-    </label>
-   </div>
 
    <div id="paymentProofField" hidden>
     <label class="upload-field" for="paymentProofInput">
@@ -694,7 +681,7 @@ body.tish-checkout-page .checkout-install {
 
 *:has(> label.tish-proof-pill-v282):not([hidden]):not(.hidden):not(.d-none){
     display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-columns:repeat(2,minmax(0,1fr));
     gap:8px!important;
     align-items:stretch;
 }
@@ -1194,7 +1181,7 @@ function tishApplyEvidenceMode(method) {
 
     // TISH-PAYMENT-POLICY-V277
 
-    const knownModes = ['upload', 'reference', 'manual'];
+    const knownModes = ['upload', 'manual'];
 
     const configured = Array.isArray(method?.customer_evidence_modes)
         ? method.customer_evidence_modes
@@ -1227,30 +1214,17 @@ function tishApplyEvidenceMode(method) {
 
     });
 
-    const reference = document.getElementById('paymentReferenceInput');
-    const referenceField = document.getElementById('paymentReferenceField');
-
     const proof = document.getElementById('paymentProofInput');
     const proofField = document.getElementById('paymentProofField');
 
     const sender = document.getElementById('tishSenderName');
     const senderField = document.getElementById('tishSenderField');
 
-    const showReference = !isCash && (
-        verify ? mode === 'reference' : true
-    );
-
     const showProof = !isCash && (
         verify ? mode === 'upload' : true
     );
 
-    const showSender = verify &&
-        ['reference','manual'].includes(mode);
-
-    referenceField.hidden = !showReference;
-    reference.disabled = !showReference;
-    reference.required = showReference &&
-        (verify || !!method?.requires_reference);
+    const showSender = verify && mode === 'manual';
 
     proofField.hidden = !showProof;
     proof.disabled = !showProof;
@@ -1285,7 +1259,6 @@ function tishApplyEvidenceMode(method) {
         timeNote.style.setProperty('display', 'none', 'important');
     }
 
-    if (!showReference) reference.value = '';
     if (!showSender) sender.value = '';
 
     if (!showProof && proof.value) {
@@ -1300,7 +1273,6 @@ function tishApplyEvidenceMode(method) {
 
     const labels = {
         upload: ['إرفاق إشعار التحويل','Upload transfer receipt'],
-        reference: ['لدي اسم المحوّل أو رقم المرجع','Sender name or reference'],
         manual: ['ليس لدي إشعار تحويل',"I do not have a transfer receipt"]
     };
 
@@ -1355,9 +1327,6 @@ function choosePayment(id) {
     document.getElementById('tishTransferTime').value = '';
     methodInput.value = method.id;
     document.getElementById('paymentAccountId').value = '';
-    // TISH-PROOF-ONLY-V1
-    document.getElementById('paymentReferenceInput').required =
-        !!method.requires_reference && !method.requires_verification;
     document.querySelectorAll('[data-pay]').forEach(button => {
         const selected = String(button.dataset.pay) === String(id);
         button.classList.toggle('active', selected);
@@ -1380,10 +1349,8 @@ function choosePayment(id) {
         renderSelectedPaymentAccount();
     }
 
-    const refField = document.getElementById('paymentReferenceField');
     const proofField = document.getElementById('paymentProofField');
 
-    document.getElementById('paymentReferenceInput').value = '';
     document.getElementById('tishSenderName').value = '';
 
     const proofInput = document.getElementById('paymentProofInput');
@@ -1402,7 +1369,7 @@ function choosePayment(id) {
             {duration: 240, easing: 'ease-out'}
         );
         const details = document.getElementById('paymentAccountDetails');
-        for (const field of [accounts.length ? details : null, refField, proofField]) {
+        for (const field of [accounts.length ? details : null, proofField]) {
             if (field && !field.hidden) field.animate?.(
                 [{opacity: .6, translate: '0 -5px'}, {opacity: 1, translate: '0 0'}],
                 {duration: 220, easing: 'ease-out'}

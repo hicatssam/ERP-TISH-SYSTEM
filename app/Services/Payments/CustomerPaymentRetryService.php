@@ -183,22 +183,12 @@ final class CustomerPaymentRetryService
                     (string) ($data['sender_name'] ?? '')
                 );
 
-                $reference = trim(
-                    (string) ($data['payment_reference'] ?? '')
-                );
-
                 if (
-                    in_array($mode, ['reference', 'manual'], true)
+                    $mode === 'manual'
                     && $sender === ''
                 ) {
                     throw ValidationException::withMessages([
                         'sender_name' => 'أدخل اسم صاحب الحساب المحوّل منه.',
-                    ]);
-                }
-
-                if ($mode === 'reference' && $reference === '') {
-                    throw ValidationException::withMessages([
-                        'payment_reference' => 'أدخل رقم عملية التحويل.',
                     ]);
                 }
 
@@ -252,10 +242,6 @@ final class CustomerPaymentRetryService
                     'sender_name' =>
                         $mode === 'upload'
                             ? null : $sender,
-
-                    'reference_number' =>
-                        $mode === 'reference'
-                            ? $reference : null,
 
                     'sender_account_last4' =>
                         $mode !== 'upload'

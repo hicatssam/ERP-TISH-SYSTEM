@@ -404,25 +404,12 @@ class CustomerOrderingService
                     ]);
                 }
 
-                if ($mode === 'reference'
-                    && blank($data['payment_reference'] ?? null)) {
-                    throw ValidationException::withMessages([
-                        'payment_reference' => 'أدخل رقم مرجع العملية.',
-                    ]);
-                }
-
-                if (in_array($mode, ['reference', 'manual'], true)
+                if ($mode === 'manual'
                     && blank($data['sender_name'] ?? null)) {
                     throw ValidationException::withMessages([
                         'sender_name' => 'أدخل اسم صاحب الحساب المحوّل منه.',
                     ]);
                 }
-
-            } elseif ((bool) $method->requires_reference
-                && blank($data['payment_reference'] ?? null)) {
-                throw ValidationException::withMessages([
-                    'payment_reference' => 'أدخل رقم مرجع عملية الدفع.',
-                ]);
             }
         }
 
@@ -480,12 +467,6 @@ class CustomerOrderingService
         $evidenceMode = $requiresVerification
             ? ($data['payment_evidence_mode'] ?? 'upload')
             : null;
-
-        $usesSenderDetails = in_array(
-            $evidenceMode,
-            ['reference', 'manual'],
-            true
-        );
 
         $claimedTransferAt = null;
 

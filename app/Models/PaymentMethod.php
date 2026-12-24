@@ -42,7 +42,6 @@ class PaymentMethod extends Model
 
     public const CUSTOMER_EVIDENCE_MODES = [
         'upload',
-        'reference',
         'manual',
     ];
 
@@ -58,6 +57,9 @@ class PaymentMethod extends Model
         return (string) $this->type !== 'cash'
             && (
                 (bool) $this->requires_verification
+                // The customer menu never asks for a reference number, so a
+                // method that needs one is checked by the staff instead.
+                || (bool) $this->requires_reference
                 || in_array(
                     (string) $this->type,
                     ['bank_transfer', 'electronic_wallet'],

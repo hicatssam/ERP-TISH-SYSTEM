@@ -2402,7 +2402,7 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
 
                     <fieldset id="tishRetryModes">
 
-                        @foreach(['upload','reference','manual'] as $mode)
+                        @foreach(\App\Models\PaymentMethod::CUSTOMER_EVIDENCE_MODES as $mode)
 
                             <label class="tish-retry-mode"
                                 data-mode="{{ $mode }}">
@@ -2427,17 +2427,6 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
                         <input type="text"
                             name="sender_name"
                             maxlength="150"
-                            autocomplete="off"
-                            disabled>
-                    </label>
-
-                    <label id="tishRetryReference" hidden>
-                        <span data-retry-ar="الرقم المرجعي"
-                            data-retry-en="Transaction reference"></span>
-
-                        <input type="text"
-                            name="payment_reference"
-                            maxlength="120"
                             autocomplete="off"
                             disabled>
                     </label>
@@ -3646,9 +3635,8 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
             )?.value;
 
             const fields = [
-                ['tishRetrySender', mode === 'manual' || mode === 'reference', true],
-                ['tishRetryReference', mode === 'reference', true],
-                ['tishRetryLast4', mode === 'manual' || mode === 'reference', false],
+                ['tishRetrySender', mode === 'manual', true],
+                ['tishRetryLast4', mode === 'manual', false],
                 ['tishRetryProof', mode === 'upload', true]
             ];
 
@@ -3739,7 +3727,6 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
 
             const labels = {
                 upload: ['إرفاق إشعار التحويل','Upload receipt'],
-                reference: ['إدخال الرقم المرجعي','Transaction reference'],
                 manual: ['إدخال اسم المحوّل','Sender account name']
             };
 

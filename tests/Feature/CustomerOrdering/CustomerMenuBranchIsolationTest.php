@@ -632,6 +632,79 @@ class CustomerMenuBranchIsolationTest extends TestCase
         $this->assertDatabaseCount('payments', 1);
     }
 
+    private function transferMethod(Location $branch, array $extra = []): PaymentMethod
+    {
+        $method = PaymentMethod::create(array_replace(['name' => 'Bank', 'name_ar' => 'تحويل بنكي', 'code' => 'bank-' . Str::random(6),
+            'type' => 'bank_transfer', 'is_active' => true, 'requires_verification' => true, 'requires_reference' => true], $extra));
+        LocationPaymentMethod::create(['location_id' => $branch->id, 'payment_method_id' => $method->id, 'is_active' => true]);
+        return $method;
+    }
+
+    public function test_customers_are_never_asked_for_a_transfer_reference(): void
+    {
+        $this->showMenuErrorDetails();
+        [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
+        // Saved before the option was removed.
+        $bank = $this->transferMethod($branch, ['customer_evidence_modes' => ['upload', 'reference', 'manual']]);
+        $onlyReference = $this->transferMethod($branch, ['customer_evidence_modes' => ['reference']]);
+        $modes = collect($this->getJson(route('customer-menu.payment-options', $branch->code))->assertOk()
+            ->json('payment_methods'))->pluck('customer_evidence_modes', 'id');
+        $this->assertSame(['upload', 'manual'], $modes[$bank->id]);
+        $this->assertSame(['upload'], $modes[$onlyReference->id]);
+        $this->get(route('customer-menu.checkout', $branch->code))->assertOk()
+            ->assertDontSee('payment_reference', false)->assertDontSee('مرجع العملية');
+
+        $payload = array_replace($payload, ['payment_method_id' => $bank->id, 'payment_evidence_mode' => 'reference', 'sender_name' => 'Sender']);
+        $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('payment_evidence_mode');
+        $payload['payment_evidence_mode'] = 'manual';
+        $payload['sender_name'] = '';
+        $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('sender_name');
+        $this->assertDatabaseCount('orders', 0);
+
+        $payload['sender_name'] = 'Sender';
+        $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)->assertCreated();
+        $payment = \App\Models\Payment::sole();
+        $this->assertSame('pending_verification', $payment->statusValue());
+        $this->assertSame('Sender', $payment->sender_name);
+        $this->assertNull($payment->reference_number);
+    }
+
+    public function test_method_that_needs_a_reference_waits_for_staff_instead_of_being_confirmed(): void
+    {
+        $this->showMenuErrorDetails();
+        [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
+        $other = $this->transferMethod($branch, ['type' => 'other', 'requires_verification' => false]);
+        $payload['payment_method_id'] = $other->id;
+        $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('payment_proof');
+        $payload = array_replace($payload, ['payment_evidence_mode' => 'manual', 'sender_name' => 'Sender']);
+        $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)->assertCreated();
+        $this->assertSame('pending_verification', \App\Models\Payment::sole()->statusValue());
+    }
+
+    public function test_rejected_transfer_can_be_sent_again_with_the_sender_name_only(): void
+    {
+        $this->showMenuErrorDetails();
+        [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
+        $bank = $this->transferMethod($branch);
+        $payload = array_replace($payload, ['payment_method_id' => $bank->id, 'payment_evidence_mode' => 'manual', 'sender_name' => 'First']);
+        $result = $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)->assertCreated()->json();
+        $first = \App\Models\Payment::sole();
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole(\Spatie\Permission\Models\Role::findOrCreate('Admin', 'web'));
+        app(\App\Services\Payments\PaymentService::class)->verify($first, false, 'Not received', $admin->fresh());
+        $order = Order::findOrFail($result['order_id']);
+        $retry = route('customer-menu.payment-retry', $order->public_token);
+        $this->get(route('customer-menu.track', $order->public_token))->assertOk()->assertDontSee('payment_reference', false);
+        $this->postJson($retry, ['payment_evidence_mode' => 'reference', 'sender_name' => 'Second', 'payment_reference' => 'TX'])
+            ->assertUnprocessable()->assertJsonValidationErrors('payment_evidence_mode');
+        $this->postJson($retry, ['payment_evidence_mode' => 'manual', 'sender_name' => 'Second'])->assertOk();
+        $second = \App\Models\Payment::where('retry_of_payment_id', $first->id)->sole();
+        $this->assertSame(['Second', null, 'pending_verification'], [$second->sender_name, $second->reference_number, $second->statusValue()]);
+    }
+
     private function branch(): Location
     {
         return Location::create(['name' => 'Branch ' . Str::random(8),

@@ -39,8 +39,8 @@ class PaymentMethodController extends Controller
             'requires_verification' => 'boolean',
             'requires_reference'    => 'boolean',
             'customer_evidence_policy_present' => 'sometimes|in:1',
-            'customer_evidence_modes' => 'required_with:customer_evidence_policy_present|array|min:1|max:3',
-            'customer_evidence_modes.*' => 'required|string|distinct|in:upload,reference,manual',
+            'customer_evidence_modes' => 'required_with:customer_evidence_policy_present|array|min:1',
+            'customer_evidence_modes.*' => 'required|string|distinct|in:' . implode(',', PaymentMethod::CUSTOMER_EVIDENCE_MODES),
             'logo'        => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
 
@@ -116,8 +116,8 @@ class PaymentMethodController extends Controller
             'requires_verification' => 'boolean',
             'requires_reference'    => 'boolean',
             'customer_evidence_policy_present' => 'sometimes|in:1',
-            'customer_evidence_modes' => 'required_with:customer_evidence_policy_present|array|min:1|max:3',
-            'customer_evidence_modes.*' => 'required|string|distinct|in:upload,reference,manual',
+            'customer_evidence_modes' => 'required_with:customer_evidence_policy_present|array|min:1',
+            'customer_evidence_modes.*' => 'required|string|distinct|in:' . implode(',', PaymentMethod::CUSTOMER_EVIDENCE_MODES),
             'logo'        => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
 

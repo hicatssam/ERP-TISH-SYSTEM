@@ -104,8 +104,7 @@
 
         @foreach([
             'upload' => 'إرفاق صورة إشعار التحويل أو PDF',
-            'reference' => 'إدخال الرقم المرجعي واسم المحوّل',
-            'manual' => 'إدخال اسم المحوّل دون صورة أو رقم مرجعي',
+            'manual' => 'إدخال اسم المحوّل دون صورة',
         ] as $mode => $label)
 
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer;line-height:1.6">

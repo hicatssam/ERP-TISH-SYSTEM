@@ -585,11 +585,6 @@ class CustomerMenuController extends Controller
                 'string',
                 'max:150',
             ],
-            'payment_reference' => [
-                'nullable',
-                'string',
-                'max:120',
-            ],
             'sender_account_last4' => [
                 'nullable',
                 'string',
