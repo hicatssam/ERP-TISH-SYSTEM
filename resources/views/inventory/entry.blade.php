@@ -50,6 +50,8 @@
 </style>
 @endpush
 
+@php $shelf = $rows->where('dish', false); @endphp
+
 @section('content')
 @if($errors->any())
     <div class="alert alert-error" role="alert">
@@ -85,14 +87,15 @@
         <input type="search" class="form-input iv-search" id="seSearch" placeholder="ابحث عن مادة" aria-label="ابحث عن مادة">
     </div>
     <div class="iv-chips" role="group" aria-label="المواد المعروضة">
-        <button type="button" class="iv-chip" data-se-filter="all" aria-pressed="true">الكل <b>{{ $rows->count() }}</b></button>
-        <button type="button" class="iv-chip" data-se-filter="left" aria-pressed="false">لم تُجرد <b id="seLeft">{{ $rows->count() }}</b></button>
+        <button type="button" class="iv-chip" data-se-filter="all" aria-pressed="true">الكل <b>{{ $shelf->count() }}</b></button>
+        <button type="button" class="iv-chip" data-se-filter="left" aria-pressed="false">لم تُجرد <b id="seLeft">{{ $shelf->count() }}</b></button>
         <button type="button" class="iv-chip" data-se-filter="edited" aria-pressed="false">كتبتها <b id="seTyped">0</b></button>
-        <button type="button" class="iv-chip" data-se-filter="empty" aria-pressed="false">بلا رصيد <b>{{ $rows->where('quantity', '<=', 0)->count() }}</b></button>
-        @if($rows->where('repair', true)->isNotEmpty())<button type="button" class="iv-chip" data-se-filter="repair" aria-pressed="false">صلاحيتها تحتاج ضبط <b>{{ $rows->where('repair', true)->count() }}</b></button>@endif
-        <button type="button" class="iv-chip" data-se-filter="cost" aria-pressed="false">بلا تكلفة <b>{{ $rows->where('cost', '<=', 0)->count() }}</b></button>
+        <button type="button" class="iv-chip" data-se-filter="empty" aria-pressed="false">بلا رصيد <b>{{ $shelf->where('quantity', '<=', 0)->count() }}</b></button>
+        @if($shelf->where('repair', true)->isNotEmpty())<button type="button" class="iv-chip" data-se-filter="repair" aria-pressed="false">صلاحيتها تحتاج ضبط <b>{{ $shelf->where('repair', true)->count() }}</b></button>@endif
+        @if($rows->count() > $shelf->count())<button type="button" class="iv-chip" data-se-filter="dish" aria-pressed="false" title="وجبات تُحضّر عند الطلب، ولا تُعدّ على الرف">وجبات المنيو <b>{{ $rows->count() - $shelf->count() }}</b></button>@endif
+        <button type="button" class="iv-chip" data-se-filter="cost" aria-pressed="false">بلا تكلفة <b>{{ $shelf->where('cost', '<=', 0)->count() }}</b></button>
     </div>
-    <div class="se-progress" role="progressbar" aria-label="تقدم الجرد" aria-valuemin="0" aria-valuemax="{{ $rows->count() }}" id="seProgress"><i></i></div>
+    <div class="se-progress" role="progressbar" aria-label="تقدم الجرد" aria-valuemin="0" aria-valuemax="{{ $shelf->count() }}" id="seProgress"><i></i></div>
 </div>
 
 <div class="alert alert-success" id="seDone" role="status" hidden></div>
@@ -104,7 +107,7 @@
     @foreach($rows->groupBy('category') as $category => $items)
         <tr class="se-category"><th colspan="5">{{ $category }}</th></tr>
         @foreach($items as $row)
-            <tr data-se-row data-id="{{ $row['id'] }}" data-name="{{ $row['name'] }} {{ $row['sku'] }}"
+            <tr data-se-row @if($row['dish']) data-dish hidden @endif data-id="{{ $row['id'] }}" data-name="{{ $row['name'] }} {{ $row['sku'] }}"
                 data-quantity="{{ $row['quantity'] }}" data-pending="{{ $row['pending'] }}" data-cost="{{ $row['cost'] }}"
                 @if($row['repair']) data-repair data-dated="{{ $row['dated'] }}" @endif>
                 <td><strong>{{ $row['name'] }}</strong><span class="se-problem" data-se-problem></span></td>
@@ -147,6 +150,8 @@
     const storeUrl = @json(route('inventory.entry.store'));
     const draftKey = 'tish-stock-entry-{{ auth()->id() }}-' + locationId;
     const rows = [...document.querySelectorAll('[data-se-row]')];
+    // Dishes made to order are not on the shelf: out of the list and its progress, but never lost.
+    const shelf = rows.filter((row) => !('dish' in row.dataset));
     const byId = new Map(rows.map((row) => [row.dataset.id, row]));
     const $ = (id) => document.getElementById(id);
     const part = (row, name) => row.querySelector(`[data-se-${name}]`);
@@ -175,11 +180,12 @@
 
     function summary() {
         const count = rows.filter(edited).length;
-        $('seCount').textContent = count ? `جُردت ${count} من ${rows.length} مادة` : 'لم تكتب أي كمية بعد';
-        $('seLeft').textContent = rows.length - count;
+        const done = shelf.filter(edited).length;
+        $('seCount').textContent = count ? `جُردت ${done} من ${shelf.length} مادة` + (count > done ? `، و${count - done} من الوجبات` : '') : 'لم تكتب أي كمية بعد';
+        $('seLeft').textContent = shelf.length - done;
         $('seTyped').textContent = count;
-        $('seProgress').setAttribute('aria-valuenow', count);
-        $('seProgress').firstElementChild.style.width = (rows.length ? count / rows.length * 100 : 0) + '%';
+        $('seProgress').setAttribute('aria-valuenow', done);
+        $('seProgress').firstElementChild.style.width = (shelf.length ? done / shelf.length * 100 : 0) + '%';
         $('seSave').disabled = !count;
         $('seClear').hidden = !count;
     }
@@ -203,7 +209,10 @@
     function apply() {
         const words = $('seSearch').value.trim().toLowerCase();
         rows.forEach((row) => {
-            const matches = filter === 'all'
+            const dish = 'dish' in row.dataset;
+            const matches = filter === 'dish' ? dish
+                : dish ? edited(row) || (filter === 'all' && words !== '')
+                : filter === 'all'
                 || (filter === 'empty' && Number(row.dataset.quantity) <= 0)
                 || (filter === 'cost' && Number(row.dataset.cost) <= 0)
                 || (filter === 'repair' && 'repair' in row.dataset)
@@ -351,7 +360,7 @@
         $('seDone').hidden = false;
         window.scrollTo(0, 0);
     }
-    summary();
+    summary(); apply();
 })();
 </script>
 @endpush

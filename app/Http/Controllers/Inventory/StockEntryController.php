@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Inventory;
 use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\Product;
+use App\Models\RestaurantMenuItem;
 use App\Services\Inventory\StockEntryChanged;
 use App\Services\Inventory\StockEntryService;
 use App\Services\Inventory\TishUsableStockService;
@@ -36,12 +37,15 @@ class StockEntryController extends Controller
             ]),
             $location->id
         );
+        // Dishes made to order have a counter, not a shelf. They are kept apart from what is counted.
+        $dishes = RestaurantMenuItem::query()->where('location_id', $location->id)->where('is_active', true)
+            ->where('inventory_mode', '!=', 'product')->pluck('product_id')->flip();
         $costs = DB::table('inventories')->where('location_id', $location->id)->pluck('unit_cost', 'product_id');
 
         return view('inventory.entry', [
             'locations' => $locations,
             'location' => $location,
-            'rows' => $products->map(function (Product $product) use ($balances, $costs, $location): array {
+            'rows' => $products->map(function (Product $product) use ($balances, $costs, $dishes, $location): array {
                 $balance = $balances[$location->id.':'.$product->id];
 
                 return [
@@ -54,6 +58,8 @@ class StockEntryController extends Controller
                     'quantity' => $balance['on_hand'],
                     'pending' => $balance['pending_pos_consumption'],
                     'cost' => (float) ($costs[$product->id] ?? 0),
+                    'dish' => ! $product->is_raw_material && ! $balance['tracked'] && $dishes->has($product->id)
+                        && (float) ($costs[$product->id] ?? 0) <= 0,
                     'expiry' => (bool) $product->tracks_expiry,
                     // Batches that do not match the balance, or have no date: this count puts them right.
                     'repair' => $balance['batch_mismatch'] || $balance['undated'] > 0,
