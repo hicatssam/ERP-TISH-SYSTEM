@@ -1,41 +1,49 @@
 @extends('layouts.app')
-@section('title', 'إدخال وجرد المخزون')
-@section('page-title', 'إدخال وجرد المخزون')
+@section('title', 'جرد المخزون')
+@section('page-title', 'جرد المخزون')
 
 @push('styles')
 <style>
-.se-head{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end;justify-content:space-between;margin-bottom:1rem}
-.se-head h1{margin:0}
-.se-tools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.75rem}
-.se-tools input[type=search]{flex:1 1 220px;min-width:0}
-.se-tools .form-select{width:auto;max-width:100%}
-.se-chip{min-height:40px;padding:0 .9rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);cursor:pointer;font:inherit}
-.se-chip[aria-pressed=true]{background:var(--burgundy,#8a1538);border-color:transparent;color:#fff}
-.se-table{width:100%;border-collapse:collapse;background:var(--surface)}
-.se-table th,.se-table td{padding:.5rem .6rem;border-bottom:1px solid var(--border);text-align:start;vertical-align:middle}
-.se-table .se-category th{background:var(--surface-2,#f7eef1);font-size:.85rem}
-.se-table input{width:100%;max-width:130px;min-height:42px}
+.se-tools{display:grid;gap:10px;padding:12px}
+.se-progress{height:6px;border-radius:9px;background:rgba(128,128,128,.18);overflow:hidden}
+.se-progress i{display:block;width:0;height:100%;border-radius:9px;background:var(--iv-good);transition:width .2s}
+.se-table .se-category th{position:sticky;top:var(--topbar-h,60px);z-index:2;background:var(--surface);color:var(--text);font-size:.92rem}
+.se-table input{width:100%;max-width:130px;min-height:44px}
 .se-table input[type=date]{max-width:160px}
-.se-table small{display:block;opacity:.7}
-.se-table tr.is-edited{background:rgba(35,122,87,.08)}
+.se-table small{display:block;color:var(--text-muted);font-size:.76rem}
+.se-table tr.is-edited{background:rgba(35,122,87,.07)}
 .se-table tr.is-problem{background:rgba(190,40,40,.09)}
+.se-count{display:flex;gap:6px;align-items:center}
+.se-same{flex:0 0 auto;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-mid);font:inherit;font-size:.82rem;cursor:pointer}
+.is-edited .se-same{display:none}
 .se-diff{font-weight:700;white-space:nowrap}
-.se-diff.up{color:#1f7a4d}.se-diff.down{color:#b3261e}
-.se-problem{color:#b3261e;font-weight:600}
-.se-bar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;margin-top:1rem;padding:.75rem 1rem;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 -4px 18px rgba(0,0,0,.08)}
-.se-bar input{flex:1 1 200px;min-width:0}
-[data-se-row][hidden],.se-category[hidden],.se-table small[hidden],#seError[hidden],#seDone[hidden]{display:none}
+.se-diff.up{color:var(--iv-good)}.se-diff.down{color:var(--iv-bad)}
+.se-problem{color:var(--iv-bad);font-weight:600}
+.se-bar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 -4px 18px rgba(0,0,0,.08)}
+.se-bar .form-input{flex:1 1 200px;min-width:0}
+[data-se-row][hidden],.se-category[hidden],.se-table small[hidden]{display:none}
 @media (max-width:720px){
   .se-table thead{display:none}
-  .se-table tr[data-se-row]{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .75rem;padding:.75rem;border-bottom:1px solid var(--border)}
-  .se-table tr[data-se-row] td{padding:0;border:0}
-  .se-table tr[data-se-row] td:first-child{grid-column:1/-1}
-  .se-table tr[data-se-row] td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;opacity:.7}
+  .se-table tr[data-se-row]{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--border)}
+  .iv .se-table tr[data-se-row] td{padding:0;border:0}
   .se-table .se-category{display:block}.se-table .se-category th{display:block}
-  .se-table input{max-width:none}
+  .se-table td.se-system{grid-column:1;grid-row:2}
+  .se-table td:first-child{grid-column:1;grid-row:1}
+  .se-table td.se-shelf{grid-column:3;grid-row:1/3}
+  .se-table td.se-change{grid-column:2;grid-row:1/3}
+  .se-shelf input{width:88px}
+  .is-edited .se-shelf input{width:88px}
+  /* The cost is asked for only when the count adds stock or none was ever recorded. */
+  .se-table td.se-cost{display:none}
+  .se-table tr.needs-cost td.se-cost{display:grid;grid-column:1/-1;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
+  .se-table td.se-cost::before{content:'تكلفة الوحدة ₪';font-size:.82rem}
+  .se-table td.se-cost input{max-width:none}
+  .se-table td.se-cost label{grid-column:1/-1}
+  .se-bar .form-input{flex-basis:100%}
+  .se-bar .btn-gold{flex:1 1 auto}
 }
 @media print{
-  .sidebar,.topbar,.se-tools,.se-bar,.se-head .action-btns,.se-hint,.tish-mobile-nav{display:none!important}
+  .se-tools,.se-bar,.se-same{display:none!important}
   .se-table{font-size:12px}.se-table input{border:0;border-bottom:1px solid #333;color:transparent}
   .se-table th:nth-child(4),.se-table td:nth-child(4),.se-table th:nth-child(5),.se-table td:nth-child(5){display:none}
 }
@@ -44,60 +52,68 @@
 
 @section('content')
 @if($errors->any())
-    <div class="alert alert-error" role="alert" style="margin-bottom:1rem">
+    <div class="alert alert-error" role="alert">
         @foreach(array_unique($errors->all()) as $error)<div>{{ $error }}</div>@endforeach
     </div>
 @endif
-<div class="se-head">
+@include('inventory.partials.ui', ['ivLocationId' => $location->id])
+<div class="iv">
+<div class="iv-head">
     <div>
-        <h1 class="page-heading">إدخال وجرد المخزون</h1>
-        <p class="page-subheading se-hint">اكتب الكمية الموجودة فعلياً على الرف فقط. النظام يحسب الفرق ويسجّله. المادة التي تتركها فارغة لا تتغير.</p>
+        <h1>الجرد وإدخال الكميات</h1>
+        <p class="iv-noprint">عدّ الموجود على الرف واكتبه. المادة التي تتركها فارغة لا تتغير.</p>
     </div>
-    <div class="action-btns">
+    <div class="iv-row iv-noprint">
         @foreach($drafts as $draft)
             <button type="button" class="btn btn-outline" data-se-draft="{{ route('inventory.opening-stock.drafts.show', $draft->token) }}">
                 فتح مسودة {{ \App\Support\TishDisplayTime::format($draft->updated_at, 'm/d H:i') }}
             </button>
         @endforeach
-        <button type="button" class="btn btn-ghost" onclick="window.print()">طباعة ورقة جرد</button>
-        <a class="btn btn-ghost" href="{{ route('inventory.movements') }}">السجل</a>
+        <button type="button" class="btn btn-outline" onclick="window.print()">طباعة ورقة جرد</button>
     </div>
 </div>
 
-<div class="se-tools">
-    @if($locations->count() > 1)
-        <select class="form-select" aria-label="الموقع" onchange="location.href='{{ route('inventory.entry') }}?location_id='+this.value">
-            @foreach($locations as $option)
-                <option value="{{ $option->id }}" @selected($option->id === $location->id)>{{ $option->name }}</option>
-            @endforeach
-        </select>
-    @endif
-    <input type="search" class="form-input" id="seSearch" placeholder="ابحث عن مادة" aria-label="ابحث عن مادة">
-    <button type="button" class="se-chip" data-se-filter="all" aria-pressed="true">الكل {{ $rows->count() }}</button>
-    <button type="button" class="se-chip" data-se-filter="empty" aria-pressed="false">بلا رصيد {{ $rows->where('quantity', '<=', 0)->count() }}</button>
-    <button type="button" class="se-chip" data-se-filter="cost" aria-pressed="false">بلا تكلفة {{ $rows->where('cost', '<=', 0)->count() }}</button>
-    <button type="button" class="se-chip" data-se-filter="edited" aria-pressed="false">التي كتبتها</button>
+<div class="iv-panel se-tools">
+    <div class="iv-row">
+        @if($locations->count() > 1)
+            <select class="form-select" style="width:auto" aria-label="الموقع" onchange="location.href='{{ route('inventory.entry') }}?location_id='+this.value">
+                @foreach($locations as $option)
+                    <option value="{{ $option->id }}" @selected($option->id === $location->id)>{{ $option->name }}</option>
+                @endforeach
+            </select>
+        @endif
+        <input type="search" class="form-input iv-search" id="seSearch" placeholder="ابحث عن مادة" aria-label="ابحث عن مادة">
+    </div>
+    <div class="iv-chips" role="group" aria-label="المواد المعروضة">
+        <button type="button" class="iv-chip" data-se-filter="all" aria-pressed="true">الكل <b>{{ $rows->count() }}</b></button>
+        <button type="button" class="iv-chip" data-se-filter="left" aria-pressed="false">لم تُجرد <b id="seLeft">{{ $rows->count() }}</b></button>
+        <button type="button" class="iv-chip" data-se-filter="edited" aria-pressed="false">كتبتها <b id="seTyped">0</b></button>
+        <button type="button" class="iv-chip" data-se-filter="empty" aria-pressed="false">بلا رصيد <b>{{ $rows->where('quantity', '<=', 0)->count() }}</b></button>
+        <button type="button" class="iv-chip" data-se-filter="cost" aria-pressed="false">بلا تكلفة <b>{{ $rows->where('cost', '<=', 0)->count() }}</b></button>
+    </div>
+    <div class="se-progress" role="progressbar" aria-label="تقدم الجرد" aria-valuemin="0" aria-valuemax="{{ $rows->count() }}" id="seProgress"><i></i></div>
 </div>
 
 <div class="alert alert-success" id="seDone" role="status" hidden></div>
 <div class="alert alert-error" id="seError" role="alert" hidden></div>
 
-<table class="se-table" id="seTable">
-    <thead><tr><th>المادة</th><th>في النظام</th><th>الموجود فعلياً</th><th>الفرق</th><th>تكلفة الوحدة ₪</th></tr></thead>
+<div class="iv-panel"><table class="iv-table se-table" id="seTable">
+    <thead><tr><th>المادة</th><th>في النظام</th><th>الموجود على الرف</th><th>الفرق</th><th>تكلفة الوحدة ₪</th></tr></thead>
     <tbody>
     @foreach($rows->groupBy('category') as $category => $items)
         <tr class="se-category"><th colspan="5">{{ $category }}</th></tr>
         @foreach($items as $row)
             <tr data-se-row data-id="{{ $row['id'] }}" data-name="{{ $row['name'] }} {{ $row['sku'] }}"
                 data-quantity="{{ $row['quantity'] }}" data-pending="{{ $row['pending'] }}" data-cost="{{ $row['cost'] }}">
-                <td><strong>{{ $row['name'] }}</strong><small>{{ $row['unit'] }}</small><span class="se-problem" data-se-problem></span></td>
-                <td data-label="في النظام">
-                    <span dir="ltr" data-se-quantity>{{ rtrim(rtrim(number_format($row['quantity'], 3, '.', ''), '0'), '.') }}</span>
+                <td><strong>{{ $row['name'] }}</strong><span class="se-problem" data-se-problem></span></td>
+                <td class="se-system">
+                    <span dir="ltr" data-se-quantity>{{ rtrim(rtrim(number_format($row['quantity'], 3, '.', ''), '0'), '.') }}</span> <span class="iv-muted">{{ $row['unit'] }}<span class="iv-only-phone"> في النظام</span></span>
                     <small data-se-pending @if($row['pending'] <= 0) hidden @endif>باع الكاشير منها <span dir="ltr">{{ rtrim(rtrim(number_format($row['pending'], 3, '.', ''), '0'), '.') }}</span> ولم تُخصم بعد</small>
                 </td>
-                <td data-label="الموجود فعلياً"><input class="form-input" type="number" min="0" step="{{ $row['whole'] ? '1' : '0.001' }}" inputmode="decimal" data-se-actual aria-label="الموجود فعلياً من {{ $row['name'] }}"></td>
-                <td data-label="الفرق"><span class="se-diff" dir="ltr" data-se-diff>—</span></td>
-                <td data-label="تكلفة الوحدة ₪">
+                <td class="se-shelf"><div class="se-count"><input class="form-input" type="number" min="0" step="{{ $row['whole'] ? '1' : '0.001' }}" inputmode="decimal" data-se-actual aria-label="الموجود على الرف من {{ $row['name'] }}">
+                    @if($row['quantity'] > 0 && $row['pending'] <= 0)<button type="button" class="se-same" data-se-same>مطابق</button>@endif</div></td>
+                <td class="se-change"><span class="se-diff" dir="ltr" data-se-diff></span></td>
+                <td class="se-cost">
                     <input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" data-se-cost value="{{ $row['cost'] > 0 ? $row['cost'] : '' }}" aria-label="تكلفة وحدة {{ $row['name'] }}">
                     @if($row['expiry'])
                         <label data-se-expiry hidden><small>انتهاء الكمية الزائدة</small><input class="form-input" type="date" min="{{ now()->addDay()->toDateString() }}"></label>
@@ -107,16 +123,17 @@
         @endforeach
     @endforeach
     </tbody>
-</table>
+</table></div>
 @if($rows->isEmpty())
-    <div class="card"><div class="card-body">لا توجد مواد خام مفعّلة. أضف المواد من كتالوج المنتجات أولاً.</div></div>
+    <div class="iv-panel iv-empty">لا توجد مواد خام مفعّلة. أضف المواد من كتالوج المنتجات أولاً.</div>
 @endif
 
 <div class="se-bar">
     <strong id="seCount" aria-live="polite">لم تكتب أي كمية بعد</strong>
     <input class="form-input" id="seNote" maxlength="500" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة">
     <button type="button" class="btn btn-ghost" id="seClear" hidden>مسح ما كتبته</button>
-    <button type="button" class="btn btn-gold" id="seSave" disabled>حفظ وتحديث المخزون</button>
+    <button type="button" class="btn btn-gold" id="seSave" disabled>حفظ الجرد</button>
+</div>
 </div>
 @endsection
 
@@ -144,15 +161,20 @@
         const difference = isEdited ? actual(row) - Number(row.dataset.quantity) : 0;
         const label = part(row, 'diff');
         row.classList.toggle('is-edited', isEdited);
-        label.textContent = !isEdited ? '—' : Math.abs(difference) < 0.0005 ? 'مطابق' : (difference > 0 ? '+' : '') + show(difference);
+        label.textContent = !isEdited ? '' : Math.abs(difference) < 0.0005 ? 'مطابق' : (difference > 0 ? '+' : '') + show(difference);
         label.className = 'se-diff' + (difference > 0.0005 ? ' up' : difference < -0.0005 ? ' down' : '');
         const expiry = part(row, 'expiry');
         if (expiry) expiry.hidden = difference <= 0.0005;
+        row.classList.toggle('needs-cost', difference > 0.0005 || (isEdited && actual(row) > 0 && Number(row.dataset.cost) <= 0));
     }
 
     function summary() {
         const count = rows.filter(edited).length;
-        $('seCount').textContent = count ? `ستُحفظ ${count} مادة` : 'لم تكتب أي كمية بعد';
+        $('seCount').textContent = count ? `جُردت ${count} من ${rows.length} مادة` : 'لم تكتب أي كمية بعد';
+        $('seLeft').textContent = rows.length - count;
+        $('seTyped').textContent = count;
+        $('seProgress').setAttribute('aria-valuenow', count);
+        $('seProgress').firstElementChild.style.width = (rows.length ? count / rows.length * 100 : 0) + '%';
         $('seSave').disabled = !count;
         $('seClear').hidden = !count;
     }
@@ -179,7 +201,8 @@
             const matches = filter === 'all'
                 || (filter === 'empty' && Number(row.dataset.quantity) <= 0)
                 || (filter === 'cost' && Number(row.dataset.cost) <= 0)
-                || (filter === 'edited' && edited(row));
+                || (filter === 'edited' && edited(row))
+                || (filter === 'left' && !edited(row));
             row.hidden = !matches || (words !== '' && !row.dataset.name.toLowerCase().includes(words));
         });
         document.querySelectorAll('.se-category').forEach((heading) => {
@@ -266,7 +289,7 @@
         } catch (error) {
             fail('لا يوجد اتصال. ما كتبته محفوظ على هذا الجهاز. حدّث الصفحة وتأكد من الأرصدة قبل إعادة الحفظ.');
         }
-        button.textContent = 'حفظ وتحديث المخزون';
+        button.textContent = 'حفظ الجرد';
         summary();
     }
 
@@ -283,6 +306,13 @@
     $('seTable').addEventListener('input', (event) => {
         const row = event.target.closest('[data-se-row]');
         if (!row) return;
+        problem(row, '');
+        paint(row); summary(); remember();
+    });
+    $('seTable').addEventListener('click', (event) => {
+        if (!event.target.closest('[data-se-same]')) return;
+        const row = event.target.closest('[data-se-row]');
+        part(row, 'actual').value = Number(row.dataset.quantity);
         problem(row, '');
         paint(row); summary(); remember();
     });
