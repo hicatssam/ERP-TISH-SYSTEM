@@ -4,7 +4,9 @@
             {{-- TISH-ORDER-DETAILS-V39.2 --}}
 
             @php
-                $recentOrders->loadMissing('items.modifiers');
+                if ($recentOrders instanceof \Illuminate\Database\Eloquent\Collection) {
+                    $recentOrders->loadMissing('items.modifiers');
+                }
             @endphp
 
             @forelse($recentOrders as $order)

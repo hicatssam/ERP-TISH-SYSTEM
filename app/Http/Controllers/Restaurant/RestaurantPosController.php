@@ -423,7 +423,9 @@ class RestaurantPosController extends Controller
             ->active()->where('type', 'direct')
             ->orderBy('sort_order')->orderBy('id')->limit(1)->get();
 
-        $recentOrders = Order::query()->when(!\App\Support\PosPermissions::allows($request->user(), 'orders.recent'), fn ($q) => $q->whereRaw('1 = 0'))
+        // The list is large, so the page opens without it and the drawer asks for it.
+        $recentOrders = ! $request->boolean('recent_orders_only') ? collect() : Order::query()
+            ->when(!\App\Support\PosPermissions::allows($request->user(), 'orders.recent'), fn ($q) => $q->whereRaw('1 = 0'))
             ->where('location_id', $location->id)
             ->whereNotNull('restaurant_service_type')
             // TISH-POS-HIDE-CANCELLED-V1

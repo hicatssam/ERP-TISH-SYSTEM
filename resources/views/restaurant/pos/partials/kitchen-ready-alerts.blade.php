@@ -571,7 +571,7 @@
                     'location_id', String(branch)
                 );
 
-                const response = await fetch(url, {
+                const response = await (window.tishPulse?.fetch || fetch)(url, {
                     credentials:'same-origin',
                     cache:'no-store',
                     headers:{Accept:'application/json'},

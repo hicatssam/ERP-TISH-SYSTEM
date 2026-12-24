@@ -1774,7 +1774,7 @@ toast.append(head,detail,approval,feedback,open);
                     url.searchParams.set('after_id',String(cursor));
                 }
 
-                const response=await fetch(url,{
+                const response=await (window.tishPulse?.fetch || fetch)(url,{
                     headers:{Accept:'application/json'},
                     credentials:'same-origin',
                     cache:'no-store',

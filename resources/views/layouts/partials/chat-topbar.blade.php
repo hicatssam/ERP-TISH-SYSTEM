@@ -404,7 +404,7 @@
 
                             try {
                                 const response =
-                                    await fetch(
+                                    await (window.tishPulse?.fetch || fetch)(
                                         unreadUrl,
                                         {
                                             headers: {

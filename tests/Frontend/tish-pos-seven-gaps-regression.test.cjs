@@ -181,6 +181,19 @@ test('POS-PRINT-01: invalid or unavailable print target preserves saved sale', (
         /تم حفظ الطلب، لكن تعذرت معاينة الطباعة/);
 });
 
+test('POS-PRINT-05: a receipt waiting for its turn prints after the current one', () => {
+    const h = loadPrintHarness();
+    assert.equal(h.open('/receipts/1'), true);
+    h.open.waiting = ['/receipts/2'];
+    const first = h.document.getElementById('rbInlinePrint');
+    h.listeners.get('message')({origin: 'https://pos.test', source: first.contentWindow, data: {type: 'tish-pos-print-finished'}});
+    h.runTimer(1800);
+    const second = h.document.getElementById('rbInlinePrint');
+    assert.notEqual(second, first);
+    assert.equal(new URL(second.src).pathname, '/receipts/2');
+    assert.equal(h.open.waiting.length, 0);
+});
+
 test('POS-PRINT-02: valid receipt opens once and validates completion messages', () => {
     const h = loadPrintHarness();
     let completed = 0;

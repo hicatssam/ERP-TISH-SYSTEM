@@ -36,7 +36,8 @@ final class PublicImageUrl
 
         $profile = match ($route) {
             'restaurant.pos.index',
-            'restaurant.pos.catalog' => 'pos',
+            'restaurant.pos.catalog',
+            'restaurant.pos.pulse' => 'pos',
 
             'customer-menu.show',
             'customer-menu.products',
@@ -118,8 +119,13 @@ final class PublicImageUrl
                 $suffixes = [...array_map(fn (int $width): string => '-'.$width, $widths), ...$suffixes];
             }
 
-            foreach ($suffixes as $suffix) {
-                $relative = "tish-optimized/{$profile}/{$hash}{$suffix}.webp";
+            $candidates = array_map(fn (string $suffix): string => "tish-optimized/{$profile}/{$hash}{$suffix}.webp", $suffixes);
+            if ($profile === 'pos') {
+                // The cashier's cards are small: the menu's smallest copy fits them.
+                $candidates[] = \App\Services\MenuImageOptimizer::relativePath($hash, 300);
+            }
+
+            foreach ($candidates as $relative) {
 
                 if (self::servedFile($relative)) {
                     return '/storage/'.$relative;

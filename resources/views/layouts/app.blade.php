@@ -3121,7 +3121,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
                     if (latestNotificationId) url.searchParams.set('after_id', latestNotificationId);
 
-                    const response = await fetch(url, {
+                    const response = await (window.tishPulse?.fetch || fetch)(url, {
 
                         headers: {
 

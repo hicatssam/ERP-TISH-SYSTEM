@@ -169,11 +169,23 @@ class OrderPolicy
             : (string) $order->status;
     }
 
+    /** A list asks this for every order; the branch is read once per request. */
+    private static function primaryLocationId(User $user): ?int
+    {
+        $request = request();
+        $key = 'order-policy.primary-location.'.$user->getKey();
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, $user->primaryLocation()?->id);
+        }
+
+        return $request->attributes->get($key);
+    }
+
     private function belongsToUserLocation(
         User $user,
         Order $order
     ): bool {
-        $locationId = $user->primaryLocation()?->id;
+        $locationId = self::primaryLocationId($user);
 
         return $locationId !== null
             && (int) $order->location_id === (int) $locationId;

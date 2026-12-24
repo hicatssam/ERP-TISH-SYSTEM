@@ -4,6 +4,15 @@
 @section('page-title', 'نقطة البيع')
 
 @section('content')
+<script src="{{ asset('assets/js/restaurant/pos-pulse.js') }}?v=1"
+    data-endpoint="{{ route('restaurant.pos.pulse', [], false) }}"
+    data-parts="{{ json_encode([
+        'alerts' => route('restaurant.pos.qr-orders', [], false),
+        'ready' => route('restaurant.pos.kitchen-ready-orders', [], false),
+        'catalog' => route('restaurant.pos.catalog', [], false),
+        'chat' => route('chat.unread-count', [], false),
+        'notifications' => route('notifications.check-new', [], false),
+    ]) }}"></script>
 
 {{-- TISH-POS-UI-PERMISSIONS-V2912718 --}}
 @php
@@ -11500,6 +11509,64 @@ window.addEventListener('beforeunload', event => {
        event.returnValue = '';
    });
 
+// The cashier may finish the next sale while a receipt is still printing.
+function tishPrintInTurn(url) {
+    if (!url || !document.getElementById('rbInlinePrint')) return openPosPrint(url);
+    (openPosPrint.waiting ??= []).push(url);
+    return true;
+}
+
+// Everything a sale can change on this screen, as it was when the page opened.
+const tishSaleFields = [...form.elements].filter(field => field.name && field.name !== '_token');
+const tishFreshSale = tishSaleFields.map(field => ({field, value: field.value, checked: field.checked, disabled: field.disabled}));
+const tishPageOpenedAt = Date.now();
+let tishSalesInPlace = 0;
+
+/**
+ * Prepares the screen for the next customer without loading the page again.
+ * Returns false when the page should be loaded as before: sales on a table
+ * (the hall changes with them), an open order, and now and then for a fresh page.
+ */
+function tishNextSaleInPlace() {
+    if (tableSelect.value || serviceType.value === 'dine_in' || unifiedEditActive()
+        || window.tishSavedAccountActiveV51 || oldItems?.length || tishSalesInPlace >= 40
+        || Date.now() - tishPageOpenedAt > 4 * 60 * 60 * 1000) return false;
+
+    try {
+        closeCheckout();
+        cart.clear();
+        tishFreshSale.forEach(({field, value, checked, disabled}) => {
+            if (field.type === 'file') field.value = '';
+            else if (['checkbox', 'radio'].includes(field.type)) field.checked = checked;
+            else field.value = value;
+            field.disabled = disabled;
+        });
+        tishClearCartUndo();
+        clearCheckoutError();
+        activeServerDraft = null;
+        selectedLocalDraft = null;
+        tishRecoverySignature = '';
+        rbCheckoutSucceeded = false;
+        syncServiceType();
+        syncPayment();
+        renderCart();
+        renderLocalDraftCard();
+        tishRecoveryLabel('');
+        tishRecoveryOpen.hidden = !loadLocalDraft()?.items?.length;
+        // Choices painted from the fields follow the restored values.
+        [paymentArrangement, paymentMethod, serviceType].forEach(field =>
+            field.dispatchEvent(new Event('change', {bubbles: true})));
+        if (cart.size || posRequestTokenInput.value || sessionStorage.getItem(posAttemptKey)) return false;
+    } catch (error) {
+        console.warn('Next sale needs a fresh page:', error);
+        return false;
+    }
+
+    tishSalesInPlace++;
+    window.tishPulse?.soon();
+    return true;
+}
+
 function validatePosCheckoutConfirmation(response, data) {
     // A 2xx status with a proxy/HTML/truncated response is ambiguous.
     // Never rotate the retry UUID or tell the cashier the sale succeeded
@@ -11585,7 +11652,15 @@ function openPosPrint(url, onClose = () => {}) {
 
             } finally {
 
+                frame.id = '';
+                // Keyboard shortcuts belong to the cashier screen again.
+                if (document.activeElement === frame) window.focus();
                 setTimeout(() => frame.remove(), 15000);
+
+                const next = openPosPrint.waiting?.shift();
+                if (next && !openPosPrint(next)) {
+                    statusMessage('الطلب محفوظ، لكن تعذرت الطباعة. أعد طباعته من الطلبات دون تسجيل البيع مرة ثانية.', 'error');
+                }
             }
 
         }, 1800);
@@ -12001,6 +12076,19 @@ async function submitOrder(action) {
 
             void refreshRecentOrders();
 
+            return;
+        }
+
+        const orderNumber = data.order_number || data.order_id;
+        if (tishNextSaleInPlace()) {
+            let printing = false;
+            try { printing = printRequested && tishPrintInTurn(printUrl); } catch (printError) {
+                console.warn('POS print initialization failed:', printError);
+            }
+            statusMessage(printRequested && !printing
+                ? 'تم حفظ الطلب ' + orderNumber + '، لكن تعذرت الطباعة. أعد طباعته من الطلبات، ولا تعِد تسجيل البيع.'
+                : 'تم حفظ الطلب ' + orderNumber + '. الشاشة جاهزة للطلب التالي.',
+                printRequested && !printing ? 'error' : 'success');
             return;
         }
 
@@ -13822,7 +13910,7 @@ async function submitOrder(action) {
             let data;
 
             try {
-                response = await fetch(url, {
+                response = await (window.tishPulse?.fetch || fetch)(url, {
                     headers,
                     credentials: 'same-origin',
                     cache: 'no-store',

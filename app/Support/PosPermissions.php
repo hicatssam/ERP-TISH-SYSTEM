@@ -15,10 +15,10 @@ final class PosPermissions
             return false;
         }
 
-        return $user->roles()
-            ->where('roles.id', 3)
-            ->where('roles.guard_name', 'web')
-            ->exists()
+        // The loaded roles: the same answer as a query, asked once per request.
+        return $user->roles->contains(
+            fn ($role): bool => (int) $role->id === 3 && $role->guard_name === 'web'
+        )
             || $user->checkPermissionTo(
                 'restaurant_pos.use', 'web'
             )

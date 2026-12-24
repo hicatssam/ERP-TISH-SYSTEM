@@ -167,6 +167,10 @@ Route::middleware([
                 [RestaurantPosController::class, 'catalog']
             )->name('pos.catalog');
 
+            // The screen's background reads, together. Each part checks its own permission.
+            Route::get('/pos/pulse', \App\Http\Controllers\Restaurant\PosPulseController::class)
+                ->name('pos.pulse');
+
             Route::get('/pos/cart-availability', [RestaurantPosController::class, 'cartAvailability'])
                 ->name('pos.cart-availability');
             Route::get('/pos/menu-availability', [RestaurantPosController::class, 'menuAvailability'])

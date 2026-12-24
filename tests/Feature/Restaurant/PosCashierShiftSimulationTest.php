@@ -2057,6 +2057,67 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
+    public function cashier_pulse_gives_the_same_answers_as_the_separate_reads(): void
+    {
+        $f = $this->fixture();
+        $f['cashier']->givePermissionTo(Permission::findOrCreate('orders.view', 'web'));
+        $location = 'location_id='.$f['branch']->id;
+        $this->actingAs($f['cashier']);
+
+        $catalog = $this->getJson(route('restaurant.pos.catalog')."?{$location}&live_sync=1")->assertOk();
+        $ready = $this->getJson(route('restaurant.pos.kitchen-ready-orders').'?'.$location)->assertOk();
+        $alerts = $this->getJson(route('restaurant.pos.qr-orders')."?{$location}&live_alerts=1")->assertOk();
+        $ask = ['parts' => ['catalog' => $location.'&live_sync=1', 'ready' => $location,
+            'alerts' => $location.'&live_alerts=1', 'unknown' => '']];
+
+        $pulse = $this->getJson(route('restaurant.pos.pulse', $ask))->assertOk();
+        $this->assertSame(['alerts', 'ready', 'catalog'], array_keys($pulse->json('parts')));
+        $this->assertSame($catalog->json(), $pulse->json('parts.catalog.body'));
+        $this->assertSame($ready->json(), $pulse->json('parts.ready.body'));
+        $this->assertSame($alerts->json(), $pulse->json('parts.alerts.body'));
+
+        // Nothing changed: the catalogue is not sent again.
+        $this->getJson(route('restaurant.pos.pulse', $ask + ['etags' => ['catalog' => $pulse->json('parts.catalog.etag')]]))
+            ->assertOk()->assertJsonPath('parts.catalog.status', 304)->assertJsonPath('parts.catalog.body', null);
+    }
+
+    #[Test]
+    public function cashier_pulse_refuses_only_the_parts_without_permission(): void
+    {
+        $f = $this->fixture(fullPos: false);
+        $location = 'location_id='.$f['branch']->id;
+        $ask = ['parts' => ['catalog' => $location.'&live_sync=1', 'ready' => $location, 'alerts' => $location.'&live_alerts=1']];
+
+        $this->actingAs($f['cashier'])->getJson(route('restaurant.pos.pulse', $ask))->assertOk()
+            ->assertJsonPath('parts.ready.status', $this->getJson(route('restaurant.pos.kitchen-ready-orders').'?'.$location)->status())
+            ->assertJsonPath('parts.alerts.status', 403)
+            ->assertJsonPath('parts.catalog.status', 200);
+        // Another branch stays closed inside the shared request too.
+        $this->getJson(route('restaurant.pos.pulse', ['parts' => ['catalog' => 'live_sync=1&location_id=999999']]))
+            ->assertOk()->assertJsonPath('parts.catalog.status', 403);
+        auth()->logout();
+        $this->getJson(route('restaurant.pos.pulse', $ask))->assertUnauthorized();
+    }
+
+    #[Test]
+    public function cashier_page_opens_without_the_order_list_and_with_few_queries(): void
+    {
+        $f = $this->fixture();
+        $this->actingAs($f['cashier']);
+        $this->postJson(route('restaurant.pos.orders.store'), $this->orderPayload($f, [
+            ['product_id' => $f['products'][0]->id, 'quantity' => 1],
+        ]))->assertCreated();
+        $number = Order::latest('id')->value('order_number');
+
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $page = $this->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id]))->assertOk();
+        $this->assertLessThan(90, count(\Illuminate\Support\Facades\DB::getQueryLog()));
+        $page->assertDontSee('<strong>'.$number.'</strong>', false);
+        $this->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id, 'recent_orders_only' => 1]))
+            ->assertOk()->assertSee('<strong>'.$number.'</strong>', false);
+    }
+
+    #[Test]
     public function granular_cashier_cannot_list_recent_orders_without_permission(): void
     {
         $f = $this->fixture(fullPos: false);
@@ -5126,7 +5187,7 @@ class PosCashierShiftSimulationTest extends TestCase
         $f['cashier']->givePermissionTo(Permission::findOrCreate('orders.view', 'web'));
         [$old, $added] = [$f['products'][0]->name, $f['products'][1]->name];
         // The saved order can be reopened for editing from the cashier's own list.
-        $this->actingAs($f['cashier'])->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id]))
+        $this->actingAs($f['cashier'])->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id, 'recent_orders_only' => 1]))
             ->assertOk()->assertSee('data-unified-edit-url="'.route('restaurant.pos.orders.unified-edit.snapshot', $order).'"', false);
         $snapshot = $this->actingAs($f['cashier'])
             ->getJson(route('restaurant.pos.orders.unified-edit.snapshot', $order))->assertOk()->json('snapshot');
