@@ -1,3 +1,3 @@
-# commit 04e9e4996610ec15267fbbdabe15721351a8af18
+# commit 8f24ad1a6f30f5908cfc097624fcacb164b5cf3b
 # <sha256 on the site, or NEW> <sha256 in the release> <path>
-4e9f39d07bbc11a0ed23eacfa00d99f06f19ffb041efb64ffbe1bceae4337ded 538e4d570ecd0f69c095e8f32f4d89c72aad118638262838789841bce85feb68 resources/views/restaurant/pos/index.blade.php
+73d688d8f578ef16e8cd410edede703f2e228266f84aa77700b59439fb0d62dd 461b0c9335981281581ebf9c4fb30f6104145ecc3b96ce7f053bd7421e8f98eb resources/views/restaurant/pos/thermal-print.blade.php
