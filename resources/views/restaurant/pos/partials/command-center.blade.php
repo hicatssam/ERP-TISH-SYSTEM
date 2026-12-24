@@ -147,9 +147,7 @@
             'group'=>'المالية والتقارير',
             'label'=>'إدارة الوردية',
             'route'=>'cash-sessions.index',
-            // The cashier role works from the shift button instead of this page.
             'allowed'=>$v2Actor->can('cash_sessions.manage')
-                && ! \App\Support\TishCashierMode::applies($v2Actor)
         ],
         [
             'group'=>'المالية والتقارير',
@@ -261,6 +259,7 @@
 
                         @continue(!$tool['allowed']
                             || $tool['group'] !== $group
+                            || !\App\Support\TishCashierMode::opens($v2Actor, $tool['route'])
                             || !\Illuminate\Support\Facades\Route::has(
                                 $tool['route']
                             ))

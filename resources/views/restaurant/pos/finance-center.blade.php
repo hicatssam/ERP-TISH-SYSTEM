@@ -149,7 +149,7 @@ tr:nth-child(even){background:#fcf9fa}
             طلبات الضيافة
         </a>
 
-        @if(auth()->user()->can('cash_sessions.manage'))
+        @if(auth()->user()->can('cash_sessions.manage') && \App\Support\TishCashierMode::opens(auth()->user(), 'cash-sessions.index'))
             <a class="btn light"
                 href="{{ route('cash-sessions.index',[
                     'location_id'=>$location->id
@@ -159,7 +159,7 @@ tr:nth-child(even){background:#fcf9fa}
             </a>
         @endif
 
-        @if(auth()->user()->can('expenses.view'))
+        @if(auth()->user()->can('expenses.view') && \App\Support\TishCashierMode::opens(auth()->user(), 'costing.expenses.index'))
             <a class="btn light"
                 href="{{ route('costing.expenses.index',[
                     'location_id'=>$location->id
@@ -169,7 +169,7 @@ tr:nth-child(even){background:#fcf9fa}
             </a>
         @endif
 
-        @if(auth()->user()->can('customers.view'))
+        @if(auth()->user()->can('customers.view') && \App\Support\TishCashierMode::opens(auth()->user(), 'customers.index'))
             <a class="btn light"
                 href="{{ route('customers.index',[
                     'location_id'=>$location->id

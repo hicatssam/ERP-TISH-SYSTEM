@@ -4,7 +4,8 @@
     @can('view',$order)
 
         @if(
-            \App\Support\PosPermissions::allows(
+            \App\Support\TishCashierMode::opens(auth()->user(), 'payments.refund')
+            && \App\Support\PosPermissions::allows(
                 auth()->user(),'orders.details'
             )
             && in_array($order->order_source,[

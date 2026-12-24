@@ -13,6 +13,11 @@ final class TishCashierMode
         }
         return false;
     }
+    /** Whether a link to this page leads anywhere for this user. Permissions are the page's own business. */
+    public static function opens($user, string $route): bool
+    {
+        return !self::applies($user) || self::allows($route);
+    }
     public static function allows(string $name): bool
     {
         if (str_starts_with($name,'restaurant.pos.')) return true;
@@ -34,6 +39,11 @@ final class TishCashierMode
 
 
             // TISH-POS-PARITY-V50921
+            // Windows of the cashier screen. Each route checks its own permission and branch.
+            'kitchen.pos-feed','kitchen.tickets.start','kitchen.tickets.ready',
+            'kitchen.tickets.serve','kitchen.tickets.priority',
+            'payments.proof',
+
             'orders.show',
             'orders.edit',
             'orders.update',

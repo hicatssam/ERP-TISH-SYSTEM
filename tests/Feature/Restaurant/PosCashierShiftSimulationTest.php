@@ -1819,6 +1819,41 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
+    public function the_cashier_role_reaches_its_own_windows_and_is_shown_no_dead_links(): void
+    {
+        $f = $this->fixture();
+        $this->twoCashiers($f);
+        $cashier = $f['cashier']->fresh();
+        $feed = route('kitchen.pos-feed', ['location_id' => $f['branch']->id]);
+        // Opening the way does not replace the permission.
+        $this->actingAs($cashier)->getJson($feed)->assertForbidden();
+        $role = $cashier->roles->first();
+        foreach (['kitchen.view', 'customers.view', 'inventory.view', 'reports.view', 'expenses.view', 'payment_methods.view',
+            'restaurant_tables.view', 'payments.view', 'payments.refund'] as $name) {
+            $role->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
+        $this->actingAs($cashier->fresh())->getJson($feed)->assertOk();
+        $this->getJson(route('kitchen.pos-feed', ['location_id' => Location::query()->create([
+            'name' => 'Other', 'code' => 'OTH-'.Str::random(6), 'type' => 'branch', 'is_active' => true])->id]))->assertForbidden();
+
+        foreach (['restaurant.pos.index', 'restaurant.pos.report-center', 'restaurant.pos.finance-center', 'restaurant.pos.operations-center'] as $page) {
+            $html = $this->get(route($page))->assertOk()->getContent();
+            foreach (['cash-sessions.index', 'customers.index', 'inventory.index', 'reports.index', 'payment-methods.index',
+                'restaurant.tables.index', 'kitchen.tickets.index', 'costing.expenses.index', 'restaurant.menu.index', 'chat.index'] as $closed) {
+                $this->assertSame(0, preg_match('~href="'.preg_quote(route($closed), '~').'(\?[^"]*)?"~', $html), $page.' -> '.$closed);
+            }
+        }
+        $this->get(route('customers.index'))->assertRedirect(route('restaurant.pos.index'));
+        $this->postJson(route('restaurant.pos.orders.store'), $this->orderPayload($f,
+            [['product_id' => $f['products'][0]->id, 'quantity' => 1]]))->assertCreated();
+        $payment = Payment::query()->latest('id')->first();
+        // The transfer picture opens here (this payment has none); refunds stay with the manager.
+        $this->get(route('payments.proof', $payment))->assertNotFound();
+        $this->postJson(route('payments.refund', $payment), ['amount' => 1])->assertForbidden();
+        $this->assertDatabaseCount('refunds', 0);
+    }
+
+    #[Test]
     public function the_pos_attendance_switch_leaves_the_cash_shift_working(): void
     {
         $f = $this->fixture();

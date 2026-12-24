@@ -26,6 +26,7 @@
 @if(
     $chatSystemEnabled
     && $chatAvailable
+    && \App\Support\TishCashierMode::opens(auth()->user(), 'chat.index')
     && \Illuminate\Support\Facades\Route::has('chat.index')
     && \Illuminate\Support\Facades\Route::has('chat.unread-count')
 )

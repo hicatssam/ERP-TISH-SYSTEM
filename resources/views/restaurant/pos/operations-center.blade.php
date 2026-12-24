@@ -173,6 +173,7 @@ tr:nth-child(even){background:#fcf9fa}
 
         <h2>متابعة طلبات المطبخ</h2>
 
+        @if(\App\Support\TishCashierMode::opens(auth()->user(), 'kitchen.tickets.index'))
         <a class="btn"
             href="{{ route('kitchen.tickets.index',[
                 'location_id'=>$location->id
@@ -180,6 +181,7 @@ tr:nth-child(even){background:#fcf9fa}
             target="_blank" rel="noopener">
             إدارة المطبخ ↗
         </a>
+        @endif
 
     </div>
 
@@ -300,6 +302,7 @@ tr:nth-child(even){background:#fcf9fa}
 
         <h2>تنبيهات المخزون المباشر</h2>
 
+        @if(\App\Support\TishCashierMode::opens(auth()->user(), 'inventory.index'))
         <a class="btn"
             href="{{ route('inventory.index',[
                 'location_id'=>$location->id
@@ -307,6 +310,7 @@ tr:nth-child(even){background:#fcf9fa}
             target="_blank" rel="noopener">
             إدارة المخزون ↗
         </a>
+        @endif
 
     </div>
 

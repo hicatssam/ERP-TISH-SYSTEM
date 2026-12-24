@@ -446,6 +446,7 @@ th{background:#871235;color:white}
 
             @continue(
                 !$link['allowed']
+                || !\App\Support\TishCashierMode::opens($actor, $link['route'])
                 || !\Illuminate\Support\Facades\Route::has(
                     $link['route']
                 )
