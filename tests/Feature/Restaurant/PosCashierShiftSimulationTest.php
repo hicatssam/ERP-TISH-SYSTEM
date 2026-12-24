@@ -1782,6 +1782,8 @@ class PosCashierShiftSimulationTest extends TestCase
     #[Test]
     public function one_button_starts_and_ends_attendance_and_the_cash_shift(): void
     {
+        // A morning start, so the eight hours below stay inside one restaurant day.
+        $this->travelTo(today()->setTime(7, 0));
         $f = $this->fixture();
         $this->twoCashiers($f);
         $cashier = $f['cashier']->fresh();

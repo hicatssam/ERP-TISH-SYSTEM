@@ -402,7 +402,8 @@ class StockEntryTest extends TestCase
         }
         $this->assertSame((float) app(ReconciliationDeferredService::class)->pendingQuantity($this->branch->id, $meat->id), 2.5);
         $this->actingAs($this->admin)->get(route('inventory.show', $this->branch))->assertRedirect();
-        $this->get(route('inventory.index'))->assertOk()->assertSee('data-write-off=', false);
+        $this->get(route('inventory.index'))->assertOk()->assertSee('data-iv-tab="off"', false);
+        $this->get(route('inventory.item', $meat))->assertOk()->assertSee(route('inventory.adjust'), false);
         $this->get(route('inventory.opening-stock.create'))->assertRedirect(route('inventory.entry'));
         $this->get(route('procurement.receive'))->assertOk()->assertSee('Meat');
     }

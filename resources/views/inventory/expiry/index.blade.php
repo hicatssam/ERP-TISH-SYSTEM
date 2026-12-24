@@ -2,7 +2,10 @@
 
 @section('title', 'صلاحية المخزون')
 
+@section('page-title', 'صلاحية المخزون')
+
 @section('content')
+@include('inventory.partials.ui')
 @include('reports.partials.native-actions', ['nativeReport' => 'expiry'])
 <style>
     .expiry-page{max-width:1400px;width:100%;min-width:0;margin:0 auto;container-type:inline-size}
