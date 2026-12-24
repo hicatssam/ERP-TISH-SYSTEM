@@ -2616,7 +2616,7 @@ if (!$actor->isAdmin() &&
             ->header('Cache-Control', 'private, no-store');
     }
 
-    /** The two transfer or card methods this branch used most in the last 30 days. */
+    /** Bank of Palestine, Jawwal Pay and Pal Pay first, then what the branch used most in 30 days; three in all. */
     private function quickPaymentMethods(\Illuminate\Support\Collection $methods, int $locationId): \Illuminate\Support\Collection
     {
         $eligible = $methods->filter(fn (PaymentMethod $method): bool => $method->type !== 'cash');
@@ -2630,8 +2630,14 @@ if (!$actor->isAdmin() &&
                 ->selectRaw('payment_method_id, count(*) as uses')
                 ->pluck('uses', 'payment_method_id')->all());
 
-        return $eligible->sortByDesc(fn (PaymentMethod $method): int => (int) ($used[$method->id] ?? 0))
-            ->take(2)->values();
+        $known = array_column(\App\Enums\ElectronicPaymentMethod::cases(), 'value');
+
+        return $eligible->sortByDesc(fn (PaymentMethod $method): array => [
+            in_array(strtolower((string) $method->code), $known, true)
+                || in_array(trim((string) $method->name_ar), ['بنك فلسطين', 'جوال باي', 'بال باي'], true),
+            (int) ($used[$method->id] ?? 0),
+        ])
+            ->take(3)->values();
     }
 
     /** What the cashier screen needs after a sale is saved. */

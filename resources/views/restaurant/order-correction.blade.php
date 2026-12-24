@@ -24,6 +24,10 @@
             background:#fff;
         }
         h1{font-size:21px;margin:0 0 10px}
+        .tish-amend-item{border-bottom:1px solid #e8dce0}
+        .tish-amend-item summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;cursor:pointer;font-weight:700}
+        .tish-amend-item summary::before{content:'▾';color:#97143c}
+        .tish-amend-item summary span{flex:1}
         h2{font-size:16px;margin:0 0 12px}
         .muted{color:#85737b;font-size:12px}
         .grid{
@@ -788,7 +792,7 @@ input[type="radio"] {
 
 
     <nav class="tish5084-tabs" id="tish5084-tabs" aria-label="أقسام إدارة الطلب"
-         data-initial="{{ old('guest_name')!==null ? 'customer' : (old('operation')==='amend' ? 'items' : (old('order_item_id')!==null ? 'delivery' : 'customer')) }}" hidden>
+         data-initial="{{ old('guest_name')!==null ? 'customer' : (old('operation')==='amend' ? 'items' : (old('order_item_id')!==null ? 'delivery' : (request('section')==='items' ? 'items' : 'customer'))) }}" hidden>
         <button type="button" data-section="customer" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>بيانات العميل</button>
         <button type="button" data-section="items" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg>الأصناف والتعديلات</button>
         <button type="button" data-section="delivery" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12v12H3zM15 9h4l3 4v4h-7"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg>متابعة التسليم</button>
@@ -1410,6 +1414,8 @@ input[type="radio"] {
     @php
         $amendPaid = (float)($order->invoice?->paid_amount ?? 0);
         $amendTotal = (float)$order->total_amount;
+        // Served in full: the item goes back and the order completes with it.
+        $amendReturn = \App\Services\Restaurant\TishOrderAmendmentService::returnOptions($order, auth()->user());
 
         $amendHistory = \App\Models\ActivityLog::query()
             ->where('action','restaurant.order.amended')
@@ -1425,8 +1431,14 @@ input[type="radio"] {
         <h2>تعديل أصناف الطلب والفاتورة</h2>
 
         <div class="notice">
-            قلل كمية الصنف أو اجعلها صفرًا لإلغائه.
-            يتم تحديث نفس الفاتورة، وليس إنشاء فاتورة جديدة.
+            @if($amendReturn['blocked'] ?? null)
+                {{ $amendReturn['blocked'] }}
+            @else
+                اضغط على الصنف، ثم قلل كميته أو اجعلها صفرًا لإلغائه. تتعدل نفس الفاتورة.
+                @if($amendReturn['completes'] ?? false)
+                    بعد الحفظ يكتمل الطلب، وأي إضافة بعدها تكون بطلب جديد.
+                @endif
+            @endif
         </div>
 
         @foreach($order->items as $item)
@@ -1439,6 +1451,12 @@ input[type="radio"] {
                 @continue
             @endif
 
+            <details class="tish-amend-item"
+                     @if((string)old('amend_item_id')===(string)$item->id) open @endif>
+            <summary>
+                <span>{{ (float)$item->quantity }}× {{ $item->product_name }}</span>
+                <strong>₪{{ number_format((float)$item->line_total,2) }}</strong>
+            </summary>
             <form method="POST"
                   class="tish-amend-form"
                   data-total="{{ $amendTotal }}"
@@ -1451,6 +1469,7 @@ input[type="radio"] {
                 @csrf
 
                 <input type="hidden" name="operation" value="amend">
+                <input type="hidden" name="complete_order" value="{{ ($amendReturn['completes'] ?? false) ? 1 : 0 }}">
 
                 <input type="hidden" name="amend_key"
                        value="{{ (string)\Illuminate\Support\Str::uuid() }}">
@@ -1516,7 +1535,7 @@ input[type="radio"] {
                 <label>حالة التحضير</label>
 
                 <select name="amend_preparation" required>
-                    @if($order->statusValue()==='confirmed')
+                    @if($order->statusValue()==='confirmed' && ! $amendReturn)
                         <option value="queued">
                             لم يتم التحضير — إلغاء كامل
                         </option>
@@ -1594,6 +1613,7 @@ input[type="radio"] {
                 </button>
 
             </form>
+            </details>
 
         @endforeach
 
@@ -1727,13 +1747,6 @@ input[type="radio"] {
 
             form.addEventListener('submit',event=>{
                 if (!form.checkValidity()) {
-                    event.preventDefault();
-                    return;
-                }
-
-                if (!window.confirm(
-                    'هل تؤكد تعديل الطلب والفاتورة؟'
-                )) {
                     event.preventDefault();
                     return;
                 }

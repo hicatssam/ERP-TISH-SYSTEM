@@ -2200,6 +2200,80 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
+    public function a_served_item_is_taken_back_once_from_the_cashier_and_its_cost_stays(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+        foreach (['orders.view', 'orders.complete', 'restaurant_pos.orders.details', 'restaurant_pos.orders.complete',
+            'restaurant_orders.amend', 'restaurant_orders.correct_delivery', 'restaurant_pos.drafts.update'] as $name) {
+            $f['cashier']->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
+        $this->actingAs($f['cashier']->fresh());
+        $open = fn () => $this->getJson(route('restaurant.pos.orders.unified-edit.snapshot', $order))->assertOk()->json('snapshot');
+
+        // A second item, so that something is left on the bill.
+        $this->postJson(route('restaurant.pos.orders.unified-edit.save', $order), [
+            'revision' => $open()['revision'], 'token' => (string) Str::uuid(), 'reason' => 'الزبون أضاف صنفًا',
+            'append_items' => [['product_id' => $f['products'][1]->id, 'quantity' => 2]],
+        ])->assertOk();
+        $order->refresh();
+        $total = (float) $order->total_amount;
+        $item = $order->items()->where('product_id', $f['products'][1]->id)->sole();
+        $payload = fn (array $change = []) => $change + [
+            'operation' => 'amend', 'amend_key' => (string) Str::uuid(), 'amend_item_id' => $item->id,
+            'new_quantity' => 1, 'expected_quantity' => 2, 'expected_total' => $total,
+            'amend_reason' => 'الزبون أرجع الصنف', 'amend_preparation' => 'prepared', 'amend_confirmed' => true,
+            'complete_order' => true, 'expected_refund' => 0,
+        ];
+        $send = fn (array $data) => $this->postJson(route('orders.delivery-correction', $order), $data);
+
+        // The kitchen has not finished: nothing is offered and nothing passes.
+        $this->assertNull($open()['return']);
+        $send($payload())->assertUnprocessable();
+        $this->assertSame('confirmed', $order->fresh()->statusValue());
+
+        $order->kitchenTickets()->update(['status' => 'served', 'served_at' => now()]);
+        $offer = $open()['return'];
+        $this->assertTrue($offer['completes']);
+        $this->assertNull($offer['blocked']);
+
+        // Completing the order is said openly, never a side effect.
+        $send($payload(['complete_order' => false]))->assertUnprocessable();
+        $this->assertEqualsWithDelta($total, (float) $order->fresh()->total_amount, 0.001);
+
+        $cost = $item->cost_total_snapshot;
+        $stock = \App\Models\StockMovement::query()->count();
+        $attempt = $payload();
+        $send($attempt)->assertOk()->assertJson(['ok' => true, 'status' => 'completed']);
+        $left = $total - (float) $item->unit_price;
+        // The same attempt after a lost answer changes nothing more.
+        $send($attempt)->assertOk()->assertJsonPath('total', fn ($value) => abs($value - $left) < 0.001);
+
+        $order->refresh();
+        $invoice = $order->invoice()->first();
+        $this->assertEqualsWithDelta($left, (float) $order->total_amount, 0.001);
+        $this->assertEqualsWithDelta($left, (float) $invoice->total_amount, 0.001);
+        $this->assertEqualsWithDelta($left, (float) $invoice->remaining_amount, 0.001);
+        $this->assertEqualsWithDelta(1, (float) $item->fresh()->quantity, 0.001);
+        $this->assertSame($cost, $item->fresh()->cost_total_snapshot);
+        $this->assertSame($stock, \App\Models\StockMovement::query()->count());
+        $this->assertSame(1, \App\Models\ActivityLog::query()->where('action', 'restaurant.order.amended')->count());
+        $this->assertSame(1, \App\Models\ActivityLog::query()->where('action', 'order.completed')->count());
+        $this->assertEqualsWithDelta($left, (float) \App\Models\SalesLedgerEntry::query()->where('invoice_id', $invoice->id)
+            ->get()->sum(fn ($entry) => $entry->getRawOriginal('entry_type') === 'sale_cancellation'
+                ? -(float) $entry->amount : (float) $entry->amount), 0.001);
+
+        // The table account says the same, and offers nothing without the permission.
+        $account = fn () => collect($this->getJson(route('restaurant.pos.tables.center.feed', [
+            'location_id' => $f['branch']->id, 'table_id' => $order->restaurant_table_id, 'with_items' => 1,
+        ]))->assertOk()->json('tables'))->firstWhere('id', $order->restaurant_table_id)['orders'][0]['return'];
+        $this->assertFalse($account()['completes']);
+        $f['cashier']->revokePermissionTo('restaurant_orders.amend');
+        $this->actingAs($f['cashier']->fresh());
+        $this->assertNull($account());
+        $send($payload(['new_quantity' => 0, 'expected_quantity' => 1, 'expected_total' => $left]))->assertForbidden();
+    }
+
+    #[Test]
     public function a_sale_whose_answer_was_lost_is_found_by_its_token_only_by_its_cashier(): void
     {
         $f = $this->fixture();
@@ -2227,7 +2301,7 @@ class PosCashierShiftSimulationTest extends TestCase
     public function quick_payment_buttons_offer_the_most_used_methods_that_are_not_cash(): void
     {
         $f = $this->fixture();
-        $methods = collect(['a', 'b', 'c'])->map(fn (string $code, int $i) => PaymentMethod::query()->create([
+        $methods = collect(['a', 'b', 'c', 'd'])->map(fn (string $code, int $i) => PaymentMethod::query()->create([
             'code' => 'quick-'.$code, 'name' => 'Quick '.$code, 'name_ar' => 'سريع '.$code, 'type' => 'bank_transfer', 'is_active' => true, 'sort_order' => 100 + $i,
         ]));
         $pay = fn (PaymentMethod $method, int $times) => collect(range(1, $times))->each(fn () => \Illuminate\Support\Facades\DB::table('payments')->insert([
@@ -2238,7 +2312,14 @@ class PosCashierShiftSimulationTest extends TestCase
         $pay($methods[1], 2);
 
         $page = $this->actingAs($f['cashier'])->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id]))->assertOk();
-        $this->assertSame([$methods[2]->id, $methods[1]->id], $page->viewData('quickPaymentMethods')->pluck('id')->all());
+        $this->assertSame([$methods[2]->id, $methods[1]->id], $page->viewData('quickPaymentMethods')->pluck('id')->take(2)->all());
+        $this->assertCount(3, $page->viewData('quickPaymentMethods'));
+
+        // Pal Pay is always offered, even before its first use.
+        $pal = PaymentMethod::query()->create(['code' => 'pal_pay', 'name' => 'Pal Pay', 'name_ar' => 'بال باي',
+            'type' => 'electronic_wallet', 'is_active' => true, 'sort_order' => 200]);
+        $page = $this->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id]))->assertOk();
+        $this->assertSame([$pal->id, $methods[2]->id, $methods[1]->id], $page->viewData('quickPaymentMethods')->pluck('id')->all());
     }
 
     #[Test]

@@ -43,6 +43,61 @@ final class TishOrderAmendmentService
         ) < 0.005;
     }
 
+    /**
+     * How this employee can take a served item back from the cashier screen:
+     * null when it does not concern them or the kitchen is not done yet.
+     */
+    public static function returnOptions(Order $order, $actor): ?array
+    {
+        $status = $order->statusValue();
+
+        if (! $actor || ! $order->isRestaurantOrder()
+            || ! in_array($status, ['confirmed', 'completed'], true)
+            || ! $order->invoice?->isActive()
+            || ! ($actor->isAdmin() || (
+                $actor->checkPermissionTo('restaurant_orders.amend', 'web')
+                && $actor->checkPermissionTo('restaurant_orders.correct_delivery', 'web')
+                && ($actor->can('restaurant_pos.use') || $actor->can('orders.view'))
+                && (int) ($actor->primaryLocation()?->id ?? 0) === (int) $order->location_id
+            ))) {
+            return null;
+        }
+
+        $tickets = $order->kitchenTickets;
+        if ($tickets->contains(fn ($ticket) => in_array($ticket->statusValue(), ['queued', 'preparing', 'ready'], true))
+            || ($status === 'confirmed' && (
+                ! $tickets->contains(fn ($ticket) => $ticket->statusValue() === 'served')
+                || ! $actor->can('complete', $order)
+            ))) {
+            return null;
+        }
+
+        $blocked = match (true) {
+            $order->getRawOriginal('payment_arrangement') === 'complimentary'
+                || $order->items->contains(fn ($item) => (bool) $item->is_complimentary)
+                => 'على هذا الطلب ضيافة معتمدة، فلا يُرجع منه صنف من هنا.',
+            abs((float) $order->total_amount - (float) $order->subtotal) > 0.004
+                || abs((float) $order->discount_amount) > 0.004
+                => $status === 'confirmed'
+                    ? 'على هذا الطلب خصم أو رسوم. أزل الخصم من السلة أولًا ثم أرجع الصنف.'
+                    : 'على هذا الطلب خصم أو رسوم، فيحتاج الإرجاع تسوية من المسؤول.',
+            $status === 'completed' && $order->completed_at?->copy()->timezone('Asia/Gaza')->toDateString()
+                !== now('Asia/Gaza')->toDateString()
+                => 'هذا الطلب من يوم سابق، فيحتاج الإرجاع تسوية من المسؤول.',
+            default => null,
+        };
+
+        return [
+            'url' => route('orders.delivery-correction', $order),
+            'blocked' => $blocked,
+            // Taking an item back closes the order to further additions.
+            'completes' => $status === 'confirmed',
+            'can_refund' => $actor->isAdmin() || $actor->can('payments.refund'),
+            'total' => (float) $order->total_amount,
+            'paid' => (float) $order->invoice->paid_amount,
+        ];
+    }
+
     public function amend(Request $request, Order $order): Order
     {
         $actor = $request->user();
@@ -90,6 +145,7 @@ final class TishOrderAmendmentService
             ],
             'amend_confirmed' => ['accepted'],
             'refund_cash_confirmed' => ['nullable','boolean'],
+            'complete_order' => ['nullable','boolean'],
             'expected_refund' => ['nullable','numeric','min:0'],
             'amend_key' => ['required','uuid'],
         ]);
@@ -428,15 +484,27 @@ final class TishOrderAmendmentService
                 // Keep the original physical consumption.
                 // ====================================
 
+                // An order the kitchen has fully served is completed by the
+                // return itself, once every check below has passed.
+                $completing = $locked->statusValue() === 'confirmed'
+                    && !empty($data['complete_order'])
+                    && $locked->kitchenTickets()
+                        ->where('status','served')->exists();
+
+                abort_unless(
+                    !$completing || $actor->can('complete',$locked),
+                    403
+                );
+
                 $this->requireCondition(
-                    $locked->statusValue() === 'completed'
+                    ($completing || $locked->statusValue() === 'completed')
                     && !$locked->activeKitchenTickets()->exists(),
                     'للصنف المحضّر يلزم أن يكون الطلب مكتملًا وتذاكر المطبخ منتهية.'
                 );
 
                 // Prevent accidental historical adjustments.
                 $this->requireCondition(
-                    $locked->completed_at
+                    $completing || $locked->completed_at
                     && $locked->completed_at->copy()
                         ->timezone('Asia/Gaza')->toDateString()
                     === now('Asia/Gaza')->toDateString(),
@@ -612,6 +680,8 @@ final class TishOrderAmendmentService
                     'فشل التحقق من صافي المدفوع والمتبقي.'
                 );
 
+                // The refund has just written its own status.
+                $locked->refresh();
                 $locked->update([
                     'payment_status'=>$expectedPaid <= 0
                         ? 'payment_pending'
@@ -627,6 +697,12 @@ final class TishOrderAmendmentService
                         === $oldCost,
                     'لا يجوز عكس تكلفة الصنف المحضّر.'
                 );
+
+                if ($completing) {
+                    app(OrderService::class)->completeOrder(
+                        $locked->fresh(),$actor
+                    );
+                }
 
                 $updated = $locked->fresh();
 

@@ -2089,7 +2089,7 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 
 </style>
 
-<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=108" defer></script>
+<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=109" defer></script>
 
 
 
@@ -7563,6 +7563,25 @@ document.addEventListener('DOMContentLoaded', () => {
         else tishRestoreFreshSale();
     }
 
+    /** Takes back an item the customer was already served. */
+    async function unifiedEditReturn(row) {
+        const state = unifiedEditState;
+        if (unifiedEditDirty()) {
+            statusMessage('احفظ التعديلات أولًا ثم أرجع الصنف.', 'error');
+            return;
+        }
+
+        const line = row.original_snapshot;
+        if (!await window.tishReturnItem(state.snapshot.order_number, state.snapshot.return, {
+            id: line.order_item_id, name: line.name, quantity: line.quantity, total: line.line_total
+        }) || unifiedEditState !== state) return;
+
+        // The order is complete now: it is collected from its table or the list.
+        unifiedEditClose();
+        statusMessage('تم إرجاع الصنف وتعديل الفاتورة.', 'success');
+        if (state.table) await window.tishShowTableAccount?.(state.table.id);
+    }
+
     /** Customer, discount and notes of the open order; saved on the order itself. */
     function unifiedEditDetails(focus) {
         const state = unifiedEditState;
@@ -7711,7 +7730,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ? unifiedEditState : null;
         await unifiedEditLoad(endpoint, orderId);
         if (!unifiedEditActive() || unifiedEditState === same || Number(unifiedEditState.snapshot.order_id) !== Number(orderId)) return false;
-        unifiedEditState.table = table;
+        unifiedEditState.table = unifiedEditState.snapshot.table || table;
         if (same) {
             // Saved additions that are not on paper yet stay on the next ticket.
             unifiedEditState.additionPrintTokens = same.additionPrintTokens;
@@ -8189,6 +8208,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             unifiedEditState = {
                 snapshot,
+                table: snapshot.table || undefined,
                 endpoint: url.href,
                 previousCart: rbCheckoutSucceeded
                     ? new Map()
@@ -12834,8 +12854,15 @@ async function submitOrder(action) {
                         return;
                     }
 
+                    if (item.original_snapshot.kitchen_state === 'served'
+                        && unifiedEditState.snapshot.return) {
+                        void unifiedEditReturn(item);
+                        return;
+                    }
+
                     statusMessage(
-                        'لا يمكن تعديل هذا الصنف مباشرة وفق حالته الحالية.',
+                        item.original_snapshot.cancel_block_reason
+                            || 'لا يمكن تعديل هذا الصنف مباشرة وفق حالته الحالية.',
                         'error'
                     );
                     return;
@@ -14762,6 +14789,7 @@ async function submitOrder(action) {
 #rbPosRoot #tishPaymentShortcuts #tishFastCashAction{flex:1.6 1 0}
 #rbPosRoot #tishPaymentShortcuts .tish-quick-method{flex:1 1 0;min-width:0;min-height:40px!important;padding:6px 8px!important;border-radius:8px;background:#eef4fb;color:#1d4f86;border:1px solid #bcd3ec}
 #rbPosRoot #tishPaymentShortcuts .tish-quick-method:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:1180px){#rbPosRoot #tishPaymentShortcuts #tishFastCashAction{flex:1.2 1 0;flex-direction:column;gap:0;padding:2px 4px!important} #rbPosRoot #tishPaymentShortcuts #tishFastCashAction svg{display:none} #rbPosRoot #tishPaymentShortcuts .tish-quick-method{padding:2px 3px!important;font-size:12px}}
 </style>
 
 

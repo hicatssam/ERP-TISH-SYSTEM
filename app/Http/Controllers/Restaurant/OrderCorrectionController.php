@@ -77,8 +77,16 @@ class OrderCorrectionController extends Controller
                 \App\Services\Restaurant\TishOrderAmendmentService::class
             )->amend($request,$order);
 
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'status' => $updated->statusValue(),
+                    'total' => (float) $updated->total_amount,
+                ])->header('Cache-Control', 'no-store, private');
+            }
+
             return redirect()->route(
-                'orders.delivery-correction',$updated
+                'orders.delivery-correction',['order'=>$updated,'section'=>'items']
             )->with(
                 'success',
                 'تم تعديل الطلب والفاتورة بنجاح.'

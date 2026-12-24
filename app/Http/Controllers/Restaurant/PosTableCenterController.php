@@ -433,12 +433,16 @@ final class PosTableCenterController extends Controller
                                 ->values()
                             : [],
 
+                        'return'=>$includeItems
+                            ? \App\Services\Restaurant\TishOrderAmendmentService::returnOptions($order,$actor)
+                            : null,
+
                         'details_url'=>$actor->can('view',$order)
                             ? route('orders.show',$order)
                             : null,
 
                         'amend_url'=>$canAmend
-                            ? route('orders.delivery-correction',$order)
+                            ? route('orders.delivery-correction',['order'=>$order,'section'=>'items'])
                             : null,
 
                         'collect_url'=>$canCollect

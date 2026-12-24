@@ -1884,7 +1884,8 @@ modal.addEventListener('close',()=>{
     
     if(!completed)return;
 
-    if(!batchEnabled){
+    // The open table account refreshes in place below.
+    if(!batchEnabled && !window.tishSavedAccountActiveV51){
         location.reload();
         return;
     }

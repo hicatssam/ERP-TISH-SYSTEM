@@ -114,8 +114,8 @@
             );
 
             button.textContent = selected
-                ? '✓ الفاتورة المحددة للإضافة'
-                : '+ اختيار هذه الفاتورة للإضافة';
+                ? '✓ الإضافات تُسجل على هذا الطلب'
+                : 'اختيار هذا الطلب للإضافات';
         }
 
         function tishV12PaintInvoices() {
@@ -955,83 +955,6 @@ let order = null;
         }
 
         
-    // TISH-INLINE-MANAGEMENT-V271
-    
-    // TISH-COMPACT-ACCOUNT-V2711
-    function mountInlineManagementV271(panel, table) {
-
-        const subtitle = panel.querySelector(':scope > small');
-
-        if (subtitle) {
-            subtitle.textContent =
-                'عدد الضيوف: ' + (table.guests ?? '—') +
-                ' | الطلبات المفتوحة: ' +
-                (table.open_orders ?? '—');
-        }
-
-        const items = panel.querySelector('.tsa41-items');
-        if (!items) return;
-
-        const headings = Array.from(
-            items.querySelectorAll('.tsa41-order')
-        );
-
-        const statuses = {
-            draft: 'مسودة',
-            confirmed: 'مؤكد',
-            completed: 'مكتمل',
-            cancelled: 'ملغى'
-        };
-
-        for (const [index, order] of
-             (table.orders || []).entries()) {
-
-            const heading = headings[index];
-            if (!heading) continue;
-
-            const info = document.createElement('small');
-            info.className = 'tish2711-info';
-
-            info.textContent = [
-                order.invoice_number,
-                statuses[order.status] || order.status
-            ].filter(Boolean).join(' | ');
-
-            heading.append(info);
-
-            const controls = document.createElement('div');
-            controls.className = 'tish271-controls';
-
-            for (const [label, url] of [
-                ['إدارة الطلب والمدفوعات', order.details_url],
-                ['تعديل الأصناف', order.amend_url],
-                ['تسجيل على حساب عميل', order.settlement_url]
-            ]) {
-                if (!url) continue;
-
-                const target = new URL(url, location.href);
-                if (target.origin !== location.origin) continue;
-
-                const link = document.createElement('a');
-                link.textContent = label;
-                link.href = target.href;
-
-                if (url === order.settlement_url) {
-                    link.target = '_blank';
-                    link.rel = 'noopener noreferrer';
-                }
-
-                controls.append(link);
-            }
-
-            const next = headings[index + 1];
-
-            if (controls.childElementCount) {
-                items.insertBefore(controls, next && next.parentNode === items ? next : null);
-            }
-        }
-    }
-
     function showSavedAccount(table) {
             const aside = document.querySelector('.rb-order-panel');
 
@@ -1591,352 +1514,266 @@ let order = null;
                 dialog.showModal();
             }
 
-            const header = el('div', undefined, 'tsa41-head');
+            const orders = table.orders || [];
+            const appendable = orders.filter(order => tishV12InvoicePath(order));
+            const inCart = orders.filter(order => order.unified_edit_url
+                && !table.requires_review && !table.pending_payment);
+            const kitchenLabels = {
+                queued: 'بانتظار التحضير',
+                preparing: 'قيد التحضير',
+                ready: 'جاهز',
+                served: 'تم التقديم',
+                cancelled: 'ملغى'
+            };
+            const statusLabels = {
+                draft: 'مسودة',
+                confirmed: 'مؤكد',
+                completed: 'مكتمل',
+                cancelled: 'ملغى'
+            };
 
-            header.append(
-                el('strong', 'الطلب الحالي — ' + table.name),
-                action('إغلاق ×', closeSavedAccount)
-            );
+            function button(text, fn, cls) {
+                const node = action(text, fn);
+                node.className = cls;
+                return node;
+            }
 
-            fragment.append(
-                header,
-                el('small', 'صالة • حساب الطاولة المفتوح')
-            );
+            async function openInCart(order) {
+                if (busy || routingProduct) return;
+                if (hasDrafts(table) || hasPendingHospitality(table)) {
+                    window.tishPosNotice('احفظ الإضافات أو عالج العملية المعلقة أولاً.');
+                    return;
+                }
+                closeSavedAccount();
+                await window.tishOpenOrderInCart(
+                    order.unified_edit_url, order.id,
+                    {id: table.id, name: table.name}
+                );
+            }
 
-            const items = el('div', undefined, 'tsa41-items');
+            async function returnItem(order, item) {
+                if (busy || routingProduct) return;
+                if (hasDrafts(table) || hasPendingHospitality(table)) {
+                    window.tishPosNotice('احفظ الإضافات أو عالج العملية المعلقة أولاً.');
+                    return;
+                }
+                if (!await window.tishReturnItem(order.number, order.return, {
+                    id: item.order_item_id,
+                    name: item.name,
+                    quantity: item.quantity,
+                    total: item.total_cents / 100
+                })) return;
 
-            items.append(
-                el('div', '✓ الأصناف المحفوظة', 'tsa51-section-title')
-            );
+                await window.tishShowTableAccount(table.id);
+                await load();
+            }
 
+            function itemRow(order, item) {
+                const row = el('div', undefined, 'tsa-item');
+                const label = el('span', undefined, 'tsa-item-name');
+                const tools = el('span', undefined, 'tsa-item-tools');
 
-            for (const order of table.orders || []) {
-                items.append(
-                    el('div', order.number, 'tsa41-order')
+                label.append(
+                    el('b', String(Number(item.quantity)) + '×'),
+                    ' ' + item.name
                 );
 
-                if (order.can_cancel_line
-                    && Array.isArray(order.items)
-                    && order.items.length > 1
-                    && typeof window.tishOpenQueuedCancelV43 === 'function') {
-
-                    const cancel = action(
-                        'إلغاء صنف',
-                        () => window.tishOpenQueuedCancelV43(order.id)
-                    );
-
-                    cancel.className = 'tsa43-cancel';
-                    items.append(cancel);
+                if (item.is_complimentary === true) {
+                    label.append(el('small', 'ضيافة'));
                 }
 
-                if (order.append_url) {
-                    const appendUrl = new URL(
-                        order.append_url, location.href
-                    );
+                if (order.return && item.is_complimentary !== true) {
+                    tools.append(button(
+                        'إرجاع', () => returnItem(order, item), 'tsa-chip'
+                    ));
+                }
 
-                    if (appendUrl.origin === location.origin) {
-                        const add = el(
-                            'button',
-                            '+ إضافة صنف لنفس الفاتورة',
-                            'tsa42-add'
-                        );
+                if (order.hospitality_url &&
+                    order.can_convert_hospitality_item &&
+                    item.can_convert_hospitality) {
+                    tools.append(button(
+                        'ضيافة',
+                        () => hospitalityDialog(order, 'convert_item', item),
+                        'tsa-chip'
+                    ));
+                }
 
-                        add.type = 'button';
-                        add.dataset.tishV12InvoicePath = appendUrl.pathname;
+                const price = el('b', money(item.is_complimentary === true
+                    ? 0 : item.total_cents), 'tsa-item-price');
 
-                        tishV12PaintInvoiceButton(add);
+                if (item.is_complimentary === true) {
+                    price.prepend(el('del', money(item.gross_cents)), ' ');
+                }
 
-                        add.addEventListener('click', () => {
+                row.append(label, tools, price);
+                return row;
+            }
 
+            function orderCard(order) {
+                const card = el('section', undefined, 'tsa-order');
+                const head = el('div', undefined, 'tsa-order-head');
+                const kitchen = [...new Set(order.kitchen_statuses || [])]
+                    .map(status => kitchenLabels[status] || status).join('، ');
+
+                head.append(
+                    el('strong', order.number),
+                    el('small', [
+                        statusLabels[order.status] || order.status,
+                        kitchen && 'المطبخ: ' + kitchen,
+                        order.cashier_name
+                    ].filter(Boolean).join(' • '))
+                );
+                card.append(head);
+
+                // Unfinished work stays in sight; everything rare is folded.
+                let recovery = null;
+                try { recovery = order.id && hospitalityPending(order); } catch (_) {}
+                if (recovery) {
+                    card.append(button(
+                        'استعادة عملية ضيافة معلقة',
+                        () => hospitalityDialog(order, null), 'tsa-attention'
+                    ));
+                }
+
+                if (tishV12InvoicePath(order)) {
+                    if (appendable.length > 1) {
+                        const pick = button('', () => {
                             if (busy || routingProduct) return;
+                            if (tishV12ChooseInvoice(table, order)) tishV12RefreshCards();
+                        }, 'tsa-pick');
+                        pick.dataset.tishV12InvoicePath = tishV12InvoicePath(order);
+                        tishV12PaintInvoiceButton(pick);
+                        card.append(pick);
+                    }
 
-                            if (tishV12ChooseInvoice(table, order)) {
-                                tishV12RefreshCards();
-                            }
-                        });
-
-                        items.append(add);
-
-                        const draft=
-                            window.tishDraftSummaryV97?.(
-                                appendUrl.href
-                            );
-
-                        if(draft){
-
-                            const resume=el(
-                                'button',
-                                draft.pending
-                                    ? 'استعادة محاولة حفظ معلقة'
-                                    : 'متابعة المسودة ('+
-                                      draft.count+' أصناف) — ₪'+
-                                      draft.total.toFixed(2),
-                                'tsa42-add'
-                            );
-
-                            resume.type='button';
-
-                            resume.dataset.tishAppendUrl=
-                                appendUrl.href;
-
-                            items.append(resume);
-                        }
+                    const draft = window.tishDraftSummaryV97?.(
+                        new URL(order.append_url, location.href).href
+                    );
+                    if (draft) {
+                        const resume = el('button', draft.pending
+                            ? 'استعادة محاولة حفظ معلقة'
+                            : 'متابعة إضافات غير محفوظة (' + draft.count +
+                              ') — ₪' + draft.total.toFixed(2), 'tsa-attention');
+                        resume.type = 'button';
+                        resume.dataset.tishAppendUrl =
+                            new URL(order.append_url, location.href).href;
+                        card.append(resume);
                     }
                 }
 
-
-                if (order.id) {
-
-                    let recovery = null;
-
-                    try {
-                        recovery = hospitalityPending(order);
-                    } catch (_) {}
-
-                    if (recovery) {
-
-                        items.append(action(
-                            'استعادة عملية ضيافة معلقة',
-                            () => hospitalityDialog(order, null)
-                        ));
-
-                    } else if (
-                        order.hospitality_url &&
-                        order.can_convert_hospitality_order
-                    ) {
-
-                        const hospitality = action(
-                            'تحويل الحساب إلى ضيافة',
-                            () => hospitalityDialog(
-                                order, 'convert_order'
-                            )
-                        );
-
-                        hospitality.className = 'tsa42-add';
-                        hospitality.classList.add('tish-hospitality-action');
-
-                        items.append(hospitality);
-                    }
+                if (Array.isArray(order.items)) {
+                    order.items.forEach(item => card.append(itemRow(order, item)));
+                } else {
+                    card.append(el('small', 'تفاصيل الأصناف غير متاحة'));
                 }
 
                 if (Number(order.hospitality_cents) > 0) {
-
-                    const summary = el(
-                        'small',
-                        'قيمة الضيافة: ' +
-                        money(order.hospitality_cents)
-                    );
-
-                    summary.style.color = '#15803d';
-
-                    items.append(summary);
+                    card.append(el('small',
+                        'قيمة الضيافة: ' + money(order.hospitality_cents)));
                 }
 
+                const tools = [];
 
-                // TISH-HOSPITALITY-PRODUCT-BUTTON-V1
+                if (order.unified_edit_url && inCart.includes(order) && inCart.length > 1) {
+                    tools.push(button('تعديل في السلة',
+                        () => openInCart(order), 'tsa-chip'));
+                }
 
-                if (order.append_url &&
-                    order.hospitality_url &&
-                    order.can_append_hospitality) {
+                if (order.can_cancel_line && !order.unified_edit_url
+                    && (order.kitchen_statuses || []).includes('queued')
+                    && order.items?.length > 1
+                    && typeof window.tishOpenQueuedCancelV43 === 'function') {
+                    tools.push(button('إلغاء صنف لم يُحضَّر',
+                        () => window.tishOpenQueuedCancelV43(order.id), 'tsa-chip'));
+                }
 
-                    const gift = el(
-                        'button',
-                        '+ إضافة صنف ضيافة',
-                        'tsa42-add'
-                    );
-
+                if (order.append_url && order.hospitality_url
+                    && order.can_append_hospitality) {
+                    const gift = el('button', 'إضافة صنف ضيافة', 'tsa-chip');
                     gift.type = 'button';
-
-                    gift.dataset.tishAppendUrl =
-                        order.append_url;
-
-                    gift.dataset.tishHospitalityUrl =
-                        order.hospitality_url;
-
-                    gift.classList.add('tish-hospitality-action');
-
-                    items.append(gift);
+                    gift.dataset.tishAppendUrl = order.append_url;
+                    gift.dataset.tishHospitalityUrl = order.hospitality_url;
+                    tools.push(gift);
                 }
 
-                if (!Array.isArray(order.items)) {
-                    items.append(
-                        el('small', 'تفاصيل الأصناف غير متاحة')
-                    );
-                    continue;
+                if (!recovery && order.hospitality_url
+                    && order.can_convert_hospitality_order) {
+                    tools.push(button('الحساب كله ضيافة',
+                        () => hospitalityDialog(order, 'convert_order'), 'tsa-chip'));
                 }
 
-                for (const item of order.items) {
-                    const row = el('div', undefined, 'tsa41-row');
+                for (const [label, url, tab] of [
+                    ['تسجيل على حساب عميل', order.settlement_url, true],
+                    ['سجل التعديلات والتسليم', order.amend_url],
+                    ['تفاصيل الطلب والدفعات', order.details_url]
+                ]) {
+                    const target = url && new URL(url, location.href);
+                    if (!target || target.origin !== location.origin) continue;
 
-                    // TISH-HOSPITALITY-UI-V1
-
-                    const itemLabel = el(
-                        'span',
-                        item.name + ' × ' + item.quantity
-                    );
-
-                    if (item.is_complimentary === true) {
-
-                        const marker = el('small', ' — ضيافة');
-
-                        marker.style.cssText =
-                            'color:#15803d;font-weight:700';
-
-                        itemLabel.append(marker);
-
-                        const amounts = el('span');
-
-                        amounts.style.cssText =
-                            'display:flex;gap:6px;align-items:center';
-
-                        const original = el(
-                            'del',
-                            money(item.gross_cents)
-                        );
-
-                        original.style.cssText =
-                            'color:#64748b;font-size:11px';
-
-                        const zero = el('b', money(0));
-
-                        zero.style.color = '#15803d';
-
-                        amounts.append(original, zero);
-
-                        row.append(itemLabel, amounts);
-
-                    } else {
-
-                        row.append(
-                            itemLabel,
-                            el('b', money(item.total_cents))
-                        );
+                    const link = el('a', label, 'tsa-chip');
+                    link.href = target.href;
+                    if (tab) {
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
                     }
-
-
-                    items.append(row);
-
-                    if (order.hospitality_url &&
-                        order.can_convert_hospitality_item &&
-                        item.can_convert_hospitality) {
-
-                        const convert = action(
-                            'تحويل إلى ضيافة',
-                            () => hospitalityDialog(
-                                order, 'convert_item', item
-                            )
-                        );
-
-                        convert.classList.add('tish-hospitality-action', 'tish-hospitality-item');
-
-                        items.append(convert);
-                    }
+                    tools.push(link);
                 }
+
+                if (tools.length) {
+                    const more = el('details', undefined, 'tsa-more');
+                    const list = el('div');
+                    list.append(...tools);
+                    more.append(el('summary', 'خيارات الطلب'), list);
+                    card.append(more);
+                }
+
+                return card;
             }
 
-            if (!table.orders?.length) {
-                items.append(el('p', 'لا توجد طلبات محفوظة'));
+            const header = el('div', undefined, 'tsa-head');
+            const heading = el('strong', table.name);
+            const about = el('small');
+            const duration = el('span', '', 'tish126-duration');
+
+            if (table.opened_at) duration.dataset.openedAt = table.opened_at;
+            about.append(
+                table.guests ? table.guests + ' ضيوف • ' : '', duration
+            );
+            heading.append(about);
+            header.append(heading, button('إغلاق ×', closeSavedAccount, 'tsa-chip'));
+
+            const content = el('div', undefined, 'tish11-content');
+            content.append(...orders.map(orderCard));
+            if (!orders.length) content.append(el('p', 'لا توجد طلبات محفوظة'));
+            else if (appendable.length) {
+                content.append(el('p', 'لإضافة صنف اضغط عليه من قائمة المنتجات.', 'tsa-hint'));
             }
 
-            
-    // TISH-UNIFIED-PANEL-V111
-
-    
-    // TISH-V126-TABLE-METADATA
-
-    const meta126 = document.createElement('div');
-    meta126.className = 'tish126-meta';
-
-    const duration126 = document.createElement('span');
-    duration126.className = 'tish126-duration';
-
-    if (table.opened_at) {
-        duration126.dataset.openedAt = table.opened_at;
-    }
-
-    duration126.textContent = 'مدة الإشغال: —';
-    meta126.append(duration126);
-
-    const names126 = [...new Set(
-        (table.orders || [])
-            .map(o => o.cashier_name)
-            .filter(Boolean)
-    )];
-
-    const cashier126 = document.createElement('span');
-
-    cashier126.textContent = names126.length
-        ? 'منشئ الطلب: ' + names126.join('، ')
-        : 'منشئ الطلب: غير متوفر';
-
-    meta126.append(cashier126);
-
-    const statuses126 = [...new Set(
-        (table.orders || []).flatMap(
-            o => Array.isArray(o.kitchen_statuses)
-                ? o.kitchen_statuses
-                : []
-        )
-    )];
-
-    const statusLabels126 = {
-        queued: 'بانتظار التحضير',
-        preparing: 'قيد التحضير',
-        ready: 'جاهز',
-        served: 'تم التقديم',
-        cancelled: 'ملغى'
-    };
-
-    const kitchen126 = document.createElement('span');
-    kitchen126.className = 'tish126-kitchen';
-
-    kitchen126.textContent = statuses126.length
-        ? 'المطبخ: ' + statuses126.map(
-            s => statusLabels126[s] || s
-        ).join('، ')
-        : 'المطبخ: لا توجد حالة متاحة';
-
-    meta126.append(kitchen126);
-    fragment.append(meta126);
-
-const content = el('div', undefined, 'tish11-content');
-    content.append(items);
-
-    const footer = el('div', undefined, 'tish11-footer');
-
-    fragment.append(content, footer);
-    
+            const footer = el('div', undefined, 'tish11-footer');
+            const totals = el('div', undefined, 'tsa-totals');
 
             for (const [label, value] of [
-                ['الإجمالي المحفوظ', table.total_cents],
+                ['الإجمالي', table.total_cents],
                 ['المدفوع', table.paid_cents],
                 ['المتبقي', table.due_cents]
             ]) {
-                const row = el('div', undefined, 'tsa41-row');
-
-                row.append(
-                    el('span', label),
-                    el('b', money(value))
-                );
-
-                footer.append(row);
+                const cell = el('div', label);
+                cell.append(el('b', money(value)));
+                totals.append(cell);
             }
 
-            const manager = action('إدارة الحساب والدفع وتعديل الأصناف', () => {
+            footer.append(totals);
+            fragment.append(header, content, footer);
+
+            const manager = button('خيارات الطاولة', () => {
                 window.tishOpenTableAccountV4033(
                     new URL(table.account_url, location.href),
                     manager
                 );
-            });
+            }, 'tsa-secondary');
 
 
             // TISH-SIDE-ACTIONS-V100
-
-            const actions=el('div', undefined, 'tish26-actions');
-
-            actions.style.cssText=
-                'display:grid;grid-template-columns:1fr 1fr;'+
-                'gap:8px;margin:12px 0;';
 
             function hasDrafts(account){
 
@@ -2290,172 +2127,61 @@ const content = el('div', undefined, 'tish11-content');
                 }
             }
 
-            function quickAction(label,kind,color){
-
-                const button=action(
-                    label,
-                    ()=>runTableAction(kind)
-                );
-
-                button.style.cssText=
-                    'padding:12px 8px;border:0;'+
-                    'border-radius:8px;color:#fff;'+
-                    'font-weight:bold;background:'+color+';';
-
-                return button;
-            }
-
-            actions.append(
-                quickAction(
-                    'فاتورة مؤقتة',
-                    'print',
-                    '#475569'
-                )
+            const due = table.due_cents == null
+                ? NaN : Number(table.due_cents);
+            const primary = button(
+                due === 0 ? 'إخلاء الطاولة'
+                    : 'تحصيل' + (due > 0 ? ' ' + money(due) : ''),
+                () => runTableAction('checkout'), 'tsa-primary'
             );
+            primary.disabled = !Number.isFinite(due)
+                || (due === 0 && !table.close_url);
+            footer.append(primary);
 
-            if(Number(table.due_cents)>0){
-
-                actions.append(
-                    quickAction(
-                        'الدفع',
-                        'pay',
-                        '#168044'
-                    )
-                );
+            if (due === 0 && !table.close_url) {
+                footer.append(el('p',
+                    table.pending_payment
+                        ? 'توجد دفعة بانتظار التحقق قبل الإخلاء.'
+                        : table.requires_review
+                            ? 'الحساب يحتاج مراجعة قبل الإخلاء.'
+                            : Number(table.open_orders) > 0
+                                ? 'أكمل الطلبات المفتوحة في المطبخ قبل الإخلاء.'
+                                : 'الطاولة غير جاهزة للإخلاء حالياً.',
+                    'tsa-hint'));
             }
 
-            const closeBtn = quickAction('إخلاء الطاولة', 'close', '#861238');
-closeBtn.style.gridColumn = '1 / -1';
-if (!table.close_url) {
-    closeBtn.disabled = true;
-    closeBtn.style.opacity = '0.55';
-    closeBtn.style.cursor = 'not-allowed';
-    const closeHint = document.createElement('div');
-    closeHint.style.cssText = 'grid-column:1 / -1;font-size:11.5px;color:#861238;text-align:center;margin-top:-2px;font-weight:600;';
-    if (Number(table.unsettled_cents ?? table.due_cents) > 0) {
-        closeHint.textContent = 'حصّل المبلغ المتبقي قبل إخلاء الطاولة.';
-    } else if (table.pending_payment) {
-        closeHint.textContent = 'توجد دفعة بانتظار التحقق قبل الإخلاء.';
-    } else if (table.requires_review) {
-        closeHint.textContent = 'الحساب يحتاج مراجعة قبل الإخلاء.';
-    } else if (Number(table.open_orders) > 0) {
-        closeHint.textContent = 'أكمل الطلبات المفتوحة في المطبخ قبل الإخلاء.';
-    } else {
-        closeHint.textContent = 'الطاولة غير جاهزة للإخلاء حالياً.';
-    }
-    actions.append(closeBtn, closeHint);
-} else {
-    actions.append(closeBtn);
-}
+            const actions = el('div', undefined, 'tsa-actions');
 
-            const checkout = quickAction(
-                'تحصيل الدفع وإغلاق الطاولة',
-                'checkout',
-                '#861238'
-            );
-
-            checkout.classList.add('tish-v123-checkout');
-            checkout.style.gridColumn = '1 / -1';
-
-            checkout.disabled =
-                table.due_cents == null ||
-                !Number.isFinite(Number(table.due_cents)) ||
-                (Number(table.due_cents) === 0 && !table.close_url);
-
-            actions.prepend(checkout);
-
-            // TISH-V129-UI
-            actions.classList.add('tish-v129-actions');
-            checkout.classList.add('tish-v129-primary');
-            closeBtn.classList.add('tish-v129-close');
-
-
-            // TISH-V128-CANCEL
-            if ((table.orders || []).some(
-                o => !!o.cancel_details_url
-            )) {
-                const cancelOrderBtn = quickAction(
-                    'إلغاء الطلب',
-                    'cancel-order',
-                    '#b91c1c'
-                );
-
-                cancelOrderBtn.style.cssText +=
-                    'grid-column:1 / -1;'+
-                    'background:#fff1f2;'+
-                    'color:#b91c1c;'+
-                    'border:1px solid #b91c1c;'+
-                    'padding:8px;';
-
-                cancelOrderBtn.classList.add('tish-v129-cancel');
-                closeBtn.before(cancelOrderBtn);
+            if (inCart.length === 1) {
+                actions.append(button('تعديل / خصم / عميل',
+                    () => openInCart(inCart[0]), 'tsa-secondary'));
+            } else if (!appendable.length) {
+                actions.append(button('+ طلب جديد للطاولة', async () => {
+                    if (busy || routingProduct) return;
+                    closeSavedAccount();
+                    await window.tishStartTableOrderV510576?.(table.id);
+                }, 'tsa-secondary'));
             }
 
-            const appendableOrders = (table.orders || []).filter(o => !!o.append_url);
-            if (appendableOrders.length > 0) {
-                const addSameBtn = document.createElement('button');
-                addSameBtn.type = 'button';
-                addSameBtn.className =
-                    'tish-brand-proforma tish-v129-add';
-                addSameBtn.style.gridColumn = '1 / -1';
-                addSameBtn.style.marginBottom = '6px';
-                addSameBtn.textContent = '+ إضافة صنف لنفس الطلب / الفاتورة';
-                addSameBtn.addEventListener('click', () => {
-                    const chosen = appendableOrders[0];
-                    try {
-                        const u = new URL(chosen.append_url, location.href);
-                        window.tishV12SelectedInvoice = {
-                            path: u.pathname,
-                            orderNumber: chosen.order_number || chosen.invoice_number || '',
-                            tableId: table.id
-                        };
-                        if (typeof tishV12PaintInvoices === 'function') {
-                            tishV12PaintInvoices();
-                        }
-                    } catch (e) {}
-                    document.dispatchEvent(new CustomEvent('tish:inline-batch-open', {
-                        detail: {
-                            orderPath: chosen.append_url,
-                            tableId: table.id,
-                            sessionId: table.session_id
-                        }
-                    }));
-                    document.dispatchEvent(new CustomEvent('tish:select-append-order', {
-                        detail: {
-                            appendUrl: chosen.append_url,
-                            tableId: table.id,
-                            sessionId: table.session_id
-                        }
-                    }));
-                    const grid = document.getElementById('rbProductGrid') || document.querySelector('.rb-products-grid');
-                    if (grid) {
-                        grid.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                });
-                if (actions.parentNode === footer) {
-                    footer.insertBefore(addSameBtn, actions);
-                } else {
-                    footer.appendChild(addSameBtn);
-                }
+            actions.append(button(due === 0 ? 'طباعة الحساب' : 'فاتورة مؤقتة',
+                () => runTableAction('print'), 'tsa-secondary'));
+
+            // Money still owed but already settled on a customer account.
+            if (due > 0 && table.close_url) {
+                actions.append(button('إخلاء الطاولة',
+                    () => runTableAction('close'), 'tsa-secondary'));
             }
 
-            
-            // TISH-V126-FOOTER
+            actions.append(manager);
+
+            if (orders.some(order => !!order.cancel_details_url)) {
+                actions.append(button('إلغاء الطلب',
+                    () => runTableAction('cancel-order'), 'tsa-secondary tsa-danger'));
+            }
+
             footer.append(actions);
 
-            actions.classList.add('tish126-actions');
-
-
-            manager.textContent='إدارة الحساب — خيارات إضافية';
-
-            manager.className = 'tsa41-manager';
-
-
-            footer.append(manager);
-
-            
-// TISH-INLINE-BATCH-V82
-
+            // TISH-INLINE-BATCH-V82
             panel.replaceChildren(fragment);
 
             const batchHost = document.createElement('section');
@@ -2474,497 +2200,12 @@ if (!table.close_url) {
     content.appendChild(batchHost);
 
     panel.classList.add('tish11-panel');
-    queueMicrotask(() => {
-        if (panel.isConnected) {
-            mountInlineManagementV271(panel, table);
-        }
-    });
-
-
     const dueV26 = Number(table.due_cents);
     panel.dataset.paymentState =
         table.due_cents == null || !Number.isFinite(dueV26)
             ? 'unknown'
             : dueV26 === 0 ? 'settled'
             : dueV26 > 0 ? 'due' : 'unknown';
-
-    if(!document.getElementById('tish11Style')){
-
-        const style = document.createElement('style');
-        style.id = 'tish11Style';
-
-        style.textContent = `
-        #tishSavedAccountV41.tish11-panel {
-            display:flex;
-            flex-direction:column;
-            height:100%;
-            min-height:0;
-            gap:8px;
-            padding:10px;
-            box-sizing:border-box;
-        }
-
-        .tish11-content {
-            flex:1 1 auto;
-            min-height:100px;
-            overflow-y:auto;
-            scrollbar-width:thin;
-        }
-
-        .tish11-content .tsa41-items {
-            background:#eff8f1;
-            border:1px solid #c5e1cd;
-            border-radius:10px;
-            padding:10px;
-            color:#183d28;
-        }
-
-        .tish11-content .tsa51-section-title {
-            color:#167340;
-            font-weight:800;
-            font-size:14px;
-        }
-
-        .tish11-content .tsa41-row {
-            padding:9px 0;
-            border-bottom:1px solid #d8e9dc;
-        }
-
-        #tishInlineBatchHostV82 {
-            background:#fff8e6!important;
-            border:1px solid #e8ca83!important;
-            color:#503b17;
-        }
-
-        .tish11-footer {
-            flex:0 0 auto;
-            background:#fff;
-            border-top:1px solid #ddd;
-            border-radius:10px;
-            padding:10px;
-            box-shadow:0 -4px 15px #00000008;
-        }
-
-        .tish11-footer > .tsa41-row {
-            display:flex;
-            justify-content:space-between;
-            padding:5px 0;
-            font-size:14px;
-            color:#374151;
-        }
-
-        .tish11-footer > .tsa41-row:nth-child(3) {
-            background:#f2f4f7;
-            border-radius:8px;
-            padding:10px;
-            margin-top:5px;
-            font-size:20px;
-            font-weight:800;
-            color:#111827;
-        }
-
-        .tish11-footer button {
-            min-height:38px;
-        }
-
-        .tish11-footer .tsa41-manager {
-            width:100%;
-            font-size:12px;
-            margin-top:4px;
-        }
-
-        .rb-order-panel.tish-saved-mode-v51 {
-            overflow:hidden!important;
-        }
-
-        @media(max-width:900px){
-            #tishSavedAccountV41.tish11-panel {
-                height:auto;
-            }
-
-            .tish11-content {
-                max-height:45vh;
-            }
-        }
-        `;
-
-        style.textContent += `
-/* TISH-ACCOUNT-DESIGN-V26 */
-
-#tishSavedAccountV41 .tish271-management {
-    display:grid;
-    gap:8px;
-    margin-top:10px;
-}
-#tishSavedAccountV41 .tish271-heading {
-    padding:9px;
-    background:#f1f3f5;
-    border-radius:8px;
-    font-size:12px;
-    font-weight:700;
-}
-#tishSavedAccountV41 .tish271-order {
-    display:grid;
-    gap:7px;
-    padding:10px;
-    background:#fff;
-    border:1px solid #e5e7eb;
-    border-radius:9px;
-}
-#tishSavedAccountV41 .tish271-order small {
-    color:#64748b;
-    font-size:11px;
-}
-#tishSavedAccountV41 .tish271-controls {
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:6px;
-}
-#tishSavedAccountV41 .tish271-controls a {
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    text-align:center;
-    padding:9px 5px;
-    border:1px solid #e5d2d9;
-    border-radius:7px;
-    color:#861238;
-    background:#fff;
-    font-size:12px;
-    font-weight:700;
-    text-decoration:none;
-}
-#tishSavedAccountV41 .tish271-controls a:hover {
-    background:#f9edf1;
-}
-
-
-#tishSavedAccountV41.tish11-panel {
-    --tish-accent: #861238;
-    --tish-border: #e5e7eb;
-    background: #f7f8fa;
-    color: #182230;
-    padding: 12px;
-    gap: 10px;
-    border-radius: 12px;
-    font-size: 13px;
-}
-
-#tishSavedAccountV41 .tsa41-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 12px;
-    background: #fff;
-    border: 1px solid var(--tish-border);
-    border-radius: 10px;
-}
-
-#tishSavedAccountV41 .tsa41-head strong {
-    color: #182230;
-    font-size: 16px;
-    font-weight: 800;
-}
-
-#tishSavedAccountV41 .tsa41-head button {
-    background: #f1f3f5;
-    color: #475569;
-    border: 0;
-    border-radius: 7px;
-    padding: 7px 10px;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-#tishSavedAccountV41 > small {
-    color: #64748b;
-    padding: 0 5px;
-    font-size: 12px;
-}
-
-#tishSavedAccountV41 .tish11-content {
-    min-height: 80px;
-    padding: 0 1px;
-    overflow-y: auto;
-}
-
-#tishSavedAccountV41 .tsa41-items {
-    background: #fff;
-    border: 1px solid var(--tish-border);
-    border-radius: 12px;
-    padding: 12px;
-    color: #182230;
-}
-
-#tishSavedAccountV41 .tsa51-section-title {
-    color: #168044;
-    background: #edf8f1;
-    border-radius: 7px;
-    padding: 8px 10px;
-    font-size: 13px;
-    font-weight: 800;
-    margin-bottom: 10px;
-}
-
-#tishSavedAccountV41 .tsa41-order {
-    background: #f5f6f8;
-    color: #64748b;
-    border-radius: 6px;
-    padding: 7px 9px;
-    font-size: 11px;
-    font-weight: 600;
-    margin: 10px 0 6px;
-}
-
-#tishSavedAccountV41 .tsa41-items .tsa41-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 2px;
-    border-bottom: 1px solid #eef0f3;
-    color: #182230;
-    font-size: 13px;
-}
-
-#tishSavedAccountV41 .tsa41-row b {
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    font-weight: 800;
-}
-
-#tishSavedAccountV41 .tsa42-add {
-    display: block;
-    width: 100%;
-    min-height: 40px;
-    background: #fff;
-    color: var(--tish-accent);
-    border: 1px solid var(--tish-accent);
-    border-radius: 8px;
-    padding: 8px;
-    margin: 8px 0;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-#tishSavedAccountV41 .tsa43-cancel {
-    border: 1px solid #fecaca;
-    background: #fff1f2;
-    color: #b91c1c;
-    border-radius: 7px;
-    padding: 7px 10px;
-    margin: 4px 0;
-}
-
-#tishSavedAccountV41 .tish11-footer {
-    background: #fff;
-    border: 1px solid var(--tish-border);
-    border-radius: 12px;
-    padding: 12px;
-    box-shadow: 0 -4px 16px rgba(0,0,0,.035);
-}
-
-#tishSavedAccountV41 .tish11-footer > .tsa41-row {
-    padding: 7px 2px;
-    font-size: 13px;
-    border: 0;
-}
-
-#tishSavedAccountV41 .tish11-footer > .tsa41-row:nth-child(2) b {
-    color: #168044;
-}
-
-#tishSavedAccountV41 .tish11-footer > .tsa41-row:nth-child(3) {
-    background: #f3f4f6;
-    border-radius: 9px;
-    padding: 12px;
-    margin-top: 7px;
-    font-size: 17px;
-    font-weight: 800;
-}
-
-#tishSavedAccountV41 .tish11-footer > .tsa41-row:nth-child(3) b {
-    font-size: 23px;
-}
-
-#tishSavedAccountV41[data-payment-state="settled"]
-.tish11-footer > .tsa41-row:nth-child(3) {
-    background: #edf8f1;
-    color: #168044;
-}
-
-#tishSavedAccountV41[data-payment-state="due"]
-.tish11-footer > .tsa41-row:nth-child(3) {
-    background: #fff1f2;
-    color: #861238;
-}
-
-#tishSavedAccountV41 .tish11-footer button {
-    min-height: 42px;
-    border-radius: 8px;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-#tishSavedAccountV41 .tsa41-manager {
-    width: 100%;
-    background: #861238;
-    color: #fff;
-    border: 0;
-    font-weight: 700;
-    padding: 11px;
-}
-
-#tishSavedAccountV41 button:focus-visible {
-    outline: 2px solid #861238;
-    outline-offset: 2px;
-}
-
-#tishSavedAccountV41 button:not(:disabled):hover {
-    filter: brightness(.96);
-}
-
-#tishSavedAccountV41 .tish26-actions {
-    grid-template-columns: repeat(auto-fit,minmax(110px,1fr)) !important;
-    margin: 10px 0 6px !important;
-}
-
-@media(max-width:900px) {
-    #tishSavedAccountV41.tish11-panel {
-        height: auto;
-        padding: 8px;
-    }
-
-    #tishSavedAccountV41 .tish11-content {
-        max-height: 45vh;
-    }
-}
-`;
-        style.textContent += `
-
-/* TISH-COMPACT-ACCOUNT-V2711 */
-
-#tishSavedAccountV41.tish11-panel {
-    padding: 7px;
-    gap: 5px;
-    border-radius: 9px;
-    overflow-y: auto;
-    overflow-x: hidden;
-}
-
-#tishSavedAccountV41 .tsa41-head {
-    padding: 7px 9px;
-}
-
-#tishSavedAccountV41 .tsa41-head strong {
-    font-size: 15px;
-}
-
-#tishSavedAccountV41 > small {
-    padding: 2px 5px;
-    font-size: 11px;
-}
-
-#tishSavedAccountV41 .tish11-content {
-    flex: 0 0 auto;
-    min-height: 0;
-    max-height: none;
-    overflow: visible;
-    padding: 0;
-}
-
-#tishSavedAccountV41 .tsa41-items {
-    padding: 7px;
-    border-radius: 8px;
-}
-
-#tishSavedAccountV41 .tsa51-section-title {
-    padding: 4px 7px;
-    margin-bottom: 4px;
-    font-size: 11px;
-}
-
-#tishSavedAccountV41 .tsa41-order {
-    padding: 5px 7px;
-    margin: 4px 0;
-    font-size: 11px;
-}
-
-#tishSavedAccountV41 .tish2711-info {
-    display: block;
-    font-size: 10px;
-    color: #64748b;
-    margin-top: 3px;
-}
-
-#tishSavedAccountV41 .tsa41-items .tsa41-row {
-    padding: 6px 2px;
-    font-size: 12px;
-}
-
-#tishSavedAccountV41 .tsa42-add {
-    min-height: 30px;
-    padding: 5px;
-    margin: 4px 0;
-    font-size: 11px;
-}
-
-#tishSavedAccountV41 .tish271-controls {
-    margin-top: 5px;
-    gap: 4px;
-}
-
-#tishSavedAccountV41 .tish271-controls a {
-    padding: 6px 4px;
-    min-height: 30px;
-    font-size: 11px;
-    box-sizing: border-box;
-}
-
-#tishSavedAccountV41 .tish11-footer {
-    padding: 7px;
-    margin-top: auto;
-    border-radius: 8px;
-    box-shadow: none;
-}
-
-#tishSavedAccountV41 .tish11-footer > .tsa41-row {
-    padding: 4px 2px;
-    font-size: 12px;
-}
-
-#tishSavedAccountV41 .tish11-footer > .tsa41-row:nth-child(3) {
-    padding: 7px;
-    margin-top: 3px;
-    font-size: 14px;
-}
-
-#tishSavedAccountV41 .tish11-footer > .tsa41-row:nth-child(3) b {
-    font-size: 20px;
-}
-
-#tishSavedAccountV41 .tish11-footer button {
-    min-height: 32px;
-    padding: 6px !important;
-    font-size: 11px;
-}
-
-#tishSavedAccountV41 .tish26-actions {
-    margin: 5px 0 !important;
-    gap: 4px !important;
-}
-
-#tishSavedAccountV41 .tsa41-manager {
-    margin-top: 2px;
-}
-
-
-`;
-        document.head.appendChild(style);
-    }
-    
 
             window.tishSavedAccountActiveV51 = true;
             const firstAccountView =
@@ -2977,9 +2218,24 @@ if (!table.close_url) {
             markSelected();
         }
 
+        // Paid in full from this panel: straight to the account, ready to free.
+        window.addEventListener('tish:order-collected', ({detail}) => {
+            const account = viewedAccount;
+            const url = detail.trigger?.dataset.tishTransfer;
+            if (!account || !detail.settled || !url
+                || !(account.orders || []).some(order => order.collect_url
+                    && new URL(order.collect_url, location.href).pathname
+                        === new URL(url, location.href).pathname)) return;
+
+            document.getElementById('tishTransferModal')?.close();
+            void window.tishShowTableAccount(account.id);
+        });
+
         // The rest of a table's tools: move, split, cancel, hospitality, close.
         window.tishShowTableAccount = async id => {
             const table = (await feed(id)).find(t => Number(t.id) === Number(id));
+            // The strip may be refreshing after the same change.
+            while (loading) await new Promise(resolve => setTimeout(resolve, 50));
             if (table) await choose(table, null, true);
         };
 
@@ -3182,7 +2438,7 @@ if (!table.close_url) {
                 const hours = Math.floor(minutes / 60);
                 const rest = minutes % 60;
 
-                const text = 'مدة الإشغال: ' +
+                const text = 'منذ ' +
                     (hours ? hours + ' س ' : '') +
                     rest + ' د';
 
@@ -4182,3 +3438,162 @@ if (!table.close_url) {
         }
     };
 })();
+
+
+
+// One served item taken back: the bill goes down, its cost stays recorded.
+window.tishReturnItem = (orderNumber, options, item) => new Promise(resolve => {
+    if (!options || options.blocked) {
+        window.tishPosNotice(options?.blocked || 'لا يمكن إرجاع هذا الصنف الآن.');
+        resolve(false);
+        return;
+    }
+
+    const quantity = Number(item.quantity);
+    const step = Number.isInteger(quantity) ? 1 : 0.001;
+    const round = value => Math.round((value + Number.EPSILON) * 100) / 100;
+    const money = value => '₪' + value.toFixed(2);
+    const key = crypto.randomUUID();
+    const dialog = document.createElement('dialog');
+
+    dialog.className = 'tish-pos-ask tish-order-details';
+    dialog.dir = 'rtl';
+    dialog.innerHTML = `
+        <form>
+            <h3></h3>
+            <label>الكمية المُرجعة
+                <input type="number" name="returned" min="${step}" max="${quantity}" step="${step}" value="${Math.min(1, quantity)}" inputmode="decimal" required>
+            </label>
+            <label>السبب
+                <select name="preset">
+                    <option>الزبون أرجع الصنف</option>
+                    <option>الصنف لم يعجب الزبون</option>
+                    <option>خطأ في تسجيل الطلب</option>
+                    <option>الصنف لم يصل للزبون</option>
+                    <option value="">سبب آخر</option>
+                </select>
+            </label>
+            <label hidden>اكتب السبب<input name="reason" maxlength="500"></label>
+            <p data-summary></p>
+            <label class="tsa-check" hidden><input type="checkbox" name="refunded"> <span></span></label>
+            <p data-note></p>
+            <p role="alert" class="is-error"></p>
+            <div class="tish-pos-ask-actions">
+                <button type="submit">تأكيد الإرجاع</button>
+                <button type="button" data-back>رجوع</button>
+            </div>
+        </form>`;
+
+    const form = dialog.querySelector('form');
+    const fields = form.elements;
+    const submit = form.querySelector('[type=submit]');
+    const back = form.querySelector('[data-back]');
+    const problem = form.querySelector('[role=alert]');
+    const refundBox = form.querySelector('.tsa-check');
+    let sending = false;
+    let done = false;
+    let attempt = null;
+
+    form.querySelector('h3').textContent = 'إرجاع صنف — ' + item.name;
+    form.querySelector('[data-note]').textContent = 'تكلفة الصنف تبقى مسجلة لأنه تحضّر.'
+        + (options.completes ? ' بعد الإرجاع يكتمل الطلب ' + orderNumber
+            + '، وأي إضافة بعدها تكون بطلب جديد.' : '');
+
+    const figures = () => {
+        const left = Math.max(0, quantity - Number(fields.returned.value || 0));
+        const total = round(options.total - round(item.total - round(item.total * left / quantity)));
+        return {left: Math.round(left * 1000) / 1000, total, refund: round(Math.max(0, options.paid - total))};
+    };
+    const sync = () => {
+        const {total, refund} = figures();
+        form.querySelector('[data-summary]').textContent =
+            'إجمالي الطلب: ' + money(options.total) + ' ← ' + money(total);
+        refundBox.hidden = !(refund > 0);
+        refundBox.querySelector('span').textContent = 'أعدت للزبون ' + money(refund) + ' نقداً';
+        fields.reason.closest('label').hidden = fields.preset.value !== '';
+        problem.textContent = refund > 0 && !options.can_refund
+            ? 'الطلب مدفوع، ويلزم موظف لديه صلاحية الاسترداد.' : '';
+        submit.disabled = sending || (refund > 0 && !options.can_refund);
+    };
+
+    form.addEventListener('input', sync);
+    form.addEventListener('change', sync);
+    back.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', event => { if (sending) event.preventDefault(); });
+    // Keep cashier shortcuts and scanners away from the open question.
+    dialog.addEventListener('keydown', event => event.stopPropagation());
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(done); });
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (sending) return;
+
+        const {left, refund} = figures();
+        const reason = (fields.preset.value || fields.reason.value).trim();
+
+        if (!attempt && reason.length < 8) {
+            problem.textContent = 'اكتب السبب (ثمانية أحرف على الأقل).';
+            fields.reason.focus();
+            return;
+        }
+        if (!attempt && refund > 0 && !fields.refunded.checked) {
+            problem.textContent = 'أعد المبلغ للزبون ثم أكد ذلك.';
+            return;
+        }
+
+        // The same attempt is repeated after a lost answer, never a second one.
+        attempt ||= {
+            operation: 'amend',
+            amend_key: key,
+            amend_item_id: item.id,
+            new_quantity: left,
+            expected_quantity: quantity,
+            expected_total: options.total,
+            amend_reason: reason,
+            amend_preparation: 'prepared',
+            amend_confirmed: true,
+            complete_order: options.completes,
+            refund_cash_confirmed: refund > 0,
+            expected_refund: refund
+        };
+        sending = true;
+        submit.disabled = back.disabled = true;
+        problem.textContent = '';
+
+        try {
+            const response = await fetch(options.url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json', 'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('#rbPosForm [name="_token"], [name="_token"]').value
+                },
+                body: JSON.stringify(attempt)
+            });
+            const data = await response.json();
+
+            if (!response.ok || data.ok !== true) {
+                // Refused and nothing saved: the answer may be corrected.
+                if (response.status < 500) attempt = null;
+                throw Error(Object.values(data.errors || {}).flat()[0]
+                    || data.message || 'تعذر إرجاع الصنف.');
+            }
+            done = true;
+            dialog.close();
+            window.dispatchEvent(new CustomEvent('tish:account-refresh'));
+        } catch (error) {
+            problem.textContent = attempt
+                ? 'لم تصل نتيجة الحفظ. اضغط «إعادة المحاولة»، ولن يتكرر الإرجاع.' : error.message;
+        } finally {
+            sending = false;
+            submit.disabled = back.disabled = false;
+            submit.textContent = attempt && !done ? 'إعادة المحاولة' : 'تأكيد الإرجاع';
+            for (const name of ['returned', 'preset', 'reason', 'refunded']) fields[name].disabled = !!attempt;
+        }
+    });
+
+    document.body.append(dialog);
+    sync();
+    dialog.showModal();
+    submit.focus();
+});

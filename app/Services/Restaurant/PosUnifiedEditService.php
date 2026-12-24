@@ -366,6 +366,10 @@ final class PosUnifiedEditService
                 'has_hospitality' => $hasHospitality,
                 'has_payments' => $hasPayments,
                 'has_allocations' => $hasAllocations,
+                'table' => $locked->restaurant_table_session_id && $locked->restaurantTable
+                    ? ['id' => (int) $locked->restaurant_table_id, 'name' => $locked->restaurantTable->displayName()]
+                    : null,
+                'return' => TishOrderAmendmentService::returnOptions($locked, $actor),
                 'items' => $result,
 
                 'revision' => hash(
