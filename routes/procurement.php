@@ -6,6 +6,7 @@ use App\Http\Controllers\Procurement\ProcurementDashboardController;
 use App\Http\Controllers\Procurement\ProcurementReportController;
 use App\Http\Controllers\Procurement\PurchaseOrderController;
 use App\Http\Controllers\Procurement\PurchaseReturnController;
+use App\Http\Controllers\Procurement\QuickReceiptController;
 use App\Http\Controllers\Procurement\SupplierController;
 use App\Http\Controllers\Procurement\SupplierInvoiceController;
 use App\Http\Controllers\Procurement\SupplierPaymentController;
@@ -13,6 +14,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('procurement/dashboard', [ProcurementDashboardController::class, 'index'])
     ->name('procurement.dashboard');
+
+Route::get('procurement/receive', [QuickReceiptController::class, 'create'])
+    ->name('procurement.receive');
+
+Route::post('procurement/receive', [QuickReceiptController::class, 'store'])
+    ->name('procurement.receive.store');
 
 Route::get('procurement/reports', [ProcurementReportController::class, 'index'])
     ->name('procurement.reports.index');

@@ -435,6 +435,46 @@ class GeneralLedgerIntegrationService
         }
     }
 
+    /**
+     * Change of the stock value outside buying and selling (first entry, count, waste).
+     * A positive amount raises stock and credits the account; a negative one lowers
+     * stock and debits it.
+     *
+     * @param array<string, float> $amounts counter account code => amount
+     */
+    public function stockValueChange(
+        string $source, int $sourceId, int $locationId, array $amounts, string $description, User $actor
+    ): void {
+        $amounts = array_filter(
+            array_map(fn (float $amount): float => round($amount, 2), $amounts),
+            fn (float $amount): bool => abs($amount) >= 0.01
+        );
+        if (! $this->ready() || $amounts === []) {
+            return;
+        }
+        $accounts = AccountingAccount::query()->whereIn('code', ['1200', ...array_map('strval', array_keys($amounts))])
+            ->where('is_active', true)->get()->keyBy('code');
+        $line = function (string $code, float $debit) use ($accounts): array {
+            if (! isset($accounts[$code])) {
+                throw ValidationException::withMessages([
+                    'accounting' => 'يلزم تفعيل الحسابات المحاسبية المرتبطة بهذه الحركة قبل ترحيلها.',
+                ]);
+            }
+
+            return ['account_id' => $accounts[$code]->id, 'debit' => max(0, $debit), 'credit' => max(0, -$debit)];
+        };
+        $lines = [];
+        foreach ($amounts as $code => $amount) {
+            $lines[] = $line((string) $code, -$amount);
+        }
+        $stock = round(array_sum($amounts), 2);
+        if (abs($stock) >= 0.01) {
+            $lines[] = $line('1200', $stock);
+        }
+        $this->books->postSourceEntry($source, $sourceId, $locationId,
+            \App\Support\BusinessTime::today(), $description, $lines, $actor);
+    }
+
     private function treasuryCode(PaymentMethod $method): string
     {
         return $method->type === 'cash' ? '1000' : '1010';

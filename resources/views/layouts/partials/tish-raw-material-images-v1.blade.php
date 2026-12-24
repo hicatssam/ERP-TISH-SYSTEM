@@ -1,5 +1,5 @@
 @if(auth()->user() && (request()->routeIs('products.index','inventory.*','stock-counts.*') || request()->is('inventory*','stock-counts*')))
-    @if(auth()->user()->isAdmin() && auth()->user()->can('products.view') && auth()->user()->can('products.update'))
+    @if(request()->routeIs('products.index','inventory.index') && auth()->user()->isAdmin() && auth()->user()->can('products.view') && auth()->user()->can('products.update'))
         <div style="display:flex;justify-content:flex-end;margin:0 0 12px"><a class="btn btn-outline" href="{{ route('products.raw-images.index') }}">مكتبة صور المواد الخام</a></div>
     @endif
     @if(!request()->routeIs('products.index'))

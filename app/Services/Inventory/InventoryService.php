@@ -401,6 +401,37 @@ class InventoryService
         });
     }
 
+    /**
+     * Give a balance that never had a cost its first one. An existing cost is an
+     * average of real purchases and is never replaced here.
+     */
+    public function setMissingUnitCost(int $locationId, int $productId, float $unitCost, int $userId): Inventory
+    {
+        return DB::transaction(function () use ($locationId, $productId, $unitCost, $userId): Inventory {
+            $inventory = $this->lockInventory($locationId, $productId);
+
+            if ((float) $inventory->unit_cost > 0 || (float) $inventory->quantity <= 0 || $unitCost <= 0) {
+                throw ValidationException::withMessages([
+                    'unit_cost' => 'تُضاف التكلفة هنا فقط لرصيد موجب بلا تكلفة.',
+                ]);
+            }
+
+            $inventory->update(['unit_cost' => $this->decimal($unitCost, 4)]);
+            ActivityLogger::log(
+                userId: $userId,
+                action: 'inventory.cost_added',
+                module: 'inventory',
+                recordType: 'inventories',
+                recordId: $inventory->id,
+                oldValues: ['unit_cost' => 0],
+                newValues: ['unit_cost' => $inventory->unit_cost],
+                metadata: ['quantity' => $inventory->quantity],
+            );
+
+            return $inventory->fresh();
+        });
+    }
+
     public function reserve(int $locationId, int $productId, float $quantity, int $userId, string $referenceType, int $referenceId): Inventory
     {
         $this->assertPositiveQuantity($quantity);

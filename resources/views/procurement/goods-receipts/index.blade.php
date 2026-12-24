@@ -4,8 +4,11 @@
     @include('procurement.partials.flash')
     <div class="page-actions">
         <div class="page-actions-title">سندات استلام المشتريات</div>
+        @if(\App\Http\Controllers\Procurement\QuickReceiptController::allows(auth()->user()))
+            <a class="btn btn-gold" href="{{ route('procurement.receive') }}">استلام بضاعة سريع</a>
+        @endif
         @can('goods_receipts.create')
-            <a class="btn btn-gold" href="{{ route('goods-receipts.create') }}">إنشاء سند استلام</a>
+            <a class="btn btn-outline" href="{{ route('goods-receipts.create') }}">سند من أمر شراء</a>
         @endcan
     </div>
     <div class="table-wrap">

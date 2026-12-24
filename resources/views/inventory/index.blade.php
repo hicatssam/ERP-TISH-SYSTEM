@@ -1,6 +1,11 @@
 @extends('layouts.app')
 @section('title','المخزون الحالي')
 @section('content')
+@if($errors->any())
+    <div class="alert alert-error" role="alert" style="margin-bottom:1rem">
+        @foreach(array_unique($errors->all()) as $error)<div>{{ $error }}</div>@endforeach
+    </div>
+@endif
 
 {{-- TISH-CURRENT-STOCK-V18 --}}
 
@@ -535,19 +540,18 @@
 
         <div class="tiv-actions">
 
-            @if(\Illuminate\Support\Facades\Route::has('stock-counts.index'))
-
-                <a class="btn btn-outline btn-sm"
-                   href="{{ route('stock-counts.index') }}">
-                    جرد المخزون
-                </a>
-
+            @if(\App\Http\Controllers\Procurement\QuickReceiptController::allows(auth()->user()))
+                <a class="btn btn-gold" href="{{ route('procurement.receive') }}">استلام بضاعة</a>
             @endif
 
-            <a class="btn btn-gold btn-sm"
-               href="{{ request()->fullUrl() }}">
-                تحديث الأرصدة
-            </a>
+            @can('inventory.count')
+                <a class="btn btn-outline"
+                   href="{{ route('inventory.entry', array_filter(['location_id' => $location?->id])) }}">
+                    إدخال وجرد المخزون
+                </a>
+            @endcan
+
+            <a class="btn btn-outline" href="{{ route('inventory.movements') }}">حركات المخزون</a>
 
         </div>
 
@@ -838,60 +842,7 @@
         </form>
 
         
-<div class="tish-v11-alert-grid">
-
-    <a class="tish-v11-alert"
-       href="{{ request()->fullUrlWithQuery(['stock'=>'negative','page'=>1]) }}">
-        <span>أرصدة سالبة</span>
-        <strong class="tiv-red">
-            {{ $summary['negative'] ?? 0 }}
-        </strong>
-        <small>عرض المواد التي تحتاج مراجعة</small>
-    </a>
-
-    <a class="tish-v11-alert"
-       href="{{ request()->fullUrlWithQuery(['stock'=>'unknown_cost','page'=>1]) }}">
-        <span>تكاليف ناقصة</span>
-        <strong class="tiv-amber">
-            {{ $summary['unknown_cost'] ?? 0 }}
-        </strong>
-        <small>رصيد موجب دون تكلفة موجبة</small>
-    </a>
-
-    <a class="tish-v11-alert"
-       href="{{ request()->fullUrlWithQuery(['stock'=>'missing','page'=>1]) }}">
-        <span>بلا سجل مخزون</span>
-        <strong>{{ $summary['missing'] ?? 0 }}</strong>
-        <small>مواد تحتاج مراجعة الأرصدة</small>
-    </a>
-
-    <a class="tish-v11-alert"
-       href="{{ request()->fullUrlWithQuery(['stock'=>'undated','page'=>1]) }}">
-        <span>صلاحية غير معروفة</span>
-        <strong class="tiv-amber">
-            {{ $summary['undated'] ?? 0 }}
-        </strong>
-        <small>دفعات تحتاج مراجعة الصلاحية</small>
-    </a>
-
-</div>
-
 <div class="tish-v11-tools">
-
-    <a class="btn btn-outline"
-       href="{{ route('inventory.opening-stock.index') }}">
-       المخزون الافتتاحي
-    </a>
-
-    <a class="btn btn-outline"
-       href="{{ route('inventory.movements') }}">
-       حركات المخزون
-    </a>
-
-    <a class="btn btn-outline"
-       href="{{ route('inventory.expiry.index') }}">
-       متابعة الصلاحية
-    </a>
 
     <button type="button"
             class="btn btn-outline"
@@ -965,6 +916,9 @@
 
                 <tbody>
 
+                @php
+                    $canWriteOff = auth()->user()->isAdmin() || auth()->user()->can('inventory.adjust');
+                @endphp
                 @forelse($paginator as $row)
 
                     @php
@@ -1065,6 +1019,18 @@
                                 عرض التفاصيل
 
                             </button>
+
+                            @if($canWriteOff && $row['on_hand'] > 0)
+                                <button type="button"
+                                    class="btn btn-ghost btn-sm"
+                                    data-write-off="{{ $row['product_id'] }}"
+                                    data-location="{{ $row['location_id'] }}"
+                                    data-name="{{ $row['name'] }}"
+                                    data-unit="{{ $row['unit'] }}"
+                                    data-max="{{ $row['on_hand'] }}">
+                                    هدر / تلف
+                                </button>
+                            @endif
 
                         </td>
 
@@ -1299,41 +1265,10 @@
 <style>
 /* TISH-INVENTORY-V11 */
 
-.tish-v11-alert-grid {
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:12px;
-    margin:14px 0;
-}
 
-.tish-v11-alert {
-    display:flex;
-    flex-direction:column;
-    gap:7px;
-    background:#fff;
-    border:1px solid #e5dce0;
-    border-radius:12px;
-    padding:14px;
-    color:#202938;
-    text-decoration:none!important;
-    transition:border-color .15s,background .15s;
-}
 
-.tish-v11-alert:hover {
-    border-color:#881337;
-    background:#fff8fa;
-}
 
-.tish-v11-alert strong {
-    font-size:24px;
-    font-weight:800;
-    font-variant-numeric:tabular-nums;
-}
 
-.tish-v11-alert small {
-    font-size:11px;
-    color:#64748b;
-}
 
 .tish-v11-tools {
     display:flex;
@@ -1449,21 +1384,9 @@
 }
 
 @media(max-width:900px) {
-    .tish-v11-alert-grid {
-        grid-template-columns:repeat(2,minmax(0,1fr));
-    }
 }
 
 @media(max-width:480px) {
-    .tish-v11-alert-grid {
-        gap:7px;
-    }
-    .tish-v11-alert {
-        padding:10px;
-    }
-    .tish-v11-alert strong {
-        font-size:20px;
-    }
 }
 
 @media print {
@@ -1570,4 +1493,56 @@
 })();
 </script>
 
+@if($canWriteOff)
+<dialog class="tiv-write-off" id="writeOff">
+    <form method="POST" action="{{ route('inventory.adjust') }}" data-confirm-bypass="1">
+        @csrf
+        <input type="hidden" name="token" value="{{ \Illuminate\Support\Str::uuid() }}">
+        <input type="hidden" name="location_id">
+        <input type="hidden" name="product_id">
+        <h2>إخراج من المخزون: <span data-name></span></h2>
+        <label class="form-label" for="writeOffQuantity">الكمية (<span data-unit></span>)</label>
+        <input class="form-input" id="writeOffQuantity" name="quantity" type="number" min="0.001" step="0.001" inputmode="decimal" required>
+        <small>الموجود <span dir="ltr" data-max></span></small>
+        <fieldset class="tiv-reasons">
+            <legend class="form-label">السبب</legend>
+            @foreach(\App\Services\Inventory\StockEntryService::WRITE_OFF_REASONS as $reason)
+                <label><input type="radio" name="reason" value="{{ $reason->value }}" @checked($loop->first)> {{ $reason->label() }}</label>
+            @endforeach
+        </fieldset>
+        <input class="form-input" name="note" maxlength="255" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة">
+        <div class="tiv-actions">
+            <button type="submit" class="btn btn-gold">إخراج الكمية</button>
+            <button type="button" class="btn btn-ghost" data-close>رجوع</button>
+        </div>
+    </form>
+</dialog>
+<style>
+.tiv-write-off{margin:auto;width:min(430px,calc(100vw - 2rem));padding:1.25rem;border:0;border-radius:14px;background:var(--surface);color:inherit}
+.tiv-write-off::backdrop{background:rgba(20,8,12,.55)}
+.tiv-write-off form{display:grid;gap:.7rem}
+.tiv-write-off h2{margin:0;font-size:1.1rem}
+.tiv-write-off .tiv-reasons{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:0;padding:0;border:0}
+.tiv-write-off .tiv-reasons label{display:flex;gap:.5rem;align-items:center;min-height:44px;padding:0 .75rem;border:1px solid var(--border);border-radius:10px}
+</style>
+<script>
+(() => {
+    const dialog = document.getElementById('writeOff');
+    const form = dialog.querySelector('form');
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-write-off]');
+        if (!button) return;
+        form.elements.product_id.value = button.dataset.writeOff;
+        form.elements.location_id.value = button.dataset.location;
+        form.elements.quantity.value = '';
+        form.elements.quantity.max = button.dataset.max;
+        ['name', 'unit', 'max'].forEach((key) => { dialog.querySelector(`[data-${key}]`).textContent = button.dataset[key]; });
+        dialog.showModal();
+        form.elements.quantity.focus();
+    });
+    dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+    form.addEventListener('submit', () => { form.querySelector('[type=submit]').disabled = true; });
+})();
+</script>
+@endif
 @endsection

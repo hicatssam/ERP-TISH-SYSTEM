@@ -15,7 +15,12 @@ class OpeningStockController extends Controller
 {
     public function index(Request $request): View
     {
-        $locationId = $request->integer('location_id');
+        $user = $request->user();
+        // A branch user only ever sees the branch they belong to.
+        $locationId = $user->isAdmin()
+            ? $request->integer('location_id')
+            : (int) $user->primaryLocation()?->id;
+        abort_unless($user->isAdmin() || $locationId > 0, 403);
         $q = trim((string) $request->input('q', ''));
         $dateFrom = (string) $request->input('date_from', '');
         $dateTo = (string) $request->input('date_to', '');
@@ -88,7 +93,9 @@ class OpeningStockController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        $locations = DB::table('locations')->orderBy('name')->get(['id', 'name']);
+        $locations = DB::table('locations')
+            ->when(! $user->isAdmin(), fn ($query) => $query->where('id', $locationId))
+            ->orderBy('name')->get(['id', 'name']);
 
         return view('inventory.opening-stock.index', [
             'movements' => $movements,
@@ -103,8 +110,13 @@ class OpeningStockController extends Controller
             ],
         ]);
     }
-    public function create(): View
+    public function create(): View|RedirectResponse
     {
+        // This form can only save drafts. The entry page also posts them.
+        if (auth()->user()->can('inventory.count')) {
+            return redirect()->route('inventory.entry');
+        }
+
         $locations = DB::table('locations')->orderBy('name')->get(['id', 'name']);
         $products = DB::table('products')
             ->whereNull('deleted_at')

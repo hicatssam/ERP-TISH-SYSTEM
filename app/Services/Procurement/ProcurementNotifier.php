@@ -15,6 +15,22 @@ class ProcurementNotifier
         'Accountant',
     ];
 
+    /** Shared, because every document service is given its own notifier. */
+    private static bool $muted = false;
+
+    /** Run several document steps as one operation, without a notice for each. */
+    public function silently(callable $work): mixed
+    {
+        $before = self::$muted;
+        self::$muted = true;
+
+        try {
+            return $work();
+        } finally {
+            self::$muted = $before;
+        }
+    }
+
     /**
      * @param array<int, string> $permissions
      */
@@ -28,6 +44,10 @@ class ProcurementNotifier
         array $permissions,
         array $extra = [],
     ): void {
+        if (self::$muted) {
+            return;
+        }
+
         $recipients = $this->recipients(
             $locationId,
             $permissions

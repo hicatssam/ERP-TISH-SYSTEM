@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Enums\MovementReason;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Inventory\AdjustInventoryRequest;
 use App\Models\Inventory;
 use App\Models\Location;
-use App\Services\Inventory\InventoryService;
+use App\Models\Product;
+use App\Services\Inventory\StockEntryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,7 +19,7 @@ use Illuminate\View\View;
 class InventoryController extends Controller
 {
     public function __construct(
-        private readonly InventoryService $inventoryService
+        private readonly StockEntryService $stockEntry
     ) {
     }
 
@@ -80,7 +82,7 @@ class InventoryController extends Controller
         ));
     }
 
-    public function show(Location $location): View
+    public function show(Location $location): RedirectResponse
     {
         $user = Auth::user();
 
@@ -95,29 +97,8 @@ class InventoryController extends Controller
             403
         );
 
-        return view(
-            'inventory.show',
-            [
-                'location' => $location,
-                'inventories' =>
-                    Inventory::query()
-                        ->whereHas('product', fn ($q) => $q->where('is_raw_material', true))
-                        ->with([
-                            'product.category',
-                            'product.locationProducts'
-                                => fn ($query) =>
-                                    $query->where(
-                                        'location_id',
-                                        $location->id
-                                    ),
-                        ])
-                        ->where(
-                            'location_id',
-                            $location->id
-                        )
-                        ->paginate(30),
-            ]
-        );
+        // The old per-branch page never had a view; the current stock page shows it.
+        return redirect()->route('inventory.index', ['location_id' => $location->id]);
     }
 
     public function adjust(
@@ -138,28 +119,19 @@ class InventoryController extends Controller
             403
         );
 
-        $this->inventoryService->adjust(
-            locationId:
-                (int) $validated['location_id'],
-            productId:
-                (int) $validated['product_id'],
-            quantity:
-                (float) $validated['quantity'],
-            reason:
-                $validated['reason'],
-            userId:
-                $user->id,
-            referenceType:
-                'manual_inventory_adjustments',
-            referenceId:
-                null,
-            note:
-                $validated['note'] ?? null,
+        $this->stockEntry->writeOff(
+            (int) $validated['location_id'],
+            Product::query()->findOrFail($validated['product_id']),
+            (float) $validated['quantity'],
+            MovementReason::from($validated['reason']),
+            $validated['note'] ?? null,
+            $validated['token'],
+            $user
         );
 
         return back()->with(
             'success',
-            'تم تعديل المخزون وتوثيق الحركة في السجل.'
+            'تم إخراج الكمية من المخزون وتسجيلها في الحركات.'
         );
     }
 }

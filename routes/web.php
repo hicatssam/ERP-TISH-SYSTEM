@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PaymentCheckoutSettingsController;
 use App\Http\Controllers\Inventory\InventoryController;
+use App\Http\Controllers\Inventory\StockEntryController;
 use App\Http\Controllers\Inventory\StockMovementController;
 use App\Http\Controllers\Inventory\StockCountController;
 use App\Http\Controllers\Inventory\StockRequestController;
@@ -322,6 +323,9 @@ Route::prefix('locations/{location}')
         });
 
         Route::middleware('can:inventory.count')->group(function () {
+            Route::get('inventory/entry', [StockEntryController::class, 'create'])->name('inventory.entry');
+            Route::post('inventory/entry', [StockEntryController::class, 'store'])->name('inventory.entry.store');
+
             Route::resource(
                 'stock-counts',
                 StockCountController::class

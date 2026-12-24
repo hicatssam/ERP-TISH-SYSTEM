@@ -1369,6 +1369,8 @@ document.addEventListener('DOMContentLoaded',function(){
                                 && !request()->routeIs('inventory.movements')
                                 && !request()->routeIs('inventory.expiry.index*')
                                 && !request()->routeIs('inventory.opening-stock.*')
+                                && !request()->routeIs('inventory.entry')
+                                && !request()->routeIs('inventory.reconciliation.*')
                                 ? 'active'
                                 : '' }}">
 
@@ -1383,7 +1385,19 @@ document.addEventListener('DOMContentLoaded',function(){
                             <span>المخزون الحالي</span>
 
                         </a>
-                            <a href="{{ route('inventory.opening-stock.index') }}" class="nav-item {{ request()->routeIs('inventory.opening-stock.*') ? 'active' : '' }}"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span>المخزون الافتتاحي</span></a>
+                        @if(\App\Http\Controllers\Procurement\QuickReceiptController::allows(auth()->user()))
+                            <a href="{{ route('procurement.receive') }}" class="nav-item {{ request()->routeIs('procurement.receive') ? 'active' : '' }}">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v11" /><path d="m7 10 5 5 5-5" /><path d="M4 16v4h16v-4" /></svg>
+                                <span>استلام بضاعة</span>
+                            </a>
+                        @endif
+
+                        @can('inventory.count')
+                            <a href="{{ route('inventory.entry') }}" class="nav-item {{ request()->routeIs('inventory.entry') ? 'active' : '' }}">
+                                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+                                <span>إدخال وجرد المخزون</span>
+                            </a>
+                        @endcan
 
                         <a href="{{ route('inventory.movements') }}" class="nav-item {{ request()->routeIs('inventory.movements') ? 'active' : '' }}">
 
@@ -1430,6 +1444,9 @@ document.addEventListener('DOMContentLoaded',function(){
 
                     @endcan
 
+                    <details class="nav-more" @if(request()->routeIs('stock-counts.*', 'inventory.reconciliation.*', 'inventory.opening-stock.*', 'stock-requests.*', 'stock-transfers.*')) open @endif>
+                    <summary class="nav-item"><span>عمليات أخرى</span></summary>
+
                     @can('inventory.count')
 
                         <a href="{{ route('stock-counts.index') }}" class="nav-item {{ request()->routeIs('stock-counts.*') ? 'active' : '' }}">
@@ -1442,7 +1459,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
                             </svg>
 
-                            <span>جرد المخزون</span>
+                            <span>جلسات الجرد</span>
 
                         </a>
 @auth
@@ -1513,6 +1530,12 @@ document.addEventListener('DOMContentLoaded',function(){
                         </a>
 
                     @endcanany
+
+                    @can('inventory.view')
+                            <a href="{{ route('inventory.opening-stock.index') }}" class="nav-item {{ request()->routeIs('inventory.opening-stock.*') ? 'active' : '' }}"><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span>سجل الرصيد الافتتاحي</span></a>
+                    @endcan
+
+                    </details>
 
                 </div>
 

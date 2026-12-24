@@ -293,7 +293,7 @@
             <div class="os-subtitle">إدارة الأرصدة الافتتاحية والدفعات</div>
         </div>
         <div class="os-actions">
-            <a href="{{ route('inventory.opening-stock.create') }}" class="os-btn os-btn-primary">+ تسجيل رصيد افتتاحي</a>
+            <a href="{{ route('inventory.opening-stock.create') }}" class="os-btn os-btn-primary">إدخال وجرد المخزون</a>
             @if (\Illuminate\Support\Facades\Route::has('stock-requests.index'))
                 <a href="{{ route('stock-requests.index') }}" class="os-btn os-btn-outline">طلبات المخزون</a>
             @endif
@@ -1052,11 +1052,4 @@
 }
 </style>
 
-
-<div dir="rtl" style="padding:12px">
-    <a class="btn btn-primary"
-       href="{{ route('inventory.opening-stock.create') }}">
-        إدارة المسودات
-    </a>
-</div>
 @endsection

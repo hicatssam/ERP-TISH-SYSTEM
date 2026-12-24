@@ -26,7 +26,8 @@ Mandatory rules (unchanged):
 - The default Cashier role has no `orders.update`, so unified edit is offered only after that permission is granted.
 
 ## Known gaps
-- No view exists for `categories.show`, `inventory.show` and `orders.live-list` (HTTP 500; nothing links to them).
+- No view exists for `categories.show` and `orders.live-list` (HTTP 500; nothing links to them).
+- Stock work has three everyday pages: `inventory.entry` (write what is on the shelf; `StockEntryService` posts only the difference and settles pending POS sales of completed orders), `procurement.receive` (`QuickReceiptService` makes order, receipt, invoice and cash payment through their own services) and the waste dialog on `inventory.index`. All three post to the ledger (1200 against 3000, 6300, 5000 or 2000). The older `stock-counts` approval still posts no journal.
 - Goods receipt and purchase return date inputs are still read as UTC.
 - Some POS partials (live alerts, order preview, table picker) still use browser dialogs.
 - The branch does not contain the newer commits of `main`.
