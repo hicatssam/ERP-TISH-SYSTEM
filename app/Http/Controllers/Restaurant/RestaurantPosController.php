@@ -734,6 +734,43 @@ class RestaurantPosController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
+    public function unifiedEditDetails(
+        Request $request,
+        Order $order,
+        \App\Services\Restaurant\PosUnifiedEditService $service
+    ): \Illuminate\Http\JsonResponse {
+        \App\Support\PosPermissions::require(
+            $request->user(),
+            'drafts.update'
+        );
+
+        $location = $this->context->resolveLocation(
+            $request->user(),
+            (int) $order->location_id
+        );
+
+        abort_unless(
+            $order->isRestaurantOrder()
+            && (int) $order->location_id === (int) $location->id,
+            403
+        );
+
+        $this->authorize('view', $order);
+        $this->authorize('update', $order);
+
+        $result = $service->saveDetails(
+            $order,
+            $request->user(),
+            $request->only([
+                'revision', 'customer_id', 'notes',
+                'discount_type', 'discount_value', 'discount_reason',
+            ])
+        );
+
+        return response()->json($result)
+            ->header('Cache-Control', 'no-store, private');
+    }
+
     public function queuedKitchenLines(Request $request, Order $order): \Illuminate\Http\JsonResponse
     {
         \App\Support\PosPermissions::require($request->user(), 'kitchen.view_queued');

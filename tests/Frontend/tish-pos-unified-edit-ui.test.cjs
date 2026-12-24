@@ -93,6 +93,22 @@ test('additions saved before printing stay on the next kitchen ticket', () => {
     assert.deepEqual(save({additionPrintTokens: ['a'], additionPrinted: true}, {token: 'b', appended_item_ids: [2]}), ['b']);
 });
 
+test('a percentage discount on an open order follows the items on the screen', () => {
+    const totals = (snapshot, rows) => {
+        const context = vm.createContext({cart: new Map(rows), unifiedEditState: {snapshot: {items: [], ...snapshot}}});
+        vm.runInContext(slice('    function unifiedEditTotals()', '    function getTotals()'), context);
+        const {total, discount, delta} = vm.runInContext('unifiedEditTotals()', context);
+        return [total, discount, delta];
+    };
+    const added = [['new', {unified_new: true, price: 9, quantity: 1}]];
+    const percent = {total: 15.3, subtotal: 17, discount_type: 'percentage', discount_value: 10, discount_amount: 1.7};
+    assert.deepEqual(totals(percent, []), [15.3, 1.7, 0]);
+    assert.deepEqual(totals(percent, added), [23.4, 2.6, 8.1]);
+    assert.deepEqual(totals({...percent, total: 12, discount_type: 'fixed', discount_value: 5, discount_amount: 5}, added), [21, 5, 9]);
+    assert.deepEqual(totals({total: 15.3, subtotal: 17, channel_discount_type: 'percentage',
+        channel_discount_value: 10, channel_discount_amount: 1.7}, added), [23.4, 0, 8.1]);
+});
+
 test('the cashier screen never opens a blocking browser dialog', () => {
     const blocking = /(?<![\w.])(?:window\.)?(?:confirm|alert|prompt)\(/;
     assert.doesNotMatch(view, blocking);

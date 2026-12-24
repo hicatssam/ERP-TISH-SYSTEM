@@ -2127,6 +2127,79 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
+    public function an_open_order_takes_a_customer_and_a_discount_and_the_books_follow(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+        foreach (['orders.view', 'restaurant_pos.discount.fixed', 'restaurant_pos.discount.percentage'] as $name) {
+            $f['cashier']->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
+        $this->actingAs($f['cashier']->fresh());
+        $total = (float) $order->total_amount;
+        $lines = $order->items()->get(['quantity', 'unit_price', 'line_total'])->toArray();
+        $tickets = $order->kitchenTickets()->count();
+        $stock = \App\Models\StockMovement::query()->count();
+        $open = fn () => $this->getJson(route('restaurant.pos.orders.unified-edit.snapshot', $order))->assertOk()->json('snapshot');
+        $save = fn (array $data, ?string $revision = null) => $this->postJson(
+            route('restaurant.pos.orders.unified-edit.details', $order),
+            $data + ['revision' => $revision ?? $open()['revision'], 'customer_id' => null, 'notes' => null,
+                'discount_type' => 'none', 'discount_value' => 0]);
+        $ledger = fn () => round((float) \App\Models\SalesLedgerEntry::query()->where('invoice_id', $order->invoice->id)
+            ->get()->sum(fn ($entry) => $entry->getRawOriginal('entry_type') === 'sale_cancellation'
+                ? -(float) $entry->amount : (float) $entry->amount), 2);
+        $this->assertSame(round($total, 2), $ledger());
+
+        $customer = \App\Models\Customer::query()->create(['name' => 'Open order customer', 'phone' => '0599000111',
+            'scope' => 'branch', 'location_id' => $f['branch']->id]);
+        $stale = $open()['revision'];
+
+        // A discount needs its reason, as on a new sale.
+        $save(['discount_type' => 'fixed', 'discount_value' => 1])->assertUnprocessable()->assertJsonValidationErrors('discount_reason');
+        $save(['customer_id' => $customer->id, 'notes' => 'بدون استعجال', 'discount_type' => 'fixed', 'discount_value' => 1,
+            'discount_reason' => 'تعويض عن التأخير'])->assertOk()->assertJsonPath('snapshot.customer_name', $customer->name);
+
+        $order->refresh();
+        $this->assertEqualsWithDelta($total - 1, (float) $order->total_amount, 0.001);
+        $this->assertSame($customer->id, (int) $order->customer_id);
+        $this->assertSame('بدون استعجال', $order->notes);
+        $invoice = $order->invoice()->first();
+        $this->assertSame($customer->id, (int) $invoice->customer_id);
+        $this->assertEqualsWithDelta($total - 1, (float) $invoice->total_amount, 0.001);
+        $this->assertEqualsWithDelta($total - 1, (float) $invoice->remaining_amount, 0.001);
+        $this->assertEqualsWithDelta(1, (float) $invoice->discount_amount, 0.001);
+        $this->assertSame(round($total - 1, 2), $ledger());
+        // Items, kitchen and stock are untouched.
+        $this->assertSame($lines, $order->items()->get(['quantity', 'unit_price', 'line_total'])->toArray());
+        $this->assertSame($tickets, $order->kitchenTickets()->count());
+        $this->assertSame($stock, \App\Models\StockMovement::query()->count());
+        $this->assertDatabaseHas('activity_logs', ['action' => 'restaurant.pos.order_details_updated', 'record_id' => $order->id]);
+
+        // An older copy of the order never overwrites a newer one.
+        $save([], $stale)->assertUnprocessable();
+        // Above the cashier's limit, without the permission, or another branch's customer.
+        $save(['discount_type' => 'percentage', 'discount_value' => 50, 'discount_reason' => 'خصم كبير جدًا'])
+            ->assertUnprocessable()->assertJsonValidationErrors('discount_value');
+        $foreign = \App\Models\Customer::query()->create(['name' => 'Elsewhere', 'phone' => '0599000222', 'scope' => 'branch',
+            'location_id' => Location::query()->create(['name' => 'Elsewhere', 'code' => 'SIM-ELSE', 'type' => 'branch', 'is_active' => true])->id]);
+        $save(['customer_id' => $foreign->id])->assertUnprocessable()->assertJsonValidationErrors('customer_id');
+        $this->assertEqualsWithDelta($total - 1, (float) $order->fresh()->total_amount, 0.001);
+
+        // Taking the discount off restores the price everywhere.
+        $save(['customer_id' => $customer->id])->assertOk();
+        $this->assertEqualsWithDelta($total, (float) $order->fresh()->total_amount, 0.001);
+        $this->assertSame(round($total, 2), $ledger());
+
+        $f['cashier']->syncPermissions($f['cashier']->fresh()->getAllPermissions()
+            ->reject(fn ($permission) => $permission->name === 'restaurant_pos.discount.fixed'));
+        $this->actingAs($f['cashier']->fresh());
+        $save(['discount_type' => 'fixed', 'discount_value' => 1, 'discount_reason' => 'تعويض عن التأخير'])->assertForbidden();
+
+        // Once money is on the invoice nothing changes from here.
+        $order->invoice->update(['paid_amount' => 1]);
+        $save(['customer_id' => null])->assertUnprocessable();
+        $this->assertSame($customer->id, (int) $order->fresh()->customer_id);
+    }
+
+    #[Test]
     public function a_sale_whose_answer_was_lost_is_found_by_its_token_only_by_its_cashier(): void
     {
         $f = $this->fixture();

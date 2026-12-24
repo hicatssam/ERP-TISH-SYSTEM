@@ -345,7 +345,13 @@ final class PosUnifiedEditService
                 'invoice_id' => (int) $invoice->id,
                 'invoice_number' => $invoice->invoice_number,
                 'customer_id' => $locked->customer_id,
+                'customer_name' => $locked->customer?->name,
                 'notes' => $locked->notes,
+                'discount_type' => (string) ($locked->discount_type ?: 'none'),
+                'discount_value' => (float) $locked->discount_value,
+                'channel_discount_type' => $locked->getRawOriginal('channel_discount_type'),
+                'channel_discount_value' => (float) $locked->channel_discount_value,
+                'channel_discount_amount' => (float) $locked->channel_discount_amount,
                 'payment_arrangement' =>
                     $locked->getRawOriginal(
                         'payment_arrangement'
@@ -371,6 +377,108 @@ final class PosUnifiedEditService
                     )
                 ),
             ];
+        }, 3);
+    }
+
+    /**
+     * Customer, order discount and notes of an order that is still unpaid.
+     * The price, invoice and ledger are updated by the ordinary order edit.
+     */
+    public function saveDetails(Order $order, User $actor, array $payload): array
+    {
+        $data = \Illuminate\Support\Facades\Validator::make($payload, [
+            'revision' => ['required', 'regex:/^[a-f0-9]{64}$/'],
+            'customer_id' => ['present', 'nullable', 'integer', 'min:1'],
+            'notes' => ['present', 'nullable', 'string', 'max:1000'],
+            'discount_type' => ['required', 'in:none,percentage,fixed'],
+            'discount_value' => ['present', 'nullable', 'numeric', 'min:0', 'max:999999', 'decimal:0,2'],
+            'discount_reason' => ['nullable', 'string', 'max:300'],
+        ])->validate();
+
+        $value = $data['discount_type'] === 'none' ? 0.0 : (float) $data['discount_value'];
+        $type = $value > 0 ? $data['discount_type'] : 'none';
+        $reason = trim((string) ($data['discount_reason'] ?? ''));
+
+        return DB::transaction(function () use ($order, $actor, $data, $type, $value, $reason): array {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $before = $this->snapshot($locked, $actor);
+
+            $this->requireCondition(
+                hash_equals($before['revision'], $data['revision']),
+                'تغير الطلب منذ فتحه. افتحه من جديد ثم أعد المحاولة.'
+            );
+            $this->requireCondition(
+                self::opensInCart($locked, $actor) && ! $before['has_payments']
+                && ! $before['has_allocations'] && ! $before['has_hospitality'],
+                'لا يتغير العميل أو الخصم من هنا بعد الدفع أو اعتماد الحساب.'
+            );
+
+            $customerId = $data['customer_id'] === null ? null : (int) $data['customer_id'];
+            if ($customerId !== null && $customerId !== (int) $locked->customer_id
+                && ! \App\Models\Customer::query()->availableAt((int) $locked->location_id)->whereKey($customerId)->exists()) {
+                throw ValidationException::withMessages(['customer_id' => 'هذا العميل غير متاح في هذا الفرع.']);
+            }
+
+            $repriced = $type !== $before['discount_type'] || abs($value - $before['discount_value']) > 0.0004;
+            if ($repriced) {
+                $this->requireCondition(
+                    (bool) $locked->sales_channel_id,
+                    'لا يمكن خصم طلب بلا قناة بيع. راجع المسؤول المالي.'
+                );
+                if ($value > 0) {
+                    // The same permission, limit and reason as on a new sale.
+                    $discount = ['discount_type' => $type, 'discount_value' => $value];
+                    \App\Support\PosPermissions::require($actor, 'discount.'.$type);
+                    \App\Support\PosManagerDiscountGuard::assertAllowed($discount, $actor);
+                    if (mb_strlen($reason) < 8) {
+                        throw ValidationException::withMessages([
+                            'discount_reason' => 'اكتب سبب الخصم (ثمانية أحرف على الأقل).',
+                        ]);
+                    }
+                }
+                $locked->forceFill(['discount_type' => $type, 'discount_value' => $value])->save();
+            }
+
+            app(\App\Services\Orders\OrderService::class)->updateOrder($locked, [
+                'customer_id' => $customerId,
+                'payment_arrangement' => $before['payment_arrangement'],
+                'notes' => trim((string) $data['notes']) ?: null,
+                // Unchanged quantities: only the price is worked out again.
+                'items' => $repriced ? $locked->items->map(fn ($item): array => [
+                    'id' => $item->id,
+                    'quantity' => (float) $item->quantity,
+                    'kitchen_notes' => $item->kitchen_notes,
+                ])->all() : [],
+            ], $actor);
+
+            $saved = Order::query()->findOrFail($locked->id);
+            $after = $this->snapshot($saved, $actor);
+
+            $this->requireCondition(
+                abs($after['subtotal'] - $before['subtotal']) < 0.005
+                && ($repriced || abs($after['total'] - $before['total']) < 0.005)
+                && abs((float) $saved->invoice->total_amount - $after['total']) < 0.005
+                && abs($after['remaining'] - $after['total']) < 0.005
+                && $after['total'] >= 0,
+                'فشل التحقق من التسوية المالية.'
+            );
+
+            \App\Models\ActivityLog::query()->create([
+                'user_id' => $actor->id,
+                'action' => 'restaurant.pos.order_details_updated',
+                'module' => 'restaurant',
+                'record_type' => 'orders',
+                'record_id' => $saved->id,
+                'old_values' => \Illuminate\Support\Arr::only($before, ['customer_id', 'notes', 'discount_type', 'discount_value', 'total']),
+                'new_values' => \Illuminate\Support\Arr::only($after, ['customer_id', 'notes', 'discount_type', 'discount_value', 'total']),
+                'metadata' => [
+                    'location_id' => $saved->location_id,
+                    'manual_discount_reason' => $repriced && $value > 0 ? $reason : null,
+                ],
+                'created_at' => now(),
+            ]);
+
+            return ['ok' => true, 'snapshot' => $after];
         }, 3);
     }
 

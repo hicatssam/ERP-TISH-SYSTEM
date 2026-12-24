@@ -4898,10 +4898,14 @@ body.rb-pos-mode {
 #rbPosRoot .rb-action-cancel {color:#b42318}
 /* A new sale prints from the payment window; an open order has its own set. */
 #rbPosRoot .rb-order-panel:not(.tish-editing) .tish-open-order-only,
-#rbPosRoot .rb-order-panel.tish-editing :is(#rbSaveDraftBtn, #rbCancelCartBtn, #tishPaymentShortcuts, #tishCheckoutShortcuts, .rb-order-top-controls) {display:none!important}
+#rbPosRoot .rb-order-panel.tish-editing :is(#rbSaveDraftBtn, #rbCancelCartBtn, #tishPaymentShortcuts, .rb-order-top-controls) {display:none!important}
 #rbPosRoot .rb-order-panel.tish-editing #rbKotPrintBtn {grid-column:1/-1}
 #rbUnifiedEditBanner {flex:0 0 auto;margin:4px 0;padding:7px 10px;border:1px solid #86b89b;border-radius:9px;background:#eaf5ee;color:#166534;font-size:12px}
 #rbUnifiedEditBanner[hidden] {display:none}
+.tish-order-details label {display:grid;gap:4px;margin-bottom:10px;font-size:13px;font-weight:700}
+.tish-order-details [hidden] {display:none!important}
+.tish-order-details fieldset {margin:0;padding:0;border:0}
+.tish-order-details :is(input,select) {width:100%;min-height:42px;box-sizing:border-box;padding:6px 10px;border:1px solid #86b89b;border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:16px}
 #rbUnifiedEditBanner > div {display:flex;align-items:center;gap:6px}
 #rbUnifiedEditBanner strong {flex:1;min-width:0;font-size:13px}
 #rbUnifiedEditBanner strong {line-height:1.5}
@@ -7433,6 +7437,8 @@ document.addEventListener('DOMContentLoaded', () => {
         billPrintBtn.querySelector('.rb-action-title').textContent = unifiedEditActive()
             ? 'طباعة الفاتورة' : 'إتمام وطباعة';
 
+        unifiedEditRemember();
+
         if (!unifiedEditActive()) {
             banner.replaceChildren();
             return;
@@ -7447,7 +7453,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         banner.innerHTML = `
             <div>
-                <strong>${escapeHtml(table?.name || 'طلب مفتوح')}<small>${escapeHtml(state.snapshot.order_number)}</small></strong>
+                <strong>${escapeHtml(table?.name || 'طلب مفتوح')}<small>${escapeHtml([state.snapshot.order_number, state.snapshot.customer_name].filter(Boolean).join(' — '))}</small></strong>
                 ${table ? '<button type="button" data-unified-edit-table>خيارات الطاولة</button>' : ''}
                 <button type="button" data-unified-edit-exit>إغلاق الطلب</button>
             </div>
@@ -7501,6 +7507,40 @@ document.addEventListener('DOMContentLoaded', () => {
             || [...cart.values()].some(row => row.unified_new));
     }
 
+    // The open order survives a page refresh in this tab, for this cashier only.
+    const unifiedEditOpenKey = 'tish_open_order_v1_' + cashierUserId + '_' + locationId;
+
+    function unifiedEditRemember() {
+        try {
+            if (!unifiedEditActive()) { sessionStorage.removeItem(unifiedEditOpenKey); return; }
+            const {endpoint, snapshot, table, additionPrintTokens, additionPrinted} = unifiedEditState;
+            sessionStorage.setItem(unifiedEditOpenKey, JSON.stringify({
+                endpoint, order_id: snapshot.order_id, table, additionPrintTokens, additionPrinted
+            }));
+        } catch (_) {}
+    }
+
+    async function unifiedEditReopen() {
+        let last = null;
+        try { last = JSON.parse(sessionStorage.getItem(unifiedEditOpenKey) || 'null'); } catch (_) {}
+        // Something newer on the screen always wins.
+        if (!last?.endpoint || unifiedEditActive() || cart.size || rbSubmitting || tishRecoveryAttempt()) return;
+        if (!await window.tishOpenOrderInCart(last.endpoint, last.order_id, last.table)) {
+            unifiedEditRemember();
+            return;
+        }
+        // Paid meanwhile, perhaps on another screen: nothing is left to do here.
+        if (unifiedEditRestricted()) {
+            unifiedEditClose();
+            statusMessage('الطلب الذي كان مفتوحًا تم دفعه.');
+            return;
+        }
+        unifiedEditState.additionPrintTokens = last.additionPrintTokens;
+        unifiedEditState.additionPrinted = last.additionPrinted;
+        unifiedEditRemember();
+    }
+    window.addEventListener('load', () => void unifiedEditReopen());
+
     /** Leaves an open order that has nothing unsaved; true when none is open any more. */
     function unifiedEditLeaveClean() {
         if (!unifiedEditActive()) return true;
@@ -7523,6 +7563,140 @@ document.addEventListener('DOMContentLoaded', () => {
         else tishRestoreFreshSale();
     }
 
+    /** Customer, discount and notes of the open order; saved on the order itself. */
+    function unifiedEditDetails(focus) {
+        const state = unifiedEditState;
+        if (!state || state.busy || state.pendingPayload) return;
+        if (unifiedEditRestricted()) {
+            statusMessage('لا يتغير العميل أو الخصم من هنا بعد الدفع.', 'error');
+            return;
+        }
+
+        const saved = state.snapshot;
+        const dialog = document.createElement('dialog');
+        const mayDiscount = !!document.querySelector('[data-tish-checkout-focus="rbDiscountType"]')?.getClientRects().length;
+        dialog.className = 'tish-pos-ask tish-order-details';
+        dialog.dir = 'rtl';
+        dialog.innerHTML = `
+            <form>
+                <h3>العميل والخصم — ${escapeHtml(saved.order_number)}</h3>
+                <label>العميل
+                    <input type="search" name="search" placeholder="ابحث بالاسم أو رقم الجوال" autocomplete="off">
+                    <select name="customer_id"></select>
+                </label>
+                <fieldset ${mayDiscount ? '' : 'hidden'}>
+                    <label>نوع الخصم<select name="discount_type">
+                        <option value="none">بدون خصم</option>
+                        <option value="percentage">نسبة %</option>
+                        <option value="fixed">قيمة ثابتة ₪</option>
+                    </select></label>
+                    <label>قيمة الخصم<input type="number" name="discount_value" min="0" step="0.01" inputmode="decimal"></label>
+                    <label data-reason>سبب الخصم *<input name="discount_reason" maxlength="300" placeholder="مثال: تعويض عن تأخر الطلب"></label>
+                </fieldset>
+                <label>ملاحظات الطلب<textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+                <p role="alert" class="is-error"></p>
+                <div class="tish-pos-ask-actions">
+                    <button type="submit">حفظ</button>
+                    <button type="button" data-back>رجوع</button>
+                </div>
+            </form>`;
+
+        const fields = dialog.querySelector('form').elements;
+        const problem = dialog.querySelector('[role=alert]');
+        const changed = () => fields.discount_type.value !== saved.discount_type
+            || (fields.discount_type.value !== 'none' && Number(fields.discount_value.value) !== Number(saved.discount_value));
+        const sync = () => {
+            const none = fields.discount_type.value === 'none';
+            fields.discount_value.closest('label').hidden = none;
+            dialog.querySelector('[data-reason]').hidden = none || !changed();
+        };
+        const listCustomers = () => {
+            const query = fields.search.value.trim().toLowerCase();
+            const chosen = fields.customer_id.value;
+            const options = [...customerSelect.options].filter(option => !query || option.value === chosen
+                || option.textContent.toLowerCase().includes(query));
+            fields.customer_id.replaceChildren(...options.map(option => new Option(option.textContent.trim(), option.value)));
+            const match = query && options.find(option => option.value && option.textContent.toLowerCase().includes(query));
+            fields.customer_id.value = match ? match.value : chosen;
+        };
+
+        listCustomers();
+        if (saved.customer_id && ![...fields.customer_id.options].some(option => Number(option.value) === Number(saved.customer_id))) {
+            fields.customer_id.add(new Option(saved.customer_name || 'العميل الحالي', saved.customer_id));
+        }
+        fields.customer_id.value = String(saved.customer_id || '');
+        fields.discount_type.value = saved.discount_type;
+        fields.discount_value.value = Number(saved.discount_value) || '';
+        fields.notes.value = saved.notes || '';
+        sync();
+
+        fields.search.addEventListener('input', listCustomers);
+        fields.discount_type.addEventListener('change', sync);
+        fields.discount_value.addEventListener('input', sync);
+        dialog.querySelector('[data-back]').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('cancel', event => { if (state.busy) event.preventDefault(); });
+        dialog.addEventListener('close', () => dialog.remove());
+        dialog.querySelector('form').addEventListener('submit', async event => {
+            event.preventDefault();
+            if (state.busy || unifiedEditState !== state) return;
+
+            const none = fields.discount_type.value === 'none' || !(Number(fields.discount_value.value) > 0);
+            if (!none && changed() && fields.discount_reason.value.trim().length < 8) {
+                problem.textContent = 'اكتب سبب الخصم (ثمانية أحرف على الأقل).';
+                fields.discount_reason.focus();
+                return;
+            }
+
+            state.busy = true;
+            unifiedEditBanner();
+            fields[fields.length - 2].disabled = true;
+            problem.textContent = '';
+            let done = false;
+            try {
+                const response = await fetch(state.endpoint + '/details', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json', 'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value
+                    },
+                    body: JSON.stringify({
+                        revision: saved.revision,
+                        customer_id: Number(fields.customer_id.value) || null,
+                        notes: fields.notes.value.trim() || null,
+                        discount_type: none ? 'none' : fields.discount_type.value,
+                        discount_value: none ? 0 : Number(fields.discount_value.value),
+                        discount_reason: fields.discount_reason.value.trim() || null
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok || data.ok !== true) {
+                    throw Error(Object.values(data.errors || {}).flat()[0] || data.message || 'تعذر الحفظ.');
+                }
+                done = true;
+            } catch (error) {
+                problem.textContent = error instanceof TypeError
+                    ? 'انقطع الاتصال. ارجع وافتح الطلب من جديد لتتأكد إن كان التغيير محفوظًا.' : error.message;
+            } finally {
+                state.busy = false;
+                fields[fields.length - 2].disabled = false;
+                unifiedEditBanner();
+            }
+            if (!done) return;
+
+            dialog.close();
+            await window.tishOpenOrderInCart(state.endpoint, saved.order_id, state.table);
+            window.dispatchEvent(new CustomEvent('tish:account-refresh'));
+            if (unifiedEditActive()) {
+                statusMessage(`تم الحفظ. الإجمالي ${money(Number(unifiedEditState.snapshot.total))}.`, 'success');
+            }
+        });
+
+        document.body.append(dialog);
+        dialog.showModal();
+        ({rbCustomerSelect: fields.search, rbDiscountType: fields.discount_type}[focus] || fields.notes).focus();
+    }
+
     /** Payment and kitchen buttons on an open order save its changes first. */
     async function unifiedEditSaveThen(next) {
         if (!unifiedEditActive() || unifiedEditState.busy
@@ -7533,9 +7707,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.tishOpenOrderInCart = async (endpoint, orderId, table = null) => {
+        const same = unifiedEditActive() && Number(unifiedEditState.snapshot.order_id) === Number(orderId)
+            ? unifiedEditState : null;
         await unifiedEditLoad(endpoint, orderId);
-        if (!unifiedEditActive() || Number(unifiedEditState.snapshot.order_id) !== Number(orderId)) return false;
+        if (!unifiedEditActive() || unifiedEditState === same || Number(unifiedEditState.snapshot.order_id) !== Number(orderId)) return false;
         unifiedEditState.table = table;
+        if (same) {
+            // Saved additions that are not on paper yet stay on the next ticket.
+            unifiedEditState.additionPrintTokens = same.additionPrintTokens;
+            unifiedEditState.additionPrinted = same.additionPrinted;
+        }
         unifiedEditBanner();
         return true;
     };
@@ -8702,16 +8883,26 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        const total = originalTotal + additions - reductions;
+        // A percentage follows the items, rounded down as on the server.
+        const delta = additions - reductions;
+        const share = (type, value, base, saved) => delta && type === 'percentage'
+            ? Math.floor(base * Number(value) / 100 + 1e-6) : saved;
+        const oldDiscount = cents(snapshot.discount_amount || 0);
+        const oldChannel = cents(snapshot.channel_discount_amount || 0);
+        const subtotal = originalSubtotal + delta;
+        const discount = share(snapshot.discount_type, snapshot.discount_value, subtotal, oldDiscount);
+        const channelDiscount = share(snapshot.channel_discount_type, snapshot.channel_discount_value,
+            subtotal - discount, oldChannel);
+        const total = originalTotal + delta - (discount - oldDiscount) - (channelDiscount - oldChannel);
 
         return {
             originalTotal: originalTotal / 100,
             additions: additions / 100,
             reductions: reductions / 100,
-            delta: (additions - reductions) / 100,
-            subtotal: (originalSubtotal + additions - reductions) / 100,
-            discount: Number(snapshot.discount_amount || 0),
-            channelDiscount: 0,
+            delta: (total - originalTotal) / 100,
+            subtotal: subtotal / 100,
+            discount: discount / 100,
+            channelDiscount: channelDiscount / 100,
             total: total / 100
         };
     }
@@ -9716,6 +9907,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (openPosPrint(url.href, () => {}) && kind === 'kitchen') {
             state.additionPrinted = true;
+            unifiedEditRemember();
         }
 
         return true;
@@ -12974,7 +13166,9 @@ async function submitOrder(action) {
     document.getElementById('tishCheckoutShortcuts')?.addEventListener('click', e => {
         const button = e.target.closest('[data-tish-checkout-focus]');
         if (!button) return;
-        tishOpenMiniDetails(button.dataset.tishCheckoutFocus);
+        const field = button.dataset.tishCheckoutFocus;
+        if (unifiedEditActive()) unifiedEditSaveThen(() => unifiedEditDetails(field));
+        else tishOpenMiniDetails(field);
     });
 
     saveDraftBtn.addEventListener('click', saveLocalDraft);

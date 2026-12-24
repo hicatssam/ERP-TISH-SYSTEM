@@ -195,6 +195,11 @@ Route::middleware([
                 [RestaurantPosController::class, 'unifiedEditSave']
             )->name('pos.orders.unified-edit.save');
 
+            Route::post(
+                '/pos/orders/{order}/unified-edit/details',
+                [RestaurantPosController::class, 'unifiedEditDetails']
+            )->name('pos.orders.unified-edit.details');
+
             Route::get('/pos/orders/{order}/queued-lines', [RestaurantPosController::class, 'queuedKitchenLines'])
                 ->name('pos.orders.queued-lines');
             Route::post('/pos/orders/{order}/cancel-queued-line', [RestaurantPosController::class, 'cancelQueuedKitchenLine'])

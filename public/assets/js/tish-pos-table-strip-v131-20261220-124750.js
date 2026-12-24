@@ -3088,9 +3088,13 @@ if (!table.close_url) {
             markSelected();
         }
 
-        async function load() {
-            if (loading || busy) return;
+        let reload = false;
 
+        async function load() {
+            // Asked while another answer is on its way: that one may be too old.
+            if (loading || busy) { reload = loading; return; }
+
+            reload = false;
             loading = true;
             refresh.disabled = true;
 
@@ -3118,6 +3122,7 @@ if (!table.close_url) {
                 loading = false;
                 refresh.disabled = false;
                 list.querySelectorAll('button').forEach(b => b.disabled = false);
+                if (reload) void load();
             }
         }
 
