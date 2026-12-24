@@ -11,6 +11,7 @@ use App\Services\Inventory\TishUsableStockService;
 use App\Support\StockUnit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -61,7 +62,9 @@ class StockEntryController extends Controller
             })->sortBy([['category', 'asc'], ['name', 'asc']])->values(),
             'drafts' => DB::table('opening_stock_drafts')->where('created_by', $request->user()->id)
                 ->where('status', 'draft')->where('location_id', $location->id)
-                ->orderByDesc('updated_at')->limit(5)->get(['token', 'updated_at']),
+                ->orderByDesc('updated_at')->limit(5)->get(['token', 'updated_at'])
+                // The query builder gives the time as text; the page shows it in the restaurant's time.
+                ->each(fn (object $draft) => $draft->updated_at = Carbon::parse($draft->updated_at)),
         ]);
     }
 

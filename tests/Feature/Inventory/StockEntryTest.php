@@ -308,6 +308,21 @@ class StockEntryTest extends TestCase
     }
 
     #[Test]
+    public function the_count_page_opens_with_a_saved_draft_and_offers_it(): void
+    {
+        $meat = $this->material('Meat');
+        $token = (string) Str::uuid();
+        DB::table('opening_stock_drafts')->insert(['token' => $token, 'created_by' => $this->admin->id, 'location_id' => $this->branch->id,
+            'status' => 'draft', 'payload' => json_encode(['items' => [['product_id' => $meat->id, 'quantity' => 4]]]), 'revision' => 1,
+            'created_at' => '2026-12-20 20:00:00', 'updated_at' => '2026-12-20 20:00:00']);
+
+        $this->actingAs($this->admin)->get(route('inventory.entry'))->assertOk()
+            ->assertSee(route('inventory.opening-stock.drafts.show', $token), false)
+            ->assertSee('فتح مسودة 12/20 10:00 مساءً');
+        $this->getJson(route('inventory.opening-stock.drafts.show', $token))->assertOk()->assertJsonPath('payload.items.0.quantity', 4);
+    }
+
+    #[Test]
     public function older_count_pages_lead_to_the_one_count_page(): void
     {
         $this->actingAs($this->admin);
