@@ -3364,6 +3364,19 @@ window.tishCollectionV72 = (() => {
 
     <div class="rb-drawer-section">
         <div class="rb-drawer-section-title" id="rbServerOrdersTitle">آخر الطلبات المسجلة</div>
+        <div id="rbReceiptFilters" class="rb-receipt-filters" hidden>
+            <div role="group" aria-label="الفترة">
+                @foreach(['today' => 'اليوم', 'yesterday' => 'أمس', 'week' => '7 أيام', 'all' => 'كل الأيام'] as $value => $label)
+                    <button type="button" data-receipt-filter="period:{{ $value }}">{{ $label }}</button>
+                @endforeach
+            </div>
+            <div role="group" aria-label="حالة الفاتورة">
+                @foreach(['all' => 'الكل', 'open' => 'عليها باقي', 'paid' => 'مدفوعة', 'refunded' => 'مستردة', 'cancelled' => 'ملغاة'] as $value => $label)
+                    <button type="button" data-receipt-filter="state:{{ $value }}">{{ $label }}</button>
+                @endforeach
+            </div>
+        </div>
+        <div id="rbReceiptSummary" class="rb-receipt-summary" hidden></div>
         <button type="button" id="rbRefreshRecentOrders" class="rb-load-more" hidden>تحديث الطلبات والحالات</button>
         @include('restaurant.pos.partials.recent-orders')
 @include('restaurant.pos.partials.refund-window')
@@ -6277,6 +6290,37 @@ body.rb-pos-mode {
     border:1px solid var(--rb-border);
     background:var(--rb-soft);color:var(--rb-text);
 }
+.rb-drawer .rb-load-more[hidden]{display:none}
+.rb-receipt-filters:not([hidden]){display:grid;gap:7px;margin:8px 0 10px}
+.rb-receipt-filters>div{display:flex;gap:6px;flex-wrap:wrap}
+.rb-receipt-filters button{flex:1 1 auto;min-height:40px;padding:6px 10px;border:1px solid var(--rb-border);border-radius:9px;background:#fff;color:var(--rb-text);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.rb-receipt-filters button[aria-pressed=true]{background:var(--rb-orange);border-color:var(--rb-orange);color:#fff}
+.rb-receipt-filters button:disabled{opacity:.45;cursor:default}
+.rb-receipt-summary:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;padding:10px;border-radius:12px;background:var(--rb-soft);text-align:center}
+.rb-receipt-summary small{display:block;color:var(--rb-muted);font-size:11px}
+.rb-receipt-summary b{font-size:13px;white-space:nowrap}
+.rb-receipt{margin-bottom:10px;padding:12px 14px;border:1px solid var(--rb-border);border-radius:14px;background:#fff;color:var(--rb-text)}
+.rb-receipt header,.rb-receipt-sum,.rb-receipt-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rb-receipt header strong{display:block;font-size:14px;font-weight:900}
+.rb-receipt header small,.rb-receipt-meta{color:var(--rb-muted);font-size:12px}
+.rb-receipt-state{padding:4px 9px;border-radius:8px;background:#f3e8ec;color:#7a1236;font-size:11px;font-weight:900;white-space:nowrap}
+.rb-receipt-state[data-state=paid]{background:#e3f4e8;color:#14602c}
+.rb-receipt-state[data-state=open],.rb-receipt-state[data-state=partial]{background:#fff0d6;color:#7a4a00}
+.rb-receipt-state[data-state=cancelled]{background:#fbe3e3;color:#9b1c1c}
+.rb-receipt-meta{display:grid;margin:6px 0;line-height:1.7;overflow-wrap:anywhere}
+.rb-receipt-sum{justify-content:flex-start;flex-wrap:wrap;font-size:12px}
+.rb-receipt-sum b{font-size:17px}
+.rb-receipt-sum em{margin-inline-start:auto;color:#8a4b00;font-style:normal;font-weight:900}
+.rb-receipt details{margin-top:6px;font-size:12px}
+.rb-receipt summary{min-height:36px;padding:8px 0;color:var(--rb-orange);font-weight:800;cursor:pointer}
+.rb-receipt hr{margin:5px 0;border:0;border-top:1px dashed var(--rb-border)}
+.rb-receipt-line{align-items:flex-start;padding:3px 0}
+.rb-receipt-line span,.rb-receipt-line b{overflow-wrap:anywhere}
+.rb-receipt-line.is-total{font-size:14px;font-weight:900}
+.rb-receipt-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rb-receipt-actions>*{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:42px;padding:6px 10px;border:1px solid var(--rb-border);border-radius:10px;background:var(--rb-soft);color:var(--rb-orange);font:inherit;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
+.rb-receipt-actions .is-main{background:#16803c;border-color:#16803c;color:#fff}
+.rb-receipt-actions .is-danger{background:#fff;border-color:#e7b0b0;color:#b42336}
 .rb-drawer-empty{
     margin:12px 0;
     padding:25px 16px;
@@ -11441,43 +11485,120 @@ function openCheckout(action = 'bill_payment') {
         loadQrOrders(1, true);
     });
 
-    async function loadReceiptSearch() {
+    const receiptFilters = document.getElementById('rbReceiptFilters');
+    const receiptSummary = document.getElementById('rbReceiptSummary');
+    const receiptChoice = {period: 'today', state: 'all'};
+
+    function receiptCard(order) {
+        const when = order.issued_at ? new Date(order.issued_at) : null;
+        const stamp = when ? new Intl.DateTimeFormat('ar-u-nu-latn', {
+            timeZone: 'Asia/Gaza', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit'
+        }).format(when) : '';
+        const line = (name, value, kind = '') =>
+            `<div class="rb-receipt-line ${kind}"><span>${escapeHtml(name)}</span><b>${value}</b></div>`;
+        const print = (url, label) => url
+            ? `<a href="${escapeHtml(url)}" data-pos-print="1">${label}</a>` : '';
+        const card = document.createElement('article');
+        card.className = 'rb-receipt';
+        card.innerHTML = `
+            <header>
+                <div><strong>${escapeHtml(order.number)}</strong><small>${escapeHtml(order.invoice_number || '')}</small></div>
+                <span class="rb-receipt-state" data-state="${escapeHtml(order.state)}">${escapeHtml(order.state_label)}</span>
+            </header>
+            <div class="rb-receipt-meta">
+                <span>${escapeHtml([stamp, order.service, order.table].filter(Boolean).join(' · '))}</span>
+                <span>${escapeHtml([order.customer, order.phone].filter(Boolean).join(' · '))}</span>
+            </div>
+            <div class="rb-receipt-sum">
+                <b>${money(order.total)}</b>
+                <span>${escapeHtml(order.payments.map(payment => payment.name + (payment.pending ? ' (بانتظار التحقق)' : '')).join(' + ') || 'بدون دفعات')}</span>
+                ${order.remaining > 0.004 ? `<em>باقي ${money(order.remaining)}</em>` : ''}
+            </div>
+            <details>
+                <summary>التفاصيل (${order.items.length} أصناف)</summary>
+                ${order.items.map(item => line(`${item.name} ×${item.quantity}`, money(item.total))).join('')}
+                <hr>
+                ${order.discount > 0.004 ? line('المجموع الفرعي', money(order.subtotal)) + line('الخصم', '-' + money(order.discount)) : ''}
+                ${line('الإجمالي', money(order.total), 'is-total')}
+                ${order.payments.map(payment => line(payment.name + (payment.pending ? ' (بانتظار التحقق)' : ''), money(payment.amount))).join('')}
+                ${order.refunded > 0.004 ? line('المسترد', '-' + money(order.refunded)) : ''}
+                ${order.notes ? line('ملاحظات', escapeHtml(order.notes)) : ''}
+                ${line('الكاشير', escapeHtml(order.cashier || '—'))}
+                ${line('الحسابات', order.posted ? 'مرحّلة' : 'لا يوجد قيد بيع')}
+            </details>
+            <div class="rb-receipt-actions">
+                ${print(order.print_url, 'طباعة الفاتورة')}
+                ${print(order.kitchen_print_url, 'المطبخ')}
+                ${print(order.combined_print_url, 'الورقتين')}
+                ${order.open_url ? `<button type="button" class="is-main" data-unified-edit-url="${escapeHtml(order.open_url)}" data-unified-edit-order="${order.id}">فتح وتحصيل</button>` : ''}
+                ${order.cancel_url ? `<a class="is-danger" data-tish-direct-cancel="1" href="${escapeHtml(order.cancel_url)}">إلغاء الطلب</a>` : ''}
+            </div>`;
+        return card;
+    }
+
+    async function loadReceiptSearch(before = null) {
         const request = ++receiptRequest;
-        serverOrdersList.innerHTML = '<div class="rb-drawer-empty">جار البحث في الفواتير...</div>';
+        const term = drawerSearchInput.value.trim();
+        if (!before) {
+            serverOrdersList.innerHTML = '<div class="rb-drawer-empty">جار البحث في الفواتير...</div>';
+            receiptSummary.hidden = true;
+        }
+        receiptFilters.querySelectorAll('button').forEach(button => {
+            const [name, value] = button.dataset.receiptFilter.split(':');
+            button.setAttribute('aria-pressed', String(receiptChoice[name] === value));
+            button.disabled = name === 'period' && term !== '';
+        });
         const url = new URL(receiptSearchUrl, window.location.origin);
         url.searchParams.set('location_id', String(locationId));
-        if (drawerSearchInput.value.trim()) url.searchParams.set('q', drawerSearchInput.value.trim());
+        url.searchParams.set('period', receiptChoice.period);
+        url.searchParams.set('state', receiptChoice.state);
+        if (term) url.searchParams.set('q', term);
+        if (before) url.searchParams.set('before', String(before));
         try {
-            const response = await fetch(url, {headers: {Accept: 'application/json'}, credentials: 'same-origin'});
+            const response = await fetch(url, {headers: {Accept: 'application/json'}, credentials: 'same-origin', cache: 'no-store'});
             if (!response.ok) throw new Error('تعذر البحث');
             const data = await response.json();
             if (request !== receiptRequest || drawerMode !== 'receipts') return;
-            serverOrdersList.replaceChildren();
-            (data.orders || []).forEach(order => {
-                const card = document.createElement('a');
-                card.href = order.print_url;
-                card.dataset.posPrint = '1';
-                card.className = 'rb-server-order-card';
-                card.innerHTML = `<div class="rb-server-order-top"><strong>${escapeHtml(order.number)}</strong><span>فاتورة</span></div>
-                    <div class="rb-server-order-meta"><span>${escapeHtml(order.invoice_number || '')}</span><span>إعادة الطباعة</span></div>`;
-                const wrapper = document.createElement('div');
-                wrapper.appendChild(card);
-                for (const [url,label] of [[order.kitchen_print_url,'إعادة طباعة المطبخ'],[order.combined_print_url,'إعادة طباعة الورقتين']]) {
-                    if (!url) continue;
-                    const link = document.createElement('a');
-                    link.href=url; link.dataset.posPrint='1';
-                    link.className='rb-reprint-link'; link.textContent=label;
-                    wrapper.appendChild(link);
-                }
-                serverOrdersList.appendChild(wrapper);
-            });
+            if (!before) serverOrdersList.replaceChildren();
+            serverOrdersList.querySelector('[data-receipt-more]')?.remove();
+            serverOrdersList.append(...(data.orders || []).map(receiptCard));
+            if (data.next) {
+                const more = document.createElement('button');
+                more.type = 'button';
+                more.className = 'rb-load-more';
+                more.dataset.receiptMore = '1';
+                more.textContent = 'عرض فواتير أقدم';
+                more.addEventListener('click', () => { more.disabled = true; loadReceiptSearch(data.next); });
+                serverOrdersList.append(more);
+            }
+            if (data.summary) {
+                receiptSummary.innerHTML = [['الفواتير', data.summary.count], ['الإجمالي', money(data.summary.total)],
+                    ['المحصّل', money(data.summary.paid)], ['الباقي', money(data.summary.remaining)]]
+                    .map(([name, value]) => `<div><small>${name}</small><b>${value}</b></div>`).join('');
+                receiptSummary.hidden = false;
+            }
             if (!serverOrdersList.children.length)
-                serverOrdersList.innerHTML = '<div class="rb-drawer-empty">لا توجد فواتير مطابقة ضمن صلاحياتك في هذا الفرع.</div>';
+                serverOrdersList.innerHTML = `<div class="rb-drawer-empty">${term
+                    ? 'لا توجد فواتير مطابقة ضمن صلاحياتك في هذا الفرع.' : 'لا توجد فواتير ضمن هذا الاختيار.'}</div>`;
         } catch (_) {
-            if (request === receiptRequest && drawerMode === 'receipts')
+            if (request !== receiptRequest || drawerMode !== 'receipts') return;
+            const more = serverOrdersList.querySelector('[data-receipt-more]');
+            if (before && more) {
+                more.disabled = false;
+                more.textContent = 'تعذر التحميل. اضغط للمحاولة مرة أخرى';
+            } else {
                 serverOrdersList.innerHTML = '<div class="rb-drawer-empty">تعذر تحميل الفواتير. تحقق من الاتصال ثم أعد البحث.</div>';
+            }
         }
     }
+
+    receiptFilters.addEventListener('click', event => {
+        const button = event.target.closest('[data-receipt-filter]');
+        if (!button) return;
+        const [name, value] = button.dataset.receiptFilter.split(':');
+        receiptChoice[name] = value;
+        loadReceiptSearch();
+    });
 
     let recentRefreshSequence = 0;
     let posStatusPending = false;
@@ -11553,14 +11674,16 @@ function openCheckout(action = 'bill_payment') {
 
         drawerMode = mode;
         document.getElementById('rbRefreshRecentOrders').hidden = mode !== 'all';
+        receiptFilters.hidden = mode !== 'receipts';
+        receiptSummary.hidden = true;
         drawerSearchInput.value = query || '';
 
         if (mode === 'receipts') {
             qrRequest++;
             draftRequest++;
-            drawerTitle.textContent = 'البحث عن فاتورة سابقة';
-            drawerSubtitle.textContent = 'إعادة الطباعة دون إنشاء طلب أو تحصيل جديد';
-            serverOrdersTitle.textContent = 'الفواتير المتاحة';
+            drawerTitle.textContent = 'الفواتير السابقة';
+            drawerSubtitle.textContent = 'التفاصيل والطباعة، والبحث بالرقم أو اسم العميل أو جواله';
+            serverOrdersTitle.textContent = 'الفواتير';
             localDraftSection.hidden = true;
             loadReceiptSearch();
         } else if (mode === 'qr') {
@@ -13630,7 +13753,7 @@ async function submitOrder(action) {
     drawerSearchInput.addEventListener('input', () => {
         if (drawerMode === 'receipts') {
             clearTimeout(receiptSearchTimer);
-            receiptSearchTimer = setTimeout(loadReceiptSearch, 250);
+            receiptSearchTimer = setTimeout(() => loadReceiptSearch(), 250);
         } else if (drawerMode === 'draft') {
             clearTimeout(draftSearchTimer);
             draftSearchTimer = setTimeout(() => loadServerDrafts(), 250);

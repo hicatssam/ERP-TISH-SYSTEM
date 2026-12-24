@@ -1567,6 +1567,60 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
+    public function previous_invoices_show_their_details_only_to_those_allowed(): void
+    {
+        $f = $this->fixture();
+        $this->grantConfirmedCancellation($f['cashier']);
+        foreach (['orders.view', 'invoices.view'] as $name) {
+            Permission::findOrCreate($name, 'web');
+        }
+        $f['cashier']->givePermissionTo('orders.view');
+        $this->actingAs($f['cashier']->fresh());
+        $sell = function (array $change = []) use ($f): Order {
+            $this->postJson(route('restaurant.pos.orders.store'), $change + $this->orderPayload($f,
+                [['product_id' => $f['products'][0]->id, 'quantity' => 1]]))->assertCreated();
+            return Order::query()->latest('id')->firstOrFail();
+        };
+        $find = fn (array $query = []) => $this->getJson(route('restaurant.pos.receipt-search',
+            ['location_id' => $f['branch']->id] + $query))->assertOk();
+
+        $old = $sell();
+        $old->invoice->forceFill(['issued_at' => now()->subDays(20)])->saveQuietly();
+        $customer = \App\Models\Customer::query()->create(['name' => 'ليان التجريبية', 'phone' => '0599123456', 'is_active' => true]);
+        $new = $sell(['discount_type' => 'fixed', 'discount_value' => 2, 'discount_reason' => 'تعويض عن التأخير']);
+        $new->forceFill(['customer_id' => $customer->id])->saveQuietly();
+
+        $row = $find(['period' => 'today'])->assertJsonCount(1, 'orders')->assertJsonPath('summary', null)->json('orders.0');
+        $this->assertSame($new->order_number, $row['number']);
+        $this->assertSame(['paid', 'مدفوعة', 'ليان التجريبية', true], [$row['state'], $row['state_label'], $row['customer'], $row['posted']]);
+        $this->assertEquals([10, 2, 8, 8, 0], [$row['subtotal'], $row['discount'], $row['total'], $row['paid'], $row['remaining']]);
+        $this->assertCount(1, $row['items']);
+        $this->assertEquals(8, $row['payments'][0]['amount']);
+
+        // Every day, and a search by name or phone that ignores the chosen day.
+        $find()->assertJsonCount(2, 'orders');
+        $find(['q' => 'ليان'])->assertJsonCount(1, 'orders');
+        $find(['q' => '0599123456', 'period' => 'yesterday'])->assertJsonCount(1, 'orders');
+        $find(['q' => '%'])->assertJsonCount(0, 'orders');
+        $find(['state' => 'open'])->assertJsonCount(0, 'orders');
+        $find(['before' => $new->id])->assertJsonCount(1, 'orders')->assertJsonPath('orders.0.id', $old->id);
+        $this->getJson(route('restaurant.pos.receipt-search', ['state' => 'other']))->assertUnprocessable();
+
+        // Cancelled invoices are listed only when asked for.
+        $old->forceFill(['status' => 'cancelled'])->saveQuietly();
+        $find()->assertJsonCount(1, 'orders');
+        $find(['state' => 'cancelled'])->assertJsonCount(1, 'orders')->assertJsonPath('orders.0.state', 'cancelled');
+
+        // Another cashier's sales, and the totals, need the invoices permission.
+        $new->forceFill(['created_by' => User::factory()->create()->id])->saveQuietly();
+        $find()->assertJsonCount(0, 'orders');
+        $f['cashier']->givePermissionTo('invoices.view');
+        $this->actingAs($f['cashier']->fresh());
+        $find()->assertJsonCount(1, 'orders')->assertJsonPath('summary.count', 1)
+            ->assertJsonPath('summary.total', fn ($value) => (float) $value === 8.0);
+    }
+
+    #[Test]
     public function pos_37_cashier_shift_opens_with_float_and_rejects_duplicate_open(): void
     {
         $f = $this->fixture();

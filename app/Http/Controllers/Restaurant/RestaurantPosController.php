@@ -979,40 +979,17 @@ if (!$actor->isAdmin() &&
 
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:150'],
+            'period' => ['nullable', 'in:today,yesterday,week,all'],
+            'state' => ['nullable', 'in:all,paid,open,refunded,cancelled'],
+            'before' => ['nullable', 'integer', 'min:1'],
         ]);
         $location = $this->context->resolveLocation(
             $request->user(), $request->integer('location_id') ?: null
         );
-        $query = Order::query()
-            ->where('location_id', $location->id)
-            ->whereNotNull('restaurant_service_type')
-            // TISH-POS-HIDE-CANCELLED-V1
-            ->where('status', '!=', 'cancelled')
-            ->whereHas('invoice');
-        if (! $request->user()->can('invoices.view')) {
-            $query->where('created_by', $request->user()->id);
-        }
-        $term = trim((string) ($data['q'] ?? ''));
-        if ($term !== '') {
-            $query->where(function ($query) use ($term): void {
-                $query->where('order_number', 'like', "%{$term}%")
-                    ->orWhereHas('invoice', fn ($invoice) => $invoice
-                        ->where('invoice_number', 'like', "%{$term}%"));
-            });
-        }
-        $orders = $query->with('invoice:id,order_id,invoice_number')->withExists('kitchenTickets')
-            ->latest('id')->limit(20)->get();
 
-        return response()->json([
-            'orders' => $orders->map(fn (Order $order): array => [
-                'id' => $order->id,
-                'number' => $order->order_number,
-                'invoice_number' => $order->invoice?->invoice_number,
-                'print_url' => route('restaurant.pos.orders.invoice-print', ['order'=>$order,'format'=>'thermal']),
-                'combined_print_url' => $order->kitchen_tickets_exists ? route('restaurant.pos.orders.invoice-print', ['order'=>$order,'format'=>'thermal','kitchen'=>1]) : null,
-                'kitchen_print_url' => $order->kitchen_tickets_exists ? route('restaurant.pos.orders.kitchen-print', ['order'=>$order,'format'=>'thermal']) : null,
-            ])->all(),
-        ]);
+        return response()->json(
+            app(\App\Services\Restaurant\PosReceiptHistory::class)->search($location, $request->user(), $data)
+        )->header('Cache-Control', 'no-store, private');
     }
 
     /**

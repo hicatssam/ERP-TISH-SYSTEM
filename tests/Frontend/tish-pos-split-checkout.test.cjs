@@ -214,7 +214,7 @@ test('POS peak shift can search older receipts and reprint through authorized re
  assert.match(view, /route\('restaurant\.pos\.receipt-search'\)/);
  const receiptController = require('node:fs').readFileSync(
      require('node:path').join(__dirname,
-       '../../app/Http/Controllers/Restaurant/RestaurantPosController.php'),
+       '../../app/Services/Restaurant/PosReceiptHistory.php'),
      'utf8'
  );
  const receiptRoutes = require('node:fs').readFileSync(
@@ -223,13 +223,14 @@ test('POS peak shift can search older receipts and reprint through authorized re
      'utf8'
  );
  assert.match(receiptController,
-   /'print_url'\s*=>\s*route\('restaurant\.pos\.orders\.invoice-print'/);
+   /'print_url'\s*=>\s*\$print\(\)/);
+ assert.match(receiptController, /"restaurant\.pos\.orders\.\{\$route\}-print"/);
  assert.match(receiptRoutes,
    /Route::get\('\/pos\/orders\/\{order\}\/invoice-print'/);
  assert.match(view, /receiptsBtn\.addEventListener\('click', \(\) => openDrawer\('receipts'\)\)/);
- assert.match(view, /async function loadReceiptSearch\(\)/);
+ assert.match(view, /async function loadReceiptSearch\(before = null\)/);
  assert.match(view, /mode === 'receipts'/);
- assert.match(view, /card\.href = order\.print_url/);
+ assert.match(view, /print\(order\.print_url, 'طباعة الفاتورة'\)/);
 });
 test('POS preflights unavailable menu items but preserves retry tokens after ambiguous server completion', () => {
  assert.match(view, /route\('restaurant\.pos\.cart-availability'\)/);
