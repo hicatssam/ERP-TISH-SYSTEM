@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Your cart' : 'سلة الطلب' }} - {{ $branding['name'] ?? config('app.name') }}</title>
+@include('customer-menu.partials.meta-description')
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.css', ['bundle' => 'cart'])
@@ -1261,10 +1262,11 @@ html body#tishCart.tish-paper.tish-cart-page
 }
 
 </style>
-\n<!-- TISH-SMART-CART-V5051 -->
 <!-- TISH-SMART-CART-V5069 -->
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-smart-cart-v5069.css') }}?v=5071">
 <style id="tish-cart-controls-v5072">
+/* The summary waits for the items above it, so it does not jump down. */
+html body#tishCart #cartItems:empty ~ :is(.order-summary,.checkout-start){display:none!important}
 
 /* V5072: actual button backgrounds, independent of legacy paper pseudos */
 html body.tish-cart-page #pwaInstallBtn,
@@ -1797,12 +1799,6 @@ setInterval(() => {
     details.open=mq.matches;
     const change=e=>{details.open=e.matches;};
     if(mq.addEventListener)mq.addEventListener('change',change);else mq.addListener(change);
-  }
-  // Only remove standalone escaped newline text in the outer visual containers.
-  for(const host of [document.body,document.querySelector('body > .app')].filter(Boolean)){
-    for(const node of Array.from(host.childNodes)){
-      if(node.nodeType===3 && /^(?:\s|\\n)+$/.test(node.nodeValue||'') && (node.nodeValue||'').includes('\\n'))node.remove();
-    }
   }
  }
  if(document.readyState==='complete')requestAnimationFrame(init);
