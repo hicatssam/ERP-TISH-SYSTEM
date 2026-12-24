@@ -413,6 +413,17 @@ class GeneralLedgerIntegrationService
             $delta > 0 ? '1200' : '5000', "تسوية تكلفة طلب {$order->order_number}", $actor);
     }
 
+    /** Known cost added to or taken off an order whose cost is already in the books. */
+    public function correctOrderCost(Order $order, float $delta, User $actor): void
+    {
+        if (abs($delta) < 0.005 || ! $this->hasJournal('order_costs', $order->id)) {
+            return;
+        }
+        $this->post('order_cost_adjust_'.Str::uuid(), $order->id, (int) $order->location_id,
+            \App\Support\BusinessTime::today(), abs($delta), $delta > 0 ? '5000' : '1200',
+            $delta > 0 ? '1200' : '5000', "تصحيح تكلفة طلب {$order->order_number}", $actor);
+    }
+
     public function cancelOrderCost(Order $order, User $actor, ?float $restoredCost = null): void
     {
         if (! $this->hasJournal('order_costs', $order->id)) {

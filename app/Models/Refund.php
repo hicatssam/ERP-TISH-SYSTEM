@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Refund extends Model
 {
+    /** Starts the reason of a reversal that only moved a payment to its right method: nothing went back to the customer. */
+    public const METHOD_CORRECTION = 'تصحيح طريقة الدفع:';
+
     protected $fillable = [
         'payment_id', 'order_type', 'order_id',
         'payment_method_id', 'source_payment_account_id', 'request_token', 'amount', 'reason',
@@ -18,6 +21,16 @@ class Refund extends Model
             'amount'       => 'decimal:2',
             'processed_at' => 'datetime',
         ];
+    }
+
+    public function scopeReturnedToCustomer(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->where('reason', 'not like', self::METHOD_CORRECTION.'%');
+    }
+
+    public function movedMethod(): bool
+    {
+        return str_starts_with((string) $this->reason, self::METHOD_CORRECTION);
     }
 
     public function payment(): \Illuminate\Database\Eloquent\Relations\BelongsTo

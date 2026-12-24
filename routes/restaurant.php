@@ -208,6 +208,12 @@ Route::middleware([
                 [RestaurantPosController::class, 'unifiedEditDetails']
             )->name('pos.orders.unified-edit.details');
 
+            // A manager corrects an invoice that was already paid.
+            Route::get('/pos/orders/{order}/correction', [\App\Http\Controllers\Restaurant\PaidInvoiceCorrectionController::class, 'show'])
+                ->name('pos.orders.correction');
+            Route::post('/pos/orders/{order}/correction', [\App\Http\Controllers\Restaurant\PaidInvoiceCorrectionController::class, 'store'])
+                ->middleware('throttle:120,1,pos-correction')->name('pos.orders.correction.store');
+
             Route::get('/pos/orders/{order}/queued-lines', [RestaurantPosController::class, 'queuedKitchenLines'])
                 ->name('pos.orders.queued-lines');
             Route::post('/pos/orders/{order}/cancel-queued-line', [RestaurantPosController::class, 'cancelQueuedKitchenLine'])

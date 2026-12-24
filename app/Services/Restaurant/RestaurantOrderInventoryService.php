@@ -38,16 +38,19 @@ class RestaurantOrderInventoryService
     public function consumeForConfirmation(
         Order $order,
         User $user,
-        ?array $onlyItemIds = null
+        ?array $onlyItemIds = null,
+        bool $paidCorrection = false
     ): void
     {
         // TISH-APPEND-V36
 
         if ($onlyItemIds !== null) {
 
+            // A paid invoice is corrected after the order was completed too.
             if (
-                !\App\Support\TishPosNegativeStock::order($order,$user)
-                || $order->statusValue() !== 'confirmed'
+                !\App\Support\TishPosNegativeStock::saleOrder($order,$user)
+                || (!$paidCorrection && !\App\Support\TishPosNegativeStock::order($order,$user))
+                || !in_array($order->statusValue(), $paidCorrection ? ['confirmed','completed'] : ['confirmed'], true)
                 || \Illuminate\Support\Facades\DB::transactionLevel() < 1
                 || !$onlyItemIds
             ) {

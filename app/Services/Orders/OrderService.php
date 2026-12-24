@@ -708,150 +708,13 @@ public function confirmOrder(Order $order, User $user): Order
                 $fail('توجد أصناف قديمة دون سجل استهلاك مخزني.');
             }
 
-            $product=Product::query()->active()
-                ->where('is_raw_material',false)
-                ->whereHas('restaurantMenuItems',fn($q)=>
-                    $q->where('location_id',$order->location_id)
-                        ->where('is_active',true)
-                        ->where('show_in_pos',true)
-                )
-                ->whereHas('locationProducts',fn($q)=>
-                    $q->where('location_id',$order->location_id)
-                        ->where('is_available',true)
-                )
-                ->findOrFail($data['product_id']);
+            $item=$this->createPosLine($order,$data);
 
-            app(\App\Services\Restaurant\MealScheduleService::class)
-                ->assertOrderable(
-                    (int)$order->location_id,
-                    [(int)$product->id]
-                );
-
-            $resolved=$this->restaurantOrderCustomizationService
-                ->resolve(
-                    $product,
-                    $data,
-                    (int)$order->location_id
-                );
-
-            $quantity=(float)$data['quantity'];
-
-            $unitPrice=number_format(
-                (float)$resolved['unit_price'],3,'.',''
+            $this->repricePosOrder(
+                $order,
+                (string)($order->getRawOriginal('discount_type') ?? 'none'),
+                $order->getRawOriginal('discount_value') ?? 0
             );
-
-            if ((float)$unitPrice<0) {
-                $fail('سعر الصنف غير صالح.');
-            }
-
-            $variantName=$resolved['variant_name'] ?? null;
-
-            $name=$product->name_ar ?: $product->name;
-
-            if ($variantName) {
-                $name.=' — '.$variantName;
-            }
-
-            $item=OrderItem::create([
-                'order_id'=>$order->id,
-                'product_id'=>$product->id,
-                'product_variant_id'=>$resolved['variant']?->id,
-                'product_name'=>$name,
-                'variant_name_snapshot'=>$variantName,
-                'quantity'=>$quantity,
-                'unit_price'=>$unitPrice,
-                'line_total'=>bcmul(
-                    (string)$quantity,$unitPrice,3
-                ),
-                'kitchen_notes'=>trim(
-                    (string)($data['kitchen_notes'] ?? '')
-                ) ?: null,
-            ]);
-
-            foreach ($resolved['modifiers'] as $modifier) {
-
-                $qty=max(1,(int)$modifier['quantity']);
-
-                $item->modifiers()->create([
-                    'modifier_group_id'=>$modifier['modifier_group_id'],
-                    'modifier_id'=>$modifier['modifier_id'],
-                    'group_name_snapshot'=>$modifier['group_name'],
-                    'modifier_name_snapshot'=>$modifier['modifier_name'],
-                    'price_delta_snapshot'=>$modifier['price_delta'],
-                    'quantity'=>$qty,
-                    'total_delta_snapshot'=>bcmul(
-                        bcmul(
-                            (string)$modifier['price_delta'],
-                            (string)$qty,3
-                        ),
-                        (string)$quantity,3
-                    ),
-                    'configuration_snapshot'=>$modifier['configuration'],
-                ]);
-            }
-
-            $before=$order->getRawOriginal();
-
-            $order->update([
-                'subtotal'=>$order->items()->sum('line_total')
-            ]);
-
-            if ($order->sales_channel_id) {
-
-                $this->salesChannelService->apply(
-                    $order,
-                    (int)$order->sales_channel_id,
-                    (string)($before['discount_type'] ?? 'none'),
-                    $before['discount_value'] ?? 0
-                );
-
-                $order->refresh();
-
-                foreach ([
-                    'channel_discount_type',
-                    'channel_discount_value',
-                    'channel_discount_funding_rate',
-                    'channel_commission_type',
-                    'channel_commission_value'
-                ] as $field) {
-
-                    $old=$before[$field] ?? null;
-                    $new=$order->getRawOriginal($field);
-
-                    $fallback=str_ends_with($field,'_type')
-                        ? 'none' : 0;
-
-                    if (($old ?? $fallback)!=($new ?? $fallback)) {
-                        $fail('تغيرت قواعد قناة البيع منذ إنشاء الفاتورة.');
-                    }
-                }
-
-                if (
-                    (float)$order->channel_commission_amount>0.004
-                    || (float)$order->channel_discount_funded_by_channel>0.004
-                ) {
-                    $fail('تحتاج فاتورة القناة الخارجية مراجعة مالية.');
-                }
-
-            } else {
-
-                foreach ([
-                    'discount_amount',
-                    'channel_discount_amount',
-                    'tax_amount',
-                    'delivery_fee',
-                    'discount_value'
-                ] as $field) {
-
-                    if (abs((float)($before[$field] ?? 0))>0.004) {
-                        $fail('لا يمكن إعادة تسعير فاتورة بلا قناة بيع تحتوي على خصومات أو رسوم.');
-                    }
-                }
-
-                $order->update([
-                    'total_amount'=>$order->subtotal
-                ]);
-            }
 
             $order->refresh();
 
@@ -900,28 +763,7 @@ public function confirmOrder(Order $order, User $user): Order
                 'remaining_amount'=>max(0,$newTotal-$oldPaid),
             ]);
 
-            $item->load('modifiers');
-
-            $description=$item->product_name;
-
-            $modifierText=$item->modifiers
-                ->pluck('modifier_name_snapshot')
-                ->filter()
-                ->implode('، ');
-
-            if ($modifierText!=='') {
-                $description.=' ('.$modifierText.')';
-            }
-
-            $invoice->items()->create([
-                'order_item_id'=>$item->id,
-                'product_id'=>$item->product_id,
-                'description'=>$description,
-                'quantity'=>$item->quantity,
-                'unit_price'=>$item->unit_price,
-                'discount_amount'=>$item->discount_amount ?? 0,
-                'line_total'=>$item->line_total,
-            ]);
+            $this->addInvoiceLine($invoice,$item);
 
             $this->financialPosting->saleAdjustment(
                 $invoice->fresh(),
@@ -975,7 +817,7 @@ public function confirmOrder(Order $order, User $user): Order
                 newValues:[
                     'total'=>$newTotal,
                     'order_item_id'=>$item->id,
-                    'quantity'=>$quantity
+                    'quantity'=>(float)$data['quantity']
                 ],
                 metadata:[
                     'location_id'=>$order->location_id,
@@ -988,6 +830,200 @@ public function confirmOrder(Order $order, User $user): Order
             return $order->fresh(['invoice']);
 
         },3);
+    }
+
+    /** One priced line of a cashier order. The caller holds the order lock and reprices the order. */
+    public function createPosLine(Order $order, array $data, bool $checkMealTime = true): OrderItem
+    {
+        $product=Product::query()->active()
+            ->where('is_raw_material',false)
+            ->whereHas('restaurantMenuItems',fn($q)=>
+                $q->where('location_id',$order->location_id)
+                    ->where('is_active',true)
+                    ->where('show_in_pos',true)
+            )
+            ->whereHas('locationProducts',fn($q)=>
+                $q->where('location_id',$order->location_id)
+                    ->where('is_available',true)
+            )
+            ->findOrFail($data['product_id']);
+
+        if ($checkMealTime) {
+            app(\App\Services\Restaurant\MealScheduleService::class)
+                ->assertOrderable(
+                    (int)$order->location_id,
+                    [(int)$product->id]
+                );
+        }
+
+        $resolved=$this->restaurantOrderCustomizationService
+            ->resolve(
+                $product,
+                $data,
+                (int)$order->location_id
+            );
+
+        $quantity=(float)$data['quantity'];
+
+        $unitPrice=number_format(
+            (float)$resolved['unit_price'],3,'.',''
+        );
+
+        if ((float)$unitPrice<0) {
+            $this->failItems('سعر الصنف غير صالح.');
+        }
+
+        $variantName=$resolved['variant_name'] ?? null;
+
+        $name=$product->name_ar ?: $product->name;
+
+        if ($variantName) {
+            $name.=' — '.$variantName;
+        }
+
+        $item=OrderItem::create([
+            'order_id'=>$order->id,
+            'product_id'=>$product->id,
+            'product_variant_id'=>$resolved['variant']?->id,
+            'product_name'=>$name,
+            'variant_name_snapshot'=>$variantName,
+            'quantity'=>$quantity,
+            'unit_price'=>$unitPrice,
+            'line_total'=>bcmul(
+                (string)$quantity,$unitPrice,3
+            ),
+            'kitchen_notes'=>trim(
+                (string)($data['kitchen_notes'] ?? '')
+            ) ?: null,
+        ]);
+
+        foreach ($resolved['modifiers'] as $modifier) {
+
+            $qty=max(1,(int)$modifier['quantity']);
+
+            $item->modifiers()->create([
+                'modifier_group_id'=>$modifier['modifier_group_id'],
+                'modifier_id'=>$modifier['modifier_id'],
+                'group_name_snapshot'=>$modifier['group_name'],
+                'modifier_name_snapshot'=>$modifier['modifier_name'],
+                'price_delta_snapshot'=>$modifier['price_delta'],
+                'quantity'=>$qty,
+                'total_delta_snapshot'=>bcmul(
+                    bcmul(
+                        (string)$modifier['price_delta'],
+                        (string)$qty,3
+                    ),
+                    (string)$quantity,3
+                ),
+                'configuration_snapshot'=>$modifier['configuration'],
+            ]);
+        }
+
+        return $item;
+    }
+
+    /** Works out the order total again from its lines; refuses what needs a financial review. */
+    public function repricePosOrder(Order $order, string $discountType, mixed $discountValue): void
+    {
+        $before=$order->getRawOriginal();
+
+        $order->update([
+            'subtotal'=>$order->items()->sum('line_total')
+        ]);
+
+        if ($order->sales_channel_id) {
+
+            $this->salesChannelService->apply(
+                $order,
+                (int)$order->sales_channel_id,
+                $discountType,
+                $discountValue
+            );
+
+            $order->refresh();
+
+            foreach ([
+                'channel_discount_type',
+                'channel_discount_value',
+                'channel_discount_funding_rate',
+                'channel_commission_type',
+                'channel_commission_value'
+            ] as $field) {
+
+                $old=$before[$field] ?? null;
+                $new=$order->getRawOriginal($field);
+
+                $fallback=str_ends_with($field,'_type')
+                    ? 'none' : 0;
+
+                if (($old ?? $fallback)!=($new ?? $fallback)) {
+                    $this->failItems('تغيرت قواعد قناة البيع منذ إنشاء الفاتورة.');
+                }
+            }
+
+            if (
+                (float)$order->channel_commission_amount>0.004
+                || (float)$order->channel_discount_funded_by_channel>0.004
+            ) {
+                $this->failItems('تحتاج فاتورة القناة الخارجية مراجعة مالية.');
+            }
+
+        } else {
+
+            if ((float)$discountValue>0) {
+                $this->failItems('لا يمكن خصم طلب بلا قناة بيع. راجع المسؤول المالي.');
+            }
+
+            foreach ([
+                'discount_amount',
+                'channel_discount_amount',
+                'tax_amount',
+                'delivery_fee',
+                'discount_value'
+            ] as $field) {
+
+                if (abs((float)($before[$field] ?? 0))>0.004) {
+                    $this->failItems('لا يمكن إعادة تسعير فاتورة بلا قناة بيع تحتوي على خصومات أو رسوم.');
+                }
+            }
+
+            $order->update([
+                'total_amount'=>$order->subtotal
+            ]);
+        }
+
+        $order->refresh();
+    }
+
+    public function addInvoiceLine(\App\Models\Invoice $invoice, OrderItem $item): void
+    {
+        $item->load('modifiers');
+
+        $description=$item->product_name;
+
+        $modifierText=$item->modifiers
+            ->pluck('modifier_name_snapshot')
+            ->filter()
+            ->implode('، ');
+
+        if ($modifierText!=='') {
+            $description.=' ('.$modifierText.')';
+        }
+
+        $invoice->items()->create([
+            'order_item_id'=>$item->id,
+            'product_id'=>$item->product_id,
+            'description'=>$description,
+            'quantity'=>$item->quantity,
+            'unit_price'=>$item->unit_price,
+            'discount_amount'=>$item->discount_amount ?? 0,
+            'line_total'=>$item->line_total,
+        ]);
+    }
+
+    private function failItems(string $message): never
+    {
+        throw ValidationException::withMessages(['items' => $message]);
     }
 
     public function updateOrder(Order $order, array $data, User $user): Order

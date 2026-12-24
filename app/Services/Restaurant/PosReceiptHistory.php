@@ -44,13 +44,13 @@ final class PosReceiptHistory
 
         $orders = $query
             ->when(! empty($filters['before']), fn (Builder $query) => $query->where('orders.id', '<', (int) $filters['before']))
-            ->with(['invoice.items.product', 'items', 'payments.paymentMethod', 'customer', 'creator.employee', 'restaurantTable'])
+            ->with(['invoice.items.product', 'items', 'payments.paymentMethod', 'payments.refunds', 'customer', 'creator.employee', 'restaurantTable'])
             ->withExists('kitchenTickets')
             ->latest('id')->limit(self::PAGE + 1)->get();
         $more = $orders->count() > self::PAGE;
         $orders = $orders->take(self::PAGE);
 
-        $refunded = Refund::query()->where('order_type', 'order')->whereIn('order_id', $orders->pluck('id'))
+        $refunded = Refund::query()->returnedToCustomer()->where('order_type', 'order')->whereIn('order_id', $orders->pluck('id'))
             ->selectRaw('order_id, sum(amount) as amount')->groupBy('order_id')->toBase()->pluck('amount', 'order_id');
         $posted = SalesLedgerEntry::query()->where('entry_type', 'sale')
             ->whereIn('invoice_id', $orders->pluck('invoice.id')->filter())->pluck('invoice_id')->flip();
@@ -80,7 +80,7 @@ final class PosReceiptHistory
             'paid' => $query->whereHas('invoice', fn ($invoice) => $invoice
                 ->where('remaining_amount', '<=', 0.004)->where('paid_amount', '>', 0.004)),
             'open' => $query->whereHas('invoice', fn ($invoice) => $invoice->where('remaining_amount', '>', 0.004)),
-            'refunded' => $query->whereIn('id', Refund::query()->where('order_type', 'order')->select('order_id')),
+            'refunded' => $query->whereIn('id', Refund::query()->returnedToCustomer()->where('order_type', 'order')->select('order_id')),
             default => null,
         };
 
@@ -162,7 +162,9 @@ final class PosReceiptHistory
                     'total' => round((float) $item->line_total, 2),
                 ])->values()->all(),
             'payments' => $order->payments
-                ->filter(fn ($payment): bool => in_array($payment->statusValue(), ['confirmed', 'corrected', 'refunded', 'pending_verification'], true))
+                ->filter(fn ($payment): bool => in_array($payment->statusValue(), ['confirmed', 'corrected', 'refunded', 'pending_verification'], true)
+                    // Recorded under the wrong method, then moved to the right one.
+                    && ! $payment->refunds->contains(fn (Refund $refund): bool => $refund->movedMethod()))
                 ->map(fn ($payment): array => [
                     'name' => $payment->paymentMethod?->name_ar ?: ($payment->paymentMethod?->name ?: 'دفعة'),
                     'amount' => round((float) $payment->amount, 2),
@@ -177,6 +179,8 @@ final class PosReceiptHistory
                 && $actor->can('payments.record')
                 && PosPermissions::allows($actor, 'transfers.collect')
                 ? route('restaurant.pos.orders.collect-transfer', $order) : null,
+            'correct_url' => PaidInvoiceCorrectionService::offers($order, $actor)
+                ? route('restaurant.pos.orders.correction', $order) : null,
             'cancel_url' => $status === 'confirmed' && $actor->can('view', $order) && $actor->can('cancel', $order)
                 ? route('orders.show', ['order' => $order, 'pos_cancel' => 1]) : null,
         ];

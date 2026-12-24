@@ -133,7 +133,7 @@ class Invoice extends Model
     public function refundSummary(): array
     {
         $refunds = $this->order_id
-            ? Refund::query()->where('order_type', $this->orderTypeValue())
+            ? Refund::query()->returnedToCustomer()->where('order_type', $this->orderTypeValue())
                 ->where('order_id', $this->order_id)->with('paymentMethod')
                 ->orderBy('processed_at')->orderBy('id')->get()
             : collect();
