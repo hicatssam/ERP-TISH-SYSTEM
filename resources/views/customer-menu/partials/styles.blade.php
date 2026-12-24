@@ -25,6 +25,10 @@
 html,body{margin:0;min-height:100%;font-family:{{ $theme['font_family'] ?? 'Tajawal' }},Tajawal,sans-serif;background:var(--bg);color:var(--text)}
 body{overflow-x:hidden}
 button,input,select,textarea{font:inherit}
+.tish-empty-search{display:grid;justify-items:center;gap:12px}
+.tish-empty-search p{margin:0}
+.tish-empty-search button{min-height:44px;padding:9px 20px;border:0;border-radius:999px;background:var(--tish-paper-red,#a91f17);color:#fff8ed;font-weight:700;cursor:pointer}
+.tish-empty-search button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 button{cursor:pointer}
 img{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
@@ -388,7 +392,7 @@ body.tish-paper .page-head .tish-paper-sublogo img{
 [dir="ltr"] .crisp-customer-menu .page-back i { transform:scaleX(-1); }
 @media (max-width:420px){.cm-language-switch {padding:6px 9px;font-size:11px}}
 </style>
-<script src="{{ asset('assets/js/customer-menu/i18n.js') }}?v=1795860871"></script>
+<script src="{{ asset('assets/js/customer-menu/i18n.js') }}?v=20261224"></script>
 
 {{-- Shared skin, controls, navigation, header and fonts, in this order. --}}
 @include('customer-menu.partials.css', ['bundle' => 'shared'])

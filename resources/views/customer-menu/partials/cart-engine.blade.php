@@ -37,6 +37,7 @@ window.CustomerMenu = (function () {
         id: x.product_id ?? x.id ?? null,
         menu_item_id: x.menu_item_id ?? null,
         name: x.name ?? '',
+        searchText: x.search_text ?? '',
         description: x.description ?? '',
         image: x.image ?? '',
         imageSrcset: x.image_srcset ?? '',
@@ -103,13 +104,33 @@ window.CustomerMenu = (function () {
         return t < w.starts_ms ? 'upcoming' : t < w.ends_ms ? 'open' : 'ended';
     }
     function mealUnavailable(p) { return mealState(p) !== 'open'; }
-    function mealLabel(p) {
-        const state = mealState(p);
-        return state === 'upcoming' ? (mealEnglish ? 'Coming soon' : 'قريبًا')
-            : state === 'ended' ? (mealEnglish ? 'Closed for today' : 'انتهى موعد اليوم')
-            : state === 'disabled' ? (mealEnglish ? 'Unavailable' : 'غير متاح حاليًا')
-            : (mealEnglish ? 'Available now' : 'متاح الآن');
+    // "12:00" → "12:00 ظهراً" / "12:00 PM". The stored time is the restaurant's
+    // own clock, so the visitor's time zone never changes it.
+    function mealTime(value) {
+        const parts = /^(\d{1,2}):(\d{2})$/.exec(String(value));
+        if (!parts) return String(value ?? '');
+        const hour = Number(parts[1]);
+        const clock = (hour % 12 || 12) + ':' + parts[2];
+        if (mealEnglish) return clock + (hour >= 12 ? ' PM' : ' AM');
+        return clock + (hour < 12 ? ' صباحاً' : hour < 15 ? ' ظهراً' : hour < 18 ? ' عصراً' : ' مساءً');
     }
+    function mealLabel(p) {
+        const state = mealState(p), w = mealStatus.windows[p?.mealPeriod];
+        if (state === 'open') return mealEnglish ? 'Available now' : 'متاح الآن';
+        if (state === 'disabled' || !w) return mealEnglish ? 'Currently unavailable' : 'غير متوفر حالياً';
+        const day = state === 'ended' ? (mealEnglish ? w.next_start_day_en : w.next_start_day_ar) : '';
+        return mealEnglish
+            ? 'Available ' + (day ? day + ' ' : '') + 'from ' + mealTime(w.start)
+            : 'متاح ' + (day ? day + ' ' : '') + 'من ' + mealTime(w.start);
+    }
+    /** One wording for every page: orderable, later, or sold out. */
+    function stateLabel(p) {
+        if (!p || !p.available || p.liveVisible === false) return mealEnglish ? 'Currently unavailable' : 'غير متوفر حالياً';
+        return mealUnavailable(p) ? mealLabel(p) : (mealEnglish ? 'Available' : 'متوفر');
+    }
+    const stateRank = p => !p.available || p.liveVisible === false ? 2 : mealUnavailable(p) ? 1 : 0;
+    /** The server's order, kept right while the page stays open. */
+    const sortByState = rows => rows.slice().sort((a, b) => stateRank(a) - stateRank(b));
     function mealMessage(p) {
         const state = mealState(p), w = mealStatus.windows[p?.mealPeriod];
         const meal = p?.mealPeriod === 'breakfast' ? (mealEnglish ? 'Breakfast' : 'الفطور') : (mealEnglish ? 'Lunch' : 'الغداء');
@@ -119,14 +140,14 @@ window.CustomerMenu = (function () {
         // rather than guessing the next local calendar day across a DST change.
         if (state === 'ended' && target <= mealNow()) {
             refreshMealWindows();
-            return mealEnglish ? meal + ' has ended for today. Next service starts at ' + w.start + '.' : 'نعتذر، انتهى وقت تقديم ' + meal + ' اليوم. يسعدنا استقبال طلبك مجددًا الساعة ' + w.start + '.';
+            return mealEnglish ? meal + ' has ended for today. Next service starts at ' + mealTime(w.start) + '.' : 'نعتذر، انتهى وقت تقديم ' + meal + ' اليوم. يسعدنا استقبال طلبك مجددًا الساعة ' + mealTime(w.start) + '.';
         }
         const seconds = Math.max(0, Math.ceil((target-mealNow())/1000));
         const hours = Math.floor(seconds/3600), minutes = Math.floor(seconds%3600/60), remainder = seconds%60;
         const duration = mealEnglish ? [hours && hours+'h',minutes && minutes+'m',remainder+'s'].filter(Boolean).join(' ') : [hours && hours+' ساعة',minutes && minutes+' دقيقة',remainder+' ثانية'].filter(Boolean).join(' و');
         return state === 'upcoming'
-            ? (mealEnglish ? meal+' starts in '+duration+' ('+w.start+').' : 'يسعدنا استقبال طلبات '+meal+' الساعة '+w.start+' (بعد '+duration+').')
-            : (mealEnglish ? 'Sorry, '+meal+' service has ended for today. Join us again at '+w.start+' (in '+duration+'). Explore our other available dishes.' : 'نعتذر، انتهى وقت تقديم '+meal+' اليوم. نلتقي مجددًا الساعة '+w.start+' (بعد '+duration+'). يمكنك استكشاف باقي أصنافنا المتوفرة.');
+            ? (mealEnglish ? meal+' starts in '+duration+' ('+mealTime(w.start)+').' : 'يسعدنا استقبال طلبات '+meal+' الساعة '+mealTime(w.start)+' (بعد '+duration+').')
+            : (mealEnglish ? 'Sorry, '+meal+' service has ended for today. Join us again at '+mealTime(w.start)+' (in '+duration+'). Explore our other available dishes.' : 'نعتذر، انتهى وقت تقديم '+meal+' اليوم. نلتقي مجددًا الساعة '+mealTime(w.start)+' (بعد '+duration+'). يمكنك استكشاف باقي أصنافنا المتوفرة.');
     }
     function mealToast(p) { toast(mealMessage(p), 6500, 'warning'); }
     if (PRODUCTS.some(p => p.mealPeriod)) {
@@ -1065,7 +1086,7 @@ window.CustomerMenu = (function () {
 
     return {
         addMealBundle: addMealBundle,
-        PRODUCTS, LOCATION_CODE, mealUnavailable, mealLabel, mealToast,
+        PRODUCTS, LOCATION_CODE, mealUnavailable, mealLabel, mealToast, stateLabel, sortByState,
         expiredMealRows: () => cartRows().filter(row => mealUnavailable(product(row.product_id))),
         esc, money, product, image, toast,
         cartRows, cartCount, cartTotal, addToCart, addMealToCart, changeCart, removeFromCart, clearCart,
@@ -1079,6 +1100,6 @@ window.CustomerMenu = (function () {
 
 
 {{-- TISH-LIVE-AVAILABILITY-V1 --}}
-<script src="{{ asset('assets/js/customer-menu/live-product-availability-v1.js') }}?v=1" defer></script>
+<script src="{{ asset('assets/js/customer-menu/live-product-availability-v1.js') }}?v=2" defer></script>
 
 @include('customer-menu.partials.visitor-push')

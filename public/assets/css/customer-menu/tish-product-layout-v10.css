@@ -188,7 +188,14 @@ body.tish-paper .tish-circle-card .tish-circle-favorite::before {
   body.tish-paper .tish-circle-card .tish-circle-add {top:86%!important;height:11%!important;font-size:10px!important;}
   body.tish-paper .tish-circle-card .tish-circle-badge {font-size:10px!important;padding:4px 6px!important;max-width:45%!important;}
 }
-\n
+/* "Available from 12:00": two short lines instead of cut text. */
+body.tish-paper .tish-circle-card .tish-circle-badge.is-later {
+  white-space:normal!important;
+  text-align:center!important;
+  text-wrap:balance;
+  max-width:46%!important;
+  line-height:1.3!important;
+}
 
 /* TISH-COMPACT-CART-V152 */
 

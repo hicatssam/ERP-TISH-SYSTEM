@@ -934,7 +934,7 @@ font-style="italic" text-anchor="middle">TISH</text>
 <script type="application/json" id="tvData">{!! json_encode(['current'=>$tvCurrent,'ids'=>$tvIds,'ingredients'=>$tvIngredients,'descriptions'=>$tvDescriptions,'english'=>$tvEnglish],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE) !!}</script>
 {{-- TISH-LINKED-PRODUCTS-V5087 --}}
 <script type="application/json" id="tishLinkedProducts5087">{!! json_encode(\App\Support\TishLinkedProductsV5087::menu((int)$location->id),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
-<script defer src="{{ asset('assets/js/customer-menu/tish-category-v5056.js') }}?v=510543"></script>
+<script defer src="{{ asset('assets/js/customer-menu/tish-category-v5056.js') }}?v=510544"></script>
 
 <?php
 /* TISH-PRODUCT-NOTICE-V50990 */

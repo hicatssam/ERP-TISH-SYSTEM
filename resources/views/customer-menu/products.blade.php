@@ -222,63 +222,6 @@ html body.tish-paper #categories.tish-round-reference button.cat
 <script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=152"></script>
 
 
-<style>
-/* TISH-UNIFIED-MENU-HEADER-FULLWIDTH-V29127281 */
-
-html body.tish-paper.tish-paper-products .tish-products-custom-header {
-    display:block!important;
-    position:relative!important;
-    width:calc(100% + 32px)!important;
-    max-width:none!important;
-    margin:6px -16px 12px!important;
-    padding:0!important;
-    border:0!important;
-    border-radius:0!important;
-    background:transparent!important;
-    box-shadow:none!important;
-    overflow:hidden!important;
-}
-
-html body.tish-paper.tish-paper-products .tish-products-custom-header-image {
-    display:block!important;
-    width:100%!important;
-    min-width:100%!important;
-    max-width:none!important;
-    height:auto!important;
-    max-height:none!important;
-    object-fit:cover!important;
-    object-position:center!important;
-    margin:0!important;
-    padding:0!important;
-    border:0!important;
-    border-radius:0!important;
-    box-shadow:none!important;
-    filter:none!important;
-}
-
-html body.tish-paper.tish-paper-products .tish-products-custom-header::before,
-html body.tish-paper.tish-paper-products .tish-products-custom-header::after {
-    display:none!important;
-    content:none!important;
-}
-
-html body.tish-paper.tish-paper-products .tish-products-custom-header + .tish-paper-products-title {
-    margin-top:10px!important;
-    margin-bottom:10px!important;
-}
-
-@media (max-width: 768px) {
-    html body.tish-paper.tish-paper-products .tish-products-custom-header {
-        width:calc(100% + 24px)!important;
-        margin:4px -12px 10px!important;
-    }
-
-    html body.tish-paper.tish-paper-products .tish-products-custom-header + .tish-paper-products-title {
-        margin-top:8px!important;
-        margin-bottom:8px!important;
-    }
-}
-</style>
 
 
 
@@ -523,30 +466,7 @@ html body.tish-paper
    {{-- TISH-UNIFIED-MENU-HEADER-V2912728 --}}
    {{-- TISH-UNIFIED-MENU-HEADER-FULLWIDTH-V29127281 --}}
 
-   @if(!empty($theme['header_image']))
-    <div class="tish-products-custom-header">
-     <img
-        class="tish-products-custom-header-image"
-        src="{{ $theme['header_image'] }}"
-        @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 100vw, 760px" @endif
-        alt="{{ $branding['name'] ?? 'TISH' }}"
-        fetchpriority="high"
-        decoding="async"
-      >
-    </div>
-   @else
-<div class="tish-paper-products-hero-row">
-    <div class="tish-paper-products-brand">
-     <img src="{{ asset('assets/tish-paper/brand/telephone-small.webp') }}" alt="" class="tish-paper-products-booth" loading="lazy" decoding="async">
-     <div class="tish-paper-products-brandline">
-      <img src="{{ asset('assets/tish-paper/brand/slogan.svg') }}" alt="Hear it, Feel it!" class="tish-paper-products-slogan" loading="lazy" decoding="async">
-
-     </div>
-    </div>
-    <img src="{{ asset('assets/tish-paper/brand/logo-disc.webp') }}" alt="{{ $branding['name'] ?? 'Tish' }}" class="tish-paper-products-logo" loading="lazy" decoding="async">
-   </div>
-   
-   @endif
+   {{-- No cover here: the menu page opens on the items themselves. --}}
 
    <div class="tish-paper-products-title">
     <img src="{{ asset('assets/tish-paper/decor/lightning.svg') }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
@@ -667,10 +587,12 @@ html body.tish-paper
  </div>
 </div>
 
+@include('customer-menu.partials.category-bar', ['barCategories' => $categories ?? []])
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'menu'])
 @include('customer-menu.partials.pwa-install')
 @include('customer-menu.partials.cart-engine')
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51033"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51034"></script>
+<script src="{{ asset('assets/js/customer-menu/menu-search.js') }}?v=1"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 
 
@@ -842,13 +764,11 @@ function renderProducts() {
         document.querySelectorAll('#categories [data-cat]').forEach(btn =>
             btn.classList.toggle('active', btn.dataset.cat === 'all'));
     }
-    const q = document.getElementById('searchInput').value.trim().toLowerCase();
-    let rows = CM.PRODUCTS.filter(p =>
+    let rows = CM.sortByState(window.TishMenuSearch.filter(CM.PRODUCTS.filter(p =>
         (!activeMeal || p.mealPeriod === activeMeal) &&
         (activeCat === 'all' || p.category === String(activeCat)) &&
-        priceMatches(Number(p.price)) &&
-        (!q || (p.name + ' ' + p.description + ' ' + p.category_name).toLowerCase().includes(q))
-    );
+        priceMatches(Number(p.price))
+    ), document.getElementById('searchInput').value));
 
     if (sortMode === 'price_asc') rows = rows.slice().sort((a, b) => a.price - b.price);
     if (sortMode === 'price_desc') rows = rows.slice().sort((a, b) => b.price - a.price);
@@ -856,13 +776,29 @@ function renderProducts() {
     document.getElementById('resultCount').textContent = menuF('عدد {count} أصناف', {count: rows.length});
     document.getElementById('productGrid').innerHTML = rows.length
         ? rows.map(renderCard).join('')
-        : `<div class="empty">${activeMeal && !CM.PRODUCTS.some(p => p.mealPeriod === activeMeal) ? 'لا توجد أصناف منشورة لهذه الوجبة.' : 'لا توجد أصناف مطابقة للتصفية الحالية.'}</div>`;
+        : `<div class="empty tish-empty-search"><p>${activeMeal && !CM.PRODUCTS.some(p => p.mealPeriod === activeMeal) ? 'لا توجد أصناف منشورة لهذه الوجبة.' : 'لا توجد أصناف مطابقة للتصفية الحالية.'}</p><button type="button" data-clear-search>امسح البحث واعرض كل الأصناف</button></div>`;
 
     document.getElementById('openFilters').classList.toggle('has-filters', priceRange !== 'all' || sortMode !== 'default');
     revealMenuCards();
 }
 
+function showEverything() {
+    if (activeMeal) {
+        const url = new URL(location.href);
+        url.search = '';
+        url.hash = '';
+        location.assign(url.href);
+        return;
+    }
+    document.getElementById('searchInput').value = '';
+    activeCat = 'all';
+    document.querySelectorAll('#categories [data-cat]').forEach(btn =>
+        btn.classList.toggle('active', btn.dataset.cat === 'all'));
+    document.getElementById('resetFilters').click();
+}
+
 document.addEventListener('click', e => {
+    if (e.target.closest('[data-clear-search]')) { showEverything(); return; }
     const fav = e.target.closest('[data-fav]');
     if (fav) {
         e.preventDefault(); e.stopPropagation();

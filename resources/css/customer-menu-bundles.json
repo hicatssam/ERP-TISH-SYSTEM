@@ -32,7 +32,7 @@
             "tish-paper-motion-v10.css",
             "tish-paper-polish-v13.css"
         ],
-        "version": "594a946a49d4"
+        "version": "f433590fee57"
     },
     "home-hero": {
         "files": [
@@ -52,7 +52,7 @@
             "tish-product-layout-v10.css",
             "tish-paper-motion-v10.css"
         ],
-        "version": "43ae75da09dc"
+        "version": "a62f3447abd8"
     },
     "product-cards": {
         "files": [
@@ -60,7 +60,7 @@
             "tish-product-layout-v10.css",
             "tish-red-paper-v1.css"
         ],
-        "version": "f9cf83d34189"
+        "version": "0c0e76fa47c7"
     },
     "cart": {
         "files": [

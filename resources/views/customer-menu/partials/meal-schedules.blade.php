@@ -496,22 +496,29 @@ html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="
     font-size:clamp(13px,1.4vw,16px)!important;
     align-self:end!important;
 }
+/* Phones: a low card — drawing beside the name, then times. The whole card
+   is the link, so the separate order strip is not repeated here. */
 @media(max-width:760px) {
     html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) {
-        grid-template-columns:minmax(0,1fr);
-        grid-template-rows:86px minmax(27px,auto) minmax(30px,auto) minmax(30px,auto) minmax(52px,1fr) 3px minmax(36px,auto);
-        min-height:306px!important;
-        padding:18px 12px 20px!important;
-        row-gap:4px!important;
+        grid-template-columns:40px minmax(0,1fr);
+        grid-template-rows:auto auto auto auto 3px;
+        min-height:0!important;
+        padding:16px 14px 18px!important;
+        column-gap:7px!important;
+        row-gap:2px!important;
     }
-    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .tish-meal-art {max-width:82px;}
-    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .tish-meal-heading strong {font-size:clamp(14px,3.8vw,18px)!important;}
-    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-hours {font-size:clamp(11px,3.1vw,13px)!important;}
-    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-message {font-size:clamp(10px,2.9vw,12px)!important;}
-    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-clock .meal-digit {font-size:clamp(18px,5vw,27px)!important;}
-    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-clock .meal-colon {font-size:clamp(13px,3.4vw,20px)!important;}
-    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-next bdi {font-size:clamp(16px,4.5vw,21px)!important;}
-    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-cta {min-height:36px!important;padding:6px 5px!important;font-size:clamp(11px,3vw,14px)!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .tish-meal-art {grid-column:1!important;grid-row:1!important;max-width:40px;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .tish-meal-heading {grid-column:2!important;grid-row:1!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .tish-meal-heading strong {font-size:clamp(14px,3.8vw,17px)!important;top:0!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-hours {grid-column:1/-1!important;grid-row:2!important;font-size:clamp(12px,3.2vw,13px)!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-message {grid-column:1/-1!important;grid-row:3!important;font-size:12px!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > :is(.meal-clock,.meal-next) {grid-column:1/-1!important;grid-row:4!important;min-height:26px!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-progress {grid-column:1/-1!important;grid-row:5!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-clock .meal-digit {font-size:20px!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-clock .meal-colon {font-size:15px!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-next bdi {font-size:15px!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-next {flex-direction:row!important;gap:4px!important;font-size:12px!important;}
+    html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):is([data-meal="breakfast"],[data-meal="lunch"]):not([hidden]) > .meal-cta {display:none!important;}
 }
 #tishMealSchedule .tish-meal-card[hidden],
 #tishMealSchedule .tish-meal-card > [hidden] {display:none!important;}
@@ -580,7 +587,7 @@ html body #tishMealSchedule
     .tish-meals-grid
     .tish-meal-card[data-meal]
     > .tish-meal-heading strong {
-        top:8px!important;
+        top:0!important;
     }
 }
 </style>

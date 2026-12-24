@@ -91,9 +91,8 @@
 
                 detail.disabled = true;
 
-                detail.innerHTML = english
-                    ? 'Currently unavailable'
-                    : 'غير متوفر حاليًا';
+                detail.textContent = CM.stateLabel?.(p)
+                    || (english ? 'Currently unavailable' : 'غير متوفر حالياً');
 
                 detail.dataset.liveBlocked = '1';
 

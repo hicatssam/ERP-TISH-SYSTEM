@@ -339,6 +339,12 @@ trait ResolvesCustomerMenuBranding
                         ? CustomerMenuLanguage::englishName($menuItem->display_name, $product->name, $menuItem->displayName())
                         : $menuItem->displayName(),
                     'description' => trim((string) ($menuItem->effectiveDescription() ?? '')),
+                    // Both languages, so either one finds the item.
+                    'search_text' => collect([
+                        $product->name, $product->name_ar,
+                        $menuItem->display_name, $menuItem->display_name_ar,
+                        $product->category?->name, $product->category?->name_ar,
+                    ])->filter()->unique()->implode(' '),
                     'image' => $image,
                     'image_srcset' => PublicImageUrl::srcset($image),
                     'cutout_image' => $cutouts->cutoutUrl($cutoutSource),
@@ -366,6 +372,9 @@ trait ResolvesCustomerMenuBranding
                         || collect($modifierGroups)->contains('required', true),
                 ];
             })
+            // Orderable now, then later today or another day, then sold out.
+            // The sort is stable: the admin's order remains inside each group.
+            ->sortBy(fn (array $item): int => ! $item['available'] ? 2 : ($item['meal_closed'] ? 1 : 0))
             ->values();
     }
 

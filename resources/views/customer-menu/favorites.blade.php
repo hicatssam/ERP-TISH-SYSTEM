@@ -171,7 +171,7 @@ html body.tish-paper
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'favorites'])
 @include('customer-menu.partials.cart-engine')
 
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51033"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51034"></script>
 
 
 <script>
@@ -184,7 +184,7 @@ const feedback = document.getElementById('favoritesFeedback');
 const english = @json(\App\Support\CustomerMenuLanguage::isEnglish());
 const copy = english
     ? {add:'Add to cart', options:'Choose options', remove:'Remove from favorites', unavailable:'Unavailable', empty:'No favorites yet', browse:'Browse the menu', added:'Added to cart', removed:'Removed from favorites'}
-    : {add:'إضافة للسلة', options:'اختر التفاصيل', remove:'إزالة من المفضلة', unavailable:'غير متوفر حاليًا', empty:'ما عندك أصناف بالمفضلة بعد', browse:'تصفّح المنيو', added:'تمت الإضافة للسلة', removed:'تمت الإزالة من المفضلة'};
+    : {add:'إضافة للسلة', options:'اختر التفاصيل', remove:'إزالة من المفضلة', unavailable:'غير متوفر حالياً', empty:'ما عندك أصناف بالمفضلة بعد', browse:'تصفّح المنيو', added:'تمت الإضافة للسلة', removed:'تمت الإزالة من المفضلة'};
 
 
     document.addEventListener(

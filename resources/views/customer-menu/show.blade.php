@@ -1369,10 +1369,14 @@ html body.tish-paper.reference-home
     html body.tish-paper.reference-home
     .reference-masthead .tish-custom-hero
     img.tish-drive-hero-art {
+        /* A lower frame cuts more of the picture: favour its upper part,
+           where the name is, unless the admin chose a position. */
+        object-position: var(--tish-upload-position-phone, var(--tish-upload-position, center)) !important;
+        /* About 140px at the default setting: the first items stay in reach. */
         height: clamp(
-            180px,
-            calc(var(--masthead-height, 340px) * .62),
-            360px
+            120px,
+            calc(var(--masthead-height, 340px) * .41),
+            180px
         ) !important;
     }
 }
@@ -1679,7 +1683,7 @@ html body.tish-paper
         src="{{ !empty($theme['header_image']) ? $theme['header_image'] : asset('assets/tish-paper/brand/tish-drive-hero-clean.svg') }}"
         alt="{{ $branding['name'] }} — Hear it. Feel it."
         @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 100vw, 760px" @endif
-        width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};" decoding="async">
+        width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};@if(($theme['header_position'] ?? 'center') === 'center')--tish-upload-position-phone:center 20%;@endif" decoding="async">
    {{-- Preserve admin-editable brand identity for assistive technologies and
         customer header customization, while the supplied art is visual. --}}
    <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>
@@ -1829,10 +1833,14 @@ html body.tish-paper
 </main>
 </div>
 
+@if($showCategories)
+@include('customer-menu.partials.category-bar', ['barCategories' => $homeCategories])
+@endif
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'home'])
 @include('customer-menu.partials.cart-engine')
 <script src="{{ asset('assets/js/customer-menu/tish-menu-cinematic.js') }}?v=2"></script>
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51033"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51034"></script>
+<script src="{{ asset('assets/js/customer-menu/menu-search.js') }}?v=1"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 <script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=3"></script>
 
@@ -1969,13 +1977,9 @@ window.TishMenuNavigation = (() => {
 
     function filteredProducts() {
         const input = document.getElementById('searchInput');
-        const query = input ? input.value.trim().toLowerCase() : '';
+        const rows = CM.PRODUCTS.filter(product => activeCat === 'all' || product.category === String(activeCat));
 
-        return CM.PRODUCTS.filter(function (product) {
-            const inCategory = activeCat === 'all' || product.category === String(activeCat);
-            const haystack = (product.name + ' ' + product.description + ' ' + product.category_name).toLowerCase();
-            return inCategory && (!query || haystack.includes(query));
-        });
+        return CM.sortByState(window.TishMenuSearch.filter(rows, input ? input.value : ''));
     }
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -2029,7 +2033,7 @@ window.TishMenuNavigation = (() => {
 
         document.getElementById('productGrid').innerHTML = rows.length
             ? rows.map(function (product) { return renderCard(product, false); }).join('')
-            : '<div class="empty">لا توجد أصناف مطابقة لبحثك.</div>';
+            : '<div class="empty tish-empty-search"><p>لا توجد أصناف مطابقة لبحثك.</p><button type="button" data-clear-search>امسح البحث واعرض كل الأصناف</button></div>';
 
         const selected = document.querySelector('[data-cat].active');
         document.getElementById('catalogTitle').textContent = activeCat === 'all'
@@ -2062,7 +2066,13 @@ window.TishMenuNavigation = (() => {
             return;
         }
 
-        if (event.target.closest('[data-show-all]')) {
+        const clear = event.target.closest('[data-clear-search]');
+        if (clear) {
+            const input = document.getElementById('searchInput');
+            if (input) input.value = '';
+        }
+
+        if (clear || event.target.closest('[data-show-all]')) {
             activeCat = 'all';
             document.querySelectorAll('[data-cat]').forEach(function (button) {
                 button.classList.toggle('active', button.dataset.cat === 'all');

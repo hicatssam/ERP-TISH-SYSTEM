@@ -93,6 +93,7 @@
   "تصفّح المنيو": "Browse menu",
   "لا توجد أصناف مطابقة.": "No matching products.",
   "لا توجد أصناف مطابقة لبحثك.": "No products match your search.",
+  "امسح البحث واعرض كل الأصناف": "Clear search and show all items",
   "لا توجد أصناف مميزة متاحة حالياً.": "No featured items available.",
   "سلة الطلب": "Your cart",
   "عدد الأصناف": "Items",

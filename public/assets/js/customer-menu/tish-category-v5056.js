@@ -309,7 +309,7 @@ function updateHeroBadge(){
         ?CM.mealLabel(product)
         :available
             ?tr('متوفر','Available')
-            :tr('غير متوفر','Unavailable'))
+            :tr('غير متوفر حالياً','Currently unavailable'))
     :tr('جاري التحقق','Checking');
 
  badge.classList.toggle('tv-badge-available',!!stockAt&&available);

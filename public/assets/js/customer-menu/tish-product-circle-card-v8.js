@@ -23,17 +23,17 @@
         const available = saleAvailable && !mealClosed;
         const scheduled = !!product.mealPeriod;
         const statusText = !saleAvailable
-            ? (en ? 'Unavailable' : 'غير متوفر')
+            ? (en ? 'Currently unavailable' : 'غير متوفر حالياً')
             : mealClosed
                 ? cm.mealLabel(product)
                 : (en ? 'Available' : 'متوفر');
     
-        const label = !available ? 'غير متوفر' : product.requiresChoices ? 'اختر الخيارات' : 'إضافة للسلة';
+        const label = !available ? statusText : product.requiresChoices ? 'اختر الخيارات' : 'إضافة للسلة';
         const icon = product.requiresChoices ? 'fa-sliders' : 'fa-cart-plus';
         const favoriteLabel = liked ? 'إزالة من المفضلة' : 'إضافة للمفضلة';
 
         const badge = !available
-            ? '<span class="tish-circle-badge tish-circle-badge--soldout">'
+            ? '<span class="tish-circle-badge tish-circle-badge--soldout' + (saleAvailable ? ' is-later' : '') + '">'
               + cm.esc(statusText) + '</span>'
             : popular && !scheduled
                 ? '<span class="tish-circle-badge tish-circle-badge--popular">'
