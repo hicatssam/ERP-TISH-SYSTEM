@@ -171,6 +171,14 @@ Route::middleware([
             Route::get('/pos/pulse', \App\Http\Controllers\Restaurant\PosPulseController::class)
                 ->name('pos.pulse');
 
+            // Attendance and the cash shift from the cashier screen.
+            Route::get('/pos/shift', [\App\Http\Controllers\Restaurant\PosShiftController::class, 'show'])
+                ->name('pos.shift');
+            Route::post('/pos/shift/start', [\App\Http\Controllers\Restaurant\PosShiftController::class, 'start'])
+                ->middleware('throttle:20,1,pos-shift')->name('pos.shift.start');
+            Route::post('/pos/shift/end', [\App\Http\Controllers\Restaurant\PosShiftController::class, 'end'])
+                ->middleware('throttle:20,1,pos-shift')->name('pos.shift.end');
+
             Route::get('/pos/sale-status/{token}', [RestaurantPosController::class, 'saleStatus'])
                 ->whereUuid('token')->name('pos.sale-status');
 

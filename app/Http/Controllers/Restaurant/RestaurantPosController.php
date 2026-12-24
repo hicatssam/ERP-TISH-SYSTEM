@@ -227,8 +227,7 @@ class RestaurantPosController extends Controller
         $location = $this->context->resolveLocation($request->user(), (int) $order->location_id);
         abort_unless($order->isRestaurantOrder()
             && (int) $order->location_id === (int) $location->id
-            && ((int) $order->created_by === (int) $request->user()->id
-                || $request->user()->can('invoices.view')), 403);
+            && \App\Support\PosInvoiceAccess::allows($request->user(), $order), 403);
     }
 
     /**

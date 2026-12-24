@@ -8,10 +8,12 @@ use App\Models\Order;
 use App\Models\Refund;
 use App\Models\SalesLedgerEntry;
 use App\Models\User;
+use App\Support\PosInvoiceAccess;
+use App\Support\PosPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-/** The cashier's previous invoices: read only, one branch, own sales unless allowed more. */
+/** The cashier's previous invoices: read only, one branch, limited by PosInvoiceAccess. */
 final class PosReceiptHistory
 {
     private const PAGE = 20;
@@ -72,9 +74,7 @@ final class PosReceiptHistory
             // Cancelled sales appear only when they are asked for.
             ->where('status', $state === 'cancelled' ? '=' : '!=', 'cancelled')
             ->whereHas('invoice');
-        if (! $actor->can('invoices.view')) {
-            $query->where('created_by', $actor->id);
-        }
+        PosInvoiceAccess::limit($query, $actor);
 
         match ($state) {
             'paid' => $query->whereHas('invoice', fn ($invoice) => $invoice
@@ -127,6 +127,7 @@ final class PosReceiptHistory
                 $invoice->paymentStatusLabel(),
             ],
         };
+        $opensInCart = PosUnifiedEditService::opensInCart($order, $actor);
         $print = fn (array $query = [], string $route = 'invoice') => route(
             "restaurant.pos.orders.{$route}-print", ['order' => $order, 'format' => 'thermal'] + $query
         );
@@ -167,8 +168,15 @@ final class PosReceiptHistory
                     'amount' => round((float) $payment->amount, 2),
                     'pending' => $payment->statusValue() === 'pending_verification',
                 ])->values()->all(),
-            'open_url' => PosUnifiedEditService::opensInCart($order, $actor)
-                ? route('restaurant.pos.orders.unified-edit.snapshot', $order) : null,
+            'other_cashier' => (int) $order->created_by !== (int) $actor->id,
+            'open_url' => $opensInCart ? route('restaurant.pos.orders.unified-edit.snapshot', $order) : null,
+            // Part of it was paid already: the rest is collected in the payment window.
+            'collect_url' => ! $opensInCart && $state !== 'cancelled'
+                && (float) $invoice->remaining_amount > 0.004
+                && $order->order_source === 'restaurant_pos'
+                && $actor->can('payments.record')
+                && PosPermissions::allows($actor, 'transfers.collect')
+                ? route('restaurant.pos.orders.collect-transfer', $order) : null,
             'cancel_url' => $status === 'confirmed' && $actor->can('view', $order) && $actor->can('cancel', $order)
                 ? route('orders.show', ['order' => $order, 'pos_cancel' => 1]) : null,
         ];

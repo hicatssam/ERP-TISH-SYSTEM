@@ -590,7 +590,7 @@
                 @endif
 
 
-                @if($order->invoice && ((int) $order->created_by === (int) auth()->id() || auth()->user()?->can('invoices.view')))
+                @if($order->invoice && auth()->user() && \App\Support\PosInvoiceAccess::allows(auth()->user(), $order))
                     <a class="rb-reprint-link" href="{{ route('restaurant.pos.orders.invoice-print', [
                             'order' => $order,
                             'format' => 'thermal',

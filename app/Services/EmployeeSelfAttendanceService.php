@@ -20,9 +20,10 @@ class EmployeeSelfAttendanceService
     ) {
     }
 
-    public function punch(User $actor, string $action, ?string $ip, ?string $userAgent): EmployeeSelfAttendanceRequest
+    public function punch(User $actor, string $action, ?string $ip, ?string $userAgent, bool $fromPos = false): EmployeeSelfAttendanceRequest
     {
-        abort_unless($action === 'check_out' || $this->features->employeeSelfPunchEnabled(),
+        abort_unless($action === 'check_out' || ($fromPos
+            ? $this->features->posPunchEnabled() : $this->features->employeeSelfPunchEnabled()),
             403, 'التسجيل الذاتي غير مفعّل.');
         $employee = $actor->employee;
         abort_unless($employee && $employee->isActive(), 403, 'الحساب غير مرتبط بموظف نشط.');

@@ -27,6 +27,7 @@ Mandatory rules (unchanged):
 
 ## Known gaps
 - No view exists for `categories.show` and `orders.live-list` (HTTP 500; nothing links to them).
+- The cashier role only reaches `restaurant.pos.*`, so attendance and the cash shift run from one POS button (`PosShiftService`, routes `restaurant.pos.shift*`). `PosInvoiceAccess` decides whose invoices a cashier sees: own, collected, and every unpaid one of the branch. Cash counts in the shift of whoever collected it.
 - Stock work has three everyday pages: `inventory.entry` (write what is on the shelf; `StockEntryService` posts only the difference and settles pending POS sales of completed orders), `procurement.receive` (`QuickReceiptService` makes order, receipt, invoice and cash payment through their own services) and the waste dialog on `inventory.index`. All three post to the ledger (1200 against 3000, 6300, 5000 or 2000). The older `stock-counts` approval still posts no journal.
 - Goods receipt and purchase return date inputs are still read as UTC.
 - Some POS partials (live alerts, order preview, table picker) still use browser dialogs.

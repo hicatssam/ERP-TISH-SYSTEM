@@ -41,6 +41,13 @@ class AttendanceFeatureService
             && (bool) SystemSetting::get('attendance_employee_self_punch_enabled', false);
     }
 
+    /** The attendance button on the cashier screen, separate from the employee portal. */
+    public function posPunchEnabled(): bool
+    {
+        return $this->attendanceEnabled()
+            && (bool) SystemSetting::get('attendance_pos_punch_enabled', true);
+    }
+
     public function deviceApprovalRequired(): bool
     {
         return (bool) SystemSetting::get(
@@ -114,6 +121,7 @@ class AttendanceFeatureService
             'attendance_employee_face_punch_enabled' => $this->employeeFacePunchEnabled(),
             'attendance_employee_webauthn_punch_enabled' => $this->employeeWebauthnPunchEnabled(),
             'attendance_employee_self_punch_enabled' => $this->employeeSelfPunchEnabled(),
+            'attendance_pos_punch_enabled' => $this->posPunchEnabled(),
             'attendance_device_require_approval' => $this->deviceApprovalRequired(),
             'payroll_late_deduction_enabled' => $this->lateDeductionEnabled(),
             'payroll_absence_deduction_enabled' => $this->absenceDeductionEnabled(),

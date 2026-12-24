@@ -1616,7 +1616,11 @@ class PosCashierShiftSimulationTest extends TestCase
         $find(['state' => 'cancelled'])->assertJsonCount(1, 'orders')->assertJsonPath('orders.0.state', 'cancelled');
 
         // Another cashier's sales, and the totals, need the invoices permission.
-        $new->forceFill(['created_by' => User::factory()->create()->id])->saveQuietly();
+        $other = User::factory()->create();
+        $new->forceFill(['created_by' => $other->id])->saveQuietly();
+        // What this cashier collected stays theirs to see, until someone else collected it too.
+        $find()->assertJsonCount(1, 'orders')->assertJsonPath('summary', null);
+        $new->payments()->update(['received_by' => $other->id]);
         $find()->assertJsonCount(0, 'orders');
         $f['cashier']->givePermissionTo('invoices.view');
         $this->actingAs($f['cashier']->fresh());
@@ -1754,6 +1758,123 @@ class PosCashierShiftSimulationTest extends TestCase
         $this->assertSame('closed', $session->fresh()->status->value);
         $this->assertDatabaseCount('orders', 1);
         $this->assertEquals(50, $session->fresh()->expected_cash);
+    }
+
+    /** Two people with the live role: the Cashier role may open nothing but the cashier screen. */
+    private function twoCashiers(array $f): User
+    {
+        $f['method']->update(['type' => 'cash']);
+        $role = \Spatie\Permission\Models\Role::findOrCreate('Cashier', 'web');
+        foreach (['cash_sessions.manage', 'orders.view', 'orders.update', 'payments.record'] as $name) {
+            $role->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
+        $role->givePermissionTo($f['cashier']->getDirectPermissions());
+        $employee = Employee::query()->create(['employee_number' => 'SIM-'.Str::random(8), 'full_name' => 'كاشير المساء']);
+        $employee->locations()->attach($f['branch']->id, ['is_primary' => true]);
+        $second = User::factory()->create(['employee_id' => $employee->id]);
+        $f['cashier']->syncPermissions([]);
+        $f['cashier']->assignRole($role);
+        $second->assignRole($role);
+
+        return $second->fresh();
+    }
+
+    #[Test]
+    public function one_button_starts_and_ends_attendance_and_the_cash_shift(): void
+    {
+        $f = $this->fixture();
+        $this->twoCashiers($f);
+        $cashier = $f['cashier']->fresh();
+        $this->actingAs($cashier)->get(route('restaurant.pos.index'))->assertOk()->assertSee('id="rbShiftBtn" data-working="0"', false);
+        // The pages behind it stay closed to this role.
+        $this->get(route('cash-sessions.index'))->assertRedirect(route('restaurant.pos.index'));
+
+        $this->postJson(route('restaurant.pos.shift.start'))->assertUnprocessable()->assertJsonValidationErrors('opening_balance');
+        $this->assertDatabaseCount('employee_self_attendance_requests', 0);
+        $this->postJson(route('restaurant.pos.shift.start'), ['opening_balance' => 100])->assertOk()
+            ->assertJsonPath('messages', ['تم فتح الوردية.', 'تم تسجيل حضورك.'])->assertJsonPath('state.working', true);
+        $this->postJson(route('restaurant.pos.shift.start'), ['opening_balance' => 100])->assertUnprocessable();
+        $this->assertDatabaseCount('cash_sessions', 1);
+        $this->assertDatabaseCount('employee_self_attendance_requests', 1);
+
+        $this->travel(8)->hours();
+        $this->postJson(route('restaurant.pos.orders.store'), $this->orderPayload($f,
+            [['product_id' => $f['products'][0]->id, 'quantity' => 1]]))->assertCreated();
+        // A shortage needs a reason, and nothing is half done until it is given.
+        $this->postJson(route('restaurant.pos.shift.end'), ['actual_cash' => 105])->assertUnprocessable()->assertJsonValidationErrors('closing_note');
+        $this->assertNull(\App\Models\EmployeeSelfAttendanceRequest::query()->sole()->check_out_at);
+        $this->postJson(route('restaurant.pos.shift.end'), ['actual_cash' => 110])->assertOk()
+            ->assertJsonPath('messages', ['تم إغلاق الوردية.', 'تم تسجيل انصرافك.'])
+            ->assertJsonPath('closed.variance', fn ($value) => (float) $value === 0.0)->assertJsonPath('state.working', false);
+        $day = \App\Models\EmployeeSelfAttendanceRequest::query()->sole();
+        $this->assertNotNull($day->check_out_at);
+        // It still waits for the attendance manager before payroll.
+        $this->assertSame('pending', $day->status);
+        $this->assertDatabaseCount('attendance_records', 0);
+
+        // A second shift on the same day opens the till and says why attendance did not repeat.
+        $again = $this->postJson(route('restaurant.pos.shift.start'), ['opening_balance' => 0])->assertOk()->json('messages');
+        $this->assertStringContainsString('الحضور:', $again[1]);
+        $this->assertDatabaseCount('employee_self_attendance_requests', 1);
+    }
+
+    #[Test]
+    public function the_pos_attendance_switch_leaves_the_cash_shift_working(): void
+    {
+        $f = $this->fixture();
+        $this->twoCashiers($f);
+        \App\Models\SystemSetting::set('attendance_pos_punch_enabled', 0);
+        \App\Models\SystemSetting::flushCache();
+        $this->actingAs($f['cashier']->fresh())->postJson(route('restaurant.pos.shift.start'), ['opening_balance' => 10])
+            ->assertOk()->assertJsonPath('messages', ['تم فتح الوردية.']);
+        $this->assertDatabaseCount('employee_self_attendance_requests', 0);
+    }
+
+    #[Test]
+    public function unpaid_invoices_pass_to_the_next_cashier_and_the_cash_counts_in_that_shift(): void
+    {
+        $f = $this->fixture();
+        $this->kitchenFixture($f);
+        $second = $this->twoCashiers($f);
+        $first = $f['cashier']->fresh();
+        $item = [['product_id' => $f['products'][0]->id, 'quantity' => 1]];
+
+        $this->actingAs($first)->postJson(route('restaurant.pos.shift.start'), ['opening_balance' => 50])->assertOk();
+        $this->postJson(route('restaurant.pos.orders.store'), $this->orderPayload($f, $item))->assertCreated();
+        $paid = Order::query()->latest('id')->first();
+        $this->postJson(route('restaurant.pos.orders.store'), ['pos_action' => 'kot_print'] + $this->orderPayload($f, $item))->assertCreated();
+        $open = Order::query()->latest('id')->first();
+        $this->travel(2)->hours();
+        // The hand-over must have been seen.
+        $this->postJson(route('restaurant.pos.shift.end'), ['actual_cash' => 60])->assertUnprocessable()->assertJsonValidationErrors('unpaid');
+        $this->postJson(route('restaurant.pos.shift.end'), ['actual_cash' => 60, 'unpaid_seen' => 1])->assertOk();
+        $this->assertEquals([$open->id], \App\Models\ActivityLog::query()->where('action', 'cash_session.closed')->sole()->metadata['handed_over_orders']);
+
+        $this->actingAs($second)->postJson(route('restaurant.pos.shift.start'), ['opening_balance' => 60])->assertOk()
+            ->assertJsonPath('unpaid.count', 1)->assertJsonPath('unpaid.orders.0.number', $open->order_number);
+        // The unpaid one is visible and printable; the first cashier's paid one is not.
+        $rows = $this->getJson(route('restaurant.pos.receipt-search'))->assertOk()->json('orders');
+        $this->assertSame([$open->id], array_column($rows, 'id'));
+        $this->assertTrue($rows[0]['other_cashier']);
+        $this->assertNotNull($rows[0]['open_url']);
+        $print = fn (Order $order) => $this->get(route('restaurant.pos.orders.invoice-print', ['order' => $order, 'format' => 'thermal']));
+        $print($open)->assertOk();
+        $print($paid)->assertForbidden();
+
+        $balance = $this->getJson(route('restaurant.pos.orders.collect-transfer', $open))->assertOk()->json('balance');
+        $this->postJson(route('restaurant.pos.orders.collect-transfer', $open), [
+            'location_id' => $f['branch']->id, 'payment_method_id' => $f['method']->id,
+            'amount' => $balance['remaining'], 'expected_remaining' => $balance['remaining'], 'payment_received_confirmed' => true,
+        ])->assertSuccessful();
+        $this->assertSame($second->id, (int) $open->payments()->sole()->received_by);
+        $this->assertSame($first->id, (int) $open->fresh()->created_by);
+        $print($open->fresh())->assertOk();
+
+        $this->travel(1)->hours();
+        $this->postJson(route('restaurant.pos.shift.end'), ['actual_cash' => 70])->assertOk()
+            ->assertJsonPath('closed.expected', fn ($value) => (float) $value === 70.0);
+        [$a, $b] = CashSession::query()->orderBy('id')->get()->all();
+        $this->assertEquals([10, 10], [$a->cash_received, $b->cash_received]);
     }
 
     #[Test]

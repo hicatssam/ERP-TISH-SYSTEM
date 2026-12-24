@@ -152,6 +152,18 @@
                             <span class="att-slider"></span>
                         </label>
                     </div>
+
+                    <div class="att-toggle-row">
+                        <div class="att-toggle-copy">
+                            <strong>زر الحضور والانصراف في شاشة الكاشير</strong>
+                            <small>يسجل الكاشير حضوره وانصرافه من نقطة البيع مع فتح الوردية وإغلاقها. يراجعه مسؤول الحضور قبل دخوله في الرواتب.</small>
+                        </div>
+                        <label class="att-switch">
+                            <input type="checkbox" name="attendance_pos_punch_enabled" value="1"
+                                @checked(old('attendance_pos_punch_enabled', $settings['attendance_pos_punch_enabled']))>
+                            <span class="att-slider"></span>
+                        </label>
+                    </div>
                 </div>
             </div>
 

@@ -449,7 +449,7 @@
                 طلب جديد
             </button>
 
-            
+            @include('restaurant.pos.partials.shift')
 @include('restaurant.pos.partials.command-center')
 <button type="button" class="rb-btn rb-btn-light" id="rbV6OrdersBtn" title="آخر الطلبات — F3" aria-keyshortcuts="F3">الطلبات</button>
             
@@ -11516,6 +11516,7 @@ function openCheckout(action = 'bill_payment') {
             <div class="rb-receipt-meta">
                 <span>${escapeHtml([stamp, order.service, order.table].filter(Boolean).join(' · '))}</span>
                 <span>${escapeHtml([order.customer, order.phone].filter(Boolean).join(' · '))}</span>
+                ${order.other_cashier && order.remaining > 0.004 ? `<span>من وردية: ${escapeHtml(order.cashier || '—')}</span>` : ''}
             </div>
             <div class="rb-receipt-sum">
                 <b>${money(order.total)}</b>
@@ -11539,6 +11540,7 @@ function openCheckout(action = 'bill_payment') {
                 ${print(order.kitchen_print_url, 'المطبخ')}
                 ${print(order.combined_print_url, 'الورقتين')}
                 ${order.open_url ? `<button type="button" class="is-main" data-unified-edit-url="${escapeHtml(order.open_url)}" data-unified-edit-order="${order.id}">فتح وتحصيل</button>` : ''}
+                ${order.collect_url ? `<button type="button" class="is-main" data-tish-transfer="${escapeHtml(order.collect_url)}" data-location="${locationId}">تحصيل الباقي</button>` : ''}
                 ${order.cancel_url ? `<a class="is-danger" data-tish-direct-cancel="1" href="${escapeHtml(order.cancel_url)}">إلغاء الطلب</a>` : ''}
             </div>`;
         return card;
@@ -11624,6 +11626,15 @@ function openCheckout(action = 'bill_payment') {
         const [name, value] = button.dataset.receiptFilter.split(':');
         receiptChoice[name] = value;
         loadReceiptSearch();
+    });
+
+    // The shift window hands over the branch's unpaid invoices, whatever their day.
+    window.addEventListener('tish:show-unpaid', () => {
+        Object.assign(receiptChoice, {period: 'all', state: 'open'});
+        openDrawer('receipts');
+    });
+    window.addEventListener('tish:order-collected', () => {
+        if (drawer.classList.contains('is-open') && drawerMode === 'receipts') loadReceiptSearch();
     });
 
     let recentRefreshSequence = 0;
