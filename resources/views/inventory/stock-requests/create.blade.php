@@ -14,10 +14,10 @@
 
 @if($branches->count() < 2)
     <div class="alert alert-warning" role="alert" style="margin-bottom:1rem">
-        يلزم وجود فرعين نشطين على الأقل لإجراء طلب نقل داخلي. إذا كان المطعم فرعاً واحداً، استخدم أوامر الشراء واستلام البضاعة من المورد بدلاً من تحويل بين الفروع.
-        <a href="{{ route('purchase-orders.create') }}" class="btn btn-ghost btn-sm" style="margin-inline-start:.75rem">فتح أمر شراء من المورد</a>
+        هذه الصفحة لنقل المواد بين فرعين، ولديك فرع نشط واحد. لشراء المواد من المورد استخدم قائمة الشراء ثم استلام بضاعة.
+        @can('inventory.view')<a href="{{ route('inventory.shopping') }}" class="btn btn-ghost btn-sm" style="margin-inline-start:.75rem">فتح قائمة الشراء</a>@endcan
     </div>
-@endif
+@else
 
 <form action="{{ route('stock-requests.store') }}" method="POST">
     @csrf
@@ -128,4 +128,5 @@
     refreshSource();
 })();
 </script>
+@endif
 @endsection

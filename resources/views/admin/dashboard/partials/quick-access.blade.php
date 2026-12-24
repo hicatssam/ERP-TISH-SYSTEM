@@ -3,7 +3,10 @@
 @php
     $dashboardShortcuts = collect([
         ['key' => 'orders', 'label' => 'إنشاء طلب', 'icon' => 'bi-plus-circle', 'module' => 'sales', 'permission' => 'orders.create', 'route' => 'orders.create'],
-        ['key' => 'stock', 'label' => 'طلب مخزون', 'icon' => 'bi-box-seam', 'module' => 'inventory', 'permission' => 'stock_requests.create', 'route' => 'stock-requests.create'],
+        // A stock request goes to another branch; with one branch the need is a purchase.
+        \App\Models\Location::query()->branches()->active()->count() > 1
+            ? ['key' => 'stock', 'label' => 'طلب مخزون', 'icon' => 'bi-box-seam', 'module' => 'inventory', 'permission' => 'stock_requests.create', 'route' => 'stock-requests.create']
+            : ['key' => 'stock', 'label' => 'قائمة الشراء', 'icon' => 'bi-box-seam', 'module' => 'inventory', 'permission' => 'inventory.view', 'route' => 'inventory.shopping'],
         ['key' => 'cash', 'label' => 'جلسة الكاش', 'icon' => 'bi-wallet2', 'module' => 'finance', 'permission' => 'cash_sessions.manage', 'route' => 'cash-sessions.index'],
         ['key' => 'pos', 'label' => 'نقطة البيع', 'icon' => 'bi-cart3', 'module' => 'restaurant_pos', 'permission' => 'restaurant_pos.use', 'route' => 'restaurant.pos.index'],
         ['key' => 'hall', 'label' => 'تشغيل الطلبات', 'icon' => 'bi-shop', 'module' => 'restaurant', 'permission' => 'restaurant.view', 'route' => 'restaurant.dashboard'],

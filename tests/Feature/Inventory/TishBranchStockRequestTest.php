@@ -45,6 +45,38 @@ class TishBranchStockRequestTest extends TestCase
             ->assertSee('الفرع المستلم');
     }
 
+    public function test_branch_to_branch_pages_are_offered_only_with_a_second_branch(): void
+    {
+        \App\Models\Module::query()->updateOrCreate(['code' => 'inventory'], ['name' => 'Inventory', 'type' => 'core', 'is_active' => true]);
+        app(\App\Services\ModuleService::class)->invalidate();
+        $this->branch('BRANCH_A');
+        foreach (['inventory.view', 'inventory.count', 'stock_transfers.view'] as $name) {
+            Role::findOrCreate('Admin', 'web')->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
+        $this->actingAs($this->admin());
+        $links = function (string $html): array {
+            preg_match('~<div class="nav-section-title">المخزون</div>(.*?)</div>~su', $html, $menu);
+            preg_match_all('~<span>(.*?)</span>~u', $menu[1], $names);
+
+            return $names[1];
+        };
+        $daily = ['المخزون الحالي', 'قائمة الشراء', 'إدخال وجرد المخزون', 'حركات المخزون'];
+
+        // One branch: no dead links, and an old link explains itself instead of a form that cannot be sent.
+        $page = $this->get(route('stock-requests.create'))->assertOk()
+            ->assertSee('ولديك فرع نشط واحد')->assertDontSee('source_location_id');
+        $this->assertSame($daily, array_values(array_diff($links($page->getContent()), ['استلام بضاعة'])));
+
+        $this->branch('BRANCH_B');
+        $page = $this->get(route('stock-requests.create'))->assertOk()->assertSee('source_location_id');
+        $this->assertSame([...$daily, 'طلبات بين الفروع', 'تحويلات بين الفروع'],
+            array_values(array_diff($links($page->getContent()), ['استلام بضاعة'])));
+
+        // Expiry has its link once a material is followed by its dates.
+        $this->ingredient()->forceFill(['tracks_expiry' => true])->save();
+        $this->assertContains('صلاحية المخزون', $links($this->get(route('stock-counts.index'))->assertOk()->getContent()));
+    }
+
     public function test_same_branch_cannot_supply_itself(): void
     {
         $branch = $this->branch('BRANCH_A');

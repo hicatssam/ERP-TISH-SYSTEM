@@ -294,9 +294,6 @@
         </div>
         <div class="os-actions">
             <a href="{{ route('inventory.opening-stock.create') }}" class="os-btn os-btn-primary">إدخال وجرد المخزون</a>
-            @if (\Illuminate\Support\Facades\Route::has('stock-requests.index'))
-                <a href="{{ route('stock-requests.index') }}" class="os-btn os-btn-outline">طلبات المخزون</a>
-            @endif
         </div>
 <div class="tish-v11-tools">
 
