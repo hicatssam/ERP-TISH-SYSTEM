@@ -18,6 +18,11 @@
 @php
     $tishPosActor = auth()->user();
 
+    // One-tap kitchen notes. A branch may replace them in config/tish_pos.php.
+    $kitchenNotePresets = array_values((array) config('tish_pos.kitchen_note_presets', [
+        'بدون بصل', 'بدون مخلل', 'بدون صوص', 'صوص زيادة', 'حار', 'بدون جبنة', 'تغليف منفصل',
+    ]));
+
     // TISH-POS-SECURITY-V29127293
     $tishPosLocalPermissions = [];
 
@@ -108,6 +113,8 @@
 
         '#tishFastCashAction' => $tishCanCash,
         '#rbQuickCashBtn' => $tishCanCash,
+        '[data-quick-method]' => $tishCanElectronic && $tishCanPrintSale,
+        '#rbCancelCartBtn' => $tishPosAllowed('cart.clear'),
         '#rbKotPrintBtn' => $tishCanKot,
         '#rbBillPaymentBtn' => $tishCanCheckout,
         '#rbMobileCheckoutBtn' => $tishCanCheckout,
@@ -442,35 +449,10 @@
                 طلب جديد
             </button>
 
-            <button type="button" class="rb-btn rb-btn-light" id="rbCustomerScreenBtn">شاشة الزبون</button>
-            {{-- TISH-POS-FINAL-DEPENDENCIES-V29127295 --}}
-            @if(
-                $tishPosActor->isAdmin() ||
-                (
-                    \App\Support\PosPermissions::granular($tishPosActor)
-                    ? (
-                        $tishPosAllowed('customer_screen.settings') ||
-                        $tishPosAllowed('customer_screen.media')
-                    )
-                    : $tishPosActor->can('settings.manage')
-                )
-            )
-                <a class="rb-btn rb-btn-light" target="_blank" rel="noopener" href="{{ route('restaurant.pos.customer-screen.settings', ['location_id' => $location->id]) }}">إعلانات الشاشة</a>
-            @endif
             
 @include('restaurant.pos.partials.command-center')
 <button type="button" class="rb-btn rb-btn-light" id="rbV6OrdersBtn" title="آخر الطلبات — F3" aria-keyshortcuts="F3">الطلبات</button>
             
-<button type="button" class="rb-btn rb-btn-light"
-    id="rbRefreshPageBtn" title="تحديث صفحة الكاشير">
-    <svg viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" stroke-width="2"
-        aria-hidden="true">
-        <path d="M20 11a8 8 0 1 0-2 6"/>
-        <path d="M20 4v7h-7"/>
-    </svg>
-    تحديث
-</button>
 
 {{-- TISH-POS-KITCHEN-V23 --}}
     @include('restaurant.pos.partials.kitchen-orders')
@@ -509,10 +491,6 @@
             </button>
             @include('restaurant.pos.partials.table-picker')
 
-            <button type="button" class="rb-btn rb-btn-light" id="tishPosThemeToggle" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
-                <svg data-theme-moon viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg>
-                <svg data-theme-sun viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-            </button>
             
             {{-- TISH-POS-FOLLOWUP-V29123 --}}
             @can('viewAny', \App\Models\Order::class)
@@ -559,8 +537,38 @@
   }
 </style>
 <details class="rb-pos-more-tools" id="rbPosMoreTools">
-                <summary class="rb-btn rb-btn-light">المزيد من الأدوات <span aria-hidden="true">⌄</span></summary>
+                <summary class="rb-btn rb-btn-light">المزيد <span aria-hidden="true">⌄</span></summary>
                 <div class="rb-pos-more-tools-items">
+            <button type="button" class="rb-btn rb-btn-light" id="rbCustomerScreenBtn">شاشة الزبون</button>
+            {{-- TISH-POS-FINAL-DEPENDENCIES-V29127295 --}}
+            @if(
+                $tishPosActor->isAdmin() ||
+                (
+                    \App\Support\PosPermissions::granular($tishPosActor)
+                    ? (
+                        $tishPosAllowed('customer_screen.settings') ||
+                        $tishPosAllowed('customer_screen.media')
+                    )
+                    : $tishPosActor->can('settings.manage')
+                )
+            )
+                <a class="rb-btn rb-btn-light" target="_blank" rel="noopener" href="{{ route('restaurant.pos.customer-screen.settings', ['location_id' => $location->id]) }}">إعلانات الشاشة</a>
+            @endif
+<button type="button" class="rb-btn rb-btn-light"
+    id="rbRefreshPageBtn" title="تحديث صفحة الكاشير">
+    <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        aria-hidden="true">
+        <path d="M20 11a8 8 0 1 0-2 6"/>
+        <path d="M20 4v7h-7"/>
+    </svg>
+    تحديث
+</button>
+            <button type="button" class="rb-btn rb-btn-light" id="tishPosThemeToggle" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
+                <svg data-theme-moon viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg>
+                <svg data-theme-sun viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+                <span>الوضع الليلي</span>
+            </button>
                     <button type="button" class="rb-btn rb-btn-light" id="tishPosUiSoundTest">اختبار صوت الكاشير</button>
                     <button type="button" class="rb-btn rb-btn-light" id="tishPosUiSoundToggle" aria-pressed="true" title="أصوات إضافة وحذف الأصناف ونجاح الطلب، مستقلة عن صوت QR">أصوات الكاشير: تشغيل</button>
                     
@@ -951,6 +959,12 @@
                             <span class="rb-action-title">نقدي سريع</span>
                             <small class="tish-fast-cash-total" id="tishFastCashTotal">₪0.00</small>
                         </button>
+                        @foreach($quickPaymentMethods as $method)
+                            <button type="button" class="rb-action tish-quick-method" data-quick-method="{{ $method->id }}" disabled
+                                title="فتح التحصيل عبر {{ $method->name_ar ?: $method->name }} مباشرة">
+                                <span class="rb-action-title">{{ $method->name_ar ?: $method->name }}</span>
+                            </button>
+                        @endforeach
                         
                         <button type="button" class="rb-action rb-action-kot" id="rbKotPrintBtn"
                                 title="تأكيد الطلب وإرساله للمطبخ وطباعة تذكرة التحضير دون تحصيل المبلغ">
@@ -964,6 +978,12 @@
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4zM8 3v7h8V3M8 21v-8h8v8"/></svg>
                             <span class="rb-action-title">حفظ مسودة</span>
                             <small class="rb-action-subtitle">استكمال لاحقًا</small>
+                        </button>
+
+                        <button type="button" class="rb-action rb-action-cancel" id="rbCancelCartBtn" disabled
+                            title="إفراغ السلة والبدء من جديد بعد التأكيد. لا يؤثر على الطلبات المحفوظة">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></svg>
+                            <span class="rb-action-title">إلغاء السلة</span>
                         </button>
 
                         <button type="button" class="rb-action rb-action-payment" id="rbBillPaymentBtn"
@@ -1019,8 +1039,11 @@
                 </div>
                 <div class="rb-modal-body">
                     <div class="rb-modal-grid">
-                        <div class="rb-checkout-section rb-field-wide">بيانات الطلب</div>
-                        <div class="rb-field">
+                        <button type="button" class="rb-checkout-more rb-field-wide" id="rbCheckoutMore" aria-expanded="false">
+                            <span>العميل والخصم والملاحظات</span>
+                        </button>
+                        <div class="rb-checkout-section rb-field-wide" data-checkout-detail>بيانات الطلب</div>
+                        <div class="rb-field" data-checkout-detail>
                             <div class="rb-customer-field-head">
                                 <label for="rbCustomerSelect">العميل</label>
                                 @can('customers.create')
@@ -1046,7 +1069,7 @@
                             </select>
                         </div>
 
-                        <div class="rb-field" id="rbGuestCountGroup">
+                        <div class="rb-field" id="rbGuestCountGroup" data-checkout-detail>
                             <label>عدد الضيوف</label>
                             <input
                                 type="number"
@@ -1058,13 +1081,13 @@
                             >
                         </div>
 
-                        <div class="rb-field">
+                        <div class="rb-field" data-checkout-detail>
                             <label>قناة البيع *</label>
                             <input type="hidden" name="sales_channel_id" value="{{ $defaultSalesChannelId }}">
                             <input class="rb-control" value="{{ $salesChannels->first()?->name ?? 'قناة البيع المباشر غير مفعلة' }}" readonly aria-label="قناة البيع الثابتة">
                         </div>
 
-                        <div class="rb-checkout-section rb-field-wide">التحصيل وطريقة الدفع</div>
+                        <div class="rb-checkout-section rb-field-wide" id="rbCheckoutPayHead">التحصيل وطريقة الدفع</div>
                         <div class="rb-field">
                             <label for="rbPaymentArrangement">ترتيب الدفع *</label>
                             <select
@@ -1271,8 +1294,8 @@
                             >
                         </div>
 
-                        <div class="rb-checkout-section rb-field-wide" data-quick-cash-optional>الخصومات</div>
-                        <div class="rb-field" data-quick-cash-optional>
+                        <div class="rb-checkout-section rb-field-wide" data-quick-cash-optional data-checkout-detail>الخصومات</div>
+                        <div class="rb-field" data-quick-cash-optional data-checkout-detail>
                             <label for="rbDiscountType">نوع الخصم</label>
                             <select name="discount_type" id="rbDiscountType" class="rb-control">
                                 <option value="none">بدون خصم</option>
@@ -1281,7 +1304,7 @@
                             </select>
                         </div>
 
-                        <div class="rb-field" data-quick-cash-optional>
+                        <div class="rb-field" data-quick-cash-optional data-checkout-detail>
                             <label for="rbDiscountValue">قيمة الخصم</label>
                             <input
                                 type="number"
@@ -1294,7 +1317,7 @@
                             >
                         </div>
 
-                        <div class="rb-field rb-field-wide" id="rbDiscountReasonGroup" hidden>
+                        <div class="rb-field rb-field-wide" id="rbDiscountReasonGroup" data-checkout-detail hidden>
                             <label for="rbDiscountReason">سبب الخصم اليدوي *</label>
                             <textarea name="discount_reason" id="rbDiscountReason" class="rb-control"
                                       maxlength="300" minlength="8" rows="2"
@@ -1328,7 +1351,7 @@
                             <small class="rb-field-hint">يُسجَّل الدفع باسم مستخدم الكاشير ويرتبط بالطلب الحالي. طرق الدفع التي تتطلب تحققًا مستقلًا تظل بانتظار المراجعة.</small>
                         </div>
 
-                        <div class="rb-field rb-field-wide" data-quick-cash-optional>
+                        <div class="rb-field rb-field-wide" data-quick-cash-optional data-checkout-detail>
                             <label>ملاحظات عامة على الطلب</label>
                             <textarea
                                 name="notes"
@@ -4825,6 +4848,70 @@ body.rb-pos-mode {
     outline: 2px solid var(--rb-orange);
     outline-offset: 2px;
 }
+
+/* Payment first; customer, discount and notes fold below it. */
+#rbCheckoutModal .rb-modal-grid > * {order:1}
+#rbCheckoutModal .rb-modal-grid > #rbCheckoutPayHead {order:-1}
+#rbCheckoutModal .rb-modal-grid > #rbPaymentMethodGroup {order:0;grid-column:1/-1}
+#rbCheckoutModal .rb-modal-grid > .rb-checkout-more {order:2}
+#rbCheckoutModal .rb-modal-grid > [data-checkout-detail] {order:3}
+#rbCheckoutModal:not([data-tish-mini]):not(.rb-checkout-details-open) .rb-modal-grid > [data-checkout-detail] {display:none!important}
+#rbCheckoutModal[data-tish-mini] .rb-checkout-more,
+#rbCheckoutModal.rb-quick-cash .rb-checkout-more {display:none!important}
+.rb-checkout-more {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    min-height:44px;
+    padding:8px 14px;
+    border:1px dashed var(--rb-border,#dfd4d9);
+    border-radius:10px;
+    background:transparent;
+    color:inherit;
+    font:inherit;
+    font-weight:800;
+    cursor:pointer;
+}
+.rb-checkout-more::after {
+    content:"";
+    width:8px;
+    height:8px;
+    border:solid currentColor;
+    border-width:0 2px 2px 0;
+    transform:rotate(45deg);
+}
+.rb-checkout-more[aria-expanded="true"]::after {transform:rotate(-135deg)}
+#rbPosRoot .rb-note-presets {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:6px;
+}
+#rbPosRoot .rb-note-presets button {
+    min-height:36px;
+    padding:4px 11px;
+    border:1px solid var(--rb-border,#dfd4d9);
+    border-radius:999px;
+    background:transparent;
+    color:inherit;
+    font:inherit;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+}
+#rbPosRoot .rb-note-presets button[aria-pressed="true"] {
+    border-color:#15803d;
+    background:#15803d;
+    color:#fff;
+}
+@media (max-width:1180px) {
+    #rbPosRoot .rb-pos-quickbar .rb-pos-header-actions {gap:4px!important}
+    #rbPosRoot .rb-pos-quickbar .rb-pos-header-actions .rb-btn {padding-inline:7px!important;min-width:0!important;font-size:11px!important}
+    #rbPosRoot .rb-pos-quickbar .rb-pos-header-actions .rb-btn > svg {display:none}
+    #rbPosRoot .rb-pos-quickbar .rb-pos-header-actions [class*="tish-qr-al"] {max-width:112px!important;overflow:hidden;text-overflow:ellipsis}
+}
+#rbPosRoot .rb-action-cancel {color:#b42318}
+#rbPosRoot .rb-action-cancel svg {stroke:#b42318}
 
 .rb-modal-grid {
     display: grid;
@@ -8468,6 +8555,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function showCheckoutError(message, fieldName = null) {
         clearCheckoutError();
+        if (/^(customer|discount|notes|guest)/.test(fieldName || '')) tishCheckoutDetails(true);
 
         let box = document.getElementById('rbCheckoutServerError');
 
@@ -8991,6 +9079,10 @@ document.addEventListener('DOMContentLoaded', () => {
                             value="${escapeHtml(item.kitchen_notes || '')}"
                             placeholder="مثال: بدون بصل، زيادة صوص..."
                         >
+                        <div class="rb-note-presets" role="group" aria-label="ملاحظات جاهزة">
+                            ${kitchenNotePresets.map(text => `<button type="button" data-note-preset="${escapeHtml(text)}"
+                                aria-pressed="${noteParts(item.kitchen_notes).includes(text)}">${escapeHtml(text)}</button>`).join('')}
+                        </div>
                     </div>
                 </div>
             `;
@@ -9023,6 +9115,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         addCartItem(makeCartItem(product));
+    }
+
+    const kitchenNotePresets = @json($kitchenNotePresets);
+    function noteParts(note) {
+        return String(note || '').split('،').map(part => part.trim()).filter(Boolean);
+    }
+    /** Adds a ready note, or removes it when it is already there; typed text stays. */
+    function toggleNotePart(note, text) {
+        const parts = noteParts(note);
+        const next = parts.includes(text) ? parts.filter(part => part !== text) : [...parts, text];
+        return next.join('، ').slice(0, 500);
     }
 
     async function clearOrder(ask = true) {
@@ -9542,6 +9645,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
+/** Opens or folds the part of the payment window below the payment itself. */
+function tishCheckoutDetails(open) {
+    const needed = Boolean(form.querySelector('[name="customer_id"]').value
+        || (discountType.value !== 'none' && Number(discountValue.value) > 0)
+        || form.querySelector('[name="notes"]').value.trim()
+        || ['deposit', 'partial_payment', 'on_account'].includes(paymentArrangement.value));
+    const show = open || needed;
+    checkoutModal.classList.toggle('rb-checkout-details-open', show);
+    document.getElementById('rbCheckoutMore').setAttribute('aria-expanded', String(show));
+}
+document.getElementById('rbCheckoutMore').addEventListener('click', event =>
+    tishCheckoutDetails(event.currentTarget.getAttribute('aria-expanded') !== 'true'));
+paymentArrangement.addEventListener('change', () => tishCheckoutDetails(
+    checkoutModal.classList.contains('rb-checkout-details-open')));
+
 function openCheckout(action = 'bill_payment') {
         if (
             action === 'bill_payment'
@@ -9586,8 +9704,12 @@ function openCheckout(action = 'bill_payment') {
             ? 'تأكيد الدفع والطباعة' : 'تأكيد الطلب (وطباعة الفاتورة عند الدفع الكامل)';
         syncPayment();
         renderSummary();
+        tishCheckoutDetails(false);
         checkoutModal.hidden = false;
         checkoutModal.setAttribute('aria-hidden', 'false');
+        checkoutModal.querySelector('.rb-modal-body').scrollTop = 0;
+        // The last sale's message must not cover the confirm button.
+        document.getElementById('rbPosToast')?.remove();
         document.body.style.overflow = 'hidden';
     }
 
@@ -11520,6 +11642,7 @@ function tishPrintInTurn(url) {
 const tishSaleFields = [...form.elements].filter(field => field.name && field.name !== '_token');
 const tishFreshSale = tishSaleFields.map(field => ({field, value: field.value, checked: field.checked, disabled: field.disabled}));
 const tishPageOpenedAt = Date.now();
+const saleStatusUrlPattern = @json(route('restaurant.pos.sale-status', ['token' => '00000000-0000-4000-8000-000000000000'], false)).replace('00000000-0000-4000-8000-000000000000', '__TOKEN__');
 let tishSalesInPlace = 0;
 
 /**
@@ -11535,6 +11658,21 @@ function tishNextSaleInPlace() {
     try {
         closeCheckout();
         cart.clear();
+        rbCheckoutSucceeded = false;
+        tishRestoreFreshSale();
+        if (cart.size || posRequestTokenInput.value || sessionStorage.getItem(posAttemptKey)) return false;
+    } catch (error) {
+        console.warn('Next sale needs a fresh page:', error);
+        return false;
+    }
+
+    tishSalesInPlace++;
+    window.tishPulse?.soon();
+    return true;
+}
+
+/** Customer, payment, discount and notes of the last order never reach the next one. */
+function tishRestoreFreshSale() {
         tishFreshSale.forEach(({field, value, checked, disabled}) => {
             if (field.type === 'file') field.value = '';
             else if (['checkbox', 'radio'].includes(field.type)) field.checked = checked;
@@ -11546,7 +11684,6 @@ function tishNextSaleInPlace() {
         activeServerDraft = null;
         selectedLocalDraft = null;
         tishRecoverySignature = '';
-        rbCheckoutSucceeded = false;
         syncServiceType();
         syncPayment();
         renderCart();
@@ -11556,15 +11693,40 @@ function tishNextSaleInPlace() {
         // Choices painted from the fields follow the restored values.
         [paymentArrangement, paymentMethod, serviceType].forEach(field =>
             field.dispatchEvent(new Event('change', {bubbles: true})));
-        if (cart.size || posRequestTokenInput.value || sessionStorage.getItem(posAttemptKey)) return false;
-    } catch (error) {
-        console.warn('Next sale needs a fresh page:', error);
-        return false;
-    }
+}
 
-    tishSalesInPlace++;
-    window.tishPulse?.soon();
-    return true;
+/**
+ * The saved sale for this token, an answer without an order when the server
+ * has none, or null when the server cannot be reached.
+ */
+async function tishFindSavedSale(token) {
+    const label = document.querySelector('#rbPosSavingOverlay strong');
+    const before = label?.textContent;
+    if (label) label.textContent = 'انقطع الاتصال. نتحقق هل حُفظ الطلب...';
+    let answer = null;
+    try {
+        for (const wait of [500, 2500, 4000, 5000]) {
+            await new Promise(resolve => window.setTimeout(resolve, wait));
+            const abort = new AbortController();
+            const timeout = window.setTimeout(() => abort.abort(), 6000);
+            try {
+                const url = new URL(saleStatusUrlPattern.replace('__TOKEN__', encodeURIComponent(token)), window.location.origin);
+                url.searchParams.set('location_id', locationId);
+                const response = await fetch(url, {
+                    headers: {Accept: 'application/json'}, credentials: 'same-origin', cache: 'no-store', signal: abort.signal,
+                });
+                const data = response.ok ? await response.json() : null;
+                if (data?.ok) {
+                    // A slow server may still be saving it: look twice before saying no.
+                    if (data.order_id || answer) return data;
+                    answer = data;
+                }
+            } catch (_) { /* Still offline: try again. */ } finally { window.clearTimeout(timeout); }
+        }
+        return answer;
+    } finally {
+        if (label) label.textContent = before;
+    }
 }
 
 function validatePosCheckoutConfirmation(response, data) {
@@ -11801,6 +11963,7 @@ async function submitOrder(action) {
         return;
     }
 
+    let saleNotFound = false;
     rbSubmitting = true;
     // Warn about a slow request; never send a second checkout automatically.
     const slowCheckoutNotice = window.setTimeout(() => {
@@ -11923,32 +12086,45 @@ async function submitOrder(action) {
             }
         }
         preserveUnfinishedCart(); // Save cart and attempt marker before the POST.
-        const response = await fetch(
-            form.action,
-            {
-                method: 'POST',
-
-                headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-
-                credentials: 'same-origin',
-
-                body: new FormData(form),
-            }
-        );
-
+        let response;
         let data = null;
 
         try {
-            data = await response.json();
-        } catch (error) {
-            data = null;
-        }
+            response = await fetch(
+                form.action,
+                {
+                    method: 'POST',
 
-        if (response.status >= 500 || response.status === 408) {
-            throw new Error('POS checkout HTTP ' + response.status);
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+
+                    credentials: 'same-origin',
+
+                    body: new FormData(form),
+                }
+            );
+
+            try {
+                data = await response.json();
+            } catch (error) {
+                data = null;
+            }
+
+            if (response.status >= 500 || response.status === 408
+                || (response.ok && !(Number(data?.order_id) > 0))) {
+                throw new Error('POS checkout HTTP ' + response.status);
+            }
+        } catch (error) {
+            // The answer was lost, not necessarily the sale: ask for it by its token.
+            const saved = await tishFindSavedSale(posRequestTokenInput.value);
+            if (!saved?.order_id) {
+                saleNotFound = saved !== null;
+                throw error;
+            }
+            response = {ok: true, status: 200};
+            data = saved;
         }
         validatePosCheckoutConfirmation(response, data);
 
@@ -12133,6 +12309,11 @@ async function submitOrder(action) {
                 preserveUnfinishedCart();
                 renderLocalDraftCard();
             } catch (_) { /* Storage may be blocked by the browser. */ }
+        }
+        if (saleNotFound) {
+            // The same token is kept, so confirming again can never sell twice.
+            statusMessage('انقطع الاتصال ولم يُسجَّل الطلب. السلة محفوظة: اضغط التأكيد مرة أخرى دون تغيير التفاصيل.', 'error');
+            return;
         }
         statusMessage(
             'تعذر تأكيد اتصال السيرفر. احتفظنا بمسودة الطلب لهذا الكاشير إن سمح المتصفح. افحص الطلبات قبل إعادة المحاولة؛ إذا لم يُسجل البيع فأعد المحاولة بنفس التفاصيل دون تغييرها.'
@@ -12430,6 +12611,14 @@ async function submitOrder(action) {
             return;
         }
 
+        const preset = event.target.closest('[data-note-preset]');
+        if (preset) {
+            const input = preset.closest('[data-note-wrap]').querySelector('[data-kitchen-note]');
+            input.value = toggleNotePart(input.value, preset.dataset.notePreset);
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+            return;
+        }
+
         const noteButton = event.target.closest('[data-note-toggle]');
         if (noteButton) {
             const key = noteButton.dataset.noteToggle;
@@ -12468,6 +12657,8 @@ async function submitOrder(action) {
 
         tishClearCartUndo();
         item.kitchen_notes = noteInput.value.slice(0, 500);
+        noteInput.closest('[data-note-wrap]').querySelectorAll('[data-note-preset]').forEach(button =>
+            button.setAttribute('aria-pressed', String(noteParts(item.kitchen_notes).includes(button.dataset.notePreset))));
         syncHiddenItems();
         tishAutoSave();
     });
@@ -12819,9 +13010,35 @@ async function submitOrder(action) {
     tishPayStrip.setAttribute('aria-label','التحصيل النقدي السريع');
     tishCashAction.before(tishPayStrip);
     tishPayStrip.appendChild(tishCashAction);
+    const tishQuickMethods = [...document.querySelectorAll('[data-quick-method]')];
+    tishQuickMethods.forEach(button => {
+        tishPayStrip.appendChild(button);
+        // Opens the ordinary payment window with the method chosen. Money is
+        // recorded only after the cashier confirms that it arrived.
+        button.addEventListener('click', () => {
+            if (rbSubmitting || !validateOrderBasics()) return;
+            openCheckout('bill_print');
+            if (checkoutModal.hidden) return;
+            paymentArrangement.value = 'pay_now';
+            splitTenderToggle.checked = false;
+            paymentMethod.value = button.dataset.quickMethod;
+            syncPayment();
+            tishCheckoutDetails(false);
+            (manualReceiptGroup.hidden ? checkoutContinueBtn : manualReceipt).focus();
+        });
+    });
+    const cancelCartBtn = document.getElementById('rbCancelCartBtn');
+    cancelCartBtn.addEventListener('click', async () => {
+        if (rbSubmitting || !cart.size || !await clearOrder(true)) return;
+        tishRestoreFreshSale();
+        statusMessage('تم إلغاء السلة. الشاشة جاهزة لطلب جديد.');
+    });
     function tishRefreshPaymentShortcuts() {
-        tishPayStrip.hidden = tishCashAction.hidden;
+        tishPayStrip.hidden = tishCashAction.hidden && !tishQuickMethods.length;
         tishCashAction.disabled = tishCashAction.disabled || rbSubmitting;
+        const sellable = cart.size > 0 && Number(getTotals().total) > 0 && !unifiedEditActive();
+        tishQuickMethods.forEach(button => { button.disabled = !sellable || rbSubmitting; });
+        cancelCartBtn.disabled = !cart.size || rbSubmitting || unifiedEditActive();
     }
     tishRefreshPaymentShortcuts();
 
@@ -14261,6 +14478,10 @@ async function submitOrder(action) {
 #rbPosRoot #tishPaymentShortcuts #tishFastCashAction{box-sizing:border-box;flex:1 1 0;min-width:0;width:100%;max-width:none;min-height:40px!important;padding:6px 10px!important;border-radius:8px;font-size:13px;line-height:1.3}
 #rbPosRoot #tishPaymentShortcuts #tishFastCashAction .tish-fast-cash-total{display:inline}
 #rbPosRoot #tishPaymentShortcuts #tishFastCashAction svg{width:18px;height:18px;flex:0 0 18px}
+#rbPosRoot #tishPaymentShortcuts{gap:5px}
+#rbPosRoot #tishPaymentShortcuts #tishFastCashAction{flex:1.6 1 0}
+#rbPosRoot #tishPaymentShortcuts .tish-quick-method{flex:1 1 0;min-width:0;min-height:40px!important;padding:6px 8px!important;border-radius:8px;background:#eef4fb;color:#1d4f86;border:1px solid #bcd3ec}
+#rbPosRoot #tishPaymentShortcuts .tish-quick-method:disabled{opacity:.48;cursor:not-allowed}
 </style>
 
 

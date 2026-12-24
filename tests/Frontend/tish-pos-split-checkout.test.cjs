@@ -240,7 +240,7 @@ test('POS preflights unavailable menu items but preserves retry tokens after amb
  assert.match(view, /await checkCartAvailability\(\)/);
  assert.match(view, /sessionStorage\.removeItem\(posAttemptKey\)/);
  const i = view.indexOf('async function submitOrder(action)');
- const j = view.indexOf('const response = await fetch(\n            form.action', i);
+ const j = i + view.slice(i).search(/response = await fetch\(\s*form\.action/);
  const check = view.indexOf('await checkCartAvailability()', i);
  assert.ok(i >= 0 && check > i && j > check, 'availability checked before order POST');
 });

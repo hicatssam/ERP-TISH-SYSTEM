@@ -509,6 +509,7 @@ class RestaurantPosController extends Controller
                 'catalogFacets' => $facets,
                 'customers' => $customers,
                 'paymentMethods' => $paymentMethods,
+                'quickPaymentMethods' => $this->quickPaymentMethods($paymentMethods, $location->id),
                 'salesChannels' => $salesChannels,
                 'channelDiscountRules' => $salesChannels->mapWithKeys(fn ($channel) => [
                     $channel->id => [
@@ -2556,6 +2557,114 @@ if (!$actor->isAdmin() &&
         );
     }
 
+    /**
+     * Whether a sale whose answer was lost reached the server. The cashier's
+     * own request token finds it; nothing is created here.
+     */
+    public function saleStatus(Request $request, string $token): \Illuminate\Http\JsonResponse
+    {
+        \App\Support\PosPermissions::require($request->user(), 'orders.create');
+        $location = $this->context->resolveLocation(
+            $request->user(), $request->integer('location_id') ?: null
+        );
+        $order = Order::query()
+            ->where('public_request_token', $token)
+            ->where('order_source', 'restaurant_pos')
+            ->where('location_id', $location->id)
+            ->where('created_by', $request->user()->id)
+            ->first();
+
+        return response()
+            ->json($order ? $this->savedSale($order, $request->user()) : ['ok' => true, 'order_id' => null])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    /** The two transfer or card methods this branch used most in the last 30 days. */
+    private function quickPaymentMethods(\Illuminate\Support\Collection $methods, int $locationId): \Illuminate\Support\Collection
+    {
+        $eligible = $methods->filter(fn (PaymentMethod $method): bool => $method->type !== 'cash');
+        $used = \Illuminate\Support\Facades\Cache::remember("pos.quick-methods.{$locationId}", now()->addHours(6),
+            fn (): array => \App\Models\Payment::query()
+                ->where('location_id', $locationId)
+                ->where('order_type', 'order')
+                ->where('status', 'confirmed')
+                ->where('created_at', '>=', now()->subDays(30))
+                ->groupBy('payment_method_id')
+                ->selectRaw('payment_method_id, count(*) as uses')
+                ->pluck('uses', 'payment_method_id')->all());
+
+        return $eligible->sortByDesc(fn (PaymentMethod $method): int => (int) ($used[$method->id] ?? 0))
+            ->take(2)->values();
+    }
+
+    /** What the cashier screen needs after a sale is saved. */
+    private function savedSale(Order $order, \App\Models\User $user): array
+    {
+        $order->loadMissing(['invoice', 'kitchenTickets']);
+
+        $status =
+            $order->status instanceof \BackedEnum
+                ? $order->status->value
+                : (string) $order->status;
+
+        $hasPendingPayment = $order->payments()
+            ->where('status', 'pending_verification')->exists();
+        $message = $status === 'draft'
+            ? 'تم إنشاء طلب المطعم وهو بانتظار تحقق الدفع.'
+            : ($hasPendingPayment
+                ? 'تم تأكيد الطلب. بعض الدفعات بانتظار التحقق ولا تُحتسب مدفوعة حتى اعتمادها.'
+                : 'تم إنشاء طلب المطعم وتأكيده بنجاح.');
+
+        return [
+            'ok' => true,
+
+            'message' => $message,
+
+            'order_id' =>
+                (int) $order->id,
+
+            'order_number' =>
+                (string)
+                $order->order_number,
+
+            'status' => $status,
+
+            // TISH-KOT-KEEP-OPEN-V1
+            // Offered only to those who may edit; anyone else goes straight
+            // to the next order instead of keeping a cart already sold.
+            'unified_edit_url' => $status === 'confirmed'
+                && $user->can('view', $order)
+                && $user->can('update', $order)
+                ? route('restaurant.pos.orders.unified-edit.snapshot', ['order' => $order])
+                : null,
+
+            'kitchen_dispatched' => $order->kitchenTickets->isNotEmpty(),
+
+            'kitchen_print_url' => $order->kitchenTickets->isNotEmpty()
+                ? route('restaurant.pos.orders.kitchen-print', $order)
+                : null,
+
+            'redirect_url' =>
+                $user->can('orders.view')
+                    ? route('orders.show', $order)
+                    : route('restaurant.pos.index', ['order_created' => $order->order_number]),
+
+            'combined_print_url' => $order->invoice ? route(
+                'restaurant.pos.orders.invoice-print',
+                [
+                    'order' => $order,
+                    'format' => 'thermal',
+                    'kitchen' => $order->kitchenTickets->isNotEmpty() ? 1 : 0,
+                ]
+            ) : null,
+            'thermal_kitchen_print_url' => $order->kitchenTickets->isNotEmpty() ? route('restaurant.pos.orders.kitchen-print', ['order'=>$order,'format'=>'thermal']) : null,
+            'invoice_print_url' =>
+                $order->invoice
+                    ? route('restaurant.pos.orders.invoice-print', $order)
+                    : null,
+        ];
+    }
+
     public function store(
         StoreRestaurantPosOrderRequest $request
     ) {
@@ -2714,75 +2823,8 @@ if (!$actor->isAdmin() &&
                 $request->user()
             );
 
-        $order->loadMissing(['invoice', 'kitchenTickets']);
-
-        $status =
-            $order->status instanceof \BackedEnum
-                ? $order->status->value
-                : (string) $order->status;
-
-        $hasPendingPayment = $order->payments()
-            ->where('status', 'pending_verification')->exists();
-        $message = $status === 'draft'
-            ? 'تم إنشاء طلب المطعم وهو بانتظار تحقق الدفع.'
-            : ($hasPendingPayment
-                ? 'تم تأكيد الطلب. بعض الدفعات بانتظار التحقق ولا تُحتسب مدفوعة حتى اعتمادها.'
-                : 'تم إنشاء طلب المطعم وتأكيده بنجاح.');
-
-        /*
-        |--------------------------------------------------------------------------
-        | AJAX / POS response
-        |--------------------------------------------------------------------------
-        */
         if ($request->expectsJson()) {
-            return response()->json([
-                'ok' => true,
-
-                'message' => $message,
-
-                'order_id' =>
-                    (int) $order->id,
-
-                'order_number' =>
-                    (string)
-                    $order->order_number,
-
-                'status' => $status,
-
-                // TISH-KOT-KEEP-OPEN-V1
-                // Offered only to those who may edit; anyone else goes straight
-                // to the next order instead of keeping a cart already sold.
-                'unified_edit_url' => $status === 'confirmed'
-                    && $request->user()->can('view', $order)
-                    && $request->user()->can('update', $order)
-                    ? route('restaurant.pos.orders.unified-edit.snapshot', ['order' => $order])
-                    : null,
-
-                'kitchen_dispatched' => $order->kitchenTickets->isNotEmpty(),
-
-                'kitchen_print_url' => $order->kitchenTickets->isNotEmpty()
-                    ? route('restaurant.pos.orders.kitchen-print', $order)
-                    : null,
-
-                'redirect_url' =>
-                    $request->user()->can('orders.view')
-                        ? route('orders.show', $order)
-                        : route('restaurant.pos.index', ['order_created' => $order->order_number]),
-
-                'combined_print_url' => $order->invoice ? route(
-                    'restaurant.pos.orders.invoice-print',
-                    [
-                        'order' => $order,
-                        'format' => 'thermal',
-                        'kitchen' => $order->kitchenTickets->isNotEmpty() ? 1 : 0,
-                    ]
-                ) : null,
-                'thermal_kitchen_print_url' => $order->kitchenTickets->isNotEmpty() ? route('restaurant.pos.orders.kitchen-print', ['order'=>$order,'format'=>'thermal']) : null,
-                'invoice_print_url' =>
-                    $order->invoice
-                        ? route('restaurant.pos.orders.invoice-print', $order)
-                        : null,
-            ], 201);
+            return response()->json($this->savedSale($order, $request->user()), 201);
         }
 
         /*

@@ -2100,6 +2100,48 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
+    public function a_sale_whose_answer_was_lost_is_found_by_its_token_only_by_its_cashier(): void
+    {
+        $f = $this->fixture();
+        $this->actingAs($f['cashier']);
+        $token = (string) \Illuminate\Support\Str::uuid();
+        $status = fn (string $token) => $this->getJson(route('restaurant.pos.sale-status', $token).'?location_id='.$f['branch']->id);
+
+        $status($token)->assertOk()->assertExactJson(['ok' => true, 'order_id' => null]);
+        $sale = $this->postJson(route('restaurant.pos.orders.store'), ['pos_request_token' => $token] + $this->orderPayload($f, [
+            ['product_id' => $f['products'][0]->id, 'quantity' => 1],
+        ]))->assertCreated()->json();
+        $orders = Order::count();
+        $this->assertSame($sale, $status($token)->assertOk()->json());
+        $this->assertSame($orders, Order::count());
+
+        // Another cashier, or another kind of order, learns nothing.
+        Order::whereKey($sale['order_id'])->update(['created_by' => User::factory()->create()->id]);
+        $status($token)->assertOk()->assertJsonPath('order_id', null);
+        $this->getJson('/restaurant/pos/sale-status/not-a-token')->assertNotFound();
+        auth()->logout();
+        $status($token)->assertUnauthorized();
+    }
+
+    #[Test]
+    public function quick_payment_buttons_offer_the_most_used_methods_that_are_not_cash(): void
+    {
+        $f = $this->fixture();
+        $methods = collect(['a', 'b', 'c'])->map(fn (string $code, int $i) => PaymentMethod::query()->create([
+            'code' => 'quick-'.$code, 'name' => 'Quick '.$code, 'name_ar' => 'سريع '.$code, 'type' => 'bank_transfer', 'is_active' => true, 'sort_order' => 100 + $i,
+        ]));
+        $pay = fn (PaymentMethod $method, int $times) => collect(range(1, $times))->each(fn () => \Illuminate\Support\Facades\DB::table('payments')->insert([
+            'order_type' => 'order', 'order_id' => 1, 'location_id' => $f['branch']->id, 'payment_method_id' => $method->id,
+            'received_by' => $f['cashier']->id, 'amount' => 5, 'status' => 'confirmed', 'paid_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]));
+        $pay($methods[2], 3);
+        $pay($methods[1], 2);
+
+        $page = $this->actingAs($f['cashier'])->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id]))->assertOk();
+        $this->assertSame([$methods[2]->id, $methods[1]->id], $page->viewData('quickPaymentMethods')->pluck('id')->all());
+    }
+
+    #[Test]
     public function cashier_page_opens_without_the_order_list_and_with_few_queries(): void
     {
         $f = $this->fixture();

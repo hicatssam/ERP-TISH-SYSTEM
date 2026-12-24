@@ -171,6 +171,9 @@ Route::middleware([
             Route::get('/pos/pulse', \App\Http\Controllers\Restaurant\PosPulseController::class)
                 ->name('pos.pulse');
 
+            Route::get('/pos/sale-status/{token}', [RestaurantPosController::class, 'saleStatus'])
+                ->whereUuid('token')->name('pos.sale-status');
+
             Route::get('/pos/cart-availability', [RestaurantPosController::class, 'cartAvailability'])
                 ->name('pos.cart-availability');
             Route::get('/pos/menu-availability', [RestaurantPosController::class, 'menuAvailability'])
