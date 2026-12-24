@@ -1334,7 +1334,8 @@
 
             launch.id = 't4032Launch';
 
-            quickbar.append(launch);
+            // Tables are one tap away in the strip; the full hall is a side tool.
+            (document.querySelector('.rb-pos-more-tools-items') || quickbar).append(launch);
 
             // TISH-HIDE-TABLE-SHORTCUT-V4037
             const oldTableShortcut =

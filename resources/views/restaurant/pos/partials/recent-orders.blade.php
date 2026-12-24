@@ -25,9 +25,19 @@
                     ));
                 @endphp
 
+                @php
+                    // Opened in the cart, where items are added, lowered, removed and paid.
+                    $opensInCart = \App\Services\Restaurant\PosUnifiedEditService::opensInCart($order, auth()->user());
+                    $reducesInCart = $opensInCart && \App\Services\Restaurant\PosUnifiedEditService::reducesInCart($order, auth()->user());
+                @endphp
                 <div class="rb-server-order-wrapper">
                 <a
                     href="{{ route('orders.show', $order) }}"
+                    @if($opensInCart)
+                        title="فتح الطلب في السلة"
+                        data-unified-edit-url="{{ route('restaurant.pos.orders.unified-edit.snapshot',$order) }}"
+                        data-unified-edit-order="{{ $order->id }}"
+                    @endif
                     class="rb-server-order-card"
                     data-server-order
                     data-status="{{ $statusValue }}"
@@ -505,27 +515,22 @@
 
                 
                 {{-- TISH-UNIFIED-EDIT-ENTRY-V1: reopen a saved unpaid order in the cart. --}}
-                @can('update',$order)
-                    @if($statusValue === 'confirmed'
-                        && $order->order_source === 'restaurant_pos'
-                        && $order->invoice?->isActive()
-                        && $order->payments->isEmpty()
-                        && $order->getRawOriginal('payment_arrangement') !== 'complimentary')
-                        <button type="button"
-                            class="rb-btn rb-btn-primary"
-                            style="width:100%;margin:6px 0"
-                            data-unified-edit-url="{{ route('restaurant.pos.orders.unified-edit.snapshot',$order) }}"
-                            data-unified-edit-order="{{ $order->id }}">
-                            تعديل الطلب والكميات
-                        </button>
-                    @endif
-                @endcan
+                @if($opensInCart)
+                    <button type="button"
+                        class="rb-btn rb-btn-primary"
+                        style="width:100%;margin:6px 0"
+                        data-unified-edit-url="{{ route('restaurant.pos.orders.unified-edit.snapshot',$order) }}"
+                        data-unified-edit-order="{{ $order->id }}">
+                        فتح في السلة
+                    </button>
+                @endif
 
                 {{-- TISH-APPEND-V36 --}}
                 @can('update',$order)
                     @can('orders.create')
                         @if(
-                            $statusValue==='confirmed'
+                            ! $opensInCart
+                            && $statusValue==='confirmed'
                             && $order->order_source==='restaurant_pos'
                             && $order->invoice
                             && $order->invoice->isActive()
@@ -556,7 +561,8 @@
 
                 
                 {{-- TISH-ORDER-CORRECTION-V39.8 --}}
-                @if($order->isRestaurantOrder()
+                @if(! $opensInCart
+                    && $order->isRestaurantOrder()
                     && in_array($order->statusValue(), ['confirmed','completed'], true)
                     && auth()->user()
                     && (
@@ -643,7 +649,7 @@
                     @endcan
                 @endif
 
-                @if($statusValue === 'confirmed' && $order->kitchenTickets->isNotEmpty())
+                @if(! $reducesInCart && $statusValue === 'confirmed' && $order->kitchenTickets->isNotEmpty())
                     @can('cancel', $order)
                         <button type="button" class="rb-queued-cancel-trigger"
                                 data-queued-cancel-order="{{ $order->id }}">إلغاء عنصر قبل التحضير</button>
@@ -985,6 +991,19 @@
     grid-column:1/-1!important;
 }
 
+/* An order that opens in the cart: open and pay first, the rest in one row. */
+.tish50951-grid:has(> [data-v50961-kind="open"]) > .tish50951-card {
+    grid-column:span 2!important;
+    min-height:46px!important;
+    flex-direction:row!important;
+}
+.tish50951-grid:has(> [data-v50961-kind="open"]) > :is([data-v50961-kind="open"],[data-v50961-kind="payment"]) {
+    grid-column:span 3!important;
+}
+.tish50951-grid:not(:has(> [data-v50961-kind="payment"])) > [data-v50961-kind="open"] {
+    grid-column:1/-1!important;
+}
+
 /* Fill remaining space when fewer actions
    are available for a particular order. */
 
@@ -1150,6 +1169,7 @@
     'use strict';
 
     const icons = {
+        open: '<path d="M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01"/>',
         complete: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
 
         payment: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
@@ -1172,6 +1192,9 @@
 
 
         const text = el.textContent.trim();
+
+        if (el.matches('button[data-unified-edit-url]'))
+            return 'open';
 
         if (el.hasAttribute('data-queued-cancel-order'))
             return 'line';
@@ -1200,6 +1223,7 @@
     function decorate(el, type) {
 
         const labelsV50961 = {
+            open: 'فتح في السلة',
             complete: 'إكمال الطلب',
             payment: 'إضافة دفعة',
             append: 'إضافة صنف',
@@ -1229,7 +1253,7 @@
 
         el.classList.add('tish50951-card');
 
-        if (type === 'payment' || type === 'append')
+        if (['open', 'payment', 'append'].includes(type))
             el.classList.add('tish50951-primary');
 
         if (type === 'cancel')
@@ -1255,6 +1279,7 @@
 
     function compact() {
         const seeds = document.querySelectorAll(
+            'button[data-unified-edit-url],'+
             '[data-tish-append-url],'+
             '[data-queued-cancel-order]'
         );
@@ -1284,13 +1309,13 @@
             if(actions[0]&&actions[0].parentNode===parent){try{parent.insertBefore(grid,actions[0]);}catch(e){parent.appendChild(grid);}}else{parent.appendChild(grid);}
 
             const orderedActionsV50962 = [
-                ...['payment','append','note',
+                ...['open','payment','append','note',
                     'edit','print','complete']
                     .flatMap(type => actions.filter(
                         el => kind(el) === type
                     )),
                 ...actions.filter(el =>
-                    !['payment','append','note','edit',
+                    !['open','payment','append','note','edit',
                       'print','complete','cancel','line']
                         .includes(kind(el))
                 ),

@@ -2100,6 +2100,33 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
+    public function an_unpaid_order_opens_in_the_cart_and_a_paid_one_keeps_its_own_screens(): void
+    {
+        [$f, $order] = $this->batchAppendFixture();
+        $f['cashier']->givePermissionTo(Permission::findOrCreate('orders.view', 'web'));
+        $opens = fn () => \App\Services\Restaurant\PosUnifiedEditService::opensInCart($order->fresh(), $f['cashier']->fresh());
+        $list = fn () => $this->actingAs($f['cashier']->fresh())
+            ->get(route('restaurant.pos.index', ['location_id' => $f['branch']->id, 'recent_orders_only' => 1]))->assertOk();
+
+        $this->assertTrue($opens());
+        // One way in: the separate "add item" button would repeat the cart.
+        $list()->assertSee('data-unified-edit-order="'.$order->id.'"', false)
+            ->assertDontSee('data-tish-append-url="'.route('restaurant.pos.orders.append-item', $order).'"', false);
+
+        $order->invoice->update(['paid_amount' => 1]);
+        $this->assertFalse($opens());
+        $list()->assertDontSee('data-unified-edit-order="'.$order->id.'"', false)
+            ->assertSee('data-tish-append-url="'.route('restaurant.pos.orders.append-item', $order).'"', false);
+
+        $order->invoice->update(['paid_amount' => 0]);
+        foreach (['complimentary', 'on_account'] as $arrangement) {
+            \Illuminate\Support\Facades\DB::table('orders')->where('id', $order->id)->update(['payment_arrangement' => $arrangement]);
+            $this->assertFalse($opens(), $arrangement);
+        }
+        $this->assertFalse(\App\Services\Restaurant\PosUnifiedEditService::opensInCart($order->fresh(), null));
+    }
+
+    #[Test]
     public function a_sale_whose_answer_was_lost_is_found_by_its_token_only_by_its_cashier(): void
     {
         $f = $this->fixture();

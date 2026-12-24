@@ -601,7 +601,8 @@ html body dialog#tishPosOrderPreview[open].topv-managing{width:min(1180px,calc(1
         
         // TISH-REFUND-ROUTING-V291274382
         if(e.target.closest(
-            '[data-tir-payment],[data-tish-pos-refund]'
+            // Unpaid orders open in the cart instead of this window.
+            '[data-tir-payment],[data-tish-pos-refund],[data-unified-edit-url]'
         )) return;
 
         const link=e.target.closest('a[href]');

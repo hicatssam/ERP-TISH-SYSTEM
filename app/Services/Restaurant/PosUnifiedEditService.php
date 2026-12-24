@@ -11,6 +11,35 @@ final class PosUnifiedEditService
 {
     // TISH-UNIFIED-EDIT-V1
 
+    /**
+     * An unpaid, confirmed cashier order is reopened in the cart itself.
+     * Anything already paid, on account or complimentary keeps its own screens.
+     */
+    public static function opensInCart(Order $order, ?User $actor): bool
+    {
+        return $actor !== null
+            && $order->order_source === 'restaurant_pos'
+            && $order->statusValue() === 'confirmed'
+            && ! in_array($order->getRawOriginal('payment_arrangement'), ['complimentary', 'on_account'], true)
+            && (bool) $order->invoice?->isActive()
+            && (float) $order->invoice->paid_amount <= 0.004
+            && $order->payments->isEmpty()
+            && ! $order->items->contains(fn ($item) => (bool) $item->is_complimentary)
+            && $actor->can('view', $order)
+            && $actor->can('update', $order)
+            && \App\Support\TishPosNegativeStock::order($order, $actor);
+    }
+
+    /** Lines the kitchen has not started can then be taken off in the cart. */
+    public static function reducesInCart(Order $order, User $actor): bool
+    {
+        return $actor->isAdmin() || (
+            $actor->can('cancel', $order)
+            && $actor->checkPermissionTo('restaurant_pos.kitchen.cancel_line', 'web')
+            && $actor->checkPermissionTo('restaurant_pos.cancellation.restore', 'web')
+        );
+    }
+
     private function requireCondition(
         bool $condition,
         string $message
@@ -98,17 +127,7 @@ final class PosUnifiedEditService
                 ->customerPaymentAllocations()
                 ->exists();
 
-            $canReduce = $actor->isAdmin() || (
-                $actor->can('cancel', $locked)
-                && $actor->checkPermissionTo(
-                    'restaurant_pos.kitchen.cancel_line',
-                    'web'
-                )
-                && $actor->checkPermissionTo(
-                    'restaurant_pos.cancellation.restore',
-                    'web'
-                )
-            );
+            $canReduce = self::reducesInCart($locked, $actor);
 
             $revision = [
                 'order' => $locked->getRawOriginal(),

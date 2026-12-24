@@ -972,7 +972,7 @@ html body.tish-cashier-only .rb-pos a.rb-back-system,
 html body.tish-cashier-only .rb-pos a[href*="/restaurant/menu"],
 html body.tish-cashier-only .rb-pos a[href*="/payment-methods"],
 html body.tish-cashier-only #rbDraftPreviewOpen{display:none!important}
-html body.tish-cashier-only a.rb-server-order-card{pointer-events:none!important;cursor:default!important}
+html body.tish-cashier-only a.rb-server-order-card:not([data-unified-edit-url]){pointer-events:none!important;cursor:default!important}
 html body.tish-cashier-only .tish-cashier-logout{display:inline-flex;margin:0;flex:0 0 auto}
 </style>
 <script id="tish-cashier-nav-v1">

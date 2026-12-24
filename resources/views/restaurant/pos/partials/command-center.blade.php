@@ -729,7 +729,8 @@
             const button=document.getElementById(id);
 
             if(!button || button.hidden || button.disabled
-                || !button.getClientRects().length) return;
+                || (!button.getClientRects().length
+                    && !button.closest('.rb-pos-more-tools-items'))) return;
 
             event.preventDefault();
             button.click();

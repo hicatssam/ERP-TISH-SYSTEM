@@ -2977,19 +2977,26 @@ if (!table.close_url) {
             markSelected();
         }
 
-        async function choose(table, button) {
+        // The rest of a table's tools: move, split, cancel, hospitality, close.
+        window.tishShowTableAccount = async id => {
+            const table = (await feed(id)).find(t => Number(t.id) === Number(id));
+            if (table) await choose(table, null, true);
+        };
+
+        async function choose(table, button, accountOnly = false) {
             if (busy || loading || routingProduct) return;
 
             busy = true;
             list.querySelectorAll('button').forEach(b => b.disabled = true);
 
             try {
-                const rows = await feed(table.id, table.occupied);
+                const rows = await feed(table.id, true);
                 const current = rows.find(t => Number(t.id) === Number(table.id));
 
-                if (!current ||
-                    current.session_id !== table.session_id ||
-                    current.occupied !== table.occupied) {
+                // A table that filled up since the strip was drawn just opens.
+                if (!current || (table.occupied &&
+                    (current.session_id !== table.session_id ||
+                    current.occupied !== table.occupied))) {
                     throw new Error('تغيرت حالة الطاولة. حاول مرة أخرى.');
                 }
 
@@ -2997,6 +3004,25 @@ if (!table.close_url) {
                     if (!current.account_url ||
                         typeof window.tishOpenTableAccountV4033 !== 'function') {
                         throw new Error('استخدم إدارة الصالة لعرض الحساب.');
+                    }
+
+                    // One unpaid order: straight into the cart. Paid, split or
+                    // reviewed accounts keep the account panel.
+                    const orders = current.orders || [];
+
+                    if (!accountOnly && orders.length === 1
+                        && orders[0].unified_edit_url
+                        && !current.requires_review
+                        && !current.pending_payment
+                        && typeof window.tishOpenOrderInCart === 'function') {
+
+                        closeSavedAccount();
+                        await window.tishOpenOrderInCart(
+                            orders[0].unified_edit_url,
+                            orders[0].id,
+                            {id: current.id, name: current.name}
+                        );
+                        return;
                     }
 
                     if (
@@ -3099,6 +3125,9 @@ if (!table.close_url) {
         select.addEventListener('change', markSelected);
 
         load();
+
+        // The cashier's own sales and payments show on the strip at once.
+        window.addEventListener('tish:account-refresh', () => void load());
 
         setInterval(() => {
             if (!document.hidden &&

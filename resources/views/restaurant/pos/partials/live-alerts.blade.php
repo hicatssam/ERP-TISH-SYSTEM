@@ -708,13 +708,20 @@
             control.className = 'rb-btn rb-btn-light tish-qr-alarm-control';
             control.style.cssText = 'font-size:12px;min-height:36px;white-space:normal;line-height:1.3';
             control.setAttribute('aria-live', 'polite');
-            qrButton.insertAdjacentElement('afterend', control);
+            // A side tool, except while it rings: then it stands beside the QR button.
+            const tools = document.querySelector('.rb-pos-more-tools-items');
+            function place(){
+                if (pendingIds.size || !tools) {
+                    if (qrButton.nextElementSibling !== control) qrButton.insertAdjacentElement('afterend', control);
+                } else if (control.parentNode !== tools) tools.append(control);
+            }
             function save(){
                 try { sessionStorage.setItem(key, JSON.stringify([...pendingIds])); } catch (_) {}
             }
             function render(){
                 const ready = audio?.state === 'running';
                 control.hidden = false;
+                place();
                 control.setAttribute('aria-pressed', String(enabled));
                 control.style.setProperty('display', control.hidden ? 'none' : 'inline-flex', 'important');
                 control.textContent = !Audio ? 'الصوت غير مدعوم' :

@@ -46,6 +46,40 @@ test('the cashier explains only what is taken off the order', async () => {
     assert.match(view, /const reason = await unifiedEditReason\(cancelItems, reduceItems\);/);
 });
 
+test('paying or printing an open order saves its changes first, and never goes on after a failed save', async () => {
+    const run = async (state, dirty, afterSave = () => {}) => {
+        const steps = [];
+        const context = vm.createContext({unifiedEditState: state, unifiedEditLoading: false});
+        vm.runInContext(slice('    async function unifiedEditSaveThen(', '    window.tishOpenOrderInCart'), context);
+        Object.assign(context, {
+            isDirty: dirty, unifiedEditActive: () => context.unifiedEditState !== null, unifiedEditDirty: () => context.isDirty,
+            unifiedEditSave: async () => { steps.push('save'); afterSave(context); },
+        });
+        await context.unifiedEditSaveThen(() => steps.push('next'));
+        return steps;
+    };
+    assert.deepEqual(await run(null, false), ['next']);
+    assert.deepEqual(await run({}, false), ['next']);
+    assert.deepEqual(await run({}, true, c => { c.isDirty = false; }), ['save', 'next']);
+    assert.deepEqual(await run({}, true), ['save']);
+    assert.deepEqual(await run({}, true, c => { c.isDirty = false; c.unifiedEditState = {pendingPayload: {}}; }), ['save']);
+});
+
+test('opening another order never drops unsaved changes', () => {
+    const leave = (state, dirty) => {
+        let closed = 0;
+        const context = vm.createContext({unifiedEditLoading: false, unifiedEditState: state,
+            unifiedEditActive: () => state !== null, unifiedEditDirty: () => dirty, unifiedEditClose: () => { closed++; }});
+        vm.runInContext(slice('    function unifiedEditLeaveClean()', '    function unifiedEditClose()'), context);
+        return [context.unifiedEditLeaveClean(), closed];
+    };
+    assert.deepEqual(leave(null, false), [true, 0]);
+    assert.deepEqual(leave({}, false), [true, 1]);
+    assert.deepEqual(leave({}, true), [false, 0]);
+    assert.deepEqual(leave({busy: true}, false), [false, 0]);
+    assert.deepEqual(leave({pendingPayload: {}}, false), [false, 0]);
+});
+
 test('additions saved before printing stay on the next kitchen ticket', () => {
     const block = slice('const additionTokens = state.additionPrinted', '            unifiedEditBanner();');
     const save = (state, data) => {

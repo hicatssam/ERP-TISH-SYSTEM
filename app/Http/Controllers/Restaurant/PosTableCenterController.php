@@ -318,6 +318,13 @@ final class PosTableCenterController extends Controller
                             )
                             : null,
 
+                        // The cashier opens this order in the cart itself.
+                        'unified_edit_url'=>(
+                            $includeItems
+                            && (int)$row['paid_cents'] === 0
+                            && \App\Services\Restaurant\PosUnifiedEditService::opensInCart($order,$actor)
+                        ) ? route('restaurant.pos.orders.unified-edit.snapshot',$order) : null,
+
                         'append_url'=>(
                             !in_array(
                                 $arrangement,

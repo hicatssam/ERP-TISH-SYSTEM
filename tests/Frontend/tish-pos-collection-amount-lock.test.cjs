@@ -34,16 +34,19 @@ function screen(code) {
     const document = Object.assign(make(), {getElementById: el, querySelector: () => ({content: 'csrf'})});
     const window = {location: {href: 'http://pos.test/', origin: 'http://pos.test'}};
     const sent = [];
+    const collected = [];
+    window.dispatchEvent = event => collected.push([event.type, event.detail.settled]);
     window.tishCollectionV72 = {submit: async (url, options) => {
         sent.push(JSON.parse(options.body));
         return {ok: true, json: async () => ({ok: true, status: 'confirmed', balance: {total: 31, paid: 10, remaining: 21}})};
     }};
-    vm.runInNewContext(code, {document, window, URL, fetch: reply, Option: function () {}, console, setTimeout});
+    vm.runInNewContext(code, {document, window, URL, fetch: reply, Option: function () {}, console, setTimeout,
+        CustomEvent: function (type, {detail}) { Object.assign(this, {type, detail}); }});
     const trigger = {dataset: {tishTransfer: '/collect', location: '1'}};
     const open = () => document.listeners.click.forEach(fn => fn({
         target: {closest: () => trigger}, preventDefault() {},
     }));
-    return {el, open, requests, sent, settle: () => new Promise(resolve => setImmediate(resolve))};
+    return {el, open, requests, sent, collected, settle: () => new Promise(resolve => setImmediate(resolve))};
 }
 
 const balance = {
@@ -77,6 +80,9 @@ test('cash amount and confirmation stay locked until the balance is loaded', asy
     await Promise.all(pos.el('ttCashSave').fire('click'));
     assert.deepEqual(pos.sent.map(body => [body.amount, body.expected_remaining]), [[10, 31]]);
     assert.equal(pos.el('ttCashAmount').disabled, true);
+    // Part of the balance is left, so the open order must not be closed as paid.
+    await new Promise(resolve => setTimeout(resolve, 5));
+    assert.deepEqual(pos.collected, [['tish:order-collected', false]]);
 });
 
 test('transfer amount and confirmation stay locked until the balance is loaded', async () => {

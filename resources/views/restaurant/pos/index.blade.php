@@ -119,7 +119,6 @@
         '#rbBillPaymentBtn' => $tishCanCheckout,
         '#rbMobileCheckoutBtn' => $tishCanCheckout,
         '#rbBillPrintBtn' => $tishCanPrintSale,
-        '#rbOpenCheckoutBtn' => $tishCanCreate,
 
         '#rbQuickCustomerOpen' => $tishPosAllowed('customers.create'),
         '#rbQuickCustomerSave' => $tishPosAllowed('customers.create'),
@@ -539,6 +538,16 @@
 <details class="rb-pos-more-tools" id="rbPosMoreTools">
                 <summary class="rb-btn rb-btn-light">المزيد <span aria-hidden="true">⌄</span></summary>
                 <div class="rb-pos-more-tools-items">
+            {{-- TISH-POS-V2-QUICK-HOSPITALITY-V29127431 --}}
+            @if(
+                \App\Support\PosComplimentaryGuard::allows(auth()->user())
+                && \App\Support\PosPermissions::allows(auth()->user(),'orders.create')
+                && \App\Support\PosPermissions::allows(auth()->user(),'invoice.print')
+                && \App\Support\PosPermissions::allows(auth()->user(),'invoice.combined_print')
+            )
+                <button type="button" class="rb-btn rb-btn-light" id="tishV2QuickHospitality"
+                    title="فتح طلب ضيافة — Alt+G" aria-keyshortcuts="Alt+G">ضيافة سريعة</button>
+            @endif
             <button type="button" class="rb-btn rb-btn-light" id="rbCustomerScreenBtn">شاشة الزبون</button>
             {{-- TISH-POS-FINAL-DEPENDENCIES-V29127295 --}}
             @if(
@@ -586,6 +595,10 @@
                     <button type="button" class="rb-btn rb-btn-light" id="rbFullscreenBtn" aria-pressed="false" hidden>ملء الشاشة</button>
                 </div>
             </details>
+<script>
+// The operations centre opens every screen, so it belongs with the side tools.
+document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(document.getElementById('tishV2Launcher') || '');
+</script>
 <script id="tish-more-tools-portal-js">
 (function(){
   if (window.__tishMoreToolsPortalInit) return;
@@ -894,15 +907,6 @@
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h6"/></svg>
                             ملاحظات
                         </button>
-<button title="جميع تفاصيل الطلب والدفع" type="button" class="rb-more-details" id="rbOpenCheckoutBtn">
-                        <span>
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M4 6h16M4 12h16M4 18h16"></path>
-                            </svg>
-                            التفاصيل
-                        </span>
-                        <span>›</span>
-                    </button>
                     </div>
 
                     <div class="rb-summary">
@@ -925,34 +929,6 @@
                     </div>
 
                     <div class="rb-order-actions">
-
-{{-- TISH-POS-V2-QUICK-HOSPITALITY-V29127431 --}}
-
-@if(
-    \App\Support\PosComplimentaryGuard::allows(auth()->user())
-    && \App\Support\PosPermissions::allows(auth()->user(),'orders.create')
-    && \App\Support\PosPermissions::allows(auth()->user(),'invoice.print')
-    && \App\Support\PosPermissions::allows(auth()->user(),'invoice.combined_print')
-)
-
-<button type="button"
-    class="rb-action tish-v2-hospitality-action"
-    id="tishV2QuickHospitality"
-    title="فتح طلب ضيافة — Alt+G"
-    aria-keyshortcuts="Alt+G">
-
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="8" width="18" height="5" rx="1"/>
-        <path d="M5 13v8h14v-8M12 8v13"/>
-        <path d="M12 8C4 8 5 1 9 4l3 4M12 8c8 0 7-7 3-4z"/>
-    </svg>
-
-    <span class="rb-action-title">ضيافة سريعة</span>
-
-</button>
-
-@endif
-
 
                         <button type="button" class="rb-action tish-fast-cash-action" id="tishFastCashAction" hidden title="فتح التحصيل النقدي مباشرة">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 9h1m10 6h1"/></svg>
@@ -993,7 +969,7 @@
                             <small class="rb-action-subtitle">نقدي / بطاقة / مختلط</small>
                         </button>
 
-                        <button type="button" class="rb-action rb-action-print" id="rbBillPrintBtn"
+                        <button type="button" class="rb-action rb-action-print @if($tishCanCheckout) tish-open-order-only @endif" id="rbBillPrintBtn"
                             title="تحصيل المبلغ كاملًا ثم إصدار وطباعة فاتورة العميل — F9" aria-keyshortcuts="F9">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H4V9h16v8h-2M6 14h12v7H6zM16 11h2"/></svg>
                             <span class="rb-action-title">إتمام وطباعة</span>
@@ -2617,6 +2593,11 @@ window.tishCollectionV72 = (() => {
             }
 
             completed=true;
+            // Told once this window is free again.
+            setTimeout(() => window.dispatchEvent(new CustomEvent('tish:order-collected', {detail: {
+                trigger: currentTrigger,
+                settled: data.status !== 'pending_verification' && Number(data.balance.remaining) <= 0
+            }})));
 
             el('ttTotal').textContent=money(data.balance.total);
             el('ttPaid').textContent=money(data.balance.paid);
@@ -2968,6 +2949,10 @@ window.tishCollectionV72 = (() => {
             }
 
             renderBalance(data.balance);
+            setTimeout(() => window.dispatchEvent(new CustomEvent('tish:order-collected', {detail: {
+                trigger: trigger,
+                settled: data.status !== 'pending_verification' && Number(data.balance.remaining) <= 0
+            }})));
 
             const wrapper=trigger.closest('.rb-server-order-wrapper');
 
@@ -4911,6 +4896,21 @@ body.rb-pos-mode {
     #rbPosRoot .rb-pos-quickbar .rb-pos-header-actions [class*="tish-qr-al"] {max-width:112px!important;overflow:hidden;text-overflow:ellipsis}
 }
 #rbPosRoot .rb-action-cancel {color:#b42318}
+/* A new sale prints from the payment window; an open order has its own set. */
+#rbPosRoot .rb-order-panel:not(.tish-editing) .tish-open-order-only,
+#rbPosRoot .rb-order-panel.tish-editing :is(#rbSaveDraftBtn, #rbCancelCartBtn, #tishPaymentShortcuts, #tishCheckoutShortcuts, .rb-order-top-controls) {display:none!important}
+#rbPosRoot .rb-order-panel.tish-editing #rbKotPrintBtn {grid-column:1/-1}
+#rbUnifiedEditBanner {flex:0 0 auto;margin:4px 0;padding:7px 10px;border:1px solid #86b89b;border-radius:9px;background:#eaf5ee;color:#166534;font-size:12px}
+#rbUnifiedEditBanner[hidden] {display:none}
+#rbUnifiedEditBanner > div {display:flex;align-items:center;gap:6px}
+#rbUnifiedEditBanner strong {flex:1;min-width:0;font-size:13px}
+#rbUnifiedEditBanner strong {line-height:1.5}
+#rbUnifiedEditBanner strong small {display:block;font-weight:400;font-size:11px}
+#rbUnifiedEditBanner button {min-height:34px;padding:4px 10px;border:1px solid #86b89b;border-radius:7px;background:#fff;color:#166534;font:inherit;font-weight:700;cursor:pointer}
+#rbUnifiedEditBanner button:disabled {opacity:.5;cursor:default}
+#rbUnifiedEditBanner .tish-edit-save {width:100%;margin-top:6px;background:#166534;color:#fff;font-size:13px}
+#rbUnifiedEditBanner p {margin:5px 0 0;color:#92400e}
+#rbPosRoot .rb-cart-edit {padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 #rbPosRoot .rb-action-cancel svg {stroke:#b42318}
 
 .rb-modal-grid {
@@ -7026,7 +7026,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     const tableOrderBtn = document.getElementById('rbTableOrderBtn');
-    const openCheckoutBtn = document.getElementById('rbOpenCheckoutBtn');
     const saveDraftBtn = document.getElementById('rbSaveDraftBtn');
     const billPaymentBtn = document.getElementById('rbBillPaymentBtn');
     const billPrintBtn = document.getElementById('rbBillPrintBtn');
@@ -7426,14 +7425,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!banner) {
             banner = document.createElement('section');
             banner.id = 'rbUnifiedEditBanner';
-            banner.style.cssText =
-                'padding:12px;margin:8px 0;border:1px solid #86b89b;'+
-                'border-radius:10px;background:#eaf5ee;color:#166534';
-
             cartItems.before(banner);
         }
 
         banner.hidden = !unifiedEditActive();
+        document.querySelector('.rb-order-panel').classList.toggle('tish-editing', unifiedEditActive());
+        billPrintBtn.querySelector('.rb-action-title').textContent = unifiedEditActive()
+            ? 'طباعة الفاتورة' : 'إتمام وطباعة';
 
         if (!unifiedEditActive()) {
             banner.replaceChildren();
@@ -7443,78 +7441,104 @@ document.addEventListener('DOMContentLoaded', () => {
         const state = unifiedEditState;
         const totals = unifiedEditTotals();
 
+        const dirty = unifiedEditDirty();
+        const locked = state.busy || Boolean(state.pendingPayload);
+        const table = state.table;
+
         banner.innerHTML = `
-            <strong>وضع تعديل الطلب</strong>
-            <div>${escapeHtml(state.snapshot.order_number)}</div>
-            <div style="font-size:12px;margin:6px 0">
-                الإجمالي السابق:
-                ${money(Number(state.snapshot.total))}
+            <div>
+                <strong>${escapeHtml(table?.name || 'طلب مفتوح')}<small>${escapeHtml(state.snapshot.order_number)}</small></strong>
+                ${table ? '<button type="button" data-unified-edit-table>خيارات الطاولة</button>' : ''}
+                <button type="button" data-unified-edit-exit>إغلاق الطلب</button>
             </div>
-            <div style="display:grid;gap:5px;font-size:12px">
-                <div>الإضافات: ${money(totals.additions)}</div>
-                <div>الإلغاءات: ${money(totals.reductions)}</div>
-                <div>فرق التعديل: ${money(totals.delta)}</div>
-                <strong>
-                    الإجمالي المتوقع: ${money(totals.total)}
-                </strong>
-                ${totals.discount > 0.004
-                    ? '<small>يُعاد احتساب الخصم عند الحفظ، والإجمالي المعتمد هو الظاهر بعده.</small>'
-                    : ''}
-            </div>
-            <button type="button"
-                data-unified-edit-exit
-                style="margin-top:8px;padding:7px 12px;
-                border:1px solid #86b89b;border-radius:6px;
-                background:white;color:#166534">
-                الخروج من التعديل
-            </button>
+            ${dirty ? `<div>${money(Number(state.snapshot.total))} ← <b>${money(totals.total)}</b>${totals.discount > 0.004
+                ? '<small>يُعاد احتساب الخصم عند الحفظ</small>' : ''}</div>` : ''}
         `;
 
-        banner.querySelector('[data-unified-edit-exit]')
-            .addEventListener('click', unifiedEditExit);
+        banner.querySelector('[data-unified-edit-exit]').addEventListener('click', unifiedEditExit);
+        banner.querySelector('[data-unified-edit-table]')?.addEventListener('click', async () => {
+            await unifiedEditExit();
+            if (!unifiedEditActive()) await window.tishShowTableAccount?.(table.id);
+        });
+        banner.querySelectorAll('button').forEach(button => { button.disabled = locked; });
 
         const restricted = unifiedEditRestricted();
 
-        const save = document.createElement('button');
-        save.type = 'button';
-        save.textContent = state.busy
-            ? 'جار حفظ التعديلات...'
-            : state.pendingPayload
-                ? 'التحقق بإعادة نفس محاولة الحفظ'
-                : 'حفظ تعديلات الطلب';
-
-        save.style.cssText =
-            'display:block;width:100%;padding:12px;margin-top:8px;'+
-            'border:0;border-radius:8px;background:#166534;'+
-            'color:white;font-weight:800';
-
-        save.disabled = state.busy
-            || (restricted && !state.pendingPayload) ||
-            (!state.pendingPayload
-                && !unifiedEditCancelledIds().length
-                && !unifiedEditReductions().length
-                && ![...cart.values()].some(row => row.unified_new));
-
-        save.style.opacity = save.disabled ? '.5' : '1';
-        save.addEventListener('click', unifiedEditSave);
-        banner.appendChild(save);
-
-        banner.querySelector('[data-unified-edit-exit]').disabled =
-            state.busy || Boolean(state.pendingPayload);
+        // Paying and sending to the kitchen save first, so this is only for
+        // a change that is saved on its own.
+        if (dirty || locked) {
+            const save = document.createElement('button');
+            save.type = 'button';
+            save.className = 'tish-edit-save';
+            save.textContent = state.busy
+                ? 'جار حفظ التعديلات...'
+                : state.pendingPayload
+                    ? 'التحقق بإعادة نفس محاولة الحفظ'
+                    : 'حفظ التعديلات';
+            save.disabled = state.busy || (restricted && !state.pendingPayload);
+            save.addEventListener('click', unifiedEditSave);
+            banner.appendChild(save);
+        }
 
         if (restricted || state.pendingPayload) {
             const notice = document.createElement('p');
 
             notice.textContent = restricted
-                ? 'هذا الحساب يحتاج إلى إجراءات التسوية المخصصة.'
+                ? (state.snapshot.has_payments
+                    ? 'سُجّلت دفعة على هذا الطلب، لذلك لا تتغير أصنافه من هنا.'
+                    : 'هذا الحساب يحتاج إلى إجراءات التسوية المخصصة.')
                 : 'نتيجة الحفظ غير مؤكدة. أعد نفس المحاولة دون تغيير البيانات.';
 
-            notice.style.cssText = 'color:#92400e;font-size:12px';
             banner.appendChild(notice);
         }
     }
 
     // TISH-UNIFIED-EDIT-SUBMIT-V1
+
+    function unifiedEditDirty() {
+        return Boolean(unifiedEditCancelledIds().length
+            || unifiedEditReductions().length
+            || [...cart.values()].some(row => row.unified_new));
+    }
+
+    /** Leaves an open order that has nothing unsaved; true when none is open any more. */
+    function unifiedEditLeaveClean() {
+        if (!unifiedEditActive()) return true;
+        if (unifiedEditLoading || unifiedEditState.busy
+            || unifiedEditState.pendingPayload || unifiedEditDirty()) return false;
+        unifiedEditClose();
+        return true;
+    }
+
+    function unifiedEditClose() {
+        const previous = unifiedEditState.previousCart;
+
+        cart.clear();
+        previous.forEach((row, key) => cart.set(key, row));
+        unifiedEditState = null;
+        unifiedEditBanner();
+
+        // Nothing was waiting: the next customer starts with clean fields.
+        if (cart.size) renderCart();
+        else tishRestoreFreshSale();
+    }
+
+    /** Payment and kitchen buttons on an open order save its changes first. */
+    async function unifiedEditSaveThen(next) {
+        if (!unifiedEditActive() || unifiedEditState.busy
+            || unifiedEditState.pendingPayload || !unifiedEditDirty()) return next();
+        await unifiedEditSave();
+        if (unifiedEditActive() && !unifiedEditState.busy
+            && !unifiedEditState.pendingPayload && !unifiedEditDirty()) next();
+    }
+
+    window.tishOpenOrderInCart = async (endpoint, orderId, table = null) => {
+        await unifiedEditLoad(endpoint, orderId);
+        if (!unifiedEditActive() || Number(unifiedEditState.snapshot.order_id) !== Number(orderId)) return false;
+        unifiedEditState.table = table;
+        unifiedEditBanner();
+        return true;
+    };
 
     function unifiedEditRestricted() {
         const snapshot = unifiedEditState.snapshot;
@@ -7799,6 +7823,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             unifiedEditState.previousCart = previous;
+            unifiedEditState.table = state.table;
             // TISH-ADDITIONS-PRINT-STATE-V34
             // Additions saved earlier but not printed yet stay on the next
             // kitchen ticket, so no added item is ever left off paper.
@@ -7861,22 +7886,13 @@ document.addEventListener('DOMContentLoaded', () => {
             || unifiedEditState.busy
             || unifiedEditState.pendingPayload) return;
 
-        const previous = unifiedEditState.previousCart;
+        unifiedEditClose();
 
-        cart.clear();
-
-        previous.forEach((row, key) => cart.set(key, row));
-
-        unifiedEditState = null;
-
-        unifiedEditBanner();
-        renderCart();
-
-        statusMessage('تم استعادة سلة البيع السابقة.');
+        statusMessage(cart.size ? 'تم إغلاق الطلب ورجعت سلة البيع السابقة.' : 'تم إغلاق الطلب. الشاشة جاهزة لطلب جديد.');
     }
 
     async function unifiedEditLoad(endpoint, orderId) {
-        if (unifiedEditLoading || unifiedEditActive()) {
+        if (unifiedEditLoading || !unifiedEditLeaveClean()) {
             unifiedEditBlockedAction();
             return;
         }
@@ -8021,7 +8037,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw error;
             }
 
-            statusMessage('تم تحميل الطلب داخل سلة التعديل.');
+            statusMessage('الطلب مفتوح في السلة.');
 
         } catch (error) {
             statusMessage(
@@ -8330,8 +8346,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function openProductOptions(product) {
+    /** Rows whose size or additions can still be changed from the cart. */
+    function tishRowHasOptions(row) {
+        const product = !row.unified_original && productCache.get(Number(row.id));
+        return Boolean(product && (product.requires_variant || product.modifier_groups.length));
+    }
+
+    let pendingCartRow = null;
+
+    function openProductOptions(product, rowKey = null) {
         pendingProduct = product;
+        pendingCartRow = rowKey;
+        addConfiguredProductButton.textContent = rowKey ? 'حفظ التعديل' : 'إضافة للطلب';
         previousFocus = document.activeElement;
         document.getElementById('rbProductOptionsTitle').textContent = product.name;
         productOptionsBody.innerHTML = `
@@ -8350,8 +8376,26 @@ document.addEventListener('DOMContentLoaded', () => {
             ` : ''}
             <div id="rbProductGroups"></div>
         `;
-        tishRenderLinked5088();
+        const row = cart.get(rowKey);
+        if (row) {
+            const variant = productOptionsBody.querySelector(`[name="rb_variant"][value="${Number(row.variant_id)}"]`);
+            if (variant) variant.checked = true;
+        } else {
+            tishRenderLinked5088();
+        }
         renderProductGroups();
+        if (row) {
+            productOptionsBody.querySelectorAll('[data-modifier-id]').forEach(input => {
+                const chosen = row.modifiers.find(modifier => Number(modifier.modifier_id) === Number(input.dataset.modifierId));
+                const quantity = input.closest('.rb-option-choice').querySelector('select');
+                input.checked = Boolean(chosen);
+                if (quantity) {
+                    quantity.disabled = !chosen;
+                    if (chosen) quantity.value = String(chosen.quantity);
+                }
+            });
+            updateProductOptionsPrice();
+        }
         productOptionsModal.hidden = false;
         productOptionsModal.setAttribute('aria-hidden', 'false');
         productOptionsBody.querySelector('input')?.focus();
@@ -8378,7 +8422,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        const row = makeCartItem(pendingProduct, variantId, selectedModifierRows());
+        const replaced = pendingCartRow ? cart.get(pendingCartRow) : null;
+        const row = makeCartItem(pendingProduct, variantId, selectedModifierRows(),
+            replaced?.quantity, replaced?.kitchen_notes);
         if (!row) {
             error.textContent = 'تعذر إضافة هذه الخيارات. أعد اختيار المنتج.';
             error.hidden = false;
@@ -8392,6 +8438,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         // Normal cart rows only; no synthetic modifiers or client-supplied prices.
         closeProductOptions();
+        if (replaced) {
+            if (unifiedEditActive() && (unifiedEditState.busy || unifiedEditState.pendingPayload)) return;
+            cart.delete(replaced.key);
+        }
         addCartItem(row);
         extraRows.forEach(addCartItem);
     }
@@ -9024,14 +9074,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${item.unified_original
                         ? 'style="background:#eaf5ee;border-color:#86b89b"'
                         : ''}>
-                    ${item.unified_original
-                        ? '<small style="color:#166534">صنف أصلي محفوظ</small>'
-                        : item.unified_new
-                            ? '<small style="color:#166534">إضافة جديدة</small>'
-                            : ''}
                     <div class="rb-cart-item-head">
                         <div class="rb-cart-item-name">
-                            <strong>${escapeHtml(item.name)}</strong>
+                            <strong>${tishRowHasOptions(item)
+                                ? `<button type="button" class="rb-cart-edit" data-cart-edit="${item.key}" title="تعديل الخيارات">${escapeHtml(item.name)}</button>`
+                                : escapeHtml(item.name)}${item.unified_new ? ' <small style="color:#166534">+ جديد</small>' : ''}</strong>
                             ${item.modifiers.length ? `<small class="rb-cart-options">${escapeHtml(item.modifiers.map(modifier => modifier.name).join('، '))}</small>` : ''}
                             <div class="rb-cart-item-price-line">
                                 <span>${money(item.price)}</span>
@@ -9062,12 +9109,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             <button type="button" class="rb-qty-btn" data-cart-action="plus" data-id="${item.key}" aria-label="زيادة الكمية">+</button>
                         </div>
 
-                        <button type="button" class="rb-add-note" data-note-toggle="${item.key}">
+                        ${item.unified_original ? '' : `<button type="button" class="rb-add-note" data-note-toggle="${item.key}">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M4 5h16v11H8l-4 4z"></path>
                             </svg>
                             ${hasNote ? 'تعديل الملاحظة' : 'إضافة ملاحظة'}
-                        </button>
+                        </button>`}
                     </div>
 
                     <div class="rb-item-note-wrap" data-note-wrap="${item.key}" ${hasNote ? '' : 'hidden'}>
@@ -9129,7 +9176,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function clearOrder(ask = true) {
-        if (unifiedEditActive()) { unifiedEditBlockedAction(); return; }
+        if (!unifiedEditLeaveClean()) { unifiedEditBlockedAction(); return; }
 
         if (
             ask &&
@@ -9490,6 +9537,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             === invoiceId
                     ) {
                         unifiedEditState.previousCart = previous;
+                        unifiedEditState.table = state.table;
                         unifiedEditBanner();
                         renderCart();
                     }
@@ -9546,6 +9594,35 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     }
 
+
+    // A payment on the open order. Paid in full: the bill prints and the screen
+    // is ready for the next customer. Otherwise the order stays open, refreshed.
+    const tishMayPrintInvoice = @json($tishCanPrintSale);
+    window.addEventListener('tish:order-collected', ({detail}) => {
+        if (detail.trigger?.id !== 'tishUnifiedCollectTrigger'
+            || !unifiedEditActive() || unifiedEditDirty()) return;
+
+        const state = unifiedEditState;
+        void refreshRecentOrders();
+        window.dispatchEvent(new CustomEvent('tish:account-refresh'));
+
+        if (!detail.settled) {
+            void window.tishOpenOrderInCart(state.endpoint, state.snapshot.order_id, state.table);
+            return;
+        }
+
+        document.getElementById('tishTransferModal').close();
+        // Items added just now still need their kitchen ticket.
+        if (state.additionPrintTokens?.length && !state.additionPrinted) tishUnifiedPrintV19('kitchen');
+        if (tishMayPrintInvoice) {
+            const url = new URL(state.endpoint, window.location.href);
+            url.pathname = url.pathname.replace(/\/unified-edit$/, '/invoice-print');
+            url.search = '?format=thermal&tish_direct=1';
+            tishPrintInTurn(url.href);
+        }
+        unifiedEditClose();
+        statusMessage(`تم دفع ${state.table?.name || 'الطلب'} — ${state.snapshot.order_number}.`, 'success');
+    });
 
     // TISH-UNIFIED-PRINT-BRIDGE-V19
 
@@ -9727,6 +9804,8 @@ function openCheckout(action = 'bill_payment') {
 
     // TISH-POS-UNIFIED-V51
     window.tishCanViewSavedAccountV51 = function() {
+        unifiedEditLeaveClean();
+
         if (rbSubmitting || rbCheckoutSucceeded) {
             window.tishPosNotice('انتظر انتهاء العملية الحالية.');
             return false;
@@ -12207,6 +12286,7 @@ async function submitOrder(action) {
                     // Exiting edit mode must not restore it as a new sale.
                     unifiedEditState.previousCart = new Map();
                     unifiedEditState.keepOpenAfterKitchen = true;
+                    window.dispatchEvent(new CustomEvent('tish:account-refresh'));
 
                     rbCheckoutSucceeded = false;
 
@@ -12532,11 +12612,12 @@ async function submitOrder(action) {
                         return;
                     }
 
+                    // One more of a saved line goes to the kitchen as an addition.
                     if (action === 'plus') {
-                        statusMessage(
-                            'لزيادة الكمية أضف الصنف من القائمة؛ يُرسل للمطبخ كإضافة جديدة فقط.',
-                            'error'
-                        );
+                        const product = productCache.get(Number(item.id));
+                        const extra = product && makeCartItem(product, item.variant_id, item.modifiers);
+                        if (extra) addCartItem(extra);
+                        else addProduct(item.id);
                         return;
                     }
 
@@ -12608,6 +12689,12 @@ async function submitOrder(action) {
             renderCart();
             if (['plus','minus','remove'].includes(actionButton.dataset.cartAction)) tishPlayUiSound(actionButton.dataset.cartAction === 'plus' ? 'add' : 'remove');
             tishShowCartUndo(tishUndoCandidate);
+            return;
+        }
+
+        const edited = cart.get(event.target.closest('[data-cart-edit]')?.dataset.cartEdit);
+        if (edited) {
+            openProductOptions(productCache.get(Number(edited.id)), edited.key);
             return;
         }
 
@@ -12835,7 +12922,6 @@ async function submitOrder(action) {
         tableSelect.focus();
         statusMessage('اختر الطاولة لبدء طلب صالة.');
     });
-    openCheckoutBtn.addEventListener('click', () => openCheckout('bill_payment'));
 
     // TISH-POS-MINI-DETAILS-V294
     const tishMiniGrid = checkoutModal.querySelector('.rb-modal-grid');
@@ -12892,7 +12978,7 @@ async function submitOrder(action) {
     });
 
     saveDraftBtn.addEventListener('click', saveLocalDraft);
-    billPaymentBtn.addEventListener('click', () => openCheckout('bill_payment'));
+    billPaymentBtn.addEventListener('click', () => unifiedEditSaveThen(() => openCheckout('bill_payment')));
     document.getElementById('rbMobileCartOpen').addEventListener('click', () => {
         document.querySelector('.rb-order-panel')?.scrollIntoView({behavior: 'smooth', block: 'start'});
     });
@@ -13046,14 +13132,14 @@ async function submitOrder(action) {
         checkoutModal.classList.remove('rb-quick-cash');
         quickCashExpand.hidden = true;
     });
-    billPrintBtn.addEventListener('click', () => {
+    billPrintBtn.addEventListener('click', () => unifiedEditSaveThen(() => {
         if (tishUnifiedPrintV19('invoice')) return;
         openCheckout('bill_print');
-    });
-    kotPrintBtn.addEventListener('click', () => {
+    }));
+    kotPrintBtn.addEventListener('click', () => unifiedEditSaveThen(() => {
         if (tishUnifiedPrintV19('kitchen')) return;
         submitOrder('kot_print');
-    });
+    }));
 
     checkoutContinueBtn.addEventListener(
         'click',
@@ -16513,7 +16599,8 @@ const url = safeUrl(link.href);
                     return;
                 }
 
-                if (!isOrderPage(url)) return;
+                // Unpaid orders open in the cart instead of this window.
+                if (!isOrderPage(url) || link.dataset.unifiedEditUrl) return;
 
 
                 event.preventDefault();

@@ -55,9 +55,9 @@ test('four POS actions distinguish draft, unpaid kitchen print, payment and paid
  assert.match(view,/id="rbSaveDraftBtn"/);
  assert.match(view,/id="rbBillPaymentBtn"/);
  assert.match(view,/id="rbBillPrintBtn"/);
- assert.match(view,/billPaymentBtn.addEventListener\('click', \(\) => openCheckout\('bill_payment'\)\)/);
- assert.match(view,/billPrintBtn\.addEventListener\('click', \(\) => \{\s*if \(tishUnifiedPrintV19\('invoice'\)\) return;\s*openCheckout\('bill_print'\);/);
- assert.match(view,/kotPrintBtn\.addEventListener\('click', \(\) => \{\s*if \(tishUnifiedPrintV19\('kitchen'\)\) return;\s*submitOrder\('kot_print'\);/);
+ assert.match(view,/billPaymentBtn.addEventListener\('click', \(\) => unifiedEditSaveThen\(\(\) => openCheckout\('bill_payment'\)\)\)/);
+ assert.match(view,/billPrintBtn\.addEventListener\('click', \(\) => unifiedEditSaveThen\(\(\) => \{\s*if \(tishUnifiedPrintV19\('invoice'\)\) return;\s*openCheckout\('bill_print'\);/);
+ assert.match(view,/kotPrintBtn\.addEventListener\('click', \(\) => unifiedEditSaveThen\(\(\) => \{\s*if \(tishUnifiedPrintV19\('kitchen'\)\) return;\s*submitOrder\('kot_print'\);/);
  assert.match(view,/saveDraftBtn.addEventListener\('click', saveLocalDraft\)/);
  assert.match(view,/const draft=serializeDraft\(\)/);
  assert.match(view,/tishWriteRecovery\(draft\)/);
