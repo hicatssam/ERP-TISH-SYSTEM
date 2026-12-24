@@ -1,4 +1,3 @@
-# commit d92d65de199e3250a8cafd2db3abaee648e20ada
+# commit 80bd27f30c4a5ba7e1ef66771f99f70dba65d491
 # <sha256 on the site, or NEW> <sha256 in the release> <path>
-48fde2e78e2d4896c11f977958de569c3d9ef54baec8a6b9b70063cb06fd2872 060f7ace889120fb650140fd9e1ee284f0320d9df28771ef59d52e73eda0c2e9 resources/views/restaurant/pos/index.blade.php
-aa35a29690e96b573857ac28e475b70c60188ca4a5ed47a45a4549fbb8f33e9f 4afc55f1ebccf3387fc88bfddbb83884d6d89492ad2af22046bd55b33094d050 resources/views/restaurant/pos/partials/ask-dialog.blade.php
+060f7ace889120fb650140fd9e1ee284f0320d9df28771ef59d52e73eda0c2e9 6afacef06acc312bb419df922c6be5854cee92c522d04b44684f52de8da827af resources/views/restaurant/pos/index.blade.php
