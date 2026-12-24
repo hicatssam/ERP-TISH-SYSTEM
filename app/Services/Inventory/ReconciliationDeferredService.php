@@ -109,6 +109,44 @@ class ReconciliationDeferredService
         return $total;
     }
 
+    /**
+     * Pending quantity of many products at once, keyed "location:product".
+     * Same rule as pendingRows(), without one query per product.
+     *
+     * @return array<string, string>
+     */
+    public function pendingTotals(?int $locationId = null): array
+    {
+        $settled = DB::table('inventory_reconciliation_deferred_settlements')
+            ->selectRaw('consumption_id, SUM(settled_quantity) AS total')
+            ->groupBy('consumption_id');
+
+        $totals = [];
+
+        DB::table('order_inventory_consumptions as c')
+            ->leftJoinSub($settled, 's', 's.consumption_id', '=', 'c.id')
+            ->where('c.inventory_mode', 'pos_deferred')
+            ->whereNull('c.restored_at')
+            ->when($locationId, fn ($query) => $query->where('c.location_id', $locationId))
+            ->orderBy('c.id')
+            ->select('c.location_id', 'c.stock_product_id', 'c.consumed_quantity', 's.total as settled')
+            ->get()
+            ->each(function ($row) use (&$totals): void {
+                $pending = bcsub(
+                    bcadd((string) $row->consumed_quantity, '0', 3),
+                    bcadd((string) ($row->settled ?? 0), '0', 3),
+                    3
+                );
+
+                if (bccomp($pending, '0', 3) > 0) {
+                    $key = $row->location_id.':'.$row->stock_product_id;
+                    $totals[$key] = bcadd($totals[$key] ?? '0', $pending, 3);
+                }
+            });
+
+        return $totals;
+    }
+
     public function settleConfirmed(
         int $documentId,
         int $itemId,

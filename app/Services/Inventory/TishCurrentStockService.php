@@ -106,18 +106,19 @@ class TishCurrentStockService
             'dish'=>'طبق',
         ];
 
+        $stocks = $this->stock->inspectMany($rows, $locationId);
+
         $items = $rows->map(function($row) use(
-            $products,$units
+            $products,$units,$stocks
         ){
 
             $product = $products->get(
                 $row->product_id
             );
 
-            $stock = $this->stock->inspect(
-                (int)$row->location_id,
-                (int)$row->product_id
-            );
+            $stock = $stocks[
+                $row->location_id.':'.$row->product_id
+            ];
 
             $onHand = (float)$stock['on_hand'];
             $available = (float)$stock['available'];

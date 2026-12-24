@@ -288,11 +288,9 @@ class GoodsReceiptService
         }
 
         $product = $item->product;
-        $hasBatchData = filled($item->batch_number)
-            || $item->manufacturing_date !== null
-            || $item->expiry_date !== null;
-
-        if (! $product->tracks_batch && ! $product->tracks_expiry && ! $hasBatchData) {
+        // Sales never draw an untracked product from a batch, so a batch made here
+        // would keep its quantity for ever. The dates stay on the receipt line.
+        if (! $product->tracks_batch && ! $product->tracks_expiry) {
             return null;
         }
 

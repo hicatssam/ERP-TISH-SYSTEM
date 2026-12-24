@@ -129,7 +129,7 @@ class GoodsReceiptController extends Controller
             ->route('goods-receipts.show', $receipt)
             ->with(
                 'success',
-                'تم حفظ سند الاستلام كمسودة. يجب إدخال رقم الدفعة وتاريخ الإنتاج وتاريخ الانتهاء لكل كمية مقبولة قبل الترحيل إلى المخزون.'
+                'تم حفظ سند الاستلام كمسودة. راجعه ثم رحّله إلى المخزون.'
             );
     }
 
@@ -163,13 +163,9 @@ class GoodsReceiptController extends Controller
     | Post Goods Receipt — Sprint 14
     |--------------------------------------------------------------------------
     |
-    | أي بند بكمية مقبولة سيدخل المخزون يجب أن يملك:
-    | - رقم دفعة
-    | - تاريخ إنتاج
-    | - تاريخ انتهاء
-    |
-    | ويتم تفعيل tracks_batch و tracks_expiry تلقائياً على المنتج
-    | قبل استدعاء GoodsReceiptService حتى يتم إنشاء InventoryBatch.
+    | رقم الدفعة مطلوب للمنتج الذي يتتبع الدفعات فقط،
+    | وتاريخ الانتهاء للمنتج الذي يتتبع الصلاحية فقط.
+    | لا يغيّر الترحيل إعدادات التتبع على المنتج.
     |
     */
 
@@ -246,82 +242,59 @@ class GoodsReceiptController extends Controller
                 ?: $item->product?->name
                 ?: ('#' . $item->product_id);
 
-            if ($batchNumber === '') {
+            // Only a tracked product needs these values. Asking for them on every
+            // material, and switching tracking on, made its untracked balance
+            // disagree with its batches and stopped it from being sold.
+            $tracksBatch = (bool) $item->product?->tracks_batch;
+            $tracksExpiry = (bool) $item->product?->tracks_expiry;
+
+            if ($tracksBatch && $batchNumber === '') {
                 throw ValidationException::withMessages([
                     "items.{$item->id}.batch_number" =>
                         "يجب إدخال رقم الدفعة للمنتج {$productName} قبل الترحيل إلى المخزون.",
                 ]);
             }
 
-            if (empty($manufacturingDate)) {
-                throw ValidationException::withMessages([
-                    "items.{$item->id}.manufacturing_date" =>
-                        "يجب إدخال تاريخ الإنتاج للمنتج {$productName} قبل الترحيل إلى المخزون.",
-                ]);
-            }
-
-            if (empty($expiryDate)) {
+            if ($tracksExpiry && empty($expiryDate)) {
                 throw ValidationException::withMessages([
                     "items.{$item->id}.expiry_date" =>
                         "يجب إدخال تاريخ الانتهاء للمنتج {$productName} قبل الترحيل إلى المخزون.",
                 ]);
             }
 
-            $manufacturing = Carbon::parse(
-                $manufacturingDate
-            )->startOfDay();
-
-            $expiry = Carbon::parse(
-                $expiryDate
-            )->startOfDay();
-
             $today = Carbon::today();
+            $manufacturing = $manufacturingDate
+                ? Carbon::parse($manufacturingDate)->startOfDay()
+                : null;
+            $expiry = $expiryDate
+                ? Carbon::parse($expiryDate)->startOfDay()
+                : null;
 
-            if ($manufacturing->gt($today)) {
+            if ($manufacturing?->gt($today)) {
                 throw ValidationException::withMessages([
                     "items.{$item->id}.manufacturing_date" =>
                         "تاريخ إنتاج المنتج {$productName} لا يمكن أن يكون في المستقبل.",
                 ]);
             }
 
-            if ($expiry->lte($manufacturing)) {
+            if ($manufacturing && $expiry?->lte($manufacturing)) {
                 throw ValidationException::withMessages([
                     "items.{$item->id}.expiry_date" =>
                         "تاريخ انتهاء المنتج {$productName} يجب أن يكون بعد تاريخ الإنتاج.",
                 ]);
             }
 
-            if ($expiry->lte($today)) {
+            if ($expiry?->lte($today)) {
                 throw ValidationException::withMessages([
                     "items.{$item->id}.expiry_date" =>
                         "لا يمكن ترحيل المنتج {$productName} إلى المخزون لأن تاريخ انتهاء صلاحيته منتهٍ أو هو تاريخ اليوم.",
                 ]);
             }
 
-            /*
-             * مهم:
-             * الخدمة الحالية تنشئ inventory_batches للمنتجات
-             * التي tracks_batch = true، لذلك نضمن تفعيل الخيارين
-             * لأي منتج فعلياً سيدخل المخزون.
-             */
-            if ($item->product) {
-                if (
-                    ! (bool) $item->product->tracks_batch
-                    || ! (bool) $item->product->tracks_expiry
-                ) {
-                    $item->product->forceFill([
-                        'tracks_batch' => true,
-                        'tracks_expiry' => true,
-                    ])->save();
-                }
-            }
-
             $item->update([
-                'batch_number' => $batchNumber,
-                'manufacturing_date' =>
-                    $manufacturing->toDateString(),
-                'expiry_date' =>
-                    $expiry->toDateString(),
+                'batch_number' => $batchNumber !== '' ? $batchNumber : null,
+                'manufacturing_date' => $manufacturing?->toDateString(),
+                'expiry_date' => $expiry?->toDateString(),
             ]);
         }
 
@@ -336,7 +309,7 @@ class GoodsReceiptController extends Controller
             ->route('goods-receipts.show', $goodsReceipt)
             ->with(
                 'success',
-                'تم ترحيل سند الاستلام إلى المخزون مع رقم الدفعة وتاريخ الإنتاج وتاريخ الانتهاء لكل منتج مقبول.'
+                'تم ترحيل سند الاستلام إلى المخزون.'
             );
     }
 }
