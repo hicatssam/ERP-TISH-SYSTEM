@@ -229,6 +229,10 @@ test('POS peak shift can search older receipts and reprint through authorized re
    /Route::get\('\/pos\/orders\/\{order\}\/invoice-print'/);
  assert.match(view, /receiptsBtn\.addEventListener\('click', \(\) => openDrawer\('receipts'\)\)/);
  assert.match(view, /async function loadReceiptSearch\(before = null\)/);
+ // Paid invoices are the same authorized search, fixed to the paid state.
+ assert.match(view, /'#rbPaidReceiptsBtn' => \$tishPosAllowed\('receipts\.search'\)/);
+ assert.match(view, /openDrawer\('receipts', '', true\)/);
+ assert.match(view, /paidReceiptsOnly \? 'paid' : receiptChoice\.state/);
  assert.match(view, /mode === 'receipts'/);
  assert.match(view, /print\(order\.print_url, 'طباعة الفاتورة'\)/);
 });

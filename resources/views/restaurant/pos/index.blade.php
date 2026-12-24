@@ -109,6 +109,7 @@
         '#rbDraftListBtn' => $tishPosAllowed('drafts.view'),
         '#tishFollowupBtn' => $tishPosAllowed('followup.view'),
         '#rbReceiptsBtn' => $tishPosAllowed('receipts.search'),
+        '#rbPaidReceiptsBtn' => $tishPosAllowed('receipts.search'),
         '#rbManageAvailabilityBtn' => $tishPosAllowed('availability.manage'),
 
         '#tishFastCashAction' => $tishCanCash,
@@ -582,6 +583,7 @@
                     <button type="button" class="rb-btn rb-btn-light" id="tishPosUiSoundToggle" aria-pressed="true" title="أصوات إضافة وحذف الأصناف ونجاح الطلب، مستقلة عن صوت QR">أصوات الكاشير: تشغيل</button>
                     
                     <button type="button" class="rb-btn rb-btn-light" id="rbReceiptsBtn">فواتير سابقة</button>
+                    <button type="button" class="rb-btn rb-btn-light" id="rbPaidReceiptsBtn">الفواتير المدفوعة</button>
                     @if(
             $tishPosActor->isAdmin() ||
             (
@@ -3370,7 +3372,7 @@ window.tishCollectionV72 = (() => {
                     <button type="button" data-receipt-filter="period:{{ $value }}">{{ $label }}</button>
                 @endforeach
             </div>
-            <div role="group" aria-label="حالة الفاتورة">
+            <div role="group" aria-label="حالة الفاتورة" id="rbReceiptStates">
                 @foreach(['all' => 'الكل', 'open' => 'عليها باقي', 'paid' => 'مدفوعة', 'refunded' => 'مستردة', 'cancelled' => 'ملغاة'] as $value => $label)
                     <button type="button" data-receipt-filter="state:{{ $value }}">{{ $label }}</button>
                 @endforeach
@@ -6292,7 +6294,7 @@ body.rb-pos-mode {
 }
 .rb-drawer .rb-load-more[hidden]{display:none}
 .rb-receipt-filters:not([hidden]){display:grid;gap:7px;margin:8px 0 10px}
-.rb-receipt-filters>div{display:flex;gap:6px;flex-wrap:wrap}
+.rb-receipt-filters>div:not([hidden]){display:flex;gap:6px;flex-wrap:wrap}
 .rb-receipt-filters button{flex:1 1 auto;min-height:40px;padding:6px 10px;border:1px solid var(--rb-border);border-radius:9px;background:#fff;color:var(--rb-text);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .rb-receipt-filters button[aria-pressed=true]{background:var(--rb-orange);border-color:var(--rb-orange);color:#fff}
 .rb-receipt-filters button:disabled{opacity:.45;cursor:default}
@@ -6321,6 +6323,11 @@ body.rb-pos-mode {
 .rb-receipt-actions>*{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:42px;padding:6px 10px;border:1px solid var(--rb-border);border-radius:10px;background:var(--rb-soft);color:var(--rb-orange);font:inherit;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
 .rb-receipt-actions .is-main{background:#16803c;border-color:#16803c;color:#fff}
 .rb-receipt-actions .is-danger{background:#fff;border-color:#e7b0b0;color:#b42336}
+/* Paid invoices: customer, amount and payment method only */
+.rb-paid-table{width:100%;border-collapse:collapse;background:#fff;color:var(--rb-text);font-size:13px}
+.rb-paid-table th{padding:10px;background:var(--rb-soft);font-size:12px;text-align:start}
+.rb-paid-table td{padding:11px 10px;border-bottom:1px solid var(--rb-border);overflow-wrap:anywhere}
+.rb-paid-table td:nth-child(2){font-weight:900;white-space:nowrap}
 .rb-drawer-empty{
     margin:12px 0;
     padding:25px 16px;
@@ -11488,6 +11495,7 @@ function openCheckout(action = 'bill_payment') {
     const receiptFilters = document.getElementById('rbReceiptFilters');
     const receiptSummary = document.getElementById('rbReceiptSummary');
     const receiptChoice = {period: 'today', state: 'all'};
+    let paidReceiptsOnly = false;
 
     function receiptCard(order) {
         const when = order.issued_at ? new Date(order.issued_at) : null;
@@ -11536,6 +11544,23 @@ function openCheckout(action = 'bill_payment') {
         return card;
     }
 
+    function addPaidRows(orders) {
+        if (!orders.length) return;
+        let body = serverOrdersList.querySelector('.rb-paid-table tbody');
+        if (!body) {
+            const table = document.createElement('table');
+            table.className = 'rb-paid-table';
+            table.innerHTML = '<thead><tr><th scope="col">اسم العميل</th><th scope="col">المبلغ</th><th scope="col">طريقة الدفع</th></tr></thead><tbody></tbody>';
+            serverOrdersList.append(table);
+            body = table.tBodies[0];
+        }
+        body.insertAdjacentHTML('beforeend', orders.map(order => `<tr>
+            <td>${escapeHtml(order.customer)}</td>
+            <td>${money(order.paid)}</td>
+            <td>${escapeHtml([...new Set(order.payments.map(payment => payment.name))].join(' + ') || '—')}</td>
+        </tr>`).join(''));
+    }
+
     async function loadReceiptSearch(before = null) {
         const request = ++receiptRequest;
         const term = drawerSearchInput.value.trim();
@@ -11551,7 +11576,7 @@ function openCheckout(action = 'bill_payment') {
         const url = new URL(receiptSearchUrl, window.location.origin);
         url.searchParams.set('location_id', String(locationId));
         url.searchParams.set('period', receiptChoice.period);
-        url.searchParams.set('state', receiptChoice.state);
+        url.searchParams.set('state', paidReceiptsOnly ? 'paid' : receiptChoice.state);
         if (term) url.searchParams.set('q', term);
         if (before) url.searchParams.set('before', String(before));
         try {
@@ -11561,7 +11586,8 @@ function openCheckout(action = 'bill_payment') {
             if (request !== receiptRequest || drawerMode !== 'receipts') return;
             if (!before) serverOrdersList.replaceChildren();
             serverOrdersList.querySelector('[data-receipt-more]')?.remove();
-            serverOrdersList.append(...(data.orders || []).map(receiptCard));
+            if (paidReceiptsOnly) addPaidRows(data.orders || []);
+            else serverOrdersList.append(...(data.orders || []).map(receiptCard));
             if (data.next) {
                 const more = document.createElement('button');
                 more.type = 'button';
@@ -11657,7 +11683,7 @@ function openCheckout(action = 'bill_payment') {
 
 
 
-    function openDrawer(mode = 'all', query = '') {
+    function openDrawer(mode = 'all', query = '', paidOnly = false) {
         if (
             mode === 'all' &&
             window.tishPosLocalPermissions?.['orders.recent'] === false
@@ -11674,6 +11700,8 @@ function openCheckout(action = 'bill_payment') {
 
         drawerMode = mode;
         document.getElementById('rbRefreshRecentOrders').hidden = mode !== 'all';
+        paidReceiptsOnly = mode === 'receipts' && paidOnly;
+        document.getElementById('rbReceiptStates').hidden = paidReceiptsOnly;
         receiptFilters.hidden = mode !== 'receipts';
         receiptSummary.hidden = true;
         drawerSearchInput.value = query || '';
@@ -11681,8 +11709,8 @@ function openCheckout(action = 'bill_payment') {
         if (mode === 'receipts') {
             qrRequest++;
             draftRequest++;
-            drawerTitle.textContent = 'الفواتير السابقة';
-            drawerSubtitle.textContent = 'التفاصيل والطباعة، والبحث بالرقم أو اسم العميل أو جواله';
+            drawerTitle.textContent = paidOnly ? 'الفواتير المدفوعة' : 'الفواتير السابقة';
+            drawerSubtitle.textContent = paidOnly ? 'البحث بالرقم أو اسم العميل أو جواله' : 'التفاصيل والطباعة، والبحث بالرقم أو اسم العميل أو جواله';
             serverOrdersTitle.textContent = 'الفواتير';
             localDraftSection.hidden = true;
             loadReceiptSearch();
@@ -13644,6 +13672,7 @@ async function submitOrder(action) {
     draftListBtn.addEventListener('click', () => openDrawer('draft'));
     document.getElementById('rbV6OrdersBtn')?.addEventListener('click', () => openDrawer('all'));
     receiptsBtn.addEventListener('click', () => openDrawer('receipts'));
+    document.getElementById('rbPaidReceiptsBtn').addEventListener('click', () => openDrawer('receipts', '', true));
     async function searchManageAvailability() {
         if (!menuAvailabilityModal || menuAvailabilityModal.hidden) return;
         const current = ++availabilityRequest;
