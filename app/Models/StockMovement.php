@@ -36,6 +36,12 @@ class StockMovement extends Model
         ];
     }
 
+    /** Whether it added stock. A count has its own type for both directions, so the balance decides. */
+    public function isIncrease(): bool
+    {
+        return (float) $this->balance_after > (float) $this->balance_before;
+    }
+
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);

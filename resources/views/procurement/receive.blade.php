@@ -22,11 +22,13 @@
   .qr-lines td,.qr-lines td:not(.qr-product){padding:0;border:0;min-width:0}
   .qr-lines .qr-product{grid-column:1/-1;min-width:0}
   .qr-lines td[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;opacity:.7}
+  .qr-end .btn{flex:1 1 100%}
 }
 </style>
 @endpush
 
 @section('content')
+@include('inventory.partials.ui')
 <div class="page-header">
     <h1 class="page-heading">استلام بضاعة من مورد</h1>
     <p class="page-subheading">اكتب ما وصل كما في فاتورة المورد. بحفظة واحدة تدخل الكمية إلى المخزون وتُسجَّل الفاتورة.</p>
@@ -65,7 +67,7 @@
                 <label class="form-label" for="qrLocation">يدخل إلى</label>
                 <select class="form-select" name="location_id" id="qrLocation">
                     @foreach($locations as $location)
-                        <option value="{{ $location->id }}" @selected((string) old('location_id') === (string) $location->id)>{{ $location->name }}</option>
+                        <option value="{{ $location->id }}" @selected($locationId === $location->id)>{{ $location->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -121,6 +123,7 @@
     const byId = new Map(products.map((product) => [String(product.id), product]));
     const $ = (id) => document.getElementById(id);
     const field = (line, name) => line.querySelector(`[data-field="${name}"]`);
+    const need = @json((object) $need);
     let next = 0;
 
     const link = (line) => links[$('qrSupplier').value]?.[field(line, 'product_id').value];
@@ -141,6 +144,8 @@
         line.querySelector('[data-expiry]').hidden = !product?.expiry;
         field(line, 'expiry_date').required = !!product?.expiry;
         if (setPrice && product && known && !field(line, 'unit_price').value) field(line, 'unit_price').value = known.price;
+        // A quantity from the shopping list is in stock units until somebody types over it.
+        if (line.dataset.need) field(line, 'quantity').value = String(Math.ceil(line.dataset.need / (known?.factor || 1) * 1000 - 1e-6) / 1000);
     }
 
     function sum(line) {
@@ -165,6 +170,7 @@
 
     $('qrLines').addEventListener('input', (event) => {
         const line = event.target.closest('tr');
+        delete line.dataset.need;
         if (event.target.matches('[data-name]')) {
             field(line, 'product_id').value = byName.get(event.target.value.trim())?.id ?? '';
             describe(line, true);
@@ -192,7 +198,7 @@
 
     function supplier() {
         document.querySelectorAll('[data-new-supplier]').forEach((box) => { box.hidden = $('qrSupplier').value !== ''; });
-        [...$('qrLines').children].forEach((line) => describe(line, true));
+        [...$('qrLines').children].forEach((line) => { describe(line, true); if (line.dataset.need) sum(line); });
     }
     $('qrSupplier').addEventListener('change', supplier);
     $('qrForm').addEventListener('submit', (event) => {
@@ -213,7 +219,9 @@
     });
     window.addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
 
-    (old.length ? old : [{}]).forEach(add);
+    const wanted = old.length ? [] : Object.keys(need).filter((id) => byId.has(id));
+    wanted.forEach((id) => { const line = add({product_id: id, quantity: need[id] ?? ''}); if (need[id]) line.dataset.need = need[id]; });
+    if (!wanted.length) (old.length ? old : [{}]).forEach((values) => add(values));
     supplier();
 })();
 </script>

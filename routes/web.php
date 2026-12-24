@@ -309,6 +309,12 @@ Route::prefix('locations/{location}')
                 ->middleware('can:inventory.adjust')
                 ->name('inventory.adjust');
 
+            Route::get('inventory/shopping', [InventoryController::class, 'shopping'])->name('inventory.shopping');
+            Route::get('inventory/items/{product}', [InventoryController::class, 'item'])
+                ->whereNumber('product')->name('inventory.item');
+            Route::post('inventory/items/{product}/minimum', [InventoryController::class, 'minimum'])
+                ->whereNumber('product')->name('inventory.item.minimum');
+
             /*
              * مهم:
              * هذا route لازم يظل بعد inventory/movements

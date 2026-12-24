@@ -3,6 +3,9 @@
 namespace App\Services\Inventory;
 
 use App\Models\Product;
+use App\Support\PublicImageUrl;
+use App\Support\StockUnit;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
@@ -10,14 +13,23 @@ use Illuminate\Http\Request;
 class TishCurrentStockService
 {
     public function __construct(
-        private readonly TishUsableStockService $stock
+        private readonly TishUsableStockService $stock,
+        private readonly StockUsageService $usage
     ) {}
 
-    public function build(
-        Request $request,
-        ?int $locationId,
-        bool $showAllLocations
-    ): array {
+    /** Materials that will last this many days or less belong on the shopping list. */
+    public const BUY_WITHIN_DAYS = 3;
+
+    /** The shopping list covers this many days of normal use. */
+    private const BUY_FOR_DAYS = 7;
+
+    /**
+     * Every material and product the location holds, sells or ordered.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function items(?int $locationId, bool $showAllLocations, ?int $productId = null): Collection
+    {
 
         $pairs = DB::table('inventories')
             ->select('location_id','product_id')
@@ -84,6 +96,10 @@ class TishCurrentStockService
             $query->whereRaw('1=0');
         }
 
+        if ($productId) {
+            $query->where('pairs.product_id', $productId);
+        }
+
         $rows = $query->get();
 
         $productIds = $rows->pluck('product_id')
@@ -94,22 +110,11 @@ class TishCurrentStockService
             ->with('category')
             ->get()->keyBy('id');
 
-        $units = [
-            'kg'=>'كغ',
-            'gram'=>'غرام',
-            'piece'=>'قطعة',
-            'liter'=>'لتر',
-            'pack'=>'عبوة',
-            'carton'=>'كرتونة',
-            'box'=>'علبة',
-            'cup'=>'كوب',
-            'dish'=>'طبق',
-        ];
-
+        $usage = $this->usage->daily($locationId);
         $stocks = $this->stock->inspectMany($rows, $locationId);
 
-        $items = $rows->map(function($row) use(
-            $products,$units,$stocks
+        return $rows->map(function($row) use(
+            $products,$usage,$stocks
         ){
 
             $product = $products->get(
@@ -167,6 +172,15 @@ class TishCurrentStockService
                 default => 'finished',
             };
 
+            $daily = $usage[$row->location_id.':'.$row->product_id] ?? 0.0;
+            $daysLeft = $daily > 0 ? (int) floor($available / $daily) : null;
+            // Semi-finished and finished goods are made here, not bought.
+            $buy = (bool)$row->is_active && in_array($kind,['raw','supply'],true) && (
+                $available <= 0 || $state === 'low'
+                || ($daysLeft !== null && $daysLeft <= self::BUY_WITHIN_DAYS)
+            );
+            $wanted = $buy ? max($minimum * 2, $daily * self::BUY_FOR_DAYS) - $available : 0;
+
             return [
                 'product_id'=>(int)$row->product_id,
                 'location_id'=>(int)$row->location_id,
@@ -179,8 +193,9 @@ class TishCurrentStockService
                 'category'=>$product?->category?->name_ar
                     ?: $product?->category?->name
                     ?: 'بدون فئة',
-                'unit'=>$units[$row->unit]
-                    ?? $row->unit,
+                'unit'=>StockUnit::label($row->unit),
+                'whole'=>$row->unit === 'piece',
+                'image'=>PublicImageUrl::url($product?->image),
                 'kind'=>$kind,
                 'active'=>(bool)$row->is_active,
                 'has_inventory'=>(bool)$row->inventory_id,
@@ -197,8 +212,47 @@ class TishCurrentStockService
                 'minimum'=>$minimum,
                 'value'=>round($onHand*$cost,2),
                 'state'=>$state,
+                'pending'=>(float)$stock['pending_pos_consumption'],
+                'daily'=>$daily,
+                'days_left'=>$daysLeft,
+                'buy'=>$buy,
+                // Zero when nothing says how much is normal.
+                'buy_quantity'=>$wanted <= 0 ? 0.0
+                    : ($row->unit === 'piece' || $wanted >= 10 ? ceil($wanted) : ceil($wanted * 10) / 10),
             ];
-        });
+        })->values();
+    }
+
+    public static function daysLabel(int $days): string
+    {
+        return match (true) {
+            $days < 1 => 'أقل من يوم',
+            $days === 1 => 'يوم واحد',
+            $days === 2 => 'يومان',
+            $days <= 10 => $days.' أيام',
+            $days <= 60 => $days.' يوماً',
+            default => 'أكثر من شهرين',
+        };
+    }
+
+    /** What to buy now, the most urgent first. @return Collection<int, array<string, mixed>> */
+    public function shoppingList(int $locationId): Collection
+    {
+        return $this->items($locationId, false)->where('buy', true)
+            ->sortBy([
+                fn ($a, $b) => ($a['available'] > 0) <=> ($b['available'] > 0),
+                fn ($a, $b) => ($a['days_left'] ?? 999) <=> ($b['days_left'] ?? 999),
+                fn ($a, $b) => strcmp($a['name'], $b['name']),
+            ])->values();
+    }
+
+    public function build(
+        Request $request,
+        ?int $locationId,
+        bool $showAllLocations
+    ): array {
+
+        $items = $this->items($locationId, $showAllLocations);
 
         // Exclude unused inactive products by default.
         // Keep inactive products that hold real stock.
@@ -254,7 +308,7 @@ class TishCurrentStockService
             $state,[
                 'all','available','out','low',
                 'expired','undated','mismatch','missing',
-                'negative','unknown_cost'
+                'negative','unknown_cost','buy'
             ],true
         )) {
             $state='all';
@@ -317,6 +371,8 @@ class TishCurrentStockService
 
             'value'=>$scoped->sum('value'),
 
+            'buy'=>$scoped->where('buy',true)->count(),
+
             'negative'=>$scoped
                 ->where('on_hand','<',0)->count(),
 
@@ -334,6 +390,8 @@ class TishCurrentStockService
                     'all'=>true,
 
                     'negative'=>$row['on_hand']<0,
+
+                    'buy'=>$row['buy'],
 
                     'unknown_cost'=>
                         $row['on_hand']>0 &&
@@ -356,7 +414,7 @@ class TishCurrentStockService
             }
         );
 
-        $sort = (string)$request->query('sort','name');
+        $sort = (string)$request->query('sort','alerts');
 
         $filtered = match($sort){
 
@@ -366,7 +424,7 @@ class TishCurrentStockService
             'value_desc'=>$filtered
                 ->sortByDesc('value'),
 
-            'alerts'=>$filtered->sortBy(fn($row)=>
+            'alerts'=>$filtered->sortBy('name')->sortBy(fn($row)=>
                 match($row['state']){
                     'mismatch'=>0,
                     'expired'=>1,
@@ -384,10 +442,10 @@ class TishCurrentStockService
 
         $page = max(1,$request->integer('page',1));
 
-        $perPage = (int)$request->query('per_page',30);
+        $perPage = (int)$request->query('per_page',50);
 
         if (!in_array($perPage,[30,50,100],true)) {
-            $perPage=30;
+            $perPage=50;
         }
 
         $paginator = new LengthAwarePaginator(
@@ -401,39 +459,9 @@ class TishCurrentStockService
             ]
         );
 
-        // Load batch details only for displayed rows.
-
-        $pagePairs = $paginator->getCollection();
-
-        $batchMap = collect();
-
-        if ($pagePairs->isNotEmpty()) {
-
-            $batches = DB::table('inventory_batches')
-                ->whereIn(
-                    'product_id',
-                    $pagePairs->pluck('product_id')->unique()
-                )
-                ->whereIn(
-                    'location_id',
-                    $pagePairs->pluck('location_id')->unique()
-                )
-                ->where('available_quantity','>',0)
-                ->orderByRaw(
-                    'CASE WHEN expiry_date IS NULL THEN 1 ELSE 0 END'
-                )
-                ->orderBy('expiry_date')
-                ->get();
-
-            $batchMap = $batches->groupBy(
-                fn($b)=>$b->location_id.':'.$b->product_id
-            );
-        }
-
         return compact(
             'summary',
             'paginator',
-            'batchMap',
             'categories',
             'search',
             'kind',

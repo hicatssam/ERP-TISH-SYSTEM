@@ -1,1548 +1,332 @@
 @extends('layouts.app')
-@section('title','المخزون الحالي')
-@section('content')
-@if($errors->any())
-    <div class="alert alert-error" role="alert" style="margin-bottom:1rem">
-        @foreach(array_unique($errors->all()) as $error)<div>{{ $error }}</div>@endforeach
-    </div>
-@endif
+@section('title', 'المخزون')
+@section('page-title', 'المخزون')
 
-{{-- TISH-CURRENT-STOCK-V18 --}}
+@push('styles')
+<style>
+.iv-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding-top:12px}
+.iv-filters label{display:grid;gap:4px;font-size:.8rem;color:var(--text-muted)}
+.iv-filters .iv-check{display:flex;gap:8px;align-items:center;min-height:44px;align-self:end}
+.iv-tools{padding:12px}
+.iv-results{display:grid;gap:12px;transition:opacity .12s}
+.iv-results[aria-busy=true]{opacity:.5}
+.iv-stock tbody tr{cursor:pointer}
+.iv-stock tbody tr:hover{background:rgba(138,21,56,.035)}
+.iv-open{all:unset;cursor:pointer;display:block;min-width:0}
+.iv-open:focus-visible{outline:2px solid var(--iv-main);outline-offset:4px;border-radius:6px}
+.iv-stock td:last-child{text-align:end;white-space:nowrap}
+.iv-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.iv-sheet{position:fixed;inset:0 auto 0 0;width:min(470px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--surface);color:inherit;box-shadow:12px 0 44px rgba(0,0,0,.24)}
+.iv-sheet::backdrop{background:rgba(20,8,12,.5)}
+@media (max-width:720px){
+  .iv-stock thead{display:none}
+  .iv-stock tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:11px 12px;border-bottom:1px solid var(--border)}
+  .iv-stock tr:last-child{border-bottom:0}
+  .iv .iv-stock td{padding:0;border:0}
+  .iv .iv-stock .iv-only-wide{display:none}
+  .iv-tools>.iv-row{flex-wrap:nowrap}
+  .iv .iv-stats{display:block}
+  .iv-stats a{display:none}
+  .iv-stats div{display:flex;align-items:center;justify-content:space-between}
+  .iv-stock .iv-left{text-align:end}
+  .iv-stock .iv-bar{margin-inline-start:auto;width:76px}
+  .iv-sheet{inset:auto 0 0;width:100vw;height:auto;max-height:92dvh;border-radius:18px 18px 0 0;box-shadow:0 -12px 44px rgba(0,0,0,.24)}
+}
+@media print{.iv-stock td:last-child,.iv-stock th:last-child,.iv-sheet{display:none}.iv-stock tr{break-inside:avoid}}
+</style>
+@endpush
 
 @php
-    $labels = [
-        'available'=>'متوفر',
-        'out'=>'نافد',
-        'low'=>'مخزون منخفض',
-        'expired'=>'منتهي الصلاحية',
-        'undated'=>'صلاحية غير معروفة',
-        'mismatch'=>'اختلاف رصيد الدفعات',
+    $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 3, '.', ','), '0'), '.');
+    $states = [
+        'available' => ['متوفر', 'iv-good'], 'low' => ['قارب على النفاد', 'iv-warn'], 'out' => ['نفد', 'iv-bad'],
+        'expired' => ['منتهي الصلاحية', 'iv-bad'], 'undated' => ['بلا تاريخ صلاحية', 'iv-warn'], 'mismatch' => ['الدفعات لا تطابق', 'iv-bad'],
     ];
-
-    $kinds = [
-        'all'=>'كل أنواع المواد',
-        'raw'=>'مواد خام',
-        'semi'=>'نصف مصنعة',
-        'finished'=>'منتجات جاهزة',
-        'supply'=>'مستلزمات',
+    $chips = [
+        'all' => ['الكل', $summary['total']], 'buy' => ['يحتاج شراء', $summary['buy']], 'out' => ['نفد', $summary['out']],
+        'low' => ['قارب على النفاد', $summary['low']], 'available' => ['متوفر', $summary['available']],
+        'unknown_cost' => ['بلا تكلفة', $summary['unknown_cost']], 'negative' => ['بالسالب', $summary['negative']],
+        'expired' => ['منتهي الصلاحية', $summary['expired']], 'undated' => ['بلا تاريخ صلاحية', $summary['undated']],
+        'mismatch' => ['الدفعات لا تطابق', $summary['mismatch']], 'missing' => ['لم يدخل بعد', $summary['missing']],
     ];
-
-    $fmt = fn($n)=>rtrim(
-        rtrim(number_format((float)$n,3,'.',','),'0'),
-        '.'
-    );
+    $alwaysShown = ['all', 'buy', 'out', 'low', 'available'];
+    $at = fn (string $value) => request()->fullUrlWithQuery(['stock' => $value, 'page' => null]);
+    $canWriteOff = auth()->user()->can('adjust', \App\Models\Inventory::class);
+    $extraFilters = $kind !== 'all' || $categoryId || $sort !== 'alerts' || $perPage !== 50 || request()->boolean('include_inactive');
 @endphp
 
-<style>
-.tiv{
-    --iv-green:#39795b;
-    --iv-red:#b65d55;
-    --iv-amber:#b18a42;
-    display:flex;
-    flex-direction:column;
-    gap:16px;
-    direction:rtl;
-}
-
-.tiv h1,.tiv h2,.tiv p{margin:0}
-
-.tiv-header{
-    display:flex;
-    flex-wrap:wrap;
-    justify-content:space-between;
-    align-items:center;
-    gap:16px;
-}
-
-.tiv h1{
-    font-size:1.6rem;
-    font-weight:850;
-}
-
-.tiv-muted{
-    color:var(--text-muted);
-    font-size:.78rem;
-}
-
-.tiv-actions{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:8px;
-}
-
-.tiv-grid{
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:12px;
-}
-
-.tiv-kpi{
-    display:block;
-    padding:17px;
-    background:var(--surface);
-    border:1px solid var(--border);
-    border-radius:12px;
-    color:inherit;
-    text-decoration:none;
-}
-
-.tiv-kpi strong{
-    display:block;
-    margin-top:9px;
-    font-size:1.8rem;
-    font-variant-numeric:tabular-nums;
-}
-
-.tiv-panel{
-    background:var(--surface);
-    border:1px solid var(--border);
-    border-radius:12px;
-    overflow:hidden;
-}
-
-.tiv-toolbar{
-    display:flex;
-    align-items:end;
-    flex-wrap:wrap;
-    padding:16px;
-    gap:10px;
-    border-bottom:1px solid var(--border);
-}
-
-.tiv-toolbar label{
-    display:flex;
-    flex-direction:column;
-    gap:6px;
-    font-size:.78rem;
-}
-
-.tiv-search{
-    flex:1;
-    min-width:200px;
-}
-
-.tiv-tabs{
-    display:flex;
-    gap:7px;
-    flex-wrap:wrap;
-    padding:12px 16px;
-    border-bottom:1px solid var(--border);
-}
-
-.tiv-tab{
-    border:1px solid var(--border);
-    border-radius:7px;
-    padding:7px 11px;
-    text-decoration:none;
-    color:inherit;
-    font-size:.77rem;
-}
-
-.tiv-tab.active{
-    background:rgba(57,121,91,.12);
-    border-color:var(--iv-green);
-    color:var(--iv-green);
-    font-weight:700;
-}
-
-.tiv-table{
-    width:100%;
-    border-collapse:collapse;
-    white-space:nowrap;
-}
-
-.tiv-table th,.tiv-table td{
-    padding:12px 11px;
-    border-bottom:1px solid var(--border);
-    text-align:right;
-}
-
-.tiv-table th{
-    background:var(--surface);
-    font-size:.75rem;
-    color:var(--text-muted);
-}
-
-.tiv-product{
-    min-width:185px;
-}
-
-.tiv-product strong{
-    display:block;
-    font-size:.88rem;
-}
-
-.tiv-product small{
-    display:block;
-    margin-top:5px;
-    color:var(--text-muted);
-    font-size:.7rem;
-}
-
-.tiv-number{
-    font-variant-numeric:tabular-nums;
-    font-weight:650;
-}
-
-.tiv-green{color:var(--iv-green)}
-.tiv-red{color:var(--iv-red)}
-.tiv-amber{color:var(--iv-amber)}
-
-.tiv-status{
-    display:inline-flex;
-    align-items:center;
-    padding:5px 9px;
-    border-radius:6px;
-    font-size:.71rem;
-    font-weight:700;
-    background:rgba(128,128,128,.08);
-}
-
-.tiv-status::before{
-    content:'';
-    width:6px;
-    height:6px;
-    background:currentColor;
-    border-radius:50%;
-    margin-inline-end:6px;
-}
-
-.tiv-details td{
-    background:rgba(128,128,128,.035);
-    white-space:normal;
-}
-
-.tiv-batches{
-    border:1px solid var(--border);
-    border-radius:8px;
-    padding:14px;
-}
-
-.tiv-meta{
-    display:flex;
-    flex-wrap:wrap;
-    gap:18px;
-    margin:12px 0;
-}
-
-.tiv-footer{
-    padding:14px;
-    border-top:1px solid var(--border);
-    display:flex;
-    flex-wrap:wrap;
-    gap:12px;
-    align-items:center;
-    justify-content:space-between;
-}
-
-.tiv-alert{
-    border:1px solid var(--border);
-    border-inline-start:4px solid var(--iv-amber);
-    border-radius:8px;
-    padding:14px;
-}
-
-.tiv [hidden]{display:none!important}
-
-@media(max-width:1000px){
-    .tiv-grid{
-        grid-template-columns:repeat(2,minmax(0,1fr));
-    }
-}
-
-@media(max-width:540px){
-    .tiv-grid{gap:8px}
-    .tiv-kpi{padding:12px}
-    .tiv-kpi strong{font-size:1.35rem}
-    .tiv h1{font-size:1.3rem}
-}
-
-/* TISH-INVENTORY-UI-V19 */
-
-/* Keep the inventory layout within available width */
-.tiv,
-.tiv-panel,
-.tiv-grid,
-.tiv-toolbar,
-.tiv-tabs {
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-}
-
-.tiv {
-    width: 100%;
-    gap: 12px;
-}
-
-/* Compact summary cards */
-.tiv-grid {
-    gap: 10px;
-}
-
-.tiv-kpi {
-    min-width: 0;
-    padding: 12px 14px;
-}
-
-.tiv-kpi strong {
-    margin-top: 5px;
-    font-size: 1.55rem;
-}
-
-/* Compact filters */
-.tiv-toolbar {
-    padding: 12px;
-    gap: 8px;
-    align-items: flex-end;
-}
-
-.tiv-toolbar label {
-    min-width: 0;
-    gap: 4px;
-    font-size: .75rem;
-}
-
-.tiv-toolbar input:not([type="checkbox"]):not([type="radio"]),
-.tiv-toolbar select {
-    min-width: 0;
-    max-width: 100%;
-    height: 42px !important;
-    min-height: 42px !important;
-    padding-block: 6px !important;
-    font-size: .82rem;
-}
-
-.tiv-toolbar button {
-    min-height: 40px;
-}
-
-.tiv-search {
-    flex: 1 1 180px;
-    min-width: 150px;
-}
-
-/* Stock filter tabs */
-.tiv-tabs {
-    padding: 10px 12px;
-    gap: 6px;
-}
-
-.tiv-tab {
-    padding: 6px 9px;
-    font-size: .75rem;
-}
-
-.tiv-tab.active[href*="stock=out"],
-.tiv-tab.active[href*="stock=expired"] {
-    color: var(--iv-red);
-    background: rgba(182,93,85,.09);
-    border-color: var(--iv-red);
-}
-
-.tiv-tab.active[href*="stock=low"] {
-    color: var(--iv-amber);
-    background: rgba(177,138,66,.10);
-    border-color: var(--iv-amber);
-}
-
-/* Main stock table: scroll instead of clipping */
-.tiv .tiv-stock-scroll {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    overflow-x: auto !important;
-    overscroll-behavior-x: contain;
-    scrollbar-width: auto;
-    scrollbar-color: var(--iv-red) var(--surface);
-    direction: rtl;
-}
-
-.tiv-stock-scroll::-webkit-scrollbar {
-    height: 10px;
-}
-
-.tiv-stock-scroll::-webkit-scrollbar-thumb {
-    background: #b65d55;
-    border-radius: 8px;
-}
-
-.tiv .tiv-stock-main {
-    width: 100%;
-    min-width: 960px;
-    border-collapse: separate;
-    border-spacing: 0;
-    table-layout: auto;
-}
-
-/* Compact cells without removing columns */
-.tiv-stock-main > thead > tr > th,
-.tiv-stock-main > tbody > tr > td {
-    padding: 9px 7px;
-    vertical-align: middle;
-    font-size: .79rem;
-}
-
-.tiv-stock-main > thead > tr > th {
-    white-space: normal;
-    font-size: .72rem;
-    line-height: 1.4;
-    font-weight: 750;
-}
-
-/* Product and branch names can wrap */
-.tiv-stock-main > tbody > tr:not(.tiv-details) > td:first-child,
-.tiv-stock-main > tbody > tr:not(.tiv-details) > td:nth-child(2) {
-    white-space: normal;
-}
-
-.tiv-stock-main .tiv-product {
-    min-width: 145px;
-    max-width: 220px;
-}
-
-.tiv-stock-main .tiv-product strong {
-    font-size: .82rem;
-    line-height: 1.5;
-}
-
-.tiv-stock-main .tiv-product small {
-    font-size: .66rem;
-    margin-top: 3px;
-    overflow-wrap: anywhere;
-}
-
-.tiv-stock-main .tiv-product img {
-    width: 42px !important;
-    height: 42px !important;
-    object-fit: cover;
-    border-radius: 8px;
-}
-
-.tiv-stock-main .tiv-number {
-    font-size: .82rem;
-}
-
-/* Sticky product and details columns */
-@media (min-width: 700px) {
-
-    .tiv-stock-main > thead > tr > th:first-child,
-    .tiv-stock-main > tbody > tr:not(.tiv-details) >
-    td:first-child:not([colspan]) {
-        position: sticky;
-        right: 0;
-        z-index: 2;
-        background: var(--surface);
-        box-shadow: -4px 0 8px rgba(0,0,0,.035);
-    }
-
-    .tiv-stock-main > thead > tr > th:last-child,
-    .tiv-stock-main > tbody > tr:not(.tiv-details) >
-    td:last-child:not([colspan]) {
-        position: sticky;
-        left: 0;
-        z-index: 2;
-        background: var(--surface);
-        box-shadow: 4px 0 8px rgba(0,0,0,.035);
-    }
-
-    .tiv-stock-main > thead > tr > th:first-child,
-    .tiv-stock-main > thead > tr > th:last-child {
-        z-index: 3;
-    }
-}
-
-/* Hover state */
-.tiv-stock-main > tbody > tr:not(.tiv-details):hover > td {
-    background: color-mix(
-        in srgb,
-        var(--theme-primary, #881337) 3%,
-        var(--surface)
-    );
-}
-
-/* Expanded batch details stay readable */
-.tiv-details .table-wrap {
-    max-width: 100%;
-    overflow-x: auto;
-}
-
-.tiv-status {
-    font-size: .69rem;
-    padding: 4px 7px;
-}
-
-.tiv-footer {
-    padding: 10px 12px;
-}
-
-@media (max-width: 699px) {
-    .tiv-stock-main {
-        min-width: 940px !important;
-    }
-
-    .tiv-toolbar label {
-        flex: 1 1 125px;
-    }
-
-    .tiv-search {
-        flex: 1 1 100%;
-    }
-
-    .tiv-grid {
-        grid-template-columns: repeat(2,minmax(0,1fr));
-    }
-
-    .tiv-tabs {
-        overflow-x: auto;
-        flex-wrap: nowrap;
-    }
-
-    .tiv-tab {
-        flex-shrink: 0;
-    }
-}
-
-@media (min-width: 1600px) {
-    .tiv-stock-main > thead > tr > th,
-    .tiv-stock-main > tbody > tr > td {
-        padding: 11px 10px;
-    }
-}
-
-/* END TISH-INVENTORY-UI-V19 */
-
-</style>
-
-<div class="tiv" id="tivV18">
-
-    <div class="tiv-header">
-
+@section('content')
+@include('inventory.partials.ui', ['ivLocationId' => $location?->id])
+<div class="iv" id="iv">
+    <div class="iv-head">
         <div>
-            <div class="tiv-muted">
-                المخزون / المخزون الحالي
-            </div>
-
-            <h1>مركز المخزون الحالي</h1>
-
-            <p class="tiv-muted" style="margin-top:6px">
-
-                {{ $showAllLocations
-                    ? 'جميع المواقع والفروع'
-                    : ($location?->name ?? '—') }}
-
-                · الرصيد الفعلي المسجل بالنظام
-
-            </p>
+            <h1>المخزون</h1>
+            <p>{{ $showAllLocations ? 'كل الفروع' : $location?->name }}</p>
         </div>
-
-        <div class="tiv-actions">
-
+        <div class="iv-row iv-noprint">
             @if(\App\Http\Controllers\Procurement\QuickReceiptController::allows(auth()->user()))
-                <a class="btn btn-gold" href="{{ route('procurement.receive') }}">استلام بضاعة</a>
+                <a class="btn btn-gold" href="{{ route('procurement.receive') }}">+ استلام بضاعة</a>
             @endif
-
-            @can('inventory.count')
-                <a class="btn btn-outline"
-                   href="{{ route('inventory.entry', array_filter(['location_id' => $location?->id])) }}">
-                    إدخال وجرد المخزون
-                </a>
-            @endcan
-
-            <a class="btn btn-outline" href="{{ route('inventory.movements') }}">حركات المخزون</a>
-
+            <details class="iv-more">
+                <summary class="btn btn-outline">المزيد</summary>
+                <div class="iv-menu">
+                    <button type="button" data-iv-export>تنزيل القائمة (Excel)</button>
+                    <button type="button" onclick="window.print()">طباعة القائمة</button>
+                    @if(auth()->user()->isAdmin() && auth()->user()->can('products.view') && auth()->user()->can('products.update'))
+                        <a href="{{ route('products.raw-images.index') }}">صور المواد الخام</a>
+                    @endif
+                </div>
+            </details>
         </div>
-
     </div>
 
-    <div class="tiv-grid">
-
-        <div class="tiv-kpi">
-
-            <span class="tiv-muted">
-                القيمة الدفترية المسجلة
-            </span>
-
-            <strong>
-                ₪{{ number_format($summary['value'],2) }}
-            </strong>
-
-            <small class="tiv-muted">
-                تشمل الأرصدة غير الصالحة المسجلة
-            </small>
-
+    <form class="iv-panel iv-tools iv-noprint" id="ivForm" method="GET" action="{{ route('inventory.index') }}">
+        <input type="hidden" name="stock" value="{{ $state }}">
+        <div class="iv-row">
+            <input class="form-input iv-search" type="search" name="q" value="{{ $search }}" placeholder="ابحث باسم المادة أو الباركود" aria-label="ابحث عن مادة" autocomplete="off">
+            <button type="button" class="btn btn-outline" id="ivFilterButton" aria-expanded="{{ $extraFilters ? 'true' : 'false' }}" aria-controls="ivFilters">تصفية</button>
         </div>
-
-        <a class="tiv-kpi"
-           href="{{ request()->fullUrlWithQuery(['stock'=>'available','page'=>1]) }}">
-
-            <span class="tiv-muted">مواد متوفرة</span>
-
-            <strong class="tiv-green">
-                {{ $summary['available'] }}
-            </strong>
-
-            <small class="tiv-muted">
-                لها رصيد صالح ومتاح
-            </small>
-
-        </a>
-
-        <a class="tiv-kpi"
-           href="{{ request()->fullUrlWithQuery(['stock'=>'out','page'=>1]) }}">
-
-            <span class="tiv-muted">مواد غير متوفرة</span>
-
-            <strong class="tiv-red">
-                {{ $summary['out'] }}
-            </strong>
-
-            <small class="tiv-muted">
-                المتاح للاستخدام يساوي صفر
-            </small>
-
-        </a>
-
-        <a class="tiv-kpi"
-           href="{{ request()->fullUrlWithQuery(['stock'=>'expired','page'=>1]) }}">
-
-            <span class="tiv-muted">
-                مواد لها دفعات منتهية
-            </span>
-
-            <strong class="tiv-amber">
-                {{ $summary['expired'] }}
-            </strong>
-
-            <small class="tiv-muted">
-                لا تدخل في الرصيد الصالح
-            </small>
-
-        </a>
-
-    </div>
-
-    @if(
-        $summary['unknown_cost'] ||
-        $summary['mismatch'] ||
-        $summary['undated']
-    )
-
-        <div class="tiv-alert">
-
-            <strong>تنبيهات تحتاج المراجعة</strong>
-
-            <div class="tiv-meta">
-
-                @if($summary['unknown_cost'])
-
-                    <span>
-                        مواد برصيد موجب دون تكلفة موجبة:
-                        {{ $summary['unknown_cost'] }}
-                    </span>
-
-                @endif
-
-                @if($summary['mismatch'])
-
-                    <span class="tiv-red">
-                        اختلاف رصيد الدفعات:
-                        {{ $summary['mismatch'] }}
-                    </span>
-
-                @endif
-
-                @if($summary['undated'])
-
-                    <span>
-                        صلاحية غير معروفة:
-                        {{ $summary['undated'] }}
-                    </span>
-
-                @endif
-
-            </div>
-
-            <p class="tiv-muted">
-                القيمة الدفترية لا تمثل قيمة نهائية مكتملة
-                عندما توجد أرصدة دون تكلفة.
-            </p>
-
-        </div>
-
-    @endif
-
-    <div class="tiv-panel">
-
-        <form method="GET" class="tiv-toolbar">
-
-            @if(auth()->user()?->isAdmin())
-
-                <label>
-
-                    الموقع
-
-                    <select name="location_id" class="form-input">
-
-                        <option value="">جميع المواقع</option>
-
-                        @foreach($locations as $loc)
-
-                            <option value="{{ $loc->id }}"
-                                @selected($location?->id == $loc->id)>
-
-                                {{ $loc->name }}
-
-                            </option>
-
-                        @endforeach
-
+        <div class="iv-filters" id="ivFilters" @unless($extraFilters) hidden @endunless>
+            @if($locations->count() > 1)
+                <label>الفرع
+                    <select name="location_id" class="form-select">
+                        <option value="">كل الفروع</option>
+                        @foreach($locations as $loc)<option value="{{ $loc->id }}" @selected($location?->id === $loc->id)>{{ $loc->name }}</option>@endforeach
                     </select>
-
                 </label>
-
             @endif
-
-            <label class="tiv-search">
-
-                البحث
-
-                <input name="q"
-                       class="form-input"
-                       value="{{ $search }}"
-                       placeholder="اسم المادة، SKU، باركود">
-
-            </label>
-
-            <label>
-
-                نوع المادة
-
-                <select name="kind" class="form-input">
-
-                    @foreach($kinds as $value=>$label)
-
-                        <option value="{{ $value }}"
-                            @selected($kind===$value)>
-
-                            {{ $label }}
-
-                        </option>
-
+            <label>النوع
+                <select name="kind" class="form-select">
+                    @foreach(['all' => 'كل الأنواع', 'raw' => 'مواد خام', 'semi' => 'نصف مصنعة', 'finished' => 'منتجات جاهزة', 'supply' => 'مستلزمات'] as $value => $label)
+                        <option value="{{ $value }}" @selected($kind === $value)>{{ $label }}</option>
                     @endforeach
-
                 </select>
-
             </label>
-
-            <label>
-
-                الفئة
-
-                <select name="category_id" class="form-input">
-
+            <label>الفئة
+                <select name="category_id" class="form-select">
                     <option value="">كل الفئات</option>
-
-                    @foreach($categories as $id=>$name)
-
-                        @if($id)
-
-                            <option value="{{ $id }}"
-                                @selected($categoryId==(int)$id)>
-
-                                {{ $name }}
-
-                            </option>
-
-                        @endif
-
+                    @foreach($categories as $id => $name)@if($id)<option value="{{ $id }}" @selected($categoryId === (int) $id)>{{ $name }}</option>@endif @endforeach
+                </select>
+            </label>
+            <label>الترتيب
+                <select name="sort" class="form-select">
+                    @foreach(['alerts' => 'الأهم أولاً', 'name' => 'الاسم', 'value_desc' => 'الأعلى قيمة', 'available_desc' => 'الأكثر كمية'] as $value => $label)
+                        <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
                     @endforeach
-
                 </select>
-
             </label>
-
-            <label>
-
-                الترتيب
-
-                <select name="sort" class="form-input">
-
-                    <option value="name"
-                        @selected($sort==='name')>
-                        الاسم
-                    </option>
-
-                    <option value="alerts"
-                        @selected($sort==='alerts')>
-                        التنبيهات أولاً
-                    </option>
-
-                    <option value="value_desc"
-                        @selected($sort==='value_desc')>
-                        القيمة الأعلى
-                    </option>
-
-                    <option value="available_desc"
-                        @selected($sort==='available_desc')>
-                        الكمية الأعلى
-                    </option>
-
-                </select>
-
+            <label>في الصفحة
+                <select name="per_page" class="form-select">@foreach([30, 50, 100] as $n)<option @selected($perPage === $n)>{{ $n }}</option>@endforeach</select>
             </label>
-
-            <label>
-
-                عدد النتائج
-
-                <select name="per_page" class="form-input">
-
-                    @foreach([30,50,100] as $n)
-
-                        <option value="{{ $n }}"
-                            @selected($perPage===$n)>
-
-                            {{ $n }}
-
-                        </option>
-
-                    @endforeach
-
-                </select>
-
-            </label>
-
-            <input type="hidden"
-                   name="stock"
-                   value="{{ $state }}">
-
-            <label style="flex-direction:row;align-items:center">
-
-                <input type="checkbox"
-                       name="include_inactive"
-                       value="1"
-                       @checked(request()->boolean('include_inactive'))>
-
-                المواد غير المفعلة
-
-            </label>
-
-            <button type="submit" class="btn btn-gold">
-                تطبيق
-            </button>
-
-            <a class="btn btn-ghost"
-               href="{{ route('inventory.index') }}">
-                مسح الفلاتر
-            </a>
-
-        </form>
-
-        
-<div class="tish-v11-tools">
-
-    <button type="button"
-            class="btn btn-outline"
-            data-tish-export>
-        تصدير الصفحة CSV
-    </button>
-
-    <button type="button"
-            class="btn btn-outline"
-            data-tish-print>
-        طباعة الصفحة
-    </button>
-
-</div>
-
-<div class="tiv-tabs">
-
-            @foreach([
-                'all'=>'الكل',
-                'available'=>'متوفر',
-                'out'=>'غير متوفر',
-                'low'=>'منخفض',
-                'expired'=>'منتهي',
-                'undated'=>'بدون صلاحية',
-                'mismatch'=>'اختلاف الدفعات',
-                'missing'=>'بلا سجل مخزون',
-                'negative'=>'رصيد سالب',
-                'unknown_cost'=>'تكلفة ناقصة',
-            ] as $value=>$label)
-
-                <a class="tiv-tab {{ $state===$value?'active':'' }}"
-                   href="{{ request()->fullUrlWithQuery(['stock'=>$value,'page'=>1]) }}">
-
-                    {{ $label }}
-
-                    {{ $summary[$value==='all'?'total':$value] ?? 0 }}
-
-                </a>
-
-            @endforeach
-
+            <label class="iv-check"><input type="checkbox" name="include_inactive" value="1" @checked(request()->boolean('include_inactive'))> مع المواد المتوقفة</label>
         </div>
-
-        <div class="table-wrap tiv-stock-scroll">
-
-            <table class="tiv-table tiv-stock-main">
-
-                <thead>
-
-                    <tr>
-
-                        <th>المادة</th>
-
-                        @if($showAllLocations)
-                            <th>الموقع</th>
-                        @endif
-
-                        <th>الوحدة</th>
-                        <th>الرصيد الدفتري</th>
-                        <th>المتاح</th>
-                        <th>المحجوز</th>
-                        <th>المنتهي</th>
-                        <th>تكلفة الوحدة</th>
-                        <th>قيمة الرصيد</th>
-                        <th>الحالة</th>
-                        <th>التفاصيل</th>
-
-                    </tr>
-
-                </thead>
-
-                <tbody>
-
-                @php
-                    $canWriteOff = auth()->user()->isAdmin() || auth()->user()->can('inventory.adjust');
-                @endphp
-                @forelse($paginator as $row)
-
-                    @php
-
-                        $key = $row['location_id']
-                            .':'.$row['product_id'];
-
-                        $batches = $batchMap->get(
-                            $key,collect()
-                        );
-
-                        $statusClass = match($row['state']){
-
-                            'available'=>'tiv-green',
-                            'low','undated'=>'tiv-amber',
-
-                            default=>'tiv-red',
-                        };
-
-                    @endphp
-
-                    <tr>
-
-                        <td class="tiv-product">
-
-                            <strong>{{ $row['name'] }}</strong>
-
-                            <small>
-                                #{{ $row['product_id'] }}
-                                · {{ $row['category'] }}
-                            </small>
-
-                            @if($row['sku'])
-                                <small>{{ $row['sku'] }}</small>
-                            @endif
-
-                            @unless($row['active'])
-                                <small>غير مفعل</small>
-                            @endunless
-
-                        </td>
-
-                        @if($showAllLocations)
-                            <td>{{ $row['location'] }}</td>
-                        @endif
-
-                        <td>{{ $row['unit'] }}</td>
-
-                        <td class="tiv-number {{ $row['on_hand']<0?'tiv-red':'' }}">
-                            {{ $fmt($row['on_hand']) }}
-                        </td>
-
-                        <td class="tiv-number {{ $row['available']>0?'tiv-green':'tiv-red' }}">
-                            {{ $fmt($row['available']) }}
-                        </td>
-
-                        <td class="tiv-number">
-                            {{ $fmt($row['reserved']) }}
-                        </td>
-
-                        <td class="tiv-number {{ $row['expired']>0?'tiv-red':'' }}">
-                            {{ $fmt($row['expired']) }}
-                        </td>
-
-                        <td class="tiv-number">
-                            {{ $row['cost']>0
-                                ? '₪'.$fmt($row['cost'])
-                                : '—' }}
-                        </td>
-
-                        <td class="tiv-number">
-                            {{ $row['on_hand']>0 && $row['cost']<=0
-                                ? 'غير مكتملة'
-                                : '₪'.number_format($row['value'],2) }}
-                        </td>
-
-                        <td>
-
-                            <span class="tiv-status {{ $statusClass }}">
-                                {{ $labels[$row['state']] }}
-                            </span>
-
-                            @unless($row['has_inventory'])
-                                <small class="tiv-muted" style="display:block">
-                                    بلا سجل مخزون
-                                </small>
-                            @endunless
-
-                        </td>
-
-                        <td>
-
-                            <button type="button"
-                                class="btn btn-outline btn-sm"
-                                data-inv-toggle="{{ $key }}"
-                                aria-expanded="false">
-
-                                عرض التفاصيل
-
-                            </button>
-
-                            @if($canWriteOff && $row['on_hand'] > 0)
-                                <button type="button"
-                                    class="btn btn-ghost btn-sm"
-                                    data-write-off="{{ $row['product_id'] }}"
-                                    data-location="{{ $row['location_id'] }}"
-                                    data-name="{{ $row['name'] }}"
-                                    data-unit="{{ $row['unit'] }}"
-                                    data-max="{{ $row['on_hand'] }}">
-                                    هدر / تلف
-                                </button>
-                            @endif
-
-                        </td>
-
-                    </tr>
-
-                    <tr class="tiv-details"
-                        data-inv-detail="{{ $key }}"
-                        hidden>
-
-                        <td colspan="{{ $showAllLocations?11:10 }}">
-
-                            <div class="tiv-batches">
-
-                                <strong>{{ $row['name'] }}</strong>
-
-                                <div class="tiv-meta">
-
-                                    <span>
-                                        النوع:
-                                        {{ $kinds[$row['kind']] }}
-                                    </span>
-
-                                    <span>
-                                        الحد الأدنى:
-                                        {{ $fmt($row['minimum']) }}
-                                    </span>
-
-                                    <span>
-                                        تالف:
-                                        {{ $fmt($row['damaged']) }}
-                                    </span>
-
-                                    <span>
-                                        قيد النقل:
-                                        {{ $fmt($row['in_transit']) }}
-                                    </span>
-
-                                    <span>
-                                        صلاحية غير معروفة:
-                                        {{ $fmt($row['undated']) }}
-                                    </span>
-
-                                </div>
-
-                                @if($row['batch_mismatch'])
-
-                                    <p class="tiv-red">
-                                        الرصيد غير مطابق للدفعات.
-                                        يلزم إجراء تسوية مخزنية.
-                                    </p>
-
-                                @endif
-
-                                @if($row['tracked'])
-
-                                    <div class="table-wrap">
-
-                                        <table class="tiv-table">
-
-                                            <thead>
-                                                <tr>
-                                                    <th>رقم الدفعة</th>
-                                                    <th>الرصيد</th>
-                                                    <th>الإنتاج</th>
-                                                    <th>الصلاحية</th>
-                                                    <th>تكلفة الوحدة</th>
-                                                    <th>الحالة</th>
-                                                </tr>
-                                            </thead>
-
-                                            <tbody>
-
-                                            @forelse($batches as $batch)
-
-                                                @php
-
-                                                    $expired =
-                                                        $batch->expiry_date &&
-                                                        \Illuminate\Support\Carbon::parse(
-                                                            $batch->expiry_date
-                                                        )->toDateString() <
-                                                        today()->toDateString();
-
-                                                @endphp
-
-                                                <tr>
-
-                                                    <td>{{ $batch->batch_number }}</td>
-
-                                                    <td>{{ $fmt($batch->available_quantity) }}</td>
-
-                                                    <td>{{ $batch->manufacturing_date ?? '—' }}</td>
-
-                                                    <td>{{ $batch->expiry_date ?? 'غير محدد' }}</td>
-
-                                                    <td>₪{{ $fmt($batch->base_unit_cost) }}</td>
-
-                                                    <td class="{{ $expired?'tiv-red':'tiv-muted' }}">
-
-                                                        {{ $expired
-                                                            ? 'منتهية'
-                                                            : ($batch->expiry_date
-                                                                ? 'صالحة حسب التاريخ'
-                                                                : 'بدون تاريخ صلاحية') }}
-
-                                                    </td>
-
-                                                </tr>
-
-                                            @empty
-
-                                                <tr>
-                                                    <td colspan="6">
-                                                        لا توجد دفعات برصيد موجب.
-                                                    </td>
-                                                </tr>
-
-                                            @endforelse
-
-                                            </tbody>
-
-                                        </table>
-
-                                    </div>
-
-                                @else
-
-                                    <p class="tiv-muted">
-                                        المادة لا تتبع نظام الدفعات.
-                                    </p>
-
-                                @endif
-
-                            </div>
-
-                        </td>
-
-                    </tr>
-
-                @empty
-
-                    <tr>
-
-                        <td colspan="{{ $showAllLocations?11:10 }}"
-                            style="padding:35px;text-align:center">
-
-                            لا توجد مواد تطابق الفلاتر.
-
-                        </td>
-
-                    </tr>
-
-                @endforelse
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-        <div class="tiv-footer">
-
-            <span class="tiv-muted">
-
-                عرض {{ $paginator->firstItem() ?? 0 }}
-                – {{ $paginator->lastItem() ?? 0 }}
-
-                من {{ $paginator->total() }} مادة/موقع
-
-            </span>
-
-            {{ $paginator->links() }}
-
-        </div>
-
-    </div>
-
-    <p class="tiv-muted">
-
-        المتاح المخزني محسوب من محرك الصلاحية والدفعات
-        بعد استبعاد الكميات غير الصالحة والمحجوزة.
-        لا تعني الكمية المتاحة بالضرورة أن المنتج منشور للبيع.
-        تعديل المخزون يتم من خلال المستندات المعتمدة.
-
-    </p>
-
-</div>
-
-<script>
-(function(){
-
-    const root=document.getElementById('tivV18');
-
-    if(!root)return;
-
-    const details=new Map(
-        [...root.querySelectorAll('[data-inv-detail]')]
-            .map(el=>[el.dataset.invDetail,el])
-    );
-
-    root.querySelectorAll('[data-inv-toggle]')
-        .forEach(button=>{
-
-            button.addEventListener('click',()=>{
-
-                const row=details.get(
-                    button.dataset.invToggle
-                );
-
-                if(!row)return;
-
-                const open=row.hidden;
-
-                row.hidden=!open;
-
-                button.setAttribute(
-                    'aria-expanded',String(open)
-                );
-
-                button.textContent=open
-                    ?'إغلاق التفاصيل'
-                    :'عرض التفاصيل';
-
-            });
-
-        });
-
-})();
-</script>
-
-
-<style>
-/* TISH-INVENTORY-V11 */
-
-
-
-
-
-
-.tish-v11-tools {
-    display:flex;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:8px;
-    margin:14px 0;
-}
-
-.tish-v11-tools .btn {
-    min-height:36px;
-    border-radius:8px;
-    padding:7px 13px;
-    cursor:pointer;
-}
-
-#tivV18 .tiv-stock-scroll {
-    max-height:70vh;
-    overflow:auto!important;
-    border:1px solid #e5dce0;
-    border-radius:10px;
-}
-
-#tivV18 .tiv-stock-main > thead > tr > th {
-    position:sticky;
-    top:0;
-    z-index:4;
-    background:#881337!important;
-    color:white!important;
-    padding:12px 9px!important;
-    white-space:nowrap;
-}
-
-#tivV18 .tiv-stock-main > tbody > tr:not(.tiv-details):hover {
-    background:#fff4f7;
-}
-
-#tivV18 .tiv-stock-main > tbody > tr > td {
-    padding:11px 9px!important;
-}
-
-#tivV18 .tiv-number {
-    font-variant-numeric:tabular-nums;
-    font-weight:600;
-}
-
-#tivV18 .tiv-product strong {
-    font-size:14px;
-    font-weight:750;
-}
-
-#tivV18 .tiv-tabs {
-    display:flex;
-    flex-wrap:wrap;
-    gap:7px;
-    padding:10px 0;
-}
-
-#tivV18 .tiv-tab {
-    padding:8px 12px;
-    border-radius:8px;
-    font-size:12px;
-}
-
-#tivV18 .tiv-tab.active {
-    background:#881337!important;
-    color:white!important;
-    border-color:#881337!important;
-}
-
-#tivV18 input,
-#tivV18 select {
-    min-height:36px;
-    border-radius:8px;
-}
-
-.tish-opening-v11-table {
-    border-collapse:separate;
-    border-spacing:0;
-}
-
-.tish-opening-v11-table > thead > tr > th {
-    background:#881337!important;
-    color:white!important;
-    white-space:nowrap;
-    padding:12px 8px!important;
-}
-
-.tish-opening-v11-table > tbody > tr > td {
-    padding:12px 8px!important;
-}
-
-.tish-opening-v11-table > tbody > tr:hover {
-    background:#fff4f7;
-}
-
-.tish-v11-reference {
-    max-width:220px;
-    overflow-wrap:anywhere;
-}
-
-.tish-v11-reference summary {
-    cursor:pointer;
-    color:#881337;
-    font-size:12px;
-    font-weight:600;
-}
-
-.tish-v11-units {
-    font-size:15px!important;
-    line-height:1.6!important;
-    white-space:normal!important;
-}
-
-@media(max-width:900px) {
-}
-
-@media(max-width:480px) {
-}
-
-@media print {
-    .tish-v11-tools,
-    #tivV18 form,
-    #tivV18 .tiv-tabs,
-    #tivV18 .tiv-footer,
-    [data-inv-toggle] {
-        display:none!important;
-    }
-
-    #tivV18 .tiv-stock-scroll {
-        max-height:none!important;
-        overflow:visible!important;
-    }
-
-    table {
-        font-size:10px!important;
-    }
-
-    tr {
-        break-inside:avoid;
-    }
-}
-</style>
-
-<script>
-(function(){
-    const isOpening =
-        location.pathname.replace(/\/+$/,'') === '/opening-stock';
-
-    const root = document.getElementById('tivV18');
-
-    const table = isOpening
-        ? document.querySelector('.tish-opening-v11-table')
-        : root?.querySelector('.tiv-stock-main');
-
-    if(!table) return;
-
-    function safeCSV(value){
-        let text = String(value ?? '')
-            .replace(/\s+/g,' ')
-            .trim();
-
-        // Protect spreadsheet users from formula injection.
-        if(/^[=+@\-]/.test(text)){
-            if(!/^-?\d+(\.\d+)?$/.test(text)){
-                text = "'" + text;
-            }
-        }
-
-        return '"' + text.replace(/"/g,'""') + '"';
-    }
-
-    function exportPage(){
-        const lines = [];
-
-        Array.from(table.rows).forEach(row=>{
-            if(row.hidden ||
-               row.classList.contains('tiv-details')){
-                return;
-            }
-
-            const cells = Array.from(row.cells);
-
-            if(!cells.length) return;
-
-            lines.push(
-                cells.map(cell=>
-                    safeCSV(cell.textContent)
-                ).join(',')
-            );
-        });
-
-        const blob = new Blob(
-            ['\uFEFF'+lines.join('\r\n')],
-            {type:'text/csv;charset=utf-8;'}
-        );
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-
-        link.href=url;
-        link.download=(
-            isOpening?'opening-stock':'current-stock'
-        )+'-'+new Date().toISOString().slice(0,10)+'.csv';
-
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        setTimeout(()=>URL.revokeObjectURL(url),1000);
-    }
-
-    document.querySelectorAll('[data-tish-export]')
-        .forEach(button=>{
-            button.addEventListener('click',exportPage);
-        });
-
-    document.querySelectorAll('[data-tish-print]')
-        .forEach(button=>{
-            button.addEventListener('click',()=>window.print());
-        });
-})();
-</script>
-
-@if($canWriteOff)
-<dialog class="tiv-write-off" id="writeOff">
-    <form method="POST" action="{{ route('inventory.adjust') }}" data-confirm-bypass="1">
-        @csrf
-        <input type="hidden" name="token" value="{{ \Illuminate\Support\Str::uuid() }}">
-        <input type="hidden" name="location_id">
-        <input type="hidden" name="product_id">
-        <h2>إخراج من المخزون: <span data-name></span></h2>
-        <label class="form-label" for="writeOffQuantity">الكمية (<span data-unit></span>)</label>
-        <input class="form-input" id="writeOffQuantity" name="quantity" type="number" min="0.001" step="0.001" inputmode="decimal" required>
-        <small>الموجود <span dir="ltr" data-max></span></small>
-        <fieldset class="tiv-reasons">
-            <legend class="form-label">السبب</legend>
-            @foreach(\App\Services\Inventory\StockEntryService::WRITE_OFF_REASONS as $reason)
-                <label><input type="radio" name="reason" value="{{ $reason->value }}" @checked($loop->first)> {{ $reason->label() }}</label>
-            @endforeach
-        </fieldset>
-        <input class="form-input" name="note" maxlength="255" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة">
-        <div class="tiv-actions">
-            <button type="submit" class="btn btn-gold">إخراج الكمية</button>
-            <button type="button" class="btn btn-ghost" data-close>رجوع</button>
-        </div>
+        <noscript><button class="btn btn-gold">بحث</button></noscript>
     </form>
-</dialog>
-<style>
-.tiv-write-off{margin:auto;width:min(430px,calc(100vw - 2rem));padding:1.25rem;border:0;border-radius:14px;background:var(--surface);color:inherit}
-.tiv-write-off::backdrop{background:rgba(20,8,12,.55)}
-.tiv-write-off form{display:grid;gap:.7rem}
-.tiv-write-off h2{margin:0;font-size:1.1rem}
-.tiv-write-off .tiv-reasons{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:0;padding:0;border:0}
-.tiv-write-off .tiv-reasons label{display:flex;gap:.5rem;align-items:center;min-height:44px;padding:0 .75rem;border:1px solid var(--border);border-radius:10px}
-</style>
+
+    <div class="iv-results" id="ivResults" aria-live="polite" aria-busy="false">
+        <div class="iv-stats">
+            <a class="iv-stat" data-iv-go href="{{ $at('buy') }}"><span>يحتاج شراء</span><strong class="{{ $summary['buy'] ? 'iv-warn' : 'iv-good' }}">{{ $summary['buy'] }}</strong></a>
+            <a class="iv-stat" data-iv-go href="{{ $at('out') }}"><span>نفد</span><strong class="{{ $summary['out'] ? 'iv-bad' : 'iv-good' }}">{{ $summary['out'] }}</strong></a>
+            <a class="iv-stat" data-iv-go href="{{ $at('available') }}"><span>متوفر</span><strong>{{ $summary['available'] }}</strong></a>
+            <div class="iv-stat"><span>قيمة المخزون{{ $summary['unknown_cost'] ? ' (ناقصة)' : '' }}</span><strong class="iv-num" style="text-align:right">₪{{ number_format($summary['value'], 0) }}</strong></div>
+        </div>
+
+        <div class="iv-chips iv-noprint" role="group" aria-label="حالة المادة">
+            @foreach($chips as $value => [$label, $count])
+                @continue(! $count && $state !== $value && ! in_array($value, $alwaysShown, true))
+                <a class="iv-chip" data-iv-go href="{{ $at($value) }}" @if($state === $value) aria-current="true" @endif>{{ $label }} <b>{{ $count }}</b></a>
+            @endforeach
+        </div>
+
+        <div class="iv-panel">
+            @if($paginator->isEmpty())
+                <div class="iv-empty">
+                    <strong>{{ $summary['total'] ? 'لا توجد مواد في هذه القائمة' : ($search !== '' ? 'لا توجد مادة بهذا الاسم' : 'لا توجد مواد بعد') }}</strong>
+                    @if($search === '' && ! $summary['total']) أضف المواد الخام من كتالوج المنتجات، ثم اكتب كمياتها من صفحة الجرد. @endif
+                </div>
+            @else
+            <table class="iv-table iv-stock">
+                <thead><tr>
+                    <th>المادة</th>
+                    @if($showAllLocations)<th>الفرع</th>@endif
+                    <th>الباقي</th><th>يكفي</th><th>تكلفة الوحدة</th><th>القيمة</th><th>الحالة</th><th></th>
+                </tr></thead>
+                <tbody>
+                @foreach($paginator as $row)
+                    @php
+                        [$label, $tone] = $states[$row['state']];
+                        // Full at twice the alert level; without a level, at two weeks of use.
+                        $full = $row['minimum'] > 0 ? $row['minimum'] * 2 : $row['daily'] * 14;
+                        $itemUrl = route('inventory.item', ['product' => $row['product_id'], 'location_id' => $row['location_id']]);
+                    @endphp
+                    <tr data-iv-item="{{ $itemUrl }}">
+                        <td>
+                            <button type="button" class="iv-open"><span class="iv-item">
+                                @if($row['image'])<img class="iv-pic" src="{{ $row['image'] }}" alt="" loading="lazy" decoding="async">@else<span class="iv-pic" aria-hidden="true">{{ mb_substr($row['name'], 0, 1) }}</span>@endif
+                                <span><strong>{{ $row['name'] }}</strong><small>{{ $row['category'] }}{{ $row['active'] ? '' : ' · متوقفة' }}</small></span>
+                            </span></button>
+                        </td>
+                        @if($showAllLocations)<td class="iv-only-wide">{{ $row['location'] }}</td>@endif
+                        <td class="iv-left {{ $tone }}">
+                            <strong class="iv-num">{{ $fmt($row['available']) }}</strong> <small>{{ $row['unit'] }}</small>
+                            @if($full > 0 && $row['available'] > 0)<span class="iv-bar" aria-hidden="true"><i style="width:{{ min(100, round($row['available'] / $full * 100)) }}%"></i></span>@endif
+                            @if($row['on_hand'] < 0)<small style="display:block">في النظام <span class="iv-num">{{ $fmt($row['on_hand']) }}</span></small>@endif
+                        </td>
+                        <td class="iv-only-wide">
+                            @if($row['days_left'] === null || $row['available'] <= 0)<span class="iv-muted">—</span>
+                            @else<span class="{{ $row['days_left'] <= \App\Services\Inventory\TishCurrentStockService::BUY_WITHIN_DAYS ? 'iv-bad' : '' }}">{{ \App\Services\Inventory\TishCurrentStockService::daysLabel($row['days_left']) }}</span>@endif
+                        </td>
+                        <td class="iv-only-wide iv-muted">@if($row['cost'] > 0)<span class="iv-num">₪{{ $fmt($row['cost']) }}</span>@else<span class="iv-warn">بلا تكلفة</span>@endif</td>
+                        <td class="iv-only-wide"><span class="iv-num">₪{{ number_format($row['value'], 2) }}</span></td>
+                        <td class="iv-only-wide"><span class="iv-tag {{ $tone }}">{{ $label }}</span></td>
+                        <td class="iv-only-wide">
+                            @can('inventory.count')<button type="button" class="btn btn-outline btn-sm" data-iv-tab="count">جرد</button>@endcan
+                            @if($canWriteOff && $row['on_hand'] > 0 && $row['kind'] !== 'finished')<button type="button" class="btn btn-ghost btn-sm" data-iv-tab="off">هدر</button>@endif
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            @endif
+        </div>
+        @if($paginator->hasPages())
+            <div class="iv-foot iv-noprint" data-iv-pages>
+                <span class="iv-muted">{{ $paginator->firstItem() }} – {{ $paginator->lastItem() }} من {{ $paginator->total() }}</span>
+                {{ $paginator->links() }}
+            </div>
+        @endif
+    </div>
+    <dialog class="iv-sheet" id="ivSheet" aria-label="تفاصيل المادة"></dialog>
+</div>
+@endsection
+
+@push('scripts')
 <script>
 (() => {
-    const dialog = document.getElementById('writeOff');
-    const form = dialog.querySelector('form');
-    document.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-write-off]');
-        if (!button) return;
-        form.elements.product_id.value = button.dataset.writeOff;
-        form.elements.location_id.value = button.dataset.location;
-        form.elements.quantity.value = '';
-        form.elements.quantity.max = button.dataset.max;
-        ['name', 'unit', 'max'].forEach((key) => { dialog.querySelector(`[data-${key}]`).textContent = button.dataset[key]; });
-        dialog.showModal();
-        form.elements.quantity.focus();
+    const form = document.getElementById('ivForm');
+    const sheet = document.getElementById('ivSheet');
+    const results = () => document.getElementById('ivResults');
+    const csrf = @json(csrf_token());
+    let request, timer, itemUrl = '';
+
+    // Search, filters, chips and pages replace the list only, so typing is never interrupted.
+    async function load(url, push = true) {
+        request?.abort();
+        const mine = request = new AbortController();
+        results().setAttribute('aria-busy', 'true');
+        try {
+            const response = await fetch(url, {signal: mine.signal, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            const fresh = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('ivResults');
+            if (!response.ok || !fresh) return location.assign(url);
+            results().replaceWith(fresh);
+            if (push) history.replaceState(null, '', url);
+            form.elements.stock.value = new URL(url, location.href).searchParams.get('stock') || 'all';
+        } catch (error) {
+            if (error.name !== 'AbortError') { results().setAttribute('aria-busy', 'false'); window.showToast?.('لا يوجد اتصال. حاول مرة ثانية.', 'error'); }
+        }
+    }
+    const address = () => {
+        const query = new URLSearchParams([...new FormData(form)].filter(([, value]) => value !== ''));
+        return form.action + '?' + query;
+    };
+    form.addEventListener('submit', (event) => { event.preventDefault(); clearTimeout(timer); load(address()); });
+    form.addEventListener('input', (event) => { clearTimeout(timer); timer = setTimeout(() => load(address()), event.target.name === 'q' ? 250 : 0); });
+    document.getElementById('ivFilterButton').addEventListener('click', (event) => {
+        const box = document.getElementById('ivFilters');
+        box.hidden = !box.hidden;
+        event.currentTarget.setAttribute('aria-expanded', String(!box.hidden));
     });
-    dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
-    form.addEventListener('submit', () => { form.querySelector('[type=submit]').disabled = true; });
+
+    async function open(url, tab) {
+        itemUrl = url;
+        const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}}).catch(() => null);
+        if (!response?.ok || response.redirected) return window.showToast?.('تعذر فتح المادة. حدّث الصفحة وحاول مرة ثانية.', 'error');
+        if (itemUrl !== url) return;
+        sheet.innerHTML = await response.text();
+        if (!sheet.open) sheet.showModal();
+        sheet.scrollTop = 0;
+        if (tab) show(tab);
+    }
+    function show(tab) {
+        sheet.querySelectorAll('[data-pane]').forEach((pane) => { pane.hidden = pane.dataset.pane !== tab; });
+        sheet.querySelectorAll('[data-show]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.show === tab)));
+        sheet.querySelector(`[data-pane="${tab}"] input:not([type=hidden]):not([type=radio])`)?.focus();
+    }
+
+    document.getElementById('iv').addEventListener('click', (event) => {
+        const go = event.target.closest('[data-iv-go], [data-iv-pages] a');
+        if (go) {
+            event.preventDefault();
+            load(go.href);
+            if (go.closest('[data-iv-pages]')) form.scrollIntoView({block: 'start'});
+            return;
+        }
+        const row = event.target.closest('[data-iv-item]');
+        if (row) open(row.dataset.ivItem, event.target.closest('[data-iv-tab]')?.dataset.ivTab);
+        if (event.target.closest('[data-iv-export]')) csv();
+    });
+    document.addEventListener('click', (event) => {
+        document.querySelectorAll('.iv-more[open]').forEach((menu) => { if (!menu.contains(event.target) || event.target.closest('.iv-menu')) menu.open = false; });
+    });
+
+    sheet.addEventListener('click', (event) => {
+        if (event.target === sheet || event.target.closest('[data-close]')) return sheet.close();
+        const button = event.target.closest('[data-show]');
+        if (button) show(button.getAttribute('aria-pressed') === 'true' ? '' : button.dataset.show);
+    });
+    // The cost and the expiry date matter only when the count adds stock.
+    sheet.addEventListener('input', (event) => {
+        const count = event.target.closest('[data-count]');
+        if (!count || event.target.name !== 'actual_quantity') return;
+        const difference = Number(event.target.value) - Number(count.dataset.quantity);
+        const typed = event.target.value !== '';
+        count.querySelector('[data-difference]').textContent = !typed ? '' : Math.abs(difference) < 0.0005 ? 'مطابق للنظام'
+            : (difference > 0 ? 'زيادة ' : 'نقص ') + Math.round(Math.abs(difference) * 1000) / 1000;
+        count.querySelectorAll('[data-when-more]').forEach((box) => { box.hidden = !(typed && difference > 0.0005) && !(box.dataset.whenMore === 'cost' && typed && !Number(count.dataset.cost)); });
+    });
+    sheet.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const target = event.target;
+        const button = target.querySelector('[type=submit]');
+        const error = target.querySelector('[data-error]');
+        const values = Object.fromEntries(new FormData(target));
+        const body = target.matches('[data-count]') ? {
+            location_id: Number(values.location_id),
+            items: [{product_id: Number(values.product_id), actual_quantity: Number(values.actual_quantity), seen_quantity: Number(target.dataset.quantity),
+                seen_pending: Number(target.dataset.pending), unit_cost: values.unit_cost || null, expiry_date: values.expiry_date || null}],
+        } : values;
+        error.textContent = '';
+        button.disabled = true;
+        try {
+            const response = await fetch(target.action, {method: 'POST', body: JSON.stringify(body),
+                headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf}});
+            const data = await response.json().catch(() => ({}));
+            if (response.ok) {
+                await Promise.all([open(itemUrl), load(location.href, false)]);
+                const done = sheet.querySelector('[data-done]');
+                done.textContent = data.message;
+                done.hidden = false;
+                return;
+            }
+            error.textContent = response.status === 409 ? 'تغيّر رصيد المادة الآن. أغلق النافذة وافتحها ثم تأكد من العدد.'
+                : response.status === 419 ? 'انتهت الجلسة. حدّث الصفحة.'
+                : Object.values(data.errors || {})[0]?.[0] || data.message || 'لم يتم الحفظ، ولم يتغير الرصيد.';
+        } catch (failure) {
+            error.textContent = 'لا يوجد اتصال. تأكد من الرصيد قبل إعادة المحاولة.';
+        }
+        button.disabled = false;
+    });
+
+    function csv() {
+        // A leading = + @ would run as a formula in a spreadsheet.
+        const cell = (text) => { text = text.replace(/\s+/g, ' ').trim(); if (/^[=+@]/.test(text) || (/^-/.test(text) && isNaN(text))) text = "'" + text; return '"' + text.replace(/"/g, '""') + '"'; };
+        const lines = [...document.querySelectorAll('.iv-stock tr')].map((row) => [...row.cells].slice(0, -1).map((box) => cell(box.querySelector('strong')?.closest('.iv-item') ? box.querySelector('strong').textContent : box.innerText)).join(','));
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+        link.download = 'stock-' + new Date().toISOString().slice(0, 10) + '.csv';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
 })();
 </script>
-@endif
-@endsection
+@endpush

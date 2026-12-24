@@ -1370,6 +1370,7 @@ document.addEventListener('DOMContentLoaded',function(){
                                 && !request()->routeIs('inventory.expiry.index*')
                                 && !request()->routeIs('inventory.opening-stock.*')
                                 && !request()->routeIs('inventory.entry')
+                                && !request()->routeIs('inventory.shopping')
                                 && !request()->routeIs('inventory.reconciliation.*')
                                 ? 'active'
                                 : '' }}">
@@ -1384,6 +1385,10 @@ document.addEventListener('DOMContentLoaded',function(){
 
                             <span>المخزون الحالي</span>
 
+                        </a>
+                        <a href="{{ route('inventory.shopping') }}" class="nav-item {{ request()->routeIs('inventory.shopping') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1" /><circle cx="18" cy="20" r="1" /><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L21 7H6" /></svg>
+                            <span>قائمة الشراء</span>
                         </a>
                         @if(\App\Http\Controllers\Procurement\QuickReceiptController::allows(auth()->user()))
                             <a href="{{ route('procurement.receive') }}" class="nav-item {{ request()->routeIs('procurement.receive') ? 'active' : '' }}">

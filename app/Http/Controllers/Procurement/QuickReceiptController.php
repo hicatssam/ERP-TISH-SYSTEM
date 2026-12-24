@@ -63,6 +63,10 @@ class QuickReceiptController extends Controller
                 ])),
             'canAddSupplier' => $user->can('create', Supplier::class),
             'canPay' => $user->isAdmin() || $user->can('supplier_payments.create'),
+            // Quantities picked on the shopping list, in stock units.
+            'need' => collect((array) $request->query('need', []))->take(200)
+                ->map(fn ($quantity): ?float => is_numeric($quantity) && $quantity > 0 ? round((float) $quantity, 3) : null)->all(),
+            'locationId' => (int) old('location_id', $request->integer('location_id')),
             'token' => old('token', (string) Str::uuid()),
         ]);
     }
