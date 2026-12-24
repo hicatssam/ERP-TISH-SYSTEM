@@ -7500,7 +7500,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // TISH-UNIFIED-EDIT-REASON-V1
-    function unifiedEditAskReason() {
+    // Only taking something off the bill needs the cashier's own words.
+    async function unifiedEditReason(cancelItems, reduceItems) {
+        if (!cancelItems.length && !reduceItems.length) {
+            return 'إضافة أصناف للطلب';
+        }
+
         return window.tishPosAskReason({
             title: 'سبب تعديل الطلب',
             accept: 'حفظ التعديلات',
@@ -7610,7 +7615,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // The cart must not change behind the open dialog.
             state.busy = true;
             unifiedEditBanner();
-            const reason = await unifiedEditAskReason();
+            const reason = await unifiedEditReason(cancelItems, reduceItems);
             state.busy = false;
 
             if (unifiedEditState !== state) return;

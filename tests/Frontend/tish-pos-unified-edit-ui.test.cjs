@@ -29,6 +29,23 @@ test('a lowered original row is sent as a reduction, never as a cancellation', (
     assert.deepEqual(run('unifiedEditCancelledIds()'), [3]);
 });
 
+test('the cashier explains only what is taken off the order', async () => {
+    const asked = [];
+    const window = {tishPosAskReason: options => { asked.push(options); return Promise.resolve('طلب الزبون'); }};
+    const context = vm.createContext({window});
+    vm.runInContext(slice('async function unifiedEditReason(', '    function unifiedEditCanAppend()'), context);
+
+    const automatic = await context.unifiedEditReason([], []);
+    assert.equal(asked.length, 0);
+    // The server refuses anything shorter than 8 characters.
+    assert.ok(automatic.length >= 8);
+
+    assert.equal(await context.unifiedEditReason([7], []), 'طلب الزبون');
+    assert.equal(await context.unifiedEditReason([], [{order_item_id: 7, quantity: 1}]), 'طلب الزبون');
+    assert.deepEqual(asked.map(options => options.min), [8, 8]);
+    assert.match(view, /const reason = await unifiedEditReason\(cancelItems, reduceItems\);/);
+});
+
 test('additions saved before printing stay on the next kitchen ticket', () => {
     const block = slice('const additionTokens = state.additionPrinted', '            unifiedEditBanner();');
     const save = (state, data) => {

@@ -3,7 +3,7 @@
     windows are blocked on kiosk tablets and freeze the whole screen.
 --}}
 <style>
-.tish-pos-ask{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:18px;border:0;border-radius:14px;background:#fff;color:#17382a;font:inherit}
+.tish-pos-ask{margin:auto;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:18px;border:0;border-radius:14px;background:#fff;color:#17382a;font:inherit}
 .tish-pos-ask::backdrop{background:rgba(15,23,42,.45)}
 .tish-pos-ask h3{margin:0 0 10px;font-size:17px;line-height:1.6}
 .tish-pos-ask textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #86b89b;border-radius:8px;font:inherit;font-size:16px}
