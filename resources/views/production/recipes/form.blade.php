@@ -54,7 +54,7 @@
                     <select name="product_id" id="recipeProductSelect" class="form-input" required>
                         <option value="">اختر المنتج</option>
                         @foreach($products as $product)
-                            <option value="{{ $product->id }}" @selected((string)old('product_id') === (string)$product->id)>
+                            <option value="{{ $product->id }}" @selected((string)old('product_id', request()->integer('product_id') ?: '') === (string)$product->id)>
                                 {{ $product->name_ar ?: $product->name }}
                                 — {{ $product->unitDefinition?->symbol ?: $product->unit }}
                             </option>

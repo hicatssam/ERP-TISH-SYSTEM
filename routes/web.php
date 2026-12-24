@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PaymentCheckoutSettingsController;
 use App\Http\Controllers\Inventory\InventoryController;
+use App\Http\Controllers\Inventory\MenuDeductionController;
 use App\Http\Controllers\Inventory\StockEntryController;
 use App\Http\Controllers\Inventory\StockMovementController;
 use App\Http\Controllers\Inventory\StockCountController;
@@ -310,6 +311,9 @@ Route::prefix('locations/{location}')
                 ->name('inventory.adjust');
 
             Route::get('inventory/shopping', [InventoryController::class, 'shopping'])->name('inventory.shopping');
+            Route::get('inventory/menu', [MenuDeductionController::class, 'index'])->name('inventory.menu');
+            Route::patch('inventory/menu/{menuItem}', [MenuDeductionController::class, 'update'])
+                ->whereNumber('menuItem')->name('inventory.menu.update');
             Route::get('inventory/items/{product}', [InventoryController::class, 'item'])
                 ->whereNumber('product')->name('inventory.item');
             Route::post('inventory/items/{product}/minimum', [InventoryController::class, 'minimum'])

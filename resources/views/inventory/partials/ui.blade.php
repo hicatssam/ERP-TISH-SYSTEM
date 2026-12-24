@@ -7,6 +7,7 @@
         ['inventory.shopping', 'قائمة الشراء', $ivUser->can('inventory.view')],
         ['procurement.receive', 'استلام بضاعة', \App\Http\Controllers\Procurement\QuickReceiptController::allows($ivUser)],
         ['inventory.entry', 'الجرد', $ivUser->can('inventory.count')],
+        ['inventory.menu', 'خصم المنيو', \App\Http\Controllers\Inventory\MenuDeductionController::allows($ivUser)],
         ['inventory.movements', 'الحركات', $ivUser->can('inventory.view')],
         ['inventory.expiry.index', 'الصلاحية', $ivUser->can('inventory.view')],
     ], fn (array $tab): bool => $tab[2] && \Illuminate\Support\Facades\Route::has($tab[0]));
