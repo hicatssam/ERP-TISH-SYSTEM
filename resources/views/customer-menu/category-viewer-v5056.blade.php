@@ -15,6 +15,7 @@ $tvDescriptions = \App\Models\Product::query()->whereIn('id',$tvIds)->pluck($tvE
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ $product['name'] }} - {{ $branding['name'] ?? config('app.name') }}</title>
+@include('customer-menu.partials.meta-description', ['description' => $product['description'] ?? ''])
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.pwa-head')

@@ -5,7 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>المنيو - {{ $branding['name'] ?? config('app.name') }}</title>
+<title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Menu' : 'المنيو' }} - {{ $branding['name'] ?? config('app.name') }}</title>
+@include('customer-menu.partials.meta-description')
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.css', ['bundle' => 'products'])
@@ -219,7 +220,7 @@ html body.tish-paper #categories.tish-round-reference button.cat
 @include('customer-menu.partials.category-selection-style')
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-red-paper-v1.css') }}?v=102">
 
-<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=152"></script>
+<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=153"></script>
 
 
 
@@ -672,7 +673,6 @@ window.TishMenuNavigation = (() => {
 
 <script>
 const CM = window.CustomerMenu;
-const menuF = (key, values) => window.CustomerMenuI18n.format(key, values);
 const PRODUCT_URL_BASE = @json(route('customer-menu.product.show', [$location->code, '__ID__']));
 const popularSet = new Set(Array.from(@json($popularProductIds ?? [])).map(String));
 function productUrl(id) { 
@@ -773,7 +773,7 @@ function renderProducts() {
     if (sortMode === 'price_asc') rows = rows.slice().sort((a, b) => a.price - b.price);
     if (sortMode === 'price_desc') rows = rows.slice().sort((a, b) => b.price - a.price);
 
-    document.getElementById('resultCount').textContent = menuF('عدد {count} أصناف', {count: rows.length});
+    document.getElementById('resultCount').textContent = window.CustomerMenuI18n.itemCount(rows.length);
     document.getElementById('productGrid').innerHTML = rows.length
         ? rows.map(renderCard).join('')
         : `<div class="empty tish-empty-search"><p>${activeMeal && !CM.PRODUCTS.some(p => p.mealPeriod === activeMeal) ? 'لا توجد أصناف منشورة لهذه الوجبة.' : 'لا توجد أصناف مطابقة للتصفية الحالية.'}</p><button type="button" data-clear-search>امسح البحث واعرض كل الأصناف</button></div>`;

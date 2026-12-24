@@ -100,8 +100,8 @@ test('all key QR menu pages localize live content instead of only static markup'
         'checkout/checkout.blade.php':['menuF(', 'menuT('],
         'my-orders.blade.php':['menuF(', 'menuT('],
         'track.blade.php':['menuF(', 'menuT('],
-        'show.blade.php':['menuF('],
-        'products.blade.php':['menuF('],
+        'show.blade.php':['CustomerMenuI18n.itemCount('],
+        'products.blade.php':['CustomerMenuI18n.itemCount('],
     };
     for (const [relative,expected] of Object.entries(pages)) {
         const page = fs.readFileSync(path.join(root,relative),'utf8');

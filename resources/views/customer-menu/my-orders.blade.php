@@ -8,7 +8,7 @@
     $brandLogo = $branding['logo'] ?? $branding['logo_small'] ?? $branding['favicon'] ?? null;
     $brandName = $branding['name'] ?? 'طلباتك';
 @endphp
-<title>طلباتي — {{ $brandName }}</title>
+<title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'My orders' : 'طلباتي' }} — {{ $brandName }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 <style>

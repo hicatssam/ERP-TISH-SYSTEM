@@ -392,7 +392,7 @@ body.tish-paper .page-head .tish-paper-sublogo img{
 [dir="ltr"] .crisp-customer-menu .page-back i { transform:scaleX(-1); }
 @media (max-width:420px){.cm-language-switch {padding:6px 9px;font-size:11px}}
 </style>
-<script src="{{ asset('assets/js/customer-menu/i18n.js') }}?v=20261224"></script>
+<script src="{{ asset('assets/js/customer-menu/i18n.js') }}?v=20261225"></script>
 
 {{-- Shared skin, controls, navigation, header and fonts, in this order. --}}
 @include('customer-menu.partials.css', ['bundle' => 'shared'])

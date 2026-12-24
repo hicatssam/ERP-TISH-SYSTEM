@@ -22,13 +22,8 @@
 
         const original=price.textContent.trim();
 
-        const display=original.replace(
-            /(\d+)\.(\d+)/g,
-            (_,whole,decimal)=>{
-                const d=decimal.replace(/0+$/,'');
-                return d ? whole+'.'+d : whole;
-            }
-        );
+        // Same format as money(): only a zero fraction is dropped.
+        const display=original.replace(/(\d+)\.00(?!\d)/g,'$1');
 
         if(!display || !/\d/.test(display))return;
 

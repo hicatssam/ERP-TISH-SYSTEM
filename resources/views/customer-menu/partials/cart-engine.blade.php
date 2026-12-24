@@ -288,7 +288,8 @@ window.CustomerMenu = (function () {
     }
 
     const currencySymbol = @json(app(\App\Services\PrintThemeService::class)->settings()['currency_symbol']);
-    function money(value) { return Number(value || 0).toFixed(2) + ' ' + currencySymbol; }
+    // One price format on every menu page: whole prices without ".00". Display only.
+    function money(value) { return Number(value || 0).toFixed(2).replace(/\.00$/, '') + ' ' + currencySymbol; }
 
     function product(id) { return PRODUCTS.find(p => String(p.id) === String(id)); }
 
@@ -1067,7 +1068,7 @@ window.CustomerMenu = (function () {
 
         const stickyCart = document.getElementById('cmStickyCart');
         if (stickyCart) {
-            const countLabel = c === 1 ? 'قطعة واحدة' : (c === 2 ? 'قطعتان' : c + ' قطع');
+            const countLabel = c === 1 ? 'قطعة واحدة' : (c === 2 ? 'قطعتان' : c + (c % 100 >= 3 && c % 100 <= 10 ? ' قطع' : ' قطعة'));
             const totalLabel = money(cartTotal());
             stickyCart.setAttribute('aria-label', 'عرض السلة، ' + countLabel + '، الإجمالي ' + totalLabel);
             const stickyCount = document.getElementById('cmStickyCartCount');

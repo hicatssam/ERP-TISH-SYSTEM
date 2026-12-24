@@ -44,7 +44,7 @@
 }
 </style>
 
-<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=152"></script>
+<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=153"></script>
 
 
 <style id="tish-full-disc-cards-v51038">

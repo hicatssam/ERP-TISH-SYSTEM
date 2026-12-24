@@ -10,6 +10,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ $product['name'] }} - {{ $branding['name'] ?? config('app.name') }}</title>
+@include('customer-menu.partials.meta-description', ['description' => $product['description'] ?? ''])
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-paper.css') }}?v=121">
@@ -246,7 +247,7 @@ body.tish-paper #relatedShowcase
 }
 </style>
 
-<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=152"></script>
+<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=153"></script>
 
 <style>
 /* TISH-SLIDER-CONTROLS-V162 */
@@ -520,7 +521,7 @@ body.tish-paper .related-controls button:focus-visible{
          <span class="tish-addon-type">{{ $addOn['category'] }}</span>
          <strong>{{ $addOn['name'] }}</strong>
          <div class="tish-addon-actions">
-          <span class="tish-addon-price">{{ rtrim(rtrim(number_format($addOn['price'], 2, '.', ''), '0'), '.') }} {{ $menuCurrencySymbol }}</span>
+          <span class="tish-addon-price">{{ str_replace('.00', '', number_format($addOn['price'], 2, '.', '')) }} {{ $menuCurrencySymbol }}</span>
           @if($addOn['requires_choices'])
            <a class="tish-addon-pick" href="{{ route('customer-menu.product.show', [$location->code, $addOn['product_id']]) }}" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Choose options for' : 'اختيار تفاصيل' }} {{ $addOn['name'] }}">
             <i class="fa-solid fa-sliders" aria-hidden="true"></i>
@@ -545,7 +546,7 @@ body.tish-paper .related-controls button:focus-visible{
         aria-live="polite" hidden></div>
 
     <div class="detail-meta">
-    <div class="detail-price" id="detailPrice">{{ number_format($product['price'], 2) }} {{ $menuCurrencySymbol }}</div>
+    <div class="detail-price" id="detailPrice">{{ str_replace('.00', '', number_format($product['price'], 2)) }} {{ $menuCurrencySymbol }}</div>
     <div class="qty">
      <button type="button" id="detailMinus" aria-label="{{ __('تقليل الكمية') }}">−</button>
      <strong id="detailQty">1</strong>

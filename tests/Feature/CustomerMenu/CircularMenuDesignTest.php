@@ -39,7 +39,7 @@ class CircularMenuDesignTest extends TestCase
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-circular-ui.css'));
 
         $this->assertMatchesRegularExpression(
-            "/id=\"pwaInstallBtn\" aria-label=\"\\{\\{[^}]*'Install menu' : 'ثبّت المنيو' \\}\\}\"/u", $install
+            "/id=\"pwaInstallBtn\" aria-label=\"\\{\\{[^}]*'Pin menu' : 'ثبّت المنيو' \\}\\}\"/u", $install
         );
         $this->assertStringContainsString('tish-circular-ui.css', $shared);
         $this->assertMatchesRegularExpression('/bundle-shared\\.min\\.css\\?v=[0-9a-f]{12}$/', \App\Support\CustomerMenuCss::urls('shared')[0]);

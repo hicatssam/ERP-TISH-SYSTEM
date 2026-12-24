@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ $branding['name'] ?? config('app.name') }} - {{ $location->name }}</title>
+@include('customer-menu.partials.meta-description')
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.css', ['bundle' => 'home'])
@@ -840,7 +841,7 @@ html body.tish-paper #categories.tish-round-reference button.cat
 }
 </style>
 
-<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=152"></script>
+<script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=153"></script>
 
 <style>
 /* TISH-MENU-BANNER-FULLWIDTH-V291273 */
@@ -1683,7 +1684,7 @@ html body.tish-paper
    <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>
 
   </div>
-  <div class="reference-home-copy" data-install-slot><h1>{{ $homeTitle }}</h1><p>{{ $homeSubtitle }}</p></div>
+  <div class="reference-home-copy" data-install-slot><h1>{{ $homeTitle ?: (($branding['name'] ?? '') ?: config('app.name')) }}</h1><p>{{ $homeSubtitle }}</p></div>
 
 
   @if($showSearch)
@@ -1916,7 +1917,6 @@ window.TishMenuNavigation = (() => {
 <script>
 (function () {
     const CM = window.CustomerMenu;
-    const menuF = (key, values) => window.CustomerMenuI18n.format(key, values);
     const productUrlBase = @json(route('customer-menu.product.show', [$location->code, '__ID__']));
     const productsUrl = @json(route('customer-menu.products', $location->code));
     const featuredLimit = @json($featuredLimit);
@@ -2033,7 +2033,7 @@ window.TishMenuNavigation = (() => {
         document.getElementById('catalogTitle').textContent = activeCat === 'all'
             ? 'كل الأصناف'
             : (selected?.dataset.catName || 'الأصناف');
-        document.getElementById('catalogSubtitle').textContent = menuF('عدد {count} أصناف', {count:rows.length});
+        document.getElementById('catalogSubtitle').textContent = window.CustomerMenuI18n.itemCount(rows.length);
         animateVisibleCards();
     }
 

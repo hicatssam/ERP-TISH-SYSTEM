@@ -74,8 +74,8 @@ test('mobile cart summary mirrors quantity and total, then hides when empty', ()
     cm.addToCart(1, 2, {variantId: 2});
     assert.equal(cmStickyCart.hidden, false);
     assert.equal(cmStickyCartCount.textContent, 'قطعتان');
-    assert.equal(cmStickyCartTotal.textContent, '36.00 ₪');
-    assert.equal(cmStickyCart.attributes['aria-label'], 'عرض السلة، قطعتان، الإجمالي 36.00 ₪');
+    assert.equal(cmStickyCartTotal.textContent, '36 ₪');
+    assert.equal(cmStickyCart.attributes['aria-label'], 'عرض السلة، قطعتان، الإجمالي 36 ₪');
     assert.equal(cm.__testBodyClassList.contains('cm-has-sticky-cart'), true);
     cm.removeFromCart(cm.cartRows()[0].key);
     assert.equal(cmStickyCart.hidden, true);

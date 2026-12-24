@@ -5,7 +5,7 @@
 <a class="cm-sticky-cart" id="cmStickyCart" href="{{ route('customer-menu.cart', $location->code) }}" aria-label="عرض السلة" hidden>
  <span class="cm-sticky-cart-icon" aria-hidden="true"><i class="fa-solid fa-bag-shopping"></i></span>
  <span class="cm-sticky-cart-copy"><strong>سلتك</strong><small id="cmStickyCartCount">0 أصناف</small></span>
- <strong class="cm-sticky-cart-total" id="cmStickyCartTotal">0.00</strong>
+ <strong class="cm-sticky-cart-total" id="cmStickyCartTotal">0</strong>
  <span class="cm-sticky-cart-cta">عرض السلة <i class="fa-solid fa-chevron-left" aria-hidden="true"></i></span>
 </a>
 @endif

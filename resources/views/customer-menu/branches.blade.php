@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>اختر فرعك - {{ $branding['name'] ?? config('app.name') }}</title>
+<title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Choose your branch' : 'اختر فرعك' }} - {{ $branding['name'] ?? config('app.name') }}</title>
+@include('customer-menu.partials.meta-description')
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.pwa-head')
 <style>

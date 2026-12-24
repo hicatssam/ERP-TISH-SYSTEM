@@ -10,6 +10,7 @@ final class CustomerMenuCopy
     {
         return self::localized('customer_menu_title', 'customer_menu_title_en', 'أهلاً بك', [
             'أهلاً بك' => 'Welcome',
+            'أهلاً بك في Tish' => 'Welcome to Tish',
             'اطلب مباشرة' => 'Order directly',
         ]);
     }
@@ -18,6 +19,7 @@ final class CustomerMenuCopy
     {
         return self::localized('customer_menu_subtitle', 'customer_menu_subtitle_en', 'شو بتحب تأكل اليوم؟', [
             'شو بتحب تأكل اليوم؟' => 'What would you like today?',
+            'برجر وفرايز ومشروبات… على ذوقك' => 'Burgers, fries and drinks, your way',
             'اختر طلبك وسنجهزه لك' => "Choose your order and we'll prepare it for you",
         ]);
     }

@@ -295,7 +295,6 @@
   "تم قبول طلبك ويجري تحضيره.": "Your order is confirmed and being prepared.",
   "طلبك قيد التحضير الآن.": "Your order is now being prepared.",
   "تم استلام الطلب.": "Order received.",
-  "عدد {count} أصناف": "{count} items",
   "تم استلام طلبك": "Your order was received",
   "تم قبول الطلب": "Order confirmed",
   "طلبك قيد التحضير": "Your order is being prepared",
@@ -322,8 +321,8 @@
       if (dictionary[base]) translated = dictionary[base] + ':';
     }
    if (!translated) {
-     const count = trimmed.match(/^(\d+)\s+(?:أصناف|صنف متاح|صنف)$/);
-     if (count) translated = count[1] + ' items';
+     const count = trimmed.match(/^(\d+)\s+(?:أصناف|صنفاً|صنف متاح|صنف|قطع|قطعة)$/);
+     if (count) translated = count[1] + (count[1] === '1' ? ' item' : ' items');
    }
    if (!translated) {
      const price = trimmed.match(/^أقل من (\d+)(.*)$/);
@@ -337,7 +336,15 @@
    return template.replace(/\{([a-zA-Z_]+)\}/g, (match, name) =>
      Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match);
  };
- window.CustomerMenuI18n = {lang:language, isEnglish, t:translate, format, dictionary};
+ // Arabic counts change with the number: صنف واحد، صنفان، 6 أصناف، 32 صنفاً، 100 صنف.
+ const itemCount = (count) => {
+   const rest = count % 100;
+   if (isEnglish) return count + (count === 1 ? ' item' : ' items');
+   if (count === 1) return 'صنف واحد';
+   if (count === 2) return 'صنفان';
+   return count + (rest >= 3 && rest <= 10 ? ' أصناف' : (rest >= 11 ? ' صنفاً' : ' صنف'));
+ };
+ window.CustomerMenuI18n = {lang:language, isEnglish, t:translate, format, itemCount, dictionary};
  function updateText(root) {
    if (language !== 'en' || !root || !document.createTreeWalker) return;
    const visitor = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

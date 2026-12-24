@@ -41,7 +41,7 @@ html body #pwaInstallBtn.tish-reference-pin:focus-visible{outline:2px solid #a91
 }
 @media print{html body #pwaInstallBtn.tish-reference-pin{display:none!important}}
 </style>
-<button type="button" class="pwa-install-btn tish-paper-pin-control tish-reference-pin" id="pwaInstallBtn" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Install menu' : 'ثبّت المنيو' }}" title="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Install menu' : 'ثبّت المنيو' }}" hidden>
+<button type="button" class="pwa-install-btn tish-paper-pin-control tish-reference-pin" id="pwaInstallBtn" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Pin menu' : 'ثبّت المنيو' }}" title="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Pin menu' : 'ثبّت المنيو' }}" hidden>
     <img class="tish-reference-pin-art" src="{{ asset(\App\Support\CustomerMenuLanguage::isEnglish() ? 'assets/tish-paper/decor/install-pin-english.webp' : 'assets/tish-paper/decor/install-pin-reference.webp') }}?v=1" width="128" height="128" alt="" aria-hidden="true">
 </button>
 

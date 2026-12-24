@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>سلة الطلب - {{ $branding['name'] ?? config('app.name') }}</title>
+<title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Your cart' : 'سلة الطلب' }} - {{ $branding['name'] ?? config('app.name') }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.css', ['bundle' => 'cart'])
@@ -1604,7 +1604,7 @@ html[lang^="en"] body.tish-paper.tish-cart-page.tish-cart-v5069 .tc69-dock #cart
 
   <div class="order-summary" aria-label="ملخص سلة الطلب">
    <div class="summary-row"><span>عدد الأصناف</span><span id="itemCount">0</span></div>
-   <div class="cart-total"><strong>الإجمالي</strong><strong id="cartTotal" dir="ltr">{{ $menuCurrencySymbol }} 0.00</strong></div>
+   <div class="cart-total"><strong>الإجمالي</strong><strong id="cartTotal" dir="ltr">0 {{ $menuCurrencySymbol }}</strong></div>
    <p class="cart-note">قد تُضاف رسوم توصيل حسب نوع الطلب.<span class="tish-note-next-step">تظهر بعد اختيار طريقة الاستلام في الخطوة التالية.</span></p>
   </div>
   <button class="checkout-start" id="checkoutStart" type="button" disabled>إتمام الطلب</button>

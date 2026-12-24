@@ -10,7 +10,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>إتمام الطلب - {{ $branding['name'] ?? config('app.name') }}</title>
+<title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Checkout' : 'إتمام الطلب' }} - {{ $branding['name'] ?? config('app.name') }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-checkout-paper.css') }}?v=5">
@@ -834,7 +834,7 @@ body[data-checkout-compact="1"] [class*="nav"][style*="position: fixed"]{display
    <h2 id="checkoutSummaryTitle">ملخص الطلب</h2>
    <a class="checkout-edit-cart" href="{{ route('customer-menu.cart', $location->code) }}">تعديل السلة</a>
    <div id="summaryItems"></div>
-   <div class="cart-total"><span>الإجمالي</span><span id="summaryTotal">0.00 {{ $menuCurrencySymbol }}</span></div>
+   <div class="cart-total"><span>الإجمالي</span><span id="summaryTotal">0 {{ $menuCurrencySymbol }}</span></div>
   </div>
    </section>
    <div class="checkout-confirm">
