@@ -60,26 +60,37 @@ class CustomerMenuController extends Controller
     }
 
     /**
-     * Popular products in THIS branch only. Excludes draft/cancelled orders.
-     * Returned ids control the red badge, not price or availability.
+     * Products sold in THIS branch, most sold in the last 30 days first; older
+     * sales only decide between the rest, so a quiet month is still ranked.
+     * Draft and cancelled orders do not count. Price and availability are
+     * decided elsewhere.
      *
      * @return Collection<int,int>
      */
-    private function popularProductIdsFor(Location $location, int $limit): Collection
+    private function salesRankingFor(Location $location): Collection
     {
+        $orders = Order::query()
+            ->where('location_id', (int) $location->id)
+            ->whereNotIn('status', ['draft', 'cancelled'])
+            ->select('id', 'created_at');
+
         return OrderItem::query()
-            ->whereNotNull('product_id')
-            ->whereHas('order', fn ($query) => $query
-                ->where('location_id', (int) $location->id)
-                ->whereNotIn('status', ['draft', 'cancelled']))
-            ->select('product_id')
-            ->selectRaw('SUM(quantity) as units_sold')
-            ->groupBy('product_id')
-            ->orderByDesc('units_sold')
-            ->limit(max(1, min(12, $limit)))
-            ->pluck('product_id')
+            ->joinSub($orders, 'sold', 'sold.id', '=', 'order_items.order_id')
+            ->whereNotNull('order_items.product_id')
+            ->groupBy('order_items.product_id')
+            ->orderByRaw('SUM(CASE WHEN sold.created_at >= ? THEN order_items.quantity ELSE 0 END) DESC', [now()->subDays(30)])
+            ->orderByRaw('SUM(order_items.quantity) DESC')
+            ->orderBy('order_items.product_id')
+            ->limit(60)
+            ->pluck('order_items.product_id')
             ->map(fn ($id): int => (int) $id)
             ->values();
+    }
+
+    /** How many products carry the "popular" badge. */
+    private function popularLimit(array $theme): int
+    {
+        return max(1, min(12, (int) ($theme['featured_limit'] ?? 4)));
     }
 
     /**
@@ -138,12 +149,13 @@ class CustomerMenuController extends Controller
         $menuItems = $this->menuItemsFor($location);
         $theme = $this->theme();
 
-        $popularProductIds = $this->popularProductIdsFor($location, (int) ($theme['featured_limit'] ?? 4));
+        $salesRanking = $this->salesRankingFor($location);
 
         return view('customer-menu.show', [
             'location' => $location,
             'menuItems' => $menuItems,
-            'popularProductIds' => $popularProductIds,
+            'salesRanking' => $salesRanking,
+            'popularProductIds' => $salesRanking->take($this->popularLimit($theme)),
             'categories' => $this->categoriesFor($location),
             'banners' => $this->bannersFor($location),
             'tables' => $tables,
@@ -168,7 +180,7 @@ class CustomerMenuController extends Controller
         return view('customer-menu.products', [
             'location' => $location,
             'menuItems' => $this->menuItemsFor($location),
-            'popularProductIds' => $this->popularProductIdsFor($location, (int) ($theme['featured_limit'] ?? 4)),
+            'popularProductIds' => $this->salesRankingFor($location)->take($this->popularLimit($theme)),
             'categories' => $this->categoriesFor($location),
             'branding' => $this->branding($location),
             'theme' => $theme,

@@ -773,9 +773,17 @@ function renderProducts() {
     if (sortMode === 'price_asc') rows = rows.slice().sort((a, b) => a.price - b.price);
     if (sortMode === 'price_desc') rows = rows.slice().sort((a, b) => b.price - a.price);
 
-    document.getElementById('resultCount').textContent = window.CustomerMenuI18n.itemCount(rows.length);
-    document.getElementById('productGrid').innerHTML = rows.length
-        ? rows.map(renderCard).join('')
+    // Fries and drinks belong to no meal: offer them under the lunch meals.
+    let sides = activeMeal === 'lunch' && activeCat === 'all'
+        ? window.TishMenuSearch.filter(CM.PRODUCTS.filter(p => !p.mealPeriod && p.available && priceMatches(Number(p.price))),
+            document.getElementById('searchInput').value)
+        : [];
+    if (sortMode === 'price_asc') sides = sides.slice().sort((a, b) => a.price - b.price);
+    if (sortMode === 'price_desc') sides = sides.slice().sort((a, b) => b.price - a.price);
+
+    document.getElementById('resultCount').textContent = window.CustomerMenuI18n.itemCount(rows.length + sides.length);
+    document.getElementById('productGrid').innerHTML = rows.length || sides.length
+        ? rows.map(renderCard).join('') + (sides.length ? '<h3 class="tish-goes-with">يناسب وجبتك</h3>' + sides.map(renderCard).join('') : '')
         : `<div class="empty tish-empty-search"><p>${activeMeal && !CM.PRODUCTS.some(p => p.mealPeriod === activeMeal) ? 'لا توجد أصناف منشورة لهذه الوجبة.' : 'لا توجد أصناف مطابقة للتصفية الحالية.'}</p><button type="button" data-clear-search>امسح البحث واعرض كل الأصناف</button></div>`;
 
     document.getElementById('openFilters').classList.toggle('has-filters', priceRange !== 'all' || sortMode !== 'default');

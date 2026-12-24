@@ -1921,6 +1921,7 @@ window.TishMenuNavigation = (() => {
     const productsUrl = @json(route('customer-menu.products', $location->code));
     const featuredLimit = @json($featuredLimit);
     const popularProductIds = @json($popularProductIds ?? []);
+    const salesRanking = @json($salesRanking ?? []);
     const popularSet = new Set(Array.from(popularProductIds).map(String));
     const showDescriptions = @json($showDescriptions);
     
@@ -1982,12 +1983,21 @@ window.TishMenuNavigation = (() => {
         window.TishPaperMotion?.observe(document.getElementById('productGrid'));
     }
 
-    function prioritizeBurgers(products) {
-        const burgers = products.filter(product => /برجر|برغر|burger/i.test(product.category_name || ''));
-        return burgers.concat(products.filter(product => !burgers.includes(product)));
+    // Best sellers that can be ordered now, then other orderable items, then
+    // items whose meal has not started. At most two from one category, unless
+    // there is nothing else left to show.
+    function pickFeatured(products, ranking, limit) {
+        const rank = new Map(ranking.map((id, index) => [String(id), index]));
+        const group = p => CM.mealUnavailable(p) ? 2 : (rank.has(String(p.id)) ? 0 : 1);
+        const rows = products.filter(p => p.available).map((p, index) => [p, group(p), rank.get(String(p.id)) ?? Infinity, index])
+            .sort((a, b) => a[1] - b[1] || (a[2] === b[2] ? 0 : a[2] - b[2]) || a[3] - b[3])
+            .map(row => row[0]);
+        const used = {};
+        const picked = rows.filter(p => (used[p.category] = (used[p.category] || 0) + 1) <= 2);
+
+        return picked.concat(rows.filter(p => !picked.includes(p))).slice(0, limit);
     }
 
-    
     document.addEventListener(
         'tish:availability-changed',
         () => render()
@@ -1995,19 +2005,7 @@ window.TishMenuNavigation = (() => {
 
     function render() {
         const rows = filteredProducts();
-        const ranked = popularProductIds
-            .map(function (id) { return CM.product(id); })
-            .filter(function (product) { return product && product.available && !CM.mealUnavailable(product); });
-        const fallback = CM.PRODUCTS.filter(function (product) {
-            return product.available && !CM.mealUnavailable(product) && !ranked.some(function (rankedProduct) {
-                return String(rankedProduct.id) === String(product.id);
-            });
-        });
-        // A closed meal window affects ordering only, never discovery.
-        const preview = CM.PRODUCTS.filter(function (product) {
-            return product.available && CM.mealUnavailable(product);
-        });
-        const featured = prioritizeBurgers(ranked).concat(prioritizeBurgers(fallback), prioritizeBurgers(preview)).slice(0, featuredLimit);
+        const featured = pickFeatured(CM.PRODUCTS, salesRanking, featuredLimit);
         const featuredGrid = document.getElementById('featuredGrid');
         const featuredSection = document.getElementById('featuredSection');
         const hasFocus = activeCat !== 'all' || Boolean(document.getElementById('searchInput')?.value.trim());
