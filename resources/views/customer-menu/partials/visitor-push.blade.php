@@ -867,7 +867,17 @@
             until=Number(localStorage.getItem(snooze)||0);
         }catch(_){}
 
+        // Ask only someone who has already ordered from this device.
+        let ordered=false;
+
+        try{
+            ordered=JSON.parse(
+                localStorage.getItem('customer_menu_orders')||'[]'
+            ).length>0;
+        }catch(_){}
+
         if(!active
+            && ordered
             && Notification.permission!=='denied'
             && Date.now()>until
             && location.pathname.replace(/\/$/,'')===base){

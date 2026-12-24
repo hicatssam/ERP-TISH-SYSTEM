@@ -66,8 +66,6 @@ html body:is(#tishCart,#tishTrack,.tish-paper) nav.bottom-nav.tish-reference-nav
 }
 html body:is(#tishCart,#tishTrack,.tish-paper) nav.bottom-nav.tish-reference-nav[data-tish-nav-motion] .nav-btn .nav-badge[hidden]{display:none!important}
 html body.tish-paper:has(.tish-reference-nav) .cm-sticky-cart:not([hidden]){bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
-html body:is(#tishCart,.tish-paper):has(.tish-reference-nav) #pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){bottom:calc(98px + env(safe-area-inset-bottom,0px))!important}
-html body:is(#tishCart,.tish-paper):has(.tish-reference-nav):has(.cm-sticky-cart:not([hidden])) #pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){bottom:calc(178px + env(safe-area-inset-bottom,0px))!important}
 @media(max-width:365px){
  html body:is(#tishCart,#tishTrack,.tish-paper) nav.bottom-nav.tish-reference-nav[data-tish-nav-motion] .nav-btn .nav-badge{right:calc(50% - 26px)!important;min-width:19px!important;height:19px!important}
 }

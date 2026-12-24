@@ -380,24 +380,33 @@ body.tish-paper.reference-home #featuredSection .cm-showcase-dots{
   align-items:center!important;
   justify-content:center!important;
   flex-wrap:wrap!important;
-  min-height:23px!important;
-  margin:8px 0 0!important;
+  min-height:28px!important;
+  margin:4px 0 0!important;
   padding:0!important;
-  gap:7px!important;
+  gap:0!important;
 }
 body.tish-paper.reference-home #featuredSection .cm-showcase-dots[hidden]{display:none!important}
+/* The mark stays small; the button around it is easy to hit. */
 body.tish-paper.reference-home #featuredSection .cm-showcase-dot{
+  display:grid!important;
+  place-items:center!important;
   border:0!important;
-  width:9px!important;
-  height:9px!important;
+  width:24px!important;
+  height:28px!important;
   padding:0!important;
-  border-radius:50%!important;
-  background:#b7a69b!important;
+  background:transparent!important;
 }
-body.tish-paper.reference-home #featuredSection .cm-showcase-dot[aria-current="true"]{
-  width:25px!important;
-  border-radius:99px!important;
-  background:#b0251a!important;
+body.tish-paper.reference-home #featuredSection .cm-showcase-dot::before{
+  content:"";
+  width:9px;
+  height:9px;
+  border-radius:99px;
+  background:#b7a69b;
+}
+body.tish-paper.reference-home #featuredSection .cm-showcase-dot[aria-current="true"]{width:32px!important;}
+body.tish-paper.reference-home #featuredSection .cm-showcase-dot[aria-current="true"]::before{
+  width:25px;
+  background:#b0251a;
 }
 body.tish-paper.reference-home #featuredSection .cm-featured-empty{
   display:grid;place-items:center;

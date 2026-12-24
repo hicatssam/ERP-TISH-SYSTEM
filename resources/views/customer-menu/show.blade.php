@@ -104,12 +104,6 @@ body.tish-paper.reference-home .reference-masthead .tish-paper-banner-frame .ban
 body.tish-paper.reference-home .reference-masthead .tish-paper-banner-frame .tish-paper-cover-banner{
  aspect-ratio:3 / 1;min-height:clamp(118px,29vw,230px)!important;
 }
-body.tish-paper.reference-home .tish-home-install{display:flex;justify-content:center;margin:16px 0 30px}
-body.tish-paper.reference-home .tish-home-install #pwaInstallBtn.tish-paper-pin-control:not([hidden]){
- position:relative!important;inset:auto!important;z-index:auto!important;
- width:auto!important;height:auto!important;min-width:112px!important;min-height:48px!important;
- max-width:none!important;flex-direction:row!important;gap:7px!important;padding:8px 14px!important;
-}
 /* Let the shared paper canvas show through the full masthead, including search. */
 body.tish-paper.reference-home .reference-masthead.is-illustrated::after{
  display:none;
@@ -1689,7 +1683,7 @@ html body.tish-paper
    <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>
 
   </div>
-  <div class="reference-home-copy"><h1>{{ $homeTitle }}</h1><p>{{ $homeSubtitle }}</p></div>
+  <div class="reference-home-copy" data-install-slot><h1>{{ $homeTitle }}</h1><p>{{ $homeSubtitle }}</p></div>
 
 
   @if($showSearch)

@@ -171,7 +171,7 @@ const start=()=>{
    if(!force&&Date.now()-stockAt<12000)return true;
    lastAttempt=Date.now();stockPromise=(async()=>{try{
      const u=new URL(location.href);u.pathname=u.pathname.replace(/\/product\/\d+\/?$/,'/product-availability');u.searchParams.delete('tish3d');u.searchParams.delete('menu_from');u.hash='';
-     const response=await fetch(u,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+     const response=await fetch(u,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:globalThis.AbortSignal?.timeout?.(10000)});
      if(!response.ok)throw Error('HTTP '+response.status);
      const payload=await response.json();
      if(!Array.isArray(payload.products)||!Array.isArray(payload.modifier_availability))throw Error('availability contract');
@@ -1292,6 +1292,20 @@ $('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).f
     tvReasonV386(message);
  }
 
+ const unavailableText=p=>p.available===true&&p.liveVisible!==false&&liveProducts.get(id(p.id))===true&&CM.mealUnavailable?.(p)
+    ?CM.mealLabel(p)
+    :tr('غير متوفر حالياً','Currently unavailable');
+ const checkFailed=()=>!stockAt&&!stockPromise&&lastAttempt>0;
+ // The button always says why it cannot be pressed, and becomes the retry after a failed check.
+ function paintBuy(p){
+    const buy=$('tvBuy'),failed=!busy&&checkFailed(),checking=busy||(!stockAt&&!failed);
+    buy.disabled=busy||locked||(!failed&&!pAvailable(p));
+    buy.setAttribute('aria-busy',String(checking));
+    buy.textContent=checking?tr('جارٍ التحقق من التوفر…','Checking availability…')
+        :failed?tr('أعد المحاولة','Try again')
+        :pAvailable(p)?tr('إضافة للسلة','Add to cart'):unavailableText(p);
+ }
+
  function tvAvailabilityReasonV386(p){
 
     // Do not display a warning while the initial
@@ -1318,15 +1332,15 @@ $('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).f
 
     tvLastUnavailableV388=key;
 
+    // Orderable later today: the badge and the button already give the time.
+    if(p.available===true&&CM.mealUnavailable?.(p)&&liveProducts.get(key)===true)return;
+
     notice(
-        tr(
-            'الصنف غير متاح للبيع حاليًا: ',
-            'Currently unavailable: '
-        )+p.name
+        p.name+' — '+unavailableText(p)
     );
  }
 
- function paint(source=null,animate=true){const p=current(),s=state();controls();stickers(source);const n=total(),d=previous===null?0:n-previous;const el=$('tvTotal');el.textContent=money(n);$('tvQty').textContent=s.qty;$('tvMinus').disabled=s.qty<=1||busy||locked;$('tvPlus').disabled=s.qty>=50||busy||locked;$('tvBuy').disabled=busy||locked||!pAvailable(p)||!stockAt;if(!busy&&!locked)tvAvailabilityReasonV386(p);$('tvRetry').hidden=!!stockAt||busy;$('tvSold').hidden=pAvailable(p);$('tvSold').textContent=stockAt?tr('غير متوفر حاليًا','Currently unavailable'):tr('التحقق من التوفر…','Checking availability…');
+ function paint(source=null,animate=true){const p=current(),s=state();controls();stickers(source);const n=total(),d=previous===null?0:n-previous;const el=$('tvTotal');el.textContent=money(n);$('tvQty').textContent=s.qty;$('tvMinus').disabled=s.qty<=1||busy||locked;$('tvPlus').disabled=s.qty>=50||busy||locked;paintBuy(p);if(!busy&&!locked)tvAvailabilityReasonV386(p);$('tvRetry').hidden=busy||!checkFailed();$('tvSold').hidden=pAvailable(p);$('tvSold').textContent=stockAt?unavailableText(p):checkFailed()?tr('تعذر التحقق من التوفر. تحقق من الاتصال ثم أعد المحاولة.','Could not check availability. Check your connection and try again.'):tr('جارٍ التحقق من التوفر…','Checking availability…');
    if(animate&&d&&!reduce()){priceAnim?.cancel();priceAnim=el.animate?.([{transform:'translateY(0) scale(1)'},{transform:'translateY(-9px) scale(1.18)'},{transform:'translateY(3px) scale(.94)'},{transform:'translateY(-3px) scale(1.04)'},{transform:'translateY(0) scale(1)'}],{duration:440,easing:'ease-out'});el.parentElement.querySelectorAll('.tv-delta').forEach(e=>e.remove());const f=mk('span','tv-delta',(d>0?'+':'−')+money(Math.abs(d)));f.style.color=d>0?'#39784f':'#ad190f';el.parentElement.append(f);f.onanimationend=()=>f.remove();}
    previous=n;updateHeroBadge();if(heroMoving){for(const key of ['tvBuy','tvMinus','tvPlus'])$(key).disabled=true;}
  }
@@ -1376,8 +1390,9 @@ $('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).f
  $('tvIngredients').addEventListener('toggle',()=>{state().ingredients=$('tvIngredients').open;});
  $('tvPlus').onclick=()=>{if(!busy&&!locked){state().qty=Math.min(50,state().qty+1);paint();}};
  $('tvMinus').onclick=()=>{if(!busy&&!locked){state().qty=Math.max(1,state().qty-1);paint();}};
- function valid(p,s){if(!pAvailable(p))return tr('المنتج غير متوفر','Product unavailable');if(p.isVariantProduct&&!variant(p,s))return tr('اختر النوع','Choose a variant');for(const g of groups(p,s)){const chosen=(g.modifiers||[]).filter(m=>s.mods.get(id(m.id)));const min=g.required?Math.max(1,Number(g.min)||0):Number(g.min)||0;if(chosen.length<min||Number(g.max)>0&&chosen.length>Number(g.max)||g.selection_type==='single'&&chosen.length>1)return tr('راجع اختيارات ','Check choices for ')+g.name;for(const m of chosen){const n=s.mods.get(id(m.id));if(!mAvailable(m)||!Number.isInteger(n)||n<1||n>maxM(m))return tr('راجع توفر الإضافة: ','Check add-on: ')+m.name;}}for(const [key,n] of s.sides){const a=CM.product(key);if(!pAvailable(a)||complex(a)||!Number.isInteger(n)||n<1||n>50)return tr('راجع توفر المنتجات الجانبية','Check side items');}return '';}
+ function valid(p,s){if(!pAvailable(p))return unavailableText(p);if(p.isVariantProduct&&!variant(p,s))return tr('اختر النوع','Choose a variant');for(const g of groups(p,s)){const chosen=(g.modifiers||[]).filter(m=>s.mods.get(id(m.id)));const min=g.required?Math.max(1,Number(g.min)||0):Number(g.min)||0;if(chosen.length<min||Number(g.max)>0&&chosen.length>Number(g.max)||g.selection_type==='single'&&chosen.length>1)return tr('راجع اختيارات ','Check choices for ')+g.name;for(const m of chosen){const n=s.mods.get(id(m.id));if(!mAvailable(m)||!Number.isInteger(n)||n<1||n>maxM(m))return tr('راجع توفر الإضافة: ','Check add-on: ')+m.name;}}for(const [key,n] of s.sides){const a=CM.product(key);if(!pAvailable(a)||complex(a)||!Number.isInteger(n)||n<1||n>50)return tr('راجع توفر المنتجات الجانبية','Check side items');}return '';}
  $('tvBuy').onclick=async()=>{if(busy||locked)return;
+    if(!stockAt){$('tvRetry').onclick();return;}
     tvReasonV386('');
     window.TishCartFailureV386=null;busy=true;paint(null,false);const p=current(),s=state();try{if(!await refresh(true)){tvReportV386(tr(
         'تعذر الاتصال للتحقق من توفر المنتج. أعد المحاولة.',
@@ -1393,7 +1408,7 @@ $('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).f
         'حدث خطأ أثناء إضافة الطلب. أعد المحاولة.',
         'An error occurred while adding the order.'
     ));}finally{busy=false;paint(null,false);}};
- $('tvRetry').onclick=async()=>{if(busy||stockPromise)return; $('tvRetry').disabled=true;try{const ok=await refresh(true);sections();paint(null,false);notice(ok?'':tr('تعذر التحقق من التوفر، استخدم العرض العادي','Availability check failed. Use standard view.'));}finally{$('tvRetry').disabled=false;}};
+ $('tvRetry').onclick=async()=>{if(busy||stockPromise)return; $('tvRetry').disabled=true;try{const check=refresh(true);paint(null,false);const ok=await check;sections();paint(null,false);notice(ok?'':tr('تعذر التحقق من التوفر، استخدم العرض العادي','Availability check failed. Use standard view.'));}finally{$('tvRetry').disabled=false;}};
  function measure(){const nav=document.querySelector('.bottom-nav'),r=nav?.getBoundingClientRect();const b=r&&r.height&&r.bottom>=innerHeight-24?Math.max(0,innerHeight-r.top):0;const detail=document.querySelector('.tv-detail')?.getBoundingClientRect();if(detail&&detail.width>0){document.body.style.setProperty('--tv-dock-left',detail.left+'px');document.body.style.setProperty('--tv-dock-width',detail.width+'px');}document.body.style.setProperty('--tv-nav',b+'px');document.body.style.setProperty('--tv-buy',$('tvCheckout').offsetHeight+'px');}
  window.addEventListener('resize',()=>{positions();measure();},{passive:true});
  if(window.ResizeObserver){const ro=new ResizeObserver(measure);ro.observe($('tvCheckout'));const nav=document.querySelector('.bottom-nav');if(nav)ro.observe(nav);}

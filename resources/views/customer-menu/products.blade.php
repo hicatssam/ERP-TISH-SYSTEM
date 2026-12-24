@@ -457,7 +457,7 @@ html body.tish-paper
 <body class="crisp-customer-menu tish-paper tish-paper-products">
 @include('customer-menu.partials.brand-watermark')
 <div class="app crisp-menu-app">
-@include('customer-menu.partials.topbar', ['pageTitle' => 'المنيو الكامل', 'pageSubtitle' => $location->name])
+@include('customer-menu.partials.topbar', ['pageTitle' => 'المنيو الكامل', 'pageSubtitle' => $location->name, 'installSlot' => true])
 
 <main class="menu-area" id="menu">
  <div class="shell">

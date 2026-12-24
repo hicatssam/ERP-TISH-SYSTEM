@@ -177,6 +177,16 @@ body .tish-support-in-nav svg {
     }
 }
 
+@media(max-width:365px) {
+    body :is(.cart-reference-actions,.cm-unified-header-actions) .tish-support-fab.tish-support-in-nav {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        min-height: 36px !important;
+        flex-basis: 36px !important;
+    }
+}
+
 @media(min-width:850px) {
 
     body:not(.tish-paper-track) .tish-support-fab:not(.tish-support-in-nav) {
@@ -257,7 +267,8 @@ body .tish-support-in-nav svg {
 })();
 </script>
 
-@if(($tishSupportPlacement ?? '') === 'navigation')
+{{-- In the header wherever the page has one: a floating button covered items and the order button. --}}
+@if(in_array($tishSupportPlacement ?? '', ['navigation', 'floating'], true))
 
 <script>
 (function () {
@@ -269,7 +280,7 @@ body .tish-support-in-nav svg {
         );
 
         const navigation = document.querySelector(
-            'nav.tish-drive-hero-actions'
+            'nav.tish-drive-hero-actions,.cart-reference-actions,.cm-unified-header-actions'
         );
 
         if (!button || !navigation) {

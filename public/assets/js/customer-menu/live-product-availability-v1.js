@@ -168,6 +168,7 @@
                 const response = await fetch(endpoint, {
                     cache: 'no-store',
                     credentials: 'same-origin',
+                    signal: globalThis.AbortSignal?.timeout?.(10000),
                     headers: {
                         Accept: 'application/json'
                     }
@@ -232,7 +233,25 @@
 
             try {
 
+                // Say what is happening; the wording returns before anything is sent.
+                const button = event.submitter;
+                const wording = button?.innerHTML;
+
+                if (button) {
+                    button.disabled = true;
+                    button.setAttribute('aria-busy', 'true');
+                    button.textContent = english
+                        ? 'Checking availability…'
+                        : 'جارٍ التحقق من التوفر…';
+                }
+
                 const ok = await refresh();
+
+                if (button) {
+                    button.innerHTML = wording;
+                    button.disabled = false;
+                    button.removeAttribute('aria-busy');
+                }
 
                 if (!ok) {
 

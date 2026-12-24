@@ -69,7 +69,7 @@ body.tish-category-viewer .menu-area{padding-bottom:calc(var(--tv-nav) + var(--t
 
 
 /* TISH CATEGORY PAPER FINISH V5058 */
-body.tish-category-viewer #tvRoot{padding-bottom:calc(var(--tv-buy) + 22px);box-sizing:border-box}
+body.tish-category-viewer #tvRoot{box-sizing:border-box}
 body.tish-category-viewer .tv-stage{height:clamp(225px,68vw,335px);overflow:hidden;perspective:800px}
 body.tish-category-viewer .tv-slide{width:clamp(195px,64vw,300px);height:auto;aspect-ratio:1/1;display:block!important;background:none!important;box-shadow:none!important;overflow:visible!important}
 body.tish-category-viewer .tv-disc-face{
@@ -545,7 +545,8 @@ html body.tish-category-viewer.tv-hero-moving .tv-extra-stickers{pointer-events:
 /* TISH-MENU-V5070-SCROLL-1 */
 html body.tish-category-viewer #tvRoot {
     box-sizing:border-box;
-    padding-bottom:max(140px,calc(var(--tv5070-checkout,112px) + var(--tv-nav,80px) + 18px))!important;
+    /* .menu-area already leaves room for the bar and the navigation. */
+    padding-bottom:12px!important;
 }
 html body.tish-category-viewer #tvLayout .tv-detail,
 html body.tish-category-viewer #tvLayout .tv-preview {min-width:0}

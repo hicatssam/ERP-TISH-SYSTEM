@@ -18,7 +18,7 @@ $tvDescriptions = \App\Models\Product::query()->whereIn('id',$tvIds)->pluck($tvE
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.pwa-head')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-category-v5056.css') }}?v=51037">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-category-v5056.css') }}?v=510546">
 <style id="tish-product-price-ink-v5081">
 
 /* V5081 — shared dark price ink with the cart; preserve motion and controls. */
@@ -510,12 +510,24 @@ html body.tish-paper.tish-category-viewer #tvCheckout #tvBuy{
  color:#fff5df!important;-webkit-text-fill-color:#fff5df!important;
  text-align:center;align-items:center!important;justify-content:center!important;
 }
+/* Phones: total, quantity and the button share one low row. */
 @media(max-width:759px){
- html body.tish-paper.tish-category-viewer #tvCheckout{padding:13px 18px 15px!important}
+ html body.tish-paper.tish-category-viewer #tvCheckout:not([hidden]){
+  display:flex!important;align-items:center;gap:8px!important;padding:9px 15px 11px!important;
+ }
+ html body.tish-paper.tish-category-viewer #tvCheckout .tv-price-row{display:contents!important}
+ html body.tish-paper.tish-category-viewer #tvCheckout .tv-price-box{flex:0 0 auto!important}
+ html body.tish-paper.tish-category-viewer #tvCheckout .tv-price-box small{
+  position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+ }
+ html body.tish-paper.tish-category-viewer #tvCheckout #tvTotal{min-width:74px;min-height:40px;padding:4px 8px!important;font-size:17px!important}
+ html body.tish-paper.tish-category-viewer #tvCheckout .tv-qty{gap:0!important}
+ html body.tish-paper.tish-category-viewer #tvCheckout .tv-qty button{width:38px!important;min-width:38px!important}
+ html body.tish-paper.tish-category-viewer #tvCheckout #tvBuy{flex:1 1 0;width:auto!important;min-width:0;min-height:46px;padding:6px 8px!important;font-size:14px!important;line-height:1.25!important}
 }
 @media(max-width:360px){
- html body.tish-paper.tish-category-viewer #tvCheckout{padding:12px 12px 14px!important}
- html body.tish-paper.tish-category-viewer #tvCheckout .tv-price-row{gap:5px!important}
+ html body.tish-paper.tish-category-viewer #tvCheckout:not([hidden]){gap:5px!important;padding-inline:11px!important}
+ html body.tish-paper.tish-category-viewer #tvCheckout #tvTotal{min-width:66px;font-size:15px!important}
 }
 </style>
 
@@ -934,7 +946,8 @@ font-style="italic" text-anchor="middle">TISH</text>
 <script type="application/json" id="tvData">{!! json_encode(['current'=>$tvCurrent,'ids'=>$tvIds,'ingredients'=>$tvIngredients,'descriptions'=>$tvDescriptions,'english'=>$tvEnglish],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE) !!}</script>
 {{-- TISH-LINKED-PRODUCTS-V5087 --}}
 <script type="application/json" id="tishLinkedProducts5087">{!! json_encode(\App\Support\TishLinkedProductsV5087::menu((int)$location->id),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
-<script defer src="{{ asset('assets/js/customer-menu/tish-category-v5056.js') }}?v=510544"></script>
+@include('customer-menu.partials.menu-back')
+<script defer src="{{ asset('assets/js/customer-menu/tish-category-v5056.js') }}?v=510545"></script>
 
 <?php
 /* TISH-PRODUCT-NOTICE-V50990 */

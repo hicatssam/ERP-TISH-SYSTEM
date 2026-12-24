@@ -10,11 +10,20 @@ html body:is(#tishCart,.tish-paper,:not(.tish-paper)) #pwaInstallBtn.tish-paper-
  background:none!important;box-shadow:none!important;clip-path:none!important;overflow:visible!important;
  filter:drop-shadow(0 4px 3px #4e281b60)!important;cursor:pointer;
 }
-html body:is(#tishCart,.tish-paper,:not(.tish-paper)):has(.bottom-nav) #pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){
- bottom:calc(92px + env(safe-area-inset-bottom,0px))!important;
+/* Pages with the bottom bar: the pin sits in the page itself, where it covers
+   nothing, and only on pages that give it a place. */
+html body:is(#tishCart,.tish-paper,:not(.tish-paper)):has(.bottom-nav) #pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){display:none!important}
+[data-install-slot]{position:relative}
+[data-install-slot]:has(>#pwaInstallBtn:not([hidden])){min-height:68px;padding-inline-end:80px!important}
+html body:is(#tishCart,.tish-paper,:not(.tish-paper)) [data-install-slot]>#pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){
+ display:grid!important;position:absolute!important;inset:auto!important;inset-block-start:50%!important;inset-inline-end:0!important;
+ translate:0 -50%;z-index:1!important;
+ width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;
 }
-html body:is(#tishCart,.tish-paper,:not(.tish-paper)):has(.cm-sticky-cart:not([hidden])) #pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){
- bottom:calc(174px + env(safe-area-inset-bottom,0px))!important;
+html body:is(#tishCart,.tish-paper,:not(.tish-paper)) .cm-subpage-heading[data-install-slot]{min-height:0}
+html body:is(#tishCart,.tish-paper,:not(.tish-paper)) .cm-subpage-heading[data-install-slot]>#pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){inset-block-start:0!important;translate:none}
+html body:is(#tishCart,.tish-paper,:not(.tish-paper)) .favorites-install>#pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){
+ display:grid!important;position:relative!important;inset:auto!important;z-index:1!important;
 }
 html body:is(#tishCart,.tish-paper,:not(.tish-paper)) #pwaInstallBtn.tish-paper-pin-control.tish-reference-pin::before,
 html body:is(#tishCart,.tish-paper,:not(.tish-paper)) #pwaInstallBtn.tish-paper-pin-control.tish-reference-pin::after{content:none!important;display:none!important}
@@ -33,7 +42,7 @@ html body #pwaInstallBtn.tish-reference-pin:focus-visible{outline:2px solid #a91
 @media print{html body #pwaInstallBtn.tish-reference-pin{display:none!important}}
 </style>
 <button type="button" class="pwa-install-btn tish-paper-pin-control tish-reference-pin" id="pwaInstallBtn" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Install menu' : 'ثبّت المنيو' }}" title="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Install menu' : 'ثبّت المنيو' }}" hidden>
-    <img class="tish-reference-pin-art" src="{{ asset('assets/tish-paper/decor/install-pin-reference.webp') }}?v=1" width="128" height="128" alt="" aria-hidden="true">
+    <img class="tish-reference-pin-art" src="{{ asset(\App\Support\CustomerMenuLanguage::isEnglish() ? 'assets/tish-paper/decor/install-pin-english.webp' : 'assets/tish-paper/decor/install-pin-reference.webp') }}?v=1" width="128" height="128" alt="" aria-hidden="true">
 </button>
 
 <div class="pwa-ios-sheet" id="pwaIosSheet" role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle" hidden>
@@ -61,6 +70,9 @@ html body #pwaInstallBtn.tish-reference-pin:focus-visible{outline:2px solid #a91
 
 
     if (!btn || !sheet || !close || !title || !steps) return;
+
+    const slot = document.querySelector('[data-install-slot]');
+    if (slot) slot.appendChild(btn);
 
     const state = window.dahabCustomerPwa || (window.dahabCustomerPwa = {prompt: null, installed: false});
     const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
