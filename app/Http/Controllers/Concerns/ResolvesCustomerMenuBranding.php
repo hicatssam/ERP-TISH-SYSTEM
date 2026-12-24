@@ -126,6 +126,7 @@ trait ResolvesCustomerMenuBranding
         return [
             'use_client_colors' => $useClientColors,
             'header_image' => $headerImage,
+            'header_image_srcset' => PublicImageUrl::srcset($headerImage),
             'header_height' => max(240, min(600, (int) SystemSetting::get('customer_menu_header_height', 340))),
             'header_overlay' => max(0, min(85, (int) SystemSetting::get('customer_menu_header_overlay', 15))),
             'header_position' => in_array(SystemSetting::get('customer_menu_header_position', 'center'), ['center', 'top', 'bottom', 'left', 'right'], true)
@@ -319,6 +320,18 @@ trait ResolvesCustomerMenuBranding
                     ?: $menuItem->image
                     ?: $product->activeVariants->sortByDesc('is_default')->pluck('image')->filter()->first();
 
+                $image = $this->assetFromPath(
+                    // Prefer the photo uploaded on the product itself
+                    // (the Products screen you use day-to-day). Only
+                    // fall back to the QR-menu item's own image (a
+                    // separate, rarely-touched upload in the Restaurant
+                    // Menu screen) if the product has no photo at all —
+                    // otherwise a placeholder set there once would
+                    // permanently hide every real photo you upload later.
+                    ($product->image ?? null)
+                    ?: $menuItem->image
+                ) ?: $fallbackVariantImage;
+
                 return [
                     'menu_item_id' => (int) $menuItem->id,
                     'product_id' => (int) $product->id,
@@ -326,17 +339,8 @@ trait ResolvesCustomerMenuBranding
                         ? CustomerMenuLanguage::englishName($menuItem->display_name, $product->name, $menuItem->displayName())
                         : $menuItem->displayName(),
                     'description' => trim((string) ($menuItem->effectiveDescription() ?? '')),
-                    'image' => $this->assetFromPath(
-                        // Prefer the photo uploaded on the product itself
-                        // (the Products screen you use day-to-day). Only
-                        // fall back to the QR-menu item's own image (a
-                        // separate, rarely-touched upload in the Restaurant
-                        // Menu screen) if the product has no photo at all —
-                        // otherwise a placeholder set there once would
-                        // permanently hide every real photo you upload later.
-                        ($product->image ?? null)
-                        ?: $menuItem->image
-                    ) ?: $fallbackVariantImage,
+                    'image' => $image,
+                    'image_srcset' => PublicImageUrl::srcset($image),
                     'cutout_image' => $cutouts->cutoutUrl($cutoutSource),
                     'category_id' => $product->category?->id,
                     'category' => CustomerMenuLanguage::name($product->category?->name, $product->category?->name_ar) ?: (CustomerMenuLanguage::isEnglish() ? 'Other' : 'أخرى'),

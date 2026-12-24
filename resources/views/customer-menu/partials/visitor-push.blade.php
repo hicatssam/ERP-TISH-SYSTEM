@@ -921,7 +921,8 @@
         '/assets/tish-paper/intro/service-bell.mp3?v=145'
     );
 
-    sound.preload='auto';
+    // 200 KB: fetched only when the bell really rings.
+    sound.preload='none';
     sound.volume=0.45;
 
     let timer;

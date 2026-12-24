@@ -1,0 +1,94 @@
+{
+    "icons": {
+        "files": [
+            "tish-icons.css"
+        ],
+        "version": "f5e3d0905546"
+    },
+    "shared": {
+        "files": [
+            "client-identity.css",
+            "tish-circular-ui.css",
+            "tish-paper-v2.css",
+            "tish-paper-typography-v7.css",
+            "tish-sticky-cart-paper.css",
+            "tish-paper-controls-v12.css",
+            "tish-paper-polish-v13.css",
+            "tish-nav-motion-v1.css",
+            "tish-unified-header-v1.css",
+            "tish-fonts-v1.css"
+        ],
+        "version": "62ef4d822559"
+    },
+    "home": {
+        "files": [
+            "floating-showcase.css",
+            "tish-menu-reference-v3.css",
+            "tish-menu-card-fix-v4.css",
+            "tish-menu-circle-v5.css",
+            "tish-featured-showcase-v6.css",
+            "tish-product-circle-card-v8.css",
+            "tish-product-layout-v10.css",
+            "tish-paper-motion-v10.css",
+            "tish-paper-polish-v13.css"
+        ],
+        "version": "594a946a49d4"
+    },
+    "home-hero": {
+        "files": [
+            "tish-menu-cinematic.css",
+            "tish-drive-ui-fixes-v1.css",
+            "tish-drive-home-hero-v1.css",
+            "tish-menu-responsive-polish-v1.css"
+        ],
+        "version": "fe87cf88ccb7"
+    },
+    "products": {
+        "files": [
+            "tish-menu-reference-v3.css",
+            "tish-menu-card-fix-v4.css",
+            "tish-menu-circle-v5.css",
+            "tish-product-circle-card-v8.css",
+            "tish-product-layout-v10.css",
+            "tish-paper-motion-v10.css"
+        ],
+        "version": "43ae75da09dc"
+    },
+    "product-cards": {
+        "files": [
+            "tish-product-circle-card-v8.css",
+            "tish-product-layout-v10.css",
+            "tish-red-paper-v1.css"
+        ],
+        "version": "f9cf83d34189"
+    },
+    "cart": {
+        "files": [
+            "tish-cart-v2.css",
+            "tish-cart-v3.css",
+            "tish-cart-v4.css",
+            "tish-cart-summary-v5.css",
+            "tish-paper-polish-v13.css"
+        ],
+        "version": "c88c2501a9b6"
+    },
+    "cart-fixes": {
+        "files": [
+            "tish-drive-ui-fixes-v1.css",
+            "tish-paper-ux-v2.css"
+        ],
+        "version": "38c139e08213"
+    },
+    "orders": {
+        "files": [
+            "tish-circular-ui.css",
+            "tish-paper-v2.css",
+            "tish-paper-polish-v13.css",
+            "tish-orders-paper.css",
+            "tish-drive-ui-fixes-v1.css",
+            "tish-orders-paper-touchup.css",
+            "tish-fonts-v1.css"
+        ],
+        "version": "4a9d87b506b8"
+    }
+}

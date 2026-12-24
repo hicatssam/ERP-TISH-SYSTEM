@@ -40,6 +40,9 @@ final class PublicImageUrl
 
             'customer-menu.show',
             'customer-menu.products',
+            'customer-menu.product.show',
+            'customer-menu.cart',
+            'customer-menu.checkout',
             'customer-menu.favorites' => 'menu',
 
             default => null,
@@ -107,21 +110,20 @@ final class PublicImageUrl
                 return null;
             }
 
-            $suffix = $extraSize !== null
-                ? '-'.$extraSize
-                : '';
+            // Copies made by MenuImageOptimizer first, then the older
+            // hand-made ones, then (below) the original image.
+            $suffixes = [$extraSize !== null ? '-'.$extraSize : ''];
+            if ($profile === 'menu') {
+                $widths = array_reverse(\App\Services\MenuImageOptimizer::widths($path));
+                $suffixes = [...array_map(fn (int $width): string => '-'.$width, $widths), ...$suffixes];
+            }
 
-            $relative = "tish-optimized/{$profile}/{$hash}{$suffix}.webp";
+            foreach ($suffixes as $suffix) {
+                $relative = "tish-optimized/{$profile}/{$hash}{$suffix}.webp";
 
-            $local = realpath($disk->path($relative));
-            $web = realpath(public_path('storage/'.$relative));
-
-            if ($local !== false &&
-                $web === $local &&
-                is_file($web) &&
-                is_readable($web)) {
-
-                return '/storage/'.$relative;
+                if (self::servedFile($relative)) {
+                    return '/storage/'.$relative;
+                }
             }
 
         } catch (\Throwable $e) {
@@ -129,6 +131,33 @@ final class PublicImageUrl
         }
 
         return null;
+    }
+
+    private static function servedFile(string $relative): bool
+    {
+        $local = realpath(Storage::disk('public')->path($relative));
+
+        return $local !== false
+            && realpath(public_path('storage/'.$relative)) === $local
+            && is_file($local) && is_readable($local);
+    }
+
+    /**
+     * srcset for an address returned by url(), or null when the smaller
+     * copies do not exist.
+     */
+    public static function srcset(?string $url): ?string
+    {
+        if (! preg_match('#^/storage/(tish-optimized/menu/[0-9a-f]{64})-(500|1200)\.webp$#', (string) $url, $match)) {
+            return null;
+        }
+
+        $small = $match[2] === '500' ? 300 : 800;
+        if (! self::servedFile("{$match[1]}-{$small}.webp")) {
+            return null;
+        }
+
+        return "/storage/{$match[1]}-{$small}.webp {$small}w, {$url} {$match[2]}w";
     }
 
     public static function url(?string $path): ?string

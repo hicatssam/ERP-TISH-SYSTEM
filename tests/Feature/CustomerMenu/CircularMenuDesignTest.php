@@ -7,11 +7,13 @@ use Tests\TestCase;
 
 class CircularMenuDesignTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     #[Test]
     public function orders_use_the_shared_brand_aware_styles_and_paper_theme(): void
     {
-        $shared = file_get_contents(resource_path('views/customer-menu/partials/styles.blade.php'));
-        $orders = file_get_contents(resource_path('views/customer-menu/my-orders.blade.php'));
+        $shared = $this->menuTemplate('partials/styles');
+        $orders = $this->menuTemplate('my-orders');
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-circular-ui.css'));
 
         $this->assertStringContainsString('tish-circular-ui.css', $shared);
@@ -33,14 +35,14 @@ class CircularMenuDesignTest extends TestCase
     public function install_button_is_accessible_with_text_inside_a_circle(): void
     {
         $install = file_get_contents(resource_path('views/customer-menu/partials/pwa-install.blade.php'));
-        $shared = file_get_contents(resource_path('views/customer-menu/partials/styles.blade.php'));
+        $shared = $this->menuTemplate('partials/styles');
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-circular-ui.css'));
 
         $this->assertMatchesRegularExpression(
             "/id=\"pwaInstallBtn\" aria-label=\"\\{\\{[^}]*'Install menu' : 'ثبّت المنيو' \\}\\}\"/u", $install
         );
         $this->assertStringContainsString('tish-circular-ui.css', $shared);
-        $this->assertMatchesRegularExpression('/tish-circular-ui\\.css.*\\?v=\\d+/', $shared);
+        $this->assertMatchesRegularExpression('/bundle-shared\\.min\\.css\\?v=[0-9a-f]{12}$/', \App\Support\CustomerMenuCss::urls('shared')[0]);
         $this->assertStringContainsString('body.crisp-customer-menu #pwaInstallBtn', $css);
         $this->assertStringContainsString('border-radius:50%!important', $css);
         $this->assertStringContainsString('cm-has-sticky-cart #pwaInstallBtn', $css);
@@ -104,7 +106,7 @@ class CircularMenuDesignTest extends TestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function menu_cards_reveal_on_scroll_and_images_show_skeletons_without_modifying_cart_logic(): void
     {
-        $shared = file_get_contents(resource_path('views/customer-menu/partials/styles.blade.php'));
+        $shared = $this->menuTemplate('partials/styles');
         $js = file_get_contents(public_path('assets/js/customer-menu/tish-visuals.js'));
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-circular-ui.css'));
 
@@ -143,7 +145,7 @@ class CircularMenuDesignTest extends TestCase
     {
         $cart = file_get_contents(resource_path('views/customer-menu/cart/cart.blade.php'));
         $checkout = file_get_contents(resource_path('views/customer-menu/checkout/checkout.blade.php'));
-        $orders = file_get_contents(resource_path('views/customer-menu/my-orders.blade.php'));
+        $orders = $this->menuTemplate('my-orders');
 
         $this->assertStringContainsString('CM.cartRows()', $cart);
         $this->assertStringContainsString('CM.cartTotal()', $cart);

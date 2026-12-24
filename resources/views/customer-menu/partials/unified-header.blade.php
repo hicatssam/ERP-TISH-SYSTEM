@@ -10,7 +10,7 @@
 @endphp
 <nav class="cm-unified-header" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Page navigation' : 'التنقل بين الصفحات' }}">
  <a class="cm-unified-header-brand" href="{{ $cmHeaderHome }}" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Menu home' : 'الرئيسية' }}">
-  <img class="cm-unified-header-logo" src="{{ asset('assets/tish-paper/brand/logo-disc.webp') }}" alt="" width="62" height="62">
+  <img class="cm-unified-header-logo" src="{{ asset('assets/tish-paper/brand/logo-disc-small.webp') }}" alt="" width="62" height="62">
   <span class="cm-unified-header-brand-copy">
    <strong>{{ $cmHeaderName }}</strong>
    <small>{{ $cmHeaderBranch }}</small>

@@ -112,6 +112,32 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
+        // Small WebP copies for the customer menu, whichever screen uploaded the
+        // image. Runs after the response, and never blocks or fails the save.
+        $optimizeMenuImage = function (?string $path): void {
+            if (\App\Services\MenuImageOptimizer::diskPath($path) === null) {
+                return;
+            }
+            $this->app->terminating(static function () use ($path): void {
+                rescue(fn () => app(\App\Services\MenuImageOptimizer::class)->optimize($path));
+            });
+        };
+        foreach ([
+            \App\Models\Product::class, \App\Models\ProductVariant::class, \App\Models\Category::class,
+            \App\Models\RestaurantMenuItem::class, \App\Models\MenuBanner::class, \App\Models\Banner::class,
+        ] as $imageModel) {
+            $imageModel::saved(static function ($model) use ($optimizeMenuImage): void {
+                if ($model->wasRecentlyCreated || $model->wasChanged('image')) {
+                    $optimizeMenuImage($model->image);
+                }
+            });
+        }
+        \App\Models\SystemSetting::saved(static function (\App\Models\SystemSetting $setting) use ($optimizeMenuImage): void {
+            if (in_array($setting->key, \App\Console\Commands\OptimizeMenuImages::settingKeys(), true)) {
+                $optimizeMenuImage((string) $setting->value);
+            }
+        });
+
         // Dispatch browser push after the database commits real order/KDS changes.
         // Do not block HTTP requests with network delivery on a sync queue;
         // the minute scheduler remains the fallback for that configuration.

@@ -149,9 +149,7 @@
 
 
 {{-- TISH-UNIFIED-CARD-V12 --}}
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-circle-card-v8.css') }}?v=9">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css') }}?v=51031">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-red-paper-v1.css') }}?v=102">
+@include('customer-menu.partials.css', ['bundle' => 'product-cards'])
 
 <style>
 #favoritesItems:has(.tish-circle-card),

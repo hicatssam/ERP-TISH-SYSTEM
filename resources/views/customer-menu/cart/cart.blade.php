@@ -8,14 +8,9 @@
 <title>سلة الطلب - {{ $branding['name'] ?? config('app.name') }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-cart-v2.css') }}?v=2">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-cart-v3.css') }}?v=3">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-cart-v4.css') }}?v=4">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-cart-summary-v5.css') }}?v=5">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-polish-v13.css') }}?v=17">
+@include('customer-menu.partials.css', ['bundle' => 'cart'])
 @include('customer-menu.partials.pwa-head')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-drive-ui-fixes-v1.css') }}?v=1">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-ux-v2.css') }}?v=2">
+@include('customer-menu.partials.css', ['bundle' => 'cart-fixes'])
 
 
 
@@ -1594,7 +1589,7 @@ html[lang^="en"] body.tish-paper.tish-cart-page.tish-cart-v5069 .tc69-dock #cart
 <nav class="cart-reference-header" aria-label="التنقل بين الصفحات">
  <a class="cart-reference-back" href="{{ route('customer-menu.show', $location->code) }}" aria-label="رجوع"><i class="fa-solid {{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'fa-arrow-left' : 'fa-arrow-right' }}" aria-hidden="true"></i></a>
  <a class="cart-reference-brand" href="{{ route('customer-menu.show', $location->code) }}">
-  <img src="{{ asset('assets/tish-paper/brand/logo-disc.webp') }}" alt="" width="70" height="70">
+  <img src="{{ asset('assets/tish-paper/brand/logo-disc-small.webp') }}" alt="" width="70" height="70">
   <span class="cart-reference-copy"><h1>سلة الطلب</h1><small>{{ $location->name }}</small></span>
  </a>
  <div class="cart-reference-actions">

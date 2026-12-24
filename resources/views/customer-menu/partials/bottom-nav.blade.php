@@ -78,7 +78,7 @@ html body:is(#tishCart,.tish-paper):has(.tish-reference-nav):has(.cm-sticky-cart
 @if($activeNav === 'home')
     <img
         class="tish-paper-nav-icon tish-london-home-icon"
-        src="{{ asset('assets/tish-paper/brand/telephone.webp') }}"
+        src="{{ asset('assets/tish-paper/brand/telephone-nav.webp') }}"
         alt=""
         aria-hidden="true"
         decoding="async"

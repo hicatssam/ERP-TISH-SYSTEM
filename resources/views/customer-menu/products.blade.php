@@ -8,12 +8,7 @@
 <title>المنيو - {{ $branding['name'] ?? config('app.name') }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-reference-v3.css') }}?v=3">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-card-fix-v4.css') }}?v=4">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-circle-v5.css') }}?v=5">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-circle-card-v8.css') }}?v=9">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css') }}?v=51031">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-motion-v10.css') }}?v=12">
+@include('customer-menu.partials.css', ['bundle' => 'products'])
 @include('customer-menu.partials.pwa-head')
 <style>
 @keyframes dahabMenuCardIn {from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
@@ -533,15 +528,16 @@ html body.tish-paper
      <img
         class="tish-products-custom-header-image"
         src="{{ $theme['header_image'] }}"
+        @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 100vw, 760px" @endif
         alt="{{ $branding['name'] ?? 'TISH' }}"
         fetchpriority="high"
         decoding="async"
-      loading="lazy" decoding="async">
+      >
     </div>
    @else
 <div class="tish-paper-products-hero-row">
     <div class="tish-paper-products-brand">
-     <img src="{{ asset('assets/tish-paper/brand/telephone.webp') }}" alt="" class="tish-paper-products-booth" loading="lazy" decoding="async">
+     <img src="{{ asset('assets/tish-paper/brand/telephone-small.webp') }}" alt="" class="tish-paper-products-booth" loading="lazy" decoding="async">
      <div class="tish-paper-products-brandline">
       <img src="{{ asset('assets/tish-paper/brand/slogan.svg') }}" alt="Hear it, Feel it!" class="tish-paper-products-slogan" loading="lazy" decoding="async">
 

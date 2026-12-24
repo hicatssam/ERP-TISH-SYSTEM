@@ -27,13 +27,7 @@ main{padding:22px 0}.titleRow{margin-bottom:18px}.titleRow h1{margin:0 0 4px;fon
 @media(min-width:700px){.wrap{width:min(920px,calc(100% - 40px))}.orders{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:561px){body{padding-bottom:30px}}
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-circular-ui.css') }}?v=12">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-v2.css') }}?v=2">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-polish-v13.css') }}?v=17">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-orders-paper.css') }}?v=5">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-drive-ui-fixes-v1.css') }}?v=1">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-orders-paper-touchup.css') }}?v=3">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=2">
+@include('customer-menu.partials.css', ['bundle' => 'orders'])
 </head>
 <body class="cm-my-orders tish-paper">
 <header class="topbar cm-unified-header-outer"><div class="wrap">

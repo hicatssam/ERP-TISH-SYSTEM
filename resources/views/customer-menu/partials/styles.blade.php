@@ -6,10 +6,7 @@
     never hard-coded, so switching the brand's primary/accent color updates
     every one of these pages instantly.
 --}}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+@include('customer-menu.partials.css', ['bundle' => 'icons'])
 <style>
 :root{
  --primary:{{ $theme['primary'] ?? '#C40035' }};
@@ -393,11 +390,8 @@ body.tish-paper .page-head .tish-paper-sublogo img{
 </style>
 <script src="{{ asset('assets/js/customer-menu/i18n.js') }}?v=1795860871"></script>
 
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/client-identity.css') }}?v=3">
-
-{{-- The last layer deliberately applies after the shared legacy/identity skins. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-circular-ui.css') }}?v=12">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-v2.css') }}?v=2">
+{{-- Shared skin, controls, navigation, header and fonts, in this order. --}}
+@include('customer-menu.partials.css', ['bundle' => 'shared'])
 <style id="tish-product-card-client-theme">
 /* TISH paper uses the same signature red for interactive accents. */
 body.tish-paper {
@@ -410,19 +404,7 @@ body.tish-paper {
     --tish-card-paper: {{ $theme['surface'] ?? '#F5E4CD' }};
 }
 </style>
-{{-- Shared paper-theme text spacing for all public TISH screens. Does not affect ERP/admin. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-typography-v7.css') }}?v=7">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-sticky-cart-paper.css') }}?v=1">
-{{-- Paper install, cart and bag controls; scoped to public TISH pages only. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-controls-v12.css') }}?v=14">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-polish-v13.css') }}?v=17">
 <script src="{{ asset('assets/js/customer-menu/tish-paper-controls-v12.js') }}?v=14" defer></script>
-
-{{-- Responsive nav motion is shared by all customer TISH pages. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-nav-motion-v1.css') }}?v=2">
-{{-- Common header shared by all customer-facing TISH subpages. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-unified-header-v1.css') }}?v=1">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=2">
 <script src="{{ asset('assets/js/customer-menu/tish-visuals.js') }}?v=3" defer></script>
 
 @include('customer-menu.partials.order-alert-toggle')

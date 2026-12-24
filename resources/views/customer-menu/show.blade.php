@@ -7,17 +7,9 @@
 <title>{{ $branding['name'] ?? config('app.name') }} - {{ $location->name }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/floating-showcase.css') }}?v=2">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-reference-v3.css') }}?v=3">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-card-fix-v4.css') }}?v=4">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-circle-v5.css') }}?v=5">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-featured-showcase-v6.css') }}?v=6">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-circle-card-v8.css') }}?v=9">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-layout-v10.css') }}?v=51031">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-motion-v10.css') }}?v=12">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-polish-v13.css') }}?v=17">
+@include('customer-menu.partials.css', ['bundle' => 'home'])
 @include('customer-menu.partials.pwa-head')
-<script src="{{ asset('assets/js/customer-menu/branch-entry.js') }}?v=13"
+<script src="{{ asset('assets/js/customer-menu/branch-entry.js') }}?v=13" defer
         data-branch-code="{{ $location->code }}"
         data-branch-entry-url="{{ route('customer-menu.index', ['choose' => 1]) }}"></script>
 @php
@@ -421,10 +413,7 @@ body.tish-paper #intro.tish-reel-intro .intro-enter:focus-visible{
     } catch (error) { /* Private browsing: normal intro remains available. */ }
 })();
 </script>
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-cinematic.css') }}">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-drive-ui-fixes-v1.css') }}?v=1">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-drive-home-hero-v1.css') }}?v=3">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-responsive-polish-v1.css') }}?v=4">
+@include('customer-menu.partials.css', ['bundle' => 'home-hero'])
 
 <style>
 /* TISH-HOME-SEARCH-PAPER-UX-V1 */
@@ -1668,7 +1657,7 @@ html body.tish-paper
   <div class="reference-masthead {{ !empty($theme['header_image']) ? 'is-illustrated' : '' }}"
        style="--masthead-height:{{ $theme['header_height'] ?? 340 }}px;--masthead-overlay:{{ ($theme['header_overlay'] ?? 15) / 100 }}">
    @if(!empty($theme['header_image']))
-    <img class="reference-masthead-image" src="{{ $theme['header_image'] }}" alt="" fetchpriority="high"
+    <img class="reference-masthead-image" src="{{ $theme['header_image'] }}" @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 100vw, 760px" @endif alt="" fetchpriority="low"
          style="object-position:{{ $theme['header_position'] ?? 'center' }}" loading="lazy" decoding="async">
    @endif
   {{-- Supplied TISH Drive hero replaces the old London-style header artwork.
@@ -1689,7 +1678,8 @@ html body.tish-paper
    <img class="tish-drive-hero-art"
         src="{{ !empty($theme['header_image']) ? $theme['header_image'] : asset('assets/tish-paper/brand/tish-drive-hero-clean.svg') }}"
         alt="{{ $branding['name'] }} — Hear it. Feel it."
-        width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};"  loading="lazy" decoding="async">
+        @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 100vw, 760px" @endif
+        width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};" decoding="async">
    {{-- Preserve admin-editable brand identity for assistive technologies and
         customer header customization, while the supplied art is visual. --}}
    <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>

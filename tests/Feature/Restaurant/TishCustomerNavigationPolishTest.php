@@ -6,10 +6,12 @@ use Tests\TestCase;
 
 class TishCustomerNavigationPolishTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     public function test_public_menu_stylesheets_are_registered_and_physically_present(): void
     {
-        $shared = file_get_contents(resource_path('views/customer-menu/partials/styles.blade.php'));
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
+        $shared = $this->menuTemplate('partials/styles');
+        $home = $this->menuTemplate('show');
 
         $this->assertStringContainsString('tish-nav-motion-v1.css', $shared);
         $this->assertStringContainsString('tish-menu-responsive-polish-v1.css', $home);
@@ -34,7 +36,7 @@ class TishCustomerNavigationPolishTest extends TestCase
 
     public function test_home_keeps_admin_hero_and_search_category_cart_hooks(): void
     {
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
+        $home = $this->menuTemplate('show');
         $nav = file_get_contents(resource_path('views/customer-menu/partials/bottom-nav.blade.php'));
 
         $this->assertStringContainsString("asset('assets/tish-paper/brand/tish-drive-hero-clean.svg')", $home);

@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
-const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+const withStylesheets = require('../js/_menu-bundles.cjs');
+const read = relative => withStylesheets(fs.readFileSync(path.join(root, relative), 'utf8'));
 const styles = read('public/assets/css/customer-menu/tish-drive-ui-fixes-v1.css');
 const show = read('resources/views/customer-menu/show.blade.php');
 const checkout = read('resources/views/customer-menu/checkout/checkout.blade.php');

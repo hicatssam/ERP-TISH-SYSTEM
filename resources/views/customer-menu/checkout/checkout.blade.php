@@ -15,8 +15,7 @@
 @include('customer-menu.partials.styles')
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-checkout-paper.css') }}?v=5">
 @include('customer-menu.partials.pwa-head')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-drive-ui-fixes-v1.css') }}?v=1">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-ux-v2.css') }}?v=2">
+@include('customer-menu.partials.css', ['bundle' => 'cart-fixes'])
 <style>
 /* Table is selected once per customer browser visit, with cashier correction later. */
 .table-once-hint{margin:10px 0 0;padding:10px 13px;border-radius:11px;border:1px solid #efc6cd;background:#fff7f8;color:#5b1420;font-size:.86rem;line-height:1.7}
