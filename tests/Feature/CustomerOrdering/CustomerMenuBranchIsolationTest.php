@@ -705,6 +705,65 @@ class CustomerMenuBranchIsolationTest extends TestCase
         $this->assertSame(['Second', null, 'pending_verification'], [$second->sender_name, $second->reference_number, $second->statusValue()]);
     }
 
+    public function test_open_menu_pages_do_not_use_up_the_limit_for_sending_orders(): void
+    {
+        [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
+        // Several phones on the restaurant's Wi-Fi share one address.
+        for ($i = 0; $i < 70; $i++) {
+            $this->getJson(route('customer-menu.product-availability', $branch->code))->assertOk();
+            $this->getJson(route('customer-menu.meal-schedules', $branch->code))->assertOk();
+        }
+        $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)->assertCreated();
+    }
+
+    public function test_switching_an_item_off_shows_at_once_while_stock_answers_are_shared(): void
+    {
+        [$branch, $product] = $this->orderFixture();
+        SystemSetting::set('customer_menu_show_unavailable', true);
+        $url = route('customer-menu.product-availability', $branch->code);
+        $queries = 0;
+        \Illuminate\Support\Facades\DB::listen(function () use (&$queries): void { $queries++; });
+        $this->getJson($url)->assertOk()->assertJsonPath('products.0.available', true);
+        $first = $queries;
+        $queries = 0;
+        $this->getJson($url)->assertOk()->assertJsonPath('products.0.available', true);
+        $this->assertLessThan($first, $queries);
+
+        LocationProduct::where('product_id', $product->id)->update(['is_available' => false]);
+        $this->getJson($url)->assertJsonPath('products.0.available', false);
+        LocationProduct::where('product_id', $product->id)->update(['is_available' => true]);
+        $this->getJson($url)->assertJsonPath('products.0.available', true);
+        RestaurantMenuItem::where('product_id', $product->id)->update(['show_in_qr' => false]);
+        $this->getJson($url)->assertJsonCount(0, 'products');
+    }
+
+    public function test_an_old_stock_answer_is_renewed_after_the_response(): void
+    {
+        [$branch] = $this->orderFixture();
+        $url = route('customer-menu.product-availability', $branch->code);
+        $this->getJson($url)->assertOk();
+        $answers = 0;
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Cache\Events\KeyWritten::class, function ($event) use (&$answers): void {
+            $answers += str_starts_with($event->key, 'menu-sellable:') && ! str_ends_with($event->key, ':renewing') ? 1 : 0;
+        });
+        $this->getJson($url)->assertJsonPath('products.0.available', true);
+        $this->assertSame(0, $answers);
+        $this->travel(20)->seconds();
+        $this->getJson($url)->assertJsonPath('products.0.available', true);
+        $this->assertSame(1, $answers);
+    }
+
+    public function test_a_failed_stock_check_is_not_kept_for_other_visitors(): void
+    {
+        [$branch] = $this->orderFixture();
+        SystemSetting::set('customer_menu_show_unavailable', true);
+        $url = route('customer-menu.product-availability', $branch->code);
+        $this->app->bind(\App\Services\Restaurant\RestaurantOrderInventoryService::class, fn () => throw new \RuntimeException('database is busy'));
+        $this->getJson($url)->assertOk()->assertJsonPath('products.0.available', false);
+        $this->app->offsetUnset(\App\Services\Restaurant\RestaurantOrderInventoryService::class);
+        $this->getJson($url)->assertOk()->assertJsonPath('products.0.available', true);
+    }
+
     private function branch(): Location
     {
         return Location::create(['name' => 'Branch ' . Str::random(8),

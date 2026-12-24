@@ -303,7 +303,7 @@
 
     setInterval(() => {
         if (!document.hidden) refresh();
-    }, 10000);
+    }, 20000);
 
     refresh();
 

@@ -1122,6 +1122,6 @@ window.CustomerMenu = (function () {
 
 
 {{-- TISH-LIVE-AVAILABILITY-V1 --}}
-<script src="{{ asset('assets/js/customer-menu/live-product-availability-v1.js') }}?v=3" defer></script>
+<script src="{{ asset('assets/js/customer-menu/live-product-availability-v1.js') }}?v=4" defer></script>
 
 @include('customer-menu.partials.visitor-push')

@@ -948,7 +948,7 @@ font-style="italic" text-anchor="middle">TISH</text>
 {{-- TISH-LINKED-PRODUCTS-V5087 --}}
 <script type="application/json" id="tishLinkedProducts5087">{!! json_encode(\App\Support\TishLinkedProductsV5087::menu((int)$location->id),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
 @include('customer-menu.partials.menu-back')
-<script defer src="{{ asset('assets/js/customer-menu/tish-category-v5056.js') }}?v=510546"></script>
+<script defer src="{{ asset('assets/js/customer-menu/tish-category-v5056.js') }}?v=510547"></script>
 
 <?php
 /* TISH-PRODUCT-NOTICE-V50990 */

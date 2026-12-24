@@ -5,10 +5,94 @@ namespace App\Http\Controllers\CustomerOrdering;
 use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\SystemSetting;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class MenuAvailabilityController extends Controller
 {
+    /** Seconds after which the recipe and stock answers are worked out again. */
+    private const FRESH = 15;
+
+    /** Seconds an older answer may still be shown while that happens. */
+    private const STALE = 600;
+
+    private bool $checkFailed = false;
+
+    /**
+     * Whether each product and add-on can be sold, by recipe and stock. This is
+     * the slow part, so visitors share the answer and it is renewed after the
+     * response is sent. What staff switch on or off is read on every request,
+     * and sending an order checks everything again.
+     *
+     * @return array{products: array<int, array{takeaway: bool, delivery: bool}>, modifiers: array<int, bool>}
+     */
+    private function sellable(int $locationId, Collection $published, Collection $modifierIds): array
+    {
+        $key = 'menu-sellable:' . $locationId . ':' . md5(json_encode([
+            $published->map(fn ($row) => [(int) $row->product_id, (bool) $row->show_in_delivery])->sort()->values(),
+            $modifierIds->map(fn ($id) => (int) $id)->sort()->values(),
+        ]));
+
+        $work = function () use ($key, $locationId, $published, $modifierIds): array {
+            $this->checkFailed = false;
+            $value = $this->calculate($locationId, $published, $modifierIds);
+            // A product that could not be checked must not stay hidden for everyone.
+            if (! $this->checkFailed) {
+                Cache::put($key, ['at' => now()->getTimestamp(), 'value' => $value], self::STALE);
+            }
+
+            return $value;
+        };
+
+        $saved = Cache::get($key);
+        if (! is_array($saved)) {
+            return $work();
+        }
+        if (now()->getTimestamp() - $saved['at'] >= self::FRESH && Cache::add($key . ':renewing', 1, self::FRESH)) {
+            defer($work);
+        }
+
+        return $saved['value'];
+    }
+
+    private function calculate(int $locationId, Collection $published, Collection $modifierIds): array
+    {
+        $products = [];
+        foreach ($published as $row) {
+            $id = (int) $row->product_id;
+            $takeaway = $this->canSellOne($locationId, $id, 'takeaway');
+            $products[$id] = [
+                'takeaway' => $takeaway,
+                'delivery' => $takeaway && (bool) $row->show_in_delivery
+                    && $this->canSellOne($locationId, $id, 'delivery'),
+            ];
+        }
+
+        $modifiers = [];
+        foreach ($modifierIds as $id) {
+            $modifiers[(int) $id] = $this->canAddModifier($locationId, (int) $id);
+        }
+
+        return ['products' => $products, 'modifiers' => $modifiers];
+    }
+
+    private function canAddModifier(int $locationId, int $modifierId): bool
+    {
+        $result = app(\App\Services\Inventory\TishMenuAvailabilityService::class)
+            ->modifier($locationId, $modifierId);
+
+        // TISH-GLOBAL-SALES-V38.2
+        if (($result['reason'] ?? null) === 'INSUFFICIENT_STOCK') {
+            $requirements = collect($result['requirements'] ?? []);
+
+            return $requirements->isNotEmpty() && $requirements->every(
+                fn ($row) => \App\Support\TishPosNegativeStock::canDefer($locationId, (int) $row['product_id'])
+            );
+        }
+
+        return (bool) $result['available'];
+    }
 
     private function canSellOne(
         int $locationId,
@@ -95,6 +179,8 @@ class MenuAvailabilityController extends Controller
 
         } catch (\Throwable $e) {
 
+            $this->checkFailed = true;
+
             \Illuminate\Support\Facades\Log::warning(
                 'TISH_PUBLIC_AVAILABILITY_CHECK_FAILED',
                 [
@@ -138,61 +224,11 @@ class MenuAvailabilityController extends Controller
             ])
             ->get();
 
-        $products = $rows->map(function ($row) use ($showUnavailable, $location) {
-
-            $published = (bool) $row->product_active
-                && (bool) $row->menu_active
-                && (bool) $row->show_in_qr;
-
-            $available = $published
-                && (bool) $row->is_available;
-
-
-
-
-            // TISH-PUBLIC-UNIFIED-AVAILABILITY-V29.4
-
-            if ($available) {
-                $available = $this->canSellOne(
-                    (int) $location->id,
-                    (int) $row->product_id,
-                    'takeaway'
-                );
-            }
-
-            $deliveryAvailable = $available
-                && (bool) $row->show_in_delivery;
-
-            if ($deliveryAvailable) {
-                $deliveryAvailable = $this->canSellOne(
-                    (int) $location->id,
-                    (int) $row->product_id,
-                    'delivery'
-                );
-            }
-
-            return [
-                'id' => (int) $row->product_id,
-                'visible' => $published
-                    && ($available || $showUnavailable),
-                'available' => $available,
-                'delivery_available' => $deliveryAvailable,
-            ];
-        })->filter(fn ($row) => $row['visible'])
-            ->values();
-
-
         // TISH-MODIFIER-STOCK-V11.2
 
-        $publishedIds = $rows
-            ->filter(fn ($row) =>
-                $row->product_active &&
-                $row->menu_active &&
-                $row->show_in_qr
-            )
-            ->pluck('product_id')
-            ->unique()
-            ->values();
+        $published = $rows->filter(fn ($row) =>
+            $row->product_active && $row->menu_active && $row->show_in_qr
+        )->unique('product_id')->values();
 
         $modifierIds = DB::table(
             'product_modifier_groups as link'
@@ -207,7 +243,7 @@ class MenuAvailabilityController extends Controller
             )
             ->whereIn(
                 'link.product_id',
-                $publishedIds
+                $published->pluck('product_id')
             )
             ->where('link.is_active',1)
             ->where('g.is_active',1)
@@ -217,56 +253,27 @@ class MenuAvailabilityController extends Controller
             ->distinct()
             ->pluck('m.id');
 
-        $stockService = app(
-            \App\Services\Inventory\TishMenuAvailabilityService::class
-        );
+        $sellable = $this->sellable((int) $location->id, $published, $modifierIds);
 
-        $modifierAvailability = [];
+        // TISH-PUBLIC-UNIFIED-AVAILABILITY-V29.4
+        $products = $published->map(function ($row) use ($sellable, $showUnavailable) {
+            $state = $sellable['products'][(int) $row->product_id];
+            $available = (bool) $row->is_available && $state['takeaway'];
 
-        foreach ($modifierIds as $modifierId) {
-
-            $result = $stockService->modifier(
-                (int)$location->id,
-                (int)$modifierId
-            );
-
-            // TISH-GLOBAL-SALES-V38.2
-
-            if (
-                ($result['reason'] ?? null)
-                    === 'INSUFFICIENT_STOCK'
-            ) {
-
-                $requirements=collect(
-                    $result['requirements'] ?? []
-                );
-
-                if (
-                    $requirements->isNotEmpty()
-                    && $requirements->every(
-                        fn($row)=>
-                            \App\Support\TishPosNegativeStock::canDefer(
-                                (int)$location->id,
-                                (int)$row['product_id']
-                            )
-                    )
-                ) {
-                    $result['available']=true;
-                    $result['reason']=null;
-                }
-            }
-
-
-
-            // Public response: boolean status only.
-            // Never expose ingredient stock or cost.
-
-            $modifierAvailability[] = [
-                'modifier_id'=>(int)$modifierId,
-                'available'=>
-                    (bool)$result['available'],
+            return [
+                'id' => (int) $row->product_id,
+                'visible' => $available || $showUnavailable,
+                'available' => $available,
+                'delivery_available' => $available && $state['delivery'],
             ];
-        }
+        })->filter(fn ($row) => $row['visible'])->values();
+
+        // Public response: boolean status only.
+        // Never expose ingredient stock or cost.
+        $modifierAvailability = $modifierIds->map(fn ($id) => [
+            'modifier_id' => (int) $id,
+            'available' => $sellable['modifiers'][(int) $id],
+        ])->values();
 
         return response()->json([
             'products' => $products,
