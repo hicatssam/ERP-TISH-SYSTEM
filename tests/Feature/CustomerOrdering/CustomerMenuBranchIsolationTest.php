@@ -764,6 +764,14 @@ class CustomerMenuBranchIsolationTest extends TestCase
         $this->getJson($url)->assertOk()->assertJsonPath('products.0.available', true);
     }
 
+    public function test_phone_typed_with_arabic_digits_is_accepted_and_stored_in_latin_digits(): void
+    {
+        [$branch, $product, $cash, $actor, $payload] = $this->orderFixture();
+        $payload['phone'] = '٠٥٩٩ ١٢٣ ٤٥٦';
+        $result = $this->postJson(route('customer-menu.orders.store', $branch->code), $payload)->assertCreated()->json();
+        $this->assertSame('0599123456', Order::findOrFail($result['order_id'])->customer->phone);
+    }
+
     private function branch(): Location
     {
         return Location::create(['name' => 'Branch ' . Str::random(8),

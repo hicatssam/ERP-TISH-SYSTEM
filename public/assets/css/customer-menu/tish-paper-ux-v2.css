@@ -206,7 +206,7 @@ body.tish-paper.tish-checkout-page #checkoutForm .checkout-grid > label[hidden],
 body.tish-paper.tish-checkout-page #checkoutForm .checkout-grid > div[hidden] {
   display:none!important;
 }
-body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentReferenceInput,#paymentAccountSelect) {
+body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentAccountSelect) {
   display:block!important;
   position:relative;
   width:100%!important;
@@ -235,13 +235,13 @@ body.tish-paper.tish-checkout-page #checkoutForm :is(textarea[name="notes"],text
   padding-bottom:20px!important;
   resize:vertical;
 }
-body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentReferenceInput,#paymentAccountSelect)::placeholder {
+body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentAccountSelect)::placeholder {
   color:#887467!important;
   opacity:1;
 }
-body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentReferenceInput,#paymentAccountSelect):focus,
-body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentReferenceInput,#paymentAccountSelect):focus-visible,
-body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentReferenceInput,#paymentAccountSelect):invalid:focus {
+body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentAccountSelect):focus,
+body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentAccountSelect):focus-visible,
+body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],textarea[name="notes"],textarea[name="address"],#paymentAccountSelect):invalid:focus {
   outline:0!important;
   outline-offset:0!important;
   border:0!important;
@@ -286,9 +286,9 @@ body.tish-paper.tish-checkout-page #checkoutForm :is(.checkout-paper-choice,.tab
   text-align:center!important;
 }
 body.tish-paper.tish-checkout-page #checkoutForm .checkout-paper-choice {
-  min-height:85px!important;
-  padding:15px 6px!important;
-  gap:5px!important;
+  min-height:70px!important;
+  padding:10px 6px!important;
+  gap:3px!important;
 }
 body.tish-paper.tish-checkout-page #checkoutForm .checkout-paper-choice i {
   font-size:1.16rem!important;
@@ -339,8 +339,8 @@ body.tish-paper.tish-checkout-page #checkoutForm .table-card.selected small {
   color:#fff7e6!important;
 }
 body.tish-paper.tish-checkout-page #checkoutForm .payment-methods .payment-card {
-  min-height:126px!important;
-  padding:17px 8px!important;
+  min-height:96px!important;
+  padding:12px 6px!important;
 }
 body.tish-paper.tish-checkout-page #checkoutForm .payment-methods .payment-card .p-copy {
   min-width:0;

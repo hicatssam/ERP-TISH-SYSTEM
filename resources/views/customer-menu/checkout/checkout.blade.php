@@ -13,7 +13,7 @@
 <title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Checkout' : 'إتمام الطلب' }} - {{ $branding['name'] ?? config('app.name') }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-checkout-paper.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-checkout-paper.css') }}?v=6">
 @include('customer-menu.partials.pwa-head')
 @include('customer-menu.partials.css', ['bundle' => 'cart-fixes'])
 <style>
@@ -233,7 +233,7 @@ body.tish-checkout-page .checkout-install {
 
 <main class="menu-area">
  <div class="shell">
-  <form id="checkoutForm" enctype="multipart/form-data">
+  <form id="checkoutForm" enctype="multipart/form-data" novalidate>
    <input type="hidden" name="qr_token" value="{{ $tableQrToken ?? '' }}">
    <section class="checkout-sheet checkout-details" aria-labelledby="checkoutDetailsTitle">
    <h2 id="checkoutDetailsTitle">بيانات الطلب</h2>
@@ -261,6 +261,7 @@ body.tish-checkout-page .checkout-install {
     </div>
     <label>الاسم<input name="name" autocomplete="name" required maxlength="120"></label>
     <label>رقم الجوال<input name="phone" type="tel" autocomplete="tel" required maxlength="20" inputmode="tel" dir="ltr"></label>
+    <p class="full checkout-saved" id="savedDetails" hidden><span>اسمك ورقمك محفوظان على هذا الجهاز.</span> <button type="button" id="forgetDetails">مسح</button></p>
     {{-- TISH-QR-CONTEXT-V5072 --}}
     @if($selectedTable ?? null)
     <div class="full" style="margin-block:8px;padding:10px;border:1px solid #d5bd98;border-radius:8px">
@@ -408,7 +409,7 @@ body.tish-checkout-page .checkout-install {
             <input type="radio"
                 name="payment_evidence_mode"
                 value="manual" disabled>
-            <span>ليس لدي إشعار تحويل</span>
+            <span>أكتب اسم المحوّل</span>
         </label>
 
         <p class="tish-payment-note" id="tishEvidenceNote">
@@ -812,16 +813,20 @@ body[data-checkout-compact="1"] [class*="nav"][style*="position: fixed"]{display
 
    </section>
    <section class="checkout-sheet checkout-receipt" aria-labelledby="checkoutSummaryTitle">
+  <div class="order-summary">
+   <div class="checkout-summary-head">
+    <h2 id="checkoutSummaryTitle">ملخص الطلب</h2>
+    <a class="checkout-edit-cart" href="{{ route('customer-menu.cart', $location->code) }}">تعديل السلة</a>
+   </div>
+   <details id="summaryDetails">
+    <summary><span id="summaryCount"></span></summary>
+    <div id="summaryItems"></div>
+   </details>
+   <div class="cart-total"><span>الإجمالي</span><span id="summaryTotal">0 {{ $menuCurrencySymbol }}</span></div>
+  </div>
   <div class="eta-banner" id="etaBanner" hidden>
    <i class="fa-solid fa-clock"></i>
    <span id="etaText"></span>
-  </div>
-
-  <div class="order-summary">
-   <h2 id="checkoutSummaryTitle">ملخص الطلب</h2>
-   <a class="checkout-edit-cart" href="{{ route('customer-menu.cart', $location->code) }}">تعديل السلة</a>
-   <div id="summaryItems"></div>
-   <div class="cart-total"><span>الإجمالي</span><span id="summaryTotal">0 {{ $menuCurrencySymbol }}</span></div>
   </div>
    </section>
    <div class="checkout-confirm">
@@ -898,6 +903,18 @@ function renderSummary() {
       </div>`;
     }).join('');
     document.getElementById('summaryTotal').textContent = CM.money(CM.cartTotal());
+    document.getElementById('summaryCount').textContent = window.CustomerMenuI18n.itemCount(CM.cartCount());
+    // Phones show one line; an item that can no longer be ordered is never hidden in it.
+    if (window.matchMedia('(min-width:800px)').matches || CM.expiredMealRows().length) {
+        document.getElementById('summaryDetails').open = true;
+    }
+    paintSubmit();
+}
+
+function paintSubmit() {
+    if (checkoutSubmitting) return;
+    document.getElementById('checkoutSubmit').textContent =
+        menuT('تأكيد وإرسال الطلب') + ' · ' + CM.money(CM.cartTotal());
 }
 
 // TISH-QR-ONLY-JS-V3
@@ -910,7 +927,7 @@ function showLockedTable() {
 
     hint.hidden = !qrTable?.id;
     hint.textContent = qrTable?.id
-        ? 'الطاولة محددة تلقائياً: ' + qrTable.name
+        ? menuT('الطاولة محددة تلقائياً:') + ' ' + qrTable.name
         : '';
 }
 
@@ -1273,7 +1290,7 @@ function tishApplyEvidenceMode(method) {
 
     const labels = {
         upload: ['إرفاق إشعار التحويل','Upload transfer receipt'],
-        manual: ['ليس لدي إشعار تحويل',"I do not have a transfer receipt"]
+        manual: ['أكتب اسم المحوّل',"Enter the sender's name"]
     };
 
     radios.forEach(r => {
@@ -1617,13 +1634,143 @@ function tishRevealCheckoutError() {
     field.focus({preventScroll:true});
     field.scrollIntoView({block:'center',behavior:'smooth'});
 }
-document.getElementById('checkoutForm').addEventListener('invalid', event => {
-    const field = document.getElementById('checkoutError');
-    if (field) {
-        field.setAttribute('role','alert');
-        field.textContent = menuT('راجع الحقول المطلوبة قبل إرسال الطلب.');
+
+// The first problem in each field, in page order, with the place to show it.
+function checkoutProblems() {
+    const form = document.getElementById('checkoutForm');
+    const value = name => form.elements[name]?.value?.trim() || '';
+    const service = document.getElementById('serviceType').value;
+    const problems = [];
+    const need = (field, at, message, bad = !field.value.trim()) => {
+        if (bad) problems.push({field, at, message});
+    };
+    const input = (name, message, bad) => need(form.elements[name], form.elements[name], message, bad);
+
+    input('name', 'اكتب اسمك.');
+    const phone = latinDigits(value('phone')).replace(/[^\d+]/g, '');
+    input('phone', 'اكتب رقم جوال صحيحاً.', phone.length < 7 || phone.length > 20);
+    if (service === 'dine_in') {
+        const table = document.getElementById('tableField');
+        need(document.getElementById('tableIdInput'), table.lastElementChild, 'امسح رمز QR الموجود على طاولتك.');
     }
+    if (service === 'delivery') input('address', 'أدخل عنوان التوصيل.');
+    if (service === 'outdoor') {
+        input('car_type', 'اكتب نوع السيارة.');
+        input('car_color', 'اكتب لون السيارة.');
+        input('parking_spot', 'اكتب مكان الوقوف.');
+    }
+
+    const methodInput = document.getElementById('paymentMethodId');
+    const selectedMethod = methods.find(method => String(method.id) === String(methodInput.value));
+    if (!selectedMethod) {
+        const list = document.getElementById('paymentMethods');
+        need(list.querySelector('button') || list, list, 'اختر طريقة الدفع قبل تأكيد الطلب.', true);
+        return problems;
+    }
+    const configuredAccounts = selectedMethod.accounts || [];
+    const account = document.getElementById('paymentAccountId');
+    if (configuredAccounts.length === 1) account.value = String(configuredAccounts[0].id);
+    if (configuredAccounts.length > 0 && !account.value) {
+        const select = document.getElementById('paymentAccountSelect');
+        need(select, select, 'اختر حساب الدفع أو التحويل قبل تأكيد الطلب.', true);
+    }
+    const proof = document.getElementById('paymentProofInput');
+    const canWriteSender = !document.querySelector('[name="payment_evidence_mode"][value="manual"]').disabled;
+    need(proof, document.getElementById('tishProofCount'), canWriteSender
+        ? 'أرفق إشعار التحويل، أو اختر «أكتب اسم المحوّل».'
+        : 'أرفق إشعار التحويل.', proof.required && !proof.files.length);
+    const sender = document.getElementById('tishSenderName');
+    need(sender, sender, 'أدخل اسم صاحب الحساب المحوّل منه.', sender.required && !sender.value.trim());
+    return problems;
+}
+
+const reviewFields = 'راجع الحقول المحددة بالأحمر.';
+let flaggedFields = new Set();
+
+function paintProblems(problems) {
+    document.querySelectorAll('#checkoutForm .tish-field-error').forEach(node => node.remove());
+    document.querySelectorAll('#checkoutForm [aria-invalid]').forEach(node => {
+        node.removeAttribute('aria-invalid');
+        node.removeAttribute('aria-describedby');
+    });
+    flaggedFields = new Set(problems.map(problem => problem.field));
+    problems.forEach(({field, at, message}, index) => {
+        const note = document.createElement('span');
+        note.className = 'tish-field-error';
+        note.id = 'checkoutProblem' + index;
+        note.textContent = menuT(message);
+        at.after(note);
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', note.id);
+    });
+    const summary = document.getElementById('checkoutError');
+    if (problems.length) summary.textContent = menuT(reviewFields);
+    else if (summary.textContent === menuT(reviewFields)) summary.textContent = '';
+}
+
+function stopForProblems() {
+    const problems = checkoutProblems();
+    paintProblems(problems);
+    if (!problems.length) return false;
+    problems[0].field.focus({preventScroll: true});
+    problems[0].at.scrollIntoView({behavior: 'smooth', block: 'center'});
+    return true;
+}
+
+// A message leaves as soon as its field is right; untouched fields are not flagged early.
+for (const type of ['input', 'change', 'click']) {
+    document.getElementById('checkoutForm').addEventListener(type, () => setTimeout(() => {
+        if (flaggedFields.size && !checkoutSubmitting) {
+            paintProblems(checkoutProblems().filter(problem => flaggedFields.has(problem.field)));
+        }
+    }));
+}
+
+// Runs before the availability check, so a missing field shows without waiting.
+document.addEventListener('submit', event => {
+    if (event.target.id !== 'checkoutForm' || checkoutSubmitting || !CM.cartRows().length
+        || CM.expiredMealRows().length || !stopForProblems()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
 }, true);
+
+// Name and phone stay on the customer's own device, after an order was accepted.
+const DETAILS_KEY = 'tish-customer-details-v1';
+
+function latinDigits(text) {
+    return String(text).replace(/[\u0660-\u0669\u06f0-\u06f9]/g, digit => digit.charCodeAt(0) & 15);
+}
+
+function saveCustomerDetails() {
+    const form = document.getElementById('checkoutForm');
+    try {
+        localStorage.setItem(DETAILS_KEY, JSON.stringify({
+            name: form.elements.name.value.trim(),
+            phone: latinDigits(form.elements.phone.value.trim()),
+        }));
+    } catch (_) {}
+}
+
+function restoreCustomerDetails() {
+    const form = document.getElementById('checkoutForm');
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(DETAILS_KEY) || 'null'); } catch (_) {}
+    if (!saved?.name && !saved?.phone) return;
+    for (const name of ['name', 'phone']) {
+        if (!form.elements[name].value) form.elements[name].value = saved[name] || '';
+    }
+    document.getElementById('savedDetails').hidden = false;
+}
+
+document.getElementById('forgetDetails').addEventListener('click', () => {
+    const form = document.getElementById('checkoutForm');
+    try { localStorage.removeItem(DETAILS_KEY); } catch (_) {}
+    form.elements.name.value = '';
+    form.elements.phone.value = '';
+    document.getElementById('savedDetails').hidden = true;
+    form.elements.name.focus();
+});
+
 document.getElementById('checkoutForm').addEventListener('submit', async e => {
     e.preventDefault();
     if (checkoutSubmitting) return;
@@ -1635,10 +1782,6 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
         return;
     }
 
-    const serviceType = document.getElementById('serviceType').value;
-    const paymentMethodId = document.getElementById('paymentMethodId').value;
-    const tableId = document.getElementById('tableIdInput').value;
-    const address = e.currentTarget.elements.address?.value?.trim() || '';
     const error = document.getElementById('checkoutError');
 
     // A previously submitted request may already have been accepted. The server
@@ -1654,37 +1797,7 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
         }
     }
 
-    if (serviceType === 'dine_in' && !tableId) {
-        error.textContent = 'اختر طاولة متاحة لطلب داخل المطعم.';
-        document.getElementById('tableField').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-    }
-    if (serviceType === 'delivery' && !address) {
-        error.textContent = 'أدخل عنوان التوصيل.';
-        document.getElementById('addressField').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-    }
-    if (!paymentMethodId) {
-        error.textContent = 'اختر طريقة الدفع قبل تأكيد الطلب.';
-        document.getElementById('paymentMethods').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-    }
-    const selectedMethod = methods.find(method => String(method.id) === String(paymentMethodId));
-    const configuredAccounts = selectedMethod?.accounts || [];
-
-    if (configuredAccounts.length === 1) {
-        document.getElementById('paymentAccountId').value =
-            String(configuredAccounts[0].id);
-    }
-
-
-    if (configuredAccounts.length > 0 && !document.getElementById('paymentAccountId').value) {
-        error.textContent = 'اختر حساب الدفع أو التحويل قبل تأكيد الطلب.';
-        document.getElementById('paymentAccountSelect')?.focus();
-        document.getElementById('paymentAccountDetails').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-    }
-
+    if (stopForProblems()) return;
 
     const proof = document.getElementById('paymentProofInput').files[0];
     if (proof && proof.size > 5 * 1024 * 1024) {
@@ -1791,8 +1904,9 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
 
         } catch (_) {}
         try { tishClearPaymentDraft(); } catch (_) {}
+        saveCustomerDetails();
         try { CM.clearCart(); } catch (_) {}
-        try { CM.toast('تم استلام طلبك بنجاح: ' + data.order_number); } catch (_) {}
+        try { CM.toast(menuT('تم استلام طلبك بنجاح:') + ' ' + data.order_number); } catch (_) {}
         // Best effort: the hard navigation deadline above remains active.
         try { await Promise.race([
             Promise.resolve().then(() => attachPreparedTishPush(data)).catch(() => {}),
@@ -1806,7 +1920,7 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
         if (!checkoutSucceeded) {
             checkoutSubmitting = false;
             button.disabled = false;
-            button.textContent = 'تأكيد وإرسال الطلب';
+            paintSubmit();
         }
     }
 });
@@ -1818,6 +1932,7 @@ showLockedTable();
 serviceFields();
 loadPayments();
 renderSummary();
+restoreCustomerDetails();
 let mealExpirySignature = '';
 function refreshMealExpiryNotice() {
     const expired = CM.expiredMealRows().map(row => row.key).join('|');

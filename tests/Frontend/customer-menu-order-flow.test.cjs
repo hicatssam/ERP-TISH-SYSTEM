@@ -181,7 +181,7 @@ test('QR checkout preselects only the server-resolved table when dine-in is enab
         const hint = {hidden: true, textContent: ''};
         const nodes = {serviceType: service, tableIdInput: input, tableOneTimeHint: hint};
         vm.runInNewContext(fn + '\npreselectQrTable();', {
-            qrTable,
+            qrTable, menuT: text => text,
             CM: {selectedTable() { return {id: 99}; }},
             document: {getElementById(id) {return nodes[id];}},
         });

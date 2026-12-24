@@ -61,7 +61,7 @@ body.tish-paper.tish-checkout-page #summaryItems .cart-line-meta {
 /* 2 — Payment options in compact cards side-by-side; keep all selections visible. */
 body.tish-paper.tish-checkout-page .payment-methods {
   display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
   align-items:stretch;
   gap:10px!important;
 }
@@ -72,15 +72,15 @@ body.tish-paper.tish-checkout-page .payment-methods .payment-card {
   justify-content:center!important;
   position:relative;
   min-width:0;
-  min-height:120px!important;
-  gap:7px!important;
-  padding:14px 9px!important;
+  min-height:96px!important;
+  gap:4px!important;
+  padding:12px 6px!important;
   text-align:center!important;
 }
 body.tish-paper.tish-checkout-page .payment-methods .payment-card .p-icon {
   order:0;
-  width:50px!important;
-  height:45px!important;
+  width:42px!important;
+  height:38px!important;
 }
 body.tish-paper.tish-checkout-page .payment-methods .payment-card .p-copy {
   order:1;
@@ -104,9 +104,9 @@ body.tish-paper.tish-checkout-page .payment-methods .payment-card .radio {
   width:16px;
   height:16px;
 }
-@media(min-width:780px) {
-  body.tish-paper.tish-checkout-page .payment-methods {
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+@media(max-width:779px) {
+  body.tish-paper.tish-checkout-page .payment-methods .payment-card .p-copy small {
+    display:none;
   }
 }
 

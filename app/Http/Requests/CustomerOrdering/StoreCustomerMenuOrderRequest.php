@@ -49,7 +49,12 @@ class StoreCustomerMenuOrderRequest extends FormRequest
             }
         }
 
-        $phone = preg_replace('/[^\d+]/', '', trim((string) $this->input('phone', '')));
+        // Arabic keyboards may type the number as ٠٥٩ or ۰۵۹.
+        $phone = strtr((string) $this->input('phone', ''), array_combine(
+            ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'],
+            [...range('0', '9'), ...range('0', '9')]
+        ));
+        $phone = preg_replace('/[^\d+]/', '', $phone);
 
         $this->merge([
             'name' => trim((string) $this->input('name', '')),
