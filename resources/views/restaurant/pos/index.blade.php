@@ -1304,49 +1304,9 @@
     <input type="hidden" name="reference_number" value="">
 </div>
 
-                        <div class="rb-field" id="rbSenderNameGroup" hidden>
-                            <label>اسم المحوّل / صاحب العملية (اختياري)</label>
-                            <input
-                                type="text"
-                                name="sender_name"
-                                value="{{ old('sender_name') }}"
-                                maxlength="150"
-                                class="rb-control"
-                                placeholder="اسم الشخص الذي قام بالدفع"
-                            >
-                        </div>
-
-                        <div class="rb-field" id="rbSenderPhoneGroup" hidden>
-                            <label>رقم جوال المحوّل (اختياري)</label>
-                            <input
-                                type="text"
-                                name="sender_phone"
-                                value="{{ old('sender_phone') }}"
-                                maxlength="50"
-                                class="rb-control"
-                                dir="ltr"
-                                placeholder="مثال: 059xxxxxxx"
-                            >
-                        </div>
-
-                        <div class="rb-field rb-field-wide" id="rbSenderAccountGroup" hidden>
-                            <label>رقم الحساب / المحفظة (اختياري)</label>
-                            <input
-                                type="text"
-                                name="sender_account_number"
-                                value="{{ old('sender_account_number') }}"
-                                maxlength="120"
-                                class="rb-control"
-                                dir="ltr"
-                                placeholder="رقم الحساب أو المحفظة (اختياري)"
-                            >
-                            <small class="rb-field-hint">
-                                يمكن إضافة بيانات المرسل عندما يقدمها العميل.
-                            </small>
-                        </div>
-
                         {{-- POS transfers are recorded against this order and cashier.
-                             Proof uploads are intentionally not part of the cashier screen. --}}
+                             Sender details and proof uploads are intentionally not part of the
+                             cashier screen: the cashier only confirms that the money arrived. --}}
                         <div class="rb-field rb-field-wide" id="rbProofGroup" hidden style="display:none!important">
                             <input type="file" name="payment_proof" disabled hidden aria-hidden="true" tabindex="-1">
                         </div>
@@ -6678,17 +6638,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const paymentMethodGroup = document.getElementById('rbPaymentMethodGroup');
     const paidAmountGroup = document.getElementById('rbPaidAmountGroup');
     const referenceGroup = document.getElementById('rbReferenceGroup');
-    const senderNameGroup = document.getElementById('rbSenderNameGroup');
-    const senderPhoneGroup = document.getElementById('rbSenderPhoneGroup');
-    const senderAccountGroup = document.getElementById('rbSenderAccountGroup');
     const proofGroup = document.getElementById('rbProofGroup');
     const manualReceiptGroup = document.getElementById('rbManualReceiptGroup');
     const manualReceipt = document.getElementById('rbManualReceipt');
 
     const referenceInput = form.querySelector('[name="reference_number"]');
-    const senderNameInput = form.querySelector('[name="sender_name"]');
-    const senderPhoneInput = form.querySelector('[name="sender_phone"]');
-    const senderAccountInput = form.querySelector('[name="sender_account_number"]');
     const proofInput = form.querySelector('[name="payment_proof"]');
 
     const checkoutModal = document.getElementById('rbCheckoutModal');
@@ -9187,9 +9141,6 @@ document.addEventListener('DOMContentLoaded', () => {
             paymentMethod.required = false;
             paidAmountGroup.hidden = true;
             referenceGroup.hidden = true;
-            senderNameGroup.hidden = true;
-            senderPhoneGroup.hidden = true;
-            senderAccountGroup.hidden = true;
             proofGroup.hidden = true;
             manualReceiptGroup.hidden = true;
             manualReceipt.required = false;
@@ -9232,30 +9183,15 @@ document.addEventListener('DOMContentLoaded', () => {
             && paymentMethod.value !== ''
             && methodType !== 'cash';
 
-        const methodRequiresReference =
-            !noImmediate
-            && selected?.dataset.reference === '1';
-
         const methodRequiresVerification =
             !noImmediate
             && selected?.dataset.verification === '1';
-
-        /*
-         * في الكاشير: أي دفع غير نقدي يجب أن يحمل بيانات العملية
-         * حتى يمكن مراجعته لاحقاً من الطلب وسجل المدفوعات.
-         */
-        const requiresReference =
-            isNonCash
-            && methodRequiresReference;
 
         // Cashier POS never requires an uploaded proof document.
         // Methods requiring verification are still processed as pending.
         const requiresProof = false;
 
         referenceGroup.hidden = true;
-        senderNameGroup.hidden = !isNonCash;
-        senderPhoneGroup.hidden = !isNonCash;
-        senderAccountGroup.hidden = !isNonCash;
         proofGroup.hidden = !requiresProof;
         // Only immediate non-cash collections need cashier confirmation.
         // Verification-required transfers stay pending for separate review.
@@ -9264,9 +9200,10 @@ document.addEventListener('DOMContentLoaded', () => {
         manualReceipt.required = cashierConfirmable;
 
         if (referenceInput) {
-            referenceInput.required = requiresReference;
-            // Never submit a number left over from another method.
-            if (!requiresReference) referenceInput.value = '';
+            // This window has no reference field, so asking for one would
+            // block every transfer. The cashier's confirmation is enough.
+            referenceInput.required = false;
+            referenceInput.value = '';
         }
 
         if (proofInput) {
@@ -9873,9 +9810,6 @@ function openCheckout(action = 'bill_payment') {
                 discount_value: discountValue.value,
                 discount_reason: discountReason.value.trim(),
                 reference_number: simpleField('reference_number'),
-                sender_name: simpleField('sender_name'),
-                sender_phone: simpleField('sender_phone'),
-                sender_account_number: simpleField('sender_account_number'),
                 notes: simpleField('notes'),
             },
         };

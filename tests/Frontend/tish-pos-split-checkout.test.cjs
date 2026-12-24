@@ -33,6 +33,19 @@ test('cash split tenders hide and disable the noncash confirmation and reference
  assert.match(view,/splitConfirmations\[i\]\.disabled = !nonCash/);
  assert.match(view,/splitConfirmations\[i\]\.parentElement\.style\.display = nonCash/);
 });
+test('a transfer needs only the cashier confirmation that the money arrived', () => {
+ const checkout = view.slice(view.indexOf('id="rbCheckoutModal"'),view.indexOf('id="rbCheckoutContinueBtn"'));
+ assert.ok(checkout.length > 0);
+ assert.doesNotMatch(checkout,/name="sender_/);
+ assert.doesNotMatch(view,/simpleField\('sender_/);
+ assert.match(checkout,/name="payment_received_confirmed" value="1" id="rbManualReceipt"/);
+ // The reference field is not on this screen: requiring it blocks every transfer.
+ assert.match(checkout,/<input type="hidden" name="reference_number" value="">/);
+ assert.doesNotMatch(view,/referenceInput\.required = (?!false)/);
+ assert.match(view,/const cashierConfirmable = isNonCash;/);
+ assert.match(view,/manualReceipt\.required = cashierConfirmable;/);
+ assert.match(view,/nonCashPayment && manualReceipt\.required && !manualReceipt\.checked/);
+});
 test('invoice and print cannot silently bypass immediate settlement', () => {
  assert.match(request,/\$this->input\('pos_action'\) === 'bill_print'/);
  assert.match(request,/\$arrangement !== PaymentArrangement::PayNow->value/);
