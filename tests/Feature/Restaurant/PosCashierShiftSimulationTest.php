@@ -742,6 +742,18 @@ class PosCashierShiftSimulationTest extends TestCase
         $this->assertEquals(8, $order->total_amount);
         $this->assertEquals(8, $order->payments()->sole()->amount);
         $this->assertEquals(8, $order->invoice?->total_amount);
+
+        // The printed receipt says it once, and says when the money arrived once.
+        $receipt = fn () => $this->get(route('restaurant.pos.orders.invoice-print', ['order' => $order, 'format' => 'thermal', 'preview' => 1]))
+            ->assertOk()->getContent();
+        $html = $receipt();
+        $this->assertStringContainsString('<bdi>-2.00</bdi>', $html);
+        $this->assertSame(1, substr_count($html, '<div class="status">'));
+        $this->assertStringNotContainsString('Channel discount', $html);
+
+        // A sales channel's own discount is printed on its own line.
+        $order->forceFill(['channel_discount_amount' => 1.5])->saveQuietly();
+        $this->assertStringContainsString('<bdi>-1.50</bdi>', $receipt());
     }
 
     #[Test]
@@ -1490,6 +1502,68 @@ class PosCashierShiftSimulationTest extends TestCase
         $this->assertSame('cancelled', $order->fresh()->invoice->statusValue());
         $this->assertDatabaseCount('refunds', 1);
         $this->assertDatabaseCount('payments', 1);
+    }
+
+    #[Test]
+    public function a_paid_order_is_refunded_and_cancelled_in_one_step_or_not_at_all(): void
+    {
+        $f = $this->fixture(5);
+        $this->grantConfirmedCancellation($f['cashier']);
+        $f['cashier']->givePermissionTo(Permission::findOrCreate('orders.view', 'web'));
+        $this->actingAs($f['cashier']->fresh());
+        $p = $f['products'][0];
+        $this->postJson(route('restaurant.pos.orders.store'),
+            $this->orderPayload($f, [['product_id' => $p->id, 'quantity' => 1]]))->assertCreated();
+        $order = Order::query()->sole();
+        $payment = $order->payments()->sole();
+        $account = \App\Models\LocationPaymentAccount::query()->create([
+            'location_id' => $f['branch']->id, 'payment_method_id' => $f['method']->id,
+            'name' => 'حساب الصرف', 'account_holder_name' => 'Test restaurant', 'account_number' => 'TEST-CANCEL',
+            'is_active' => true, 'can_disburse' => true, 'is_customer_visible' => false,
+        ]);
+        $via = $f['method']->id.':'.$account->id;
+        $send = fn (array $change = []) => $this->postJson(route('orders.cancel', $order), $change + [
+            'cancellation_reason' => 'طلب تجريبي', 'stock_disposition' => 'auto', 'expected_refund' => 10,
+            'refund_confirmed' => 1, 'refund_via' => [$payment->id => $via],
+        ]);
+        $untouched = function () use ($order): void {
+            $this->assertSame('confirmed', $order->fresh()->statusValue());
+            $this->assertDatabaseCount('refunds', 0);
+        };
+
+        foreach (['payments.refund', 'payments.record', 'invoices.view', 'invoices.cancel'] as $name) {
+            Permission::findOrCreate($name, 'web');
+        }
+        // Without the refund permission the window says why, and nothing passes.
+        $this->get(route('orders.show', $order))->assertOk()->assertSee('data-cancel-blocked', false);
+        $send()->assertForbidden();
+        $untouched();
+
+        $f['cashier']->givePermissionTo(Permission::findOrCreate('payments.refund', 'web'));
+        $this->actingAs($f['cashier']->fresh());
+        $this->get(route('orders.show', $order))->assertOk()
+            ->assertDontSee('data-cancel-blocked', false)->assertSee('value="'.$via.'"', false);
+        $send(['refund_confirmed' => 0])->assertJsonValidationErrors('refund_confirmed');
+        $send(['expected_refund' => 9])->assertJsonValidationErrors('expected_refund');
+        $send(['refund_via' => [$payment->id => $f['method']->id.':0']])->assertJsonValidationErrors('refund_via');
+        $this->postJson(route('orders.cancel', $order), ['cancellation_reason' => 'طلب تجريبي'])
+            ->assertJsonValidationErrors('order');
+        $untouched();
+
+        // The refund passes but the cancellation does not: the refund goes too.
+        $send(['stock_disposition' => 'waste'])->assertForbidden();
+        $untouched();
+        $this->assertSame('confirmed', $payment->fresh()->statusValue());
+
+        $send()->assertOk()->assertJson(['ok' => true, 'status' => 'cancelled']);
+        $send()->assertForbidden();
+        $this->assertSame('cancelled', $order->fresh()->statusValue());
+        $this->assertSame('cancelled', $order->fresh()->invoice->statusValue());
+        $this->assertSame('refunded', $payment->fresh()->statusValue());
+        $refund = $payment->refunds()->sole();
+        $this->assertEquals(10, $refund->amount);
+        $this->assertEquals($account->id, $refund->source_payment_account_id);
+        $this->assertEquals(5, Inventory::query()->where('product_id', $p->id)->sole()->quantity);
     }
 
     #[Test]

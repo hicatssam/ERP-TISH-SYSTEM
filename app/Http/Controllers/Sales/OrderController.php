@@ -14,6 +14,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Orders\OrderService;
+use App\Services\Orders\PaidOrderCancellationService;
 use App\Services\Restaurant\RestaurantTableService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +27,8 @@ class OrderController extends Controller
 {
     public function __construct(
         private OrderService $orderService,
-        private RestaurantTableService $restaurantTables
+        private RestaurantTableService $restaurantTables,
+        private PaidOrderCancellationService $paidCancellation
     ) {}
 
     public function index(Request $request)
@@ -542,8 +544,12 @@ class OrderController extends Controller
                 ->header('Cache-Control', 'private, no-store');
         }
 
+        $cancelRefund = $request->user()->can('cancel', $order)
+            ? $this->paidCancellation->options($order, $request->user()) : null;
+
         return view('sales.orders.show', compact(
             'order',
+            'cancelRefund',
             'bankPaymentMethods',
             'bankPaymentAccounts',
             'refundPaymentMethods',
@@ -729,13 +735,15 @@ class OrderController extends Controller
             $request->user()
         );
 
-        $updatedOrder = $this->orderService->cancelOrder(
-            $order,
-            $request->validated('cancellation_reason'),
-            $request->user(),
-            $request->validated('stock_disposition'),
-            $request->validated('line_dispositions', [])
-        );
+        $updatedOrder = $request->validated('expected_refund') !== null
+            ? $this->paidCancellation->cancel($request, $order, $request->user(), $request->validated())
+            : $this->orderService->cancelOrder(
+                $order,
+                $request->validated('cancellation_reason'),
+                $request->user(),
+                $request->validated('stock_disposition'),
+                $request->validated('line_dispositions', [])
+            );
 
         $this->releaseCustomerMenuTableIfIdle(
             $updatedOrder,

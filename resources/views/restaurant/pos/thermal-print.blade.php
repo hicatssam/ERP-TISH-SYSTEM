@@ -1888,9 +1888,10 @@
 <div class="line"><span class="bi-label">المجموع الفرعي / <span class="en" lang="en">Subtotal</span></span><bdi>{{ $money($invoice->subtotal) }}</bdi></div>
 @endif
 @if((float)$invoice->tax_amount>0)<div class="line"><span class="bi-label">الضريبة / <span class="en" lang="en">Tax</span></span><bdi>{{ $money($invoice->tax_amount) }}</bdi></div>@endif
+@if((float)$invoice->discount_amount>0)<div class="line discount-line"><span class="bi-label">الخصم / <span class="en" lang="en">Discount</span></span><bdi>-{{ $money($invoice->discount_amount) }}</bdi></div>@endif
+@if((float)$order->channel_discount_amount>0)<div class="line discount-line"><span class="bi-label">خصم القناة / <span class="en" lang="en">Channel discount</span></span><bdi>-{{ $money($order->channel_discount_amount) }}</bdi></div>@endif
 <div class="line total"><span class="bi-label">الإجمالي / <span class="en" lang="en">Grand total</span></span><bdi>{{ $money($invoice->total_amount) }} {{ $currency }}</bdi></div>
 @if(($refund['refunded'] ?? 0)>0)<div class="line"><span class="bi-label">المسترد / <span class="en" lang="en">Refunded</span></span><bdi>{{ $money($refund['refunded']) }}</bdi></div>@endif
-<div class="line discount-line"><span class="bi-label">الخصم / <span class="en" lang="en">Discount</span></span><bdi>{{ $money($invoice->discount_amount) }}</bdi></div>
 <div class="line"><span class="bi-label">صافي المدفوع / <span class="en" lang="en">Net paid</span></span><bdi>{{ $money($invoice->paid_amount) }}</bdi></div>
 @if($invoice->isActive() && (float)$invoice->remaining_amount>0)<div class="line"><span class="bi-label">المتبقي / <span class="en" lang="en">Balance due</span></span><bdi>{{ $money($invoice->remaining_amount) }}</bdi></div>@endif
 @foreach($order->payments as $payment)
@@ -2017,9 +2018,6 @@ if (
         <bdi>0.00</bdi>
     </div>
 
-<?php else: ?>
-
-    <div class="status">{{ $paymentLabel }} / <span class="en" lang="en">{{ $paymentEn }}</span></div>
 <?php endif; ?>
 <div class="line" style="border-top:1px dashed #111;
         padding:2px 0;font-size:8.5px;font-weight:700;">

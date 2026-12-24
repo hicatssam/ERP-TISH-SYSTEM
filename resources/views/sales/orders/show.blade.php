@@ -1228,9 +1228,9 @@
 
             id="cancelOrderModal"
 
-            class="order-modal {{ $errors->has('cancellation_reason') ? 'is-open' : '' }}"
+            class="order-modal {{ $errors->hasAny(['cancellation_reason', 'expected_refund', 'refund_confirmed', 'refund_via']) ? 'is-open' : '' }}"
 
-            aria-hidden="{{ $errors->has('cancellation_reason') ? 'false' : 'true' }}"
+            aria-hidden="{{ $errors->hasAny(['cancellation_reason', 'expected_refund', 'refund_confirmed', 'refund_via']) ? 'false' : 'true' }}"
 
             onclick="closeOrderActionModalFromBackdrop(event, 'cancelOrderModal')"
 
@@ -1422,8 +1422,33 @@
                                         });
                                     });
                                 </script>
-                                <small class="text-muted">استرد صافي التحصيل أولًا. سجل الهدر فقط للمواد التي أُتلفت فعليًا. يتحقق النظام من حالة المطبخ قبل إرجاع أي صنف.</small>
+                                <small class="text-muted">سجل الهدر فقط للمواد التي أُتلفت فعليًا. يتحقق النظام من حالة المطبخ قبل إرجاع أي صنف.</small>
                                 @error('stock_disposition')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        @endif
+
+                        @if($cancelRefund)
+                            <div class="form-group" id="cancelRefund">
+                                @if($cancelRefund['blocked'])
+                                    <div class="invalid-feedback" style="display:block" data-cancel-blocked>الطلب مدفوع (₪{{ number_format($cancelRefund['total'], 2) }}). {{ $cancelRefund['blocked'] }}</div>
+                                @else
+                                    <input type="hidden" name="expected_refund" value="{{ number_format($cancelRefund['total'], 2, '.', '') }}">
+                                    @foreach($cancelRefund['payments'] as $paid)
+                                        <label class="form-label" for="refund_via_{{ $paid['id'] }}">مدفوع ₪{{ number_format($paid['amount'], 2) }} ({{ $paid['name'] }}) — كيف أعدت المبلغ؟ *</label>
+                                        <select class="form-select" id="refund_via_{{ $paid['id'] }}" name="refund_via[{{ $paid['id'] }}]" required>
+                                            @foreach($paid['choices'] as $value => $label)
+                                                <option value="{{ $value }}" @selected(old('refund_via.'.$paid['id']) === $value)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                    @endforeach
+                                    <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:700">
+                                        <input type="checkbox" name="refund_confirmed" value="1" required style="width:20px;height:20px;flex:none">
+                                        <span>أعدت ₪{{ number_format($cancelRefund['total'], 2) }} للزبون</span>
+                                    </label>
+                                    @foreach(['expected_refund', 'refund_confirmed', 'refund_via'] as $field)
+                                        @error($field)<div class="invalid-feedback" style="display:block">{{ $message }}</div>@enderror
+                                    @endforeach
+                                @endif
                             </div>
                         @endif
 
@@ -1452,11 +1477,9 @@
                             class="btn btn-danger"
 
                             type="submit"
-
+                            @disabled($cancelRefund['blocked'] ?? null)
                         >
-
-                            تأكيد الإلغاء
-
+                            {{ $cancelRefund ? 'إرجاع ₪'.number_format($cancelRefund['total'], 2).' وإلغاء الطلب' : 'تأكيد الإلغاء' }}
                         </button>
 
                     </div>

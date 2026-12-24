@@ -6699,6 +6699,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? Number(discountValue.value) > sensitiveDiscountPercentage
                 : Number(discountValue.value) > sensitiveDiscountFixed);
     }
+    // A typed value is a discount even when its type was not chosen first.
+    discountValue?.addEventListener('input', () => {
+        if (discountType.value !== 'none' || !(Number(discountValue.value) > 0)) return;
+        const type = ['fixed', 'percentage'].find(value =>
+            Array.from(discountType.options).some(option => option.value === value && !option.disabled));
+        if (type) discountType.value = type;
+    });
     [discountType, discountValue].forEach(field => {
         field?.addEventListener('input', syncDiscountReason);
         field?.addEventListener('change', syncDiscountReason);
@@ -13190,6 +13197,15 @@ async function submitOrder(action) {
         if (!checkoutModal.hasAttribute('data-tish-mini')) return;
         event.preventDefault();event.stopImmediatePropagation();
     },true);
+    // The reason is asked for here, not later in the payment window.
+    tishMiniClose?.addEventListener('click', event => {
+        if (checkoutModal.getAttribute('data-tish-mini') !== 'rbDiscountType' || discountReasonGroup.hidden
+            || Array.from(discountReason.value.trim()).length >= 8) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showCheckoutError('اكتب سبب الخصم بثمانية أحرف على الأقل.', 'discount_reason');
+        discountReason.focus();
+    }, true);
     document.getElementById('tishCheckoutShortcuts')?.addEventListener('click', e => {
         const button = e.target.closest('[data-tish-checkout-focus]');
         if (!button) return;
@@ -17201,7 +17217,9 @@ const url = safeUrl(link.href);
 
                     dialog.style.setProperty(
                         'height',
-                        'min(380px, calc(100dvh - 24px))',
+                        modal.querySelector('#cancelRefund')
+                            ? 'min(590px, calc(100dvh - 24px))'
+                            : 'min(420px, calc(100dvh - 24px))',
                         'important'
                     );
 
@@ -17214,11 +17232,12 @@ const url = safeUrl(link.href);
 
                     cancelError.setAttribute('role','alert');
                     cancelError.style.cssText =
-                        'color:#b91c1c;font-size:12px;white-space:pre-line';
+                        'flex:0 0 auto;padding:0 12px 8px;color:#b91c1c;font-size:13px;font-weight:700;white-space:pre-line';
 
+                    // Above the buttons, never below the visible part of the form.
                     modal.querySelector(
-                        '.order-modal-body'
-                    ).appendChild(cancelError);
+                        '.order-modal-footer'
+                    ).before(cancelError);
 
                     let cancelSending = false;
                     let cancelBlocked = false;
