@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Inventory;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Services\Inventory\InventoryReconciliationReviewService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -19,61 +18,10 @@ class InventoryReconciliationController extends Controller
         );
     }
 
-    public function index(Request $request)
+    /** Counting has one page. This older screen only ever kept drafts, so its links lead there. */
+    public function index()
     {
-        $this->access($request);
-
-        $documents = DB::table('inventory_reconciliations')
-            ->where('location_id', 1)
-            ->orderByDesc('id')
-            ->get();
-
-        $document = $request->filled('document')
-            ? $documents->firstWhere(
-                'id', (int) $request->query('document')
-            )
-            : $documents->firstWhere('status', 'draft');
-
-        if ($request->filled('document') && !$document) {
-            abort(404);
-        }
-
-        $items = collect();
-
-        if ($document) {
-            $items = DB::table(
-                'inventory_reconciliation_items as i'
-            )
-                ->join('products as p', 'p.id', '=', 'i.product_id')
-                ->where('i.reconciliation_id', $document->id)
-                ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
-                ->select(
-                    'i.*',
-                    'p.name',
-                    'p.name_ar',
-                    'p.unit',
-                    'p.tracks_batch',
-                    'p.tracks_expiry',
-                    'u.name_ar as unit_name',
-                    'u.allow_decimal',
-                    'u.precision as unit_precision'
-                )
-                ->orderBy('p.name_ar')
-                ->get();
-        }
-
-        return view(
-            'inventory.reconciliation.index',
-            [
-                'documents' => $documents,
-                'document' => $document,
-                'items' => $items,
-                'review' => $document
-                    ? app(InventoryReconciliationReviewService::class)
-                        ->review($document->id)
-                    : null,
-            ]
-        );
+        return to_route('inventory.entry');
     }
 
     public function store(Request $request)

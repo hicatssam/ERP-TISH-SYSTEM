@@ -89,6 +89,7 @@
         <button type="button" class="iv-chip" data-se-filter="left" aria-pressed="false">لم تُجرد <b id="seLeft">{{ $rows->count() }}</b></button>
         <button type="button" class="iv-chip" data-se-filter="edited" aria-pressed="false">كتبتها <b id="seTyped">0</b></button>
         <button type="button" class="iv-chip" data-se-filter="empty" aria-pressed="false">بلا رصيد <b>{{ $rows->where('quantity', '<=', 0)->count() }}</b></button>
+        @if($rows->where('repair', true)->isNotEmpty())<button type="button" class="iv-chip" data-se-filter="repair" aria-pressed="false">صلاحيتها تحتاج ضبط <b>{{ $rows->where('repair', true)->count() }}</b></button>@endif
         <button type="button" class="iv-chip" data-se-filter="cost" aria-pressed="false">بلا تكلفة <b>{{ $rows->where('cost', '<=', 0)->count() }}</b></button>
     </div>
     <div class="se-progress" role="progressbar" aria-label="تقدم الجرد" aria-valuemin="0" aria-valuemax="{{ $rows->count() }}" id="seProgress"><i></i></div>
@@ -104,11 +105,13 @@
         <tr class="se-category"><th colspan="5">{{ $category }}</th></tr>
         @foreach($items as $row)
             <tr data-se-row data-id="{{ $row['id'] }}" data-name="{{ $row['name'] }} {{ $row['sku'] }}"
-                data-quantity="{{ $row['quantity'] }}" data-pending="{{ $row['pending'] }}" data-cost="{{ $row['cost'] }}">
+                data-quantity="{{ $row['quantity'] }}" data-pending="{{ $row['pending'] }}" data-cost="{{ $row['cost'] }}"
+                @if($row['repair']) data-repair data-dated="{{ $row['dated'] }}" @endif>
                 <td><strong>{{ $row['name'] }}</strong><span class="se-problem" data-se-problem></span></td>
                 <td class="se-system">
                     <span dir="ltr" data-se-quantity>{{ rtrim(rtrim(number_format($row['quantity'], 3, '.', ''), '0'), '.') }}</span> <span class="iv-muted">{{ $row['unit'] }}<span class="iv-only-phone"> في النظام</span></span>
                     <small data-se-pending @if($row['pending'] <= 0) hidden @endif>باع الكاشير منها <span dir="ltr">{{ rtrim(rtrim(number_format($row['pending'], 3, '.', ''), '0'), '.') }}</span> ولم تُخصم بعد</small>
+                    @if($row['repair'])<small>تواريخ صلاحيتها ناقصة أو لا تطابق الرصيد، والجرد يضبطها</small>@endif
                 </td>
                 <td class="se-shelf"><div class="se-count"><input class="form-input" type="number" min="0" step="{{ $row['whole'] ? '1' : '0.001' }}" inputmode="decimal" data-se-actual aria-label="الموجود على الرف من {{ $row['name'] }}">
                     @if($row['quantity'] > 0 && $row['pending'] <= 0)<button type="button" class="se-same" data-se-same>مطابق</button>@endif</div></td>
@@ -116,7 +119,7 @@
                 <td class="se-cost">
                     <input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" data-se-cost value="{{ $row['cost'] > 0 ? $row['cost'] : '' }}" aria-label="تكلفة وحدة {{ $row['name'] }}">
                     @if($row['expiry'])
-                        <label data-se-expiry hidden><small>انتهاء الكمية الزائدة</small><input class="form-input" type="date" min="{{ now()->addDay()->toDateString() }}"></label>
+                        <label data-se-expiry hidden><small>{{ $row['repair'] ? 'تاريخ انتهاء الموجود' : 'انتهاء الكمية الزائدة' }}</small><input class="form-input" type="date" min="{{ now()->addDay()->toDateString() }}"></label>
                     @endif
                 </td>
             </tr>
@@ -164,7 +167,9 @@
         label.textContent = !isEdited ? '' : Math.abs(difference) < 0.0005 ? 'مطابق' : (difference > 0 ? '+' : '') + show(difference);
         label.className = 'se-diff' + (difference > 0.0005 ? ' up' : difference < -0.0005 ? ' down' : '');
         const expiry = part(row, 'expiry');
-        if (expiry) expiry.hidden = difference <= 0.0005;
+        // With batches to put right, a date is needed for whatever no dated batch covers.
+        if (expiry) expiry.hidden = 'repair' in row.dataset
+            ? !isEdited || actual(row) - Number(row.dataset.dated) <= 0.0005 : difference <= 0.0005;
         row.classList.toggle('needs-cost', difference > 0.0005 || (isEdited && actual(row) > 0 && Number(row.dataset.cost) <= 0));
     }
 
@@ -201,6 +206,7 @@
             const matches = filter === 'all'
                 || (filter === 'empty' && Number(row.dataset.quantity) <= 0)
                 || (filter === 'cost' && Number(row.dataset.cost) <= 0)
+                || (filter === 'repair' && 'repair' in row.dataset)
                 || (filter === 'edited' && edited(row))
                 || (filter === 'left' && !edited(row));
             row.hidden = !matches || (words !== '' && !row.dataset.name.toLowerCase().includes(words));

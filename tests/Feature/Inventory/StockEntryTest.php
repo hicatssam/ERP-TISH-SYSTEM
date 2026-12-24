@@ -257,6 +257,69 @@ class StockEntryTest extends TestCase
     }
 
     #[Test]
+    public function a_count_puts_batches_right_when_they_disagree_with_the_balance(): void
+    {
+        $milk = $this->material('Milk', ['tracks_expiry' => true]);
+        $soon = today()->addDays(5)->toDateString();
+        $later = today()->addDays(20)->toDateString();
+        $this->save([$this->row($milk, 5, 4, ['expiry_date' => $soon])])->assertOk();
+        $this->save([$this->row($milk, 8, 4, ['expiry_date' => $later])])->assertOk();
+        $held = fn (): array => InventoryBatch::query()->orderBy('id')->pluck('available_quantity')->map(fn ($q) => (float) $q)->all();
+        $agree = fn (): bool => ! app(TishUsableStockService::class)->inspect($this->branch->id, $milk->id)['batch_mismatch'];
+        $first = InventoryBatch::query()->orderBy('id')->first();
+
+        // The batches say 12 and the balance 8: only a manager settles it, and nothing changes before that.
+        $first->update(['available_quantity' => 9]);
+        $counter = User::factory()->create();
+        $counter->employee->locations()->attach($this->branch->id, ['is_primary' => true]);
+        $counter->givePermissionTo(Permission::findOrCreate('inventory.count', 'web'));
+        $refused = $this->save([$this->row($milk, 8)], $counter)->assertStatus(422);
+        $this->assertStringContainsString('المدير فقط', $refused->json('message'));
+        $this->assertSame([9.0, 3.0], $held());
+
+        // The shelf matches the balance: the batches follow, with no movement and no value change.
+        $accounts = $this->accounts();
+        $this->actingAs($this->admin)->get(route('inventory.entry'))->assertOk()->assertSee('data-dated="12"', false);
+        $this->save([$this->row($milk, 8)])->assertOk()->assertJson(['changed' => 1]);
+        $this->assertSame([5.0, 3.0], $held());
+        $this->assertTrue($agree());
+        $this->assertSame(2, StockMovement::query()->count());
+        $this->assertSame($accounts, $this->accounts());
+        $this->assertStringContainsString('"available_quantity":"9', (string) DB::table('inventory_reconciliation_items')->latest('id')->value('batch_snapshot'));
+
+        // The batches hold less than the shelf: the rest needs its date, then becomes a batch.
+        $first->refresh()->update(['available_quantity' => 1]);
+        $refused = $this->save([$this->row($milk, 6)])->assertStatus(422);
+        $this->assertStringContainsString('تاريخ انتهاء', $refused->json('message'));
+        $this->assertSame([1.0, 3.0], $held());
+        $this->assertSame(8.0, (float) $this->balance($milk)->quantity);
+        $this->save([$this->row($milk, 6, null, ['expiry_date' => $later])])->assertOk();
+        $this->assertSame([1.0, 3.0, 2.0], $held());
+        $this->assertSame(6.0, (float) $this->balance($milk)->quantity);
+        $this->assertSame($accounts['1200'] - 8.0, $this->accounts()['1200']);
+
+        // More on the shelf than either says, and a batch that never had a date.
+        InventoryBatch::query()->latest('id')->first()->update(['expiry_date' => null]);
+        $this->save([$this->row($milk, 10, 4, ['expiry_date' => $later])])->assertOk();
+        $this->assertSame([1.0, 3.0, 0.0, 6.0], $held());
+        $this->assertSame(10.0, (float) $this->balance($milk)->quantity);
+        $this->assertTrue($agree());
+        $this->assertSame(0, InventoryBatch::query()->whereNull('expiry_date')->where('available_quantity', '>', 0)->count());
+    }
+
+    #[Test]
+    public function older_count_pages_lead_to_the_one_count_page(): void
+    {
+        $this->actingAs($this->admin);
+        $this->get('/inventory/reconciliation')->assertRedirect(route('inventory.entry'));
+        $this->get(route('stock-counts.create'))->assertRedirect(route('inventory.entry'));
+        $this->get(route('stock-counts.index'))->assertOk()->assertSee(route('inventory.entry'), false)
+            ->assertDontSee(route('stock-counts.create'), false);
+        $this->get(route('inventory.movements'))->assertOk()
+            ->assertSee(route('stock-counts.index'), false)->assertSee(route('inventory.opening-stock.index'), false);
+    }
+
+    #[Test]
     public function waste_leaves_the_stock_once_at_its_cost(): void
     {
         $milk = $this->material('Milk', ['tracks_expiry' => true]);

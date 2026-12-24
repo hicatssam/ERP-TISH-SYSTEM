@@ -44,7 +44,7 @@
         @if($aside || abs($row['on_hand'] - $row['available']) > 0.0005)
             <p class="iv-muted">في النظام <span class="iv-num">{{ $fmt($row['on_hand']) }}</span>@foreach($aside as $label => $quantity) · {{ $label }} <span class="iv-num">{{ $fmt($quantity) }}</span>@endforeach</p>
         @endif
-        @if($row['batch_mismatch'])<p class="iv-bad">الرصيد لا يطابق الدفعات، ويحتاج تسوية من الجرد التأسيسي.</p>@endif
+        @if($row['batch_mismatch'])<p class="iv-bad">تواريخ الصلاحية المسجلة لا تطابق الرصيد. <a href="{{ route('inventory.entry') }}">اجرد المادة</a> ليضبطها النظام.</p>@endif
     </div>
 
     <div class="iv-facts">

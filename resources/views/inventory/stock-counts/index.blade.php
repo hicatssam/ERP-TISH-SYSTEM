@@ -5,33 +5,15 @@
 
 @section('content')
 
-@if(auth()->user()->isAdmin() &&
-    auth()->user()->can('inventory.count'))
-<div style="margin-bottom:14px">
-    <a href="{{ route('inventory.reconciliation.index') }}"
-       style="display:inline-block;background:#851337;
-       color:white;padding:10px 16px;border-radius:8px;
-       text-decoration:none;font-weight:600">
-       الجرد والتسوية التأسيسية
-    </a>
-</div>
-@endif
-
 <div class="page-header">
     <div class="page-header-text">
-        <h1 class="page-heading">جلسات جرد المخزون</h1>
-        <p class="page-subheading">إدارة ومتابعة عمليات الجرد الدورية</p>
+        <h1 class="page-heading">جلسات الجرد السابقة</h1>
+        <p class="page-subheading">سجل للاطلاع. الجرد الجديد من صفحة إدخال وجرد المخزون.</p>
     </div>
 
     <div class="page-header-actions">
         @can('inventory.count')
-            <a href="{{ route('stock-counts.create') }}" class="btn btn-gold">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="12" y1="5" x2="12" y2="19"/>
-                    <line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
-                بدء جرد جديد
-            </a>
+            <a href="{{ route('inventory.entry') }}" class="btn btn-gold">إدخال وجرد المخزون</a>
         @endcan
     </div>
 </div>
@@ -266,7 +248,7 @@
                                     <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
                                 </svg>
                                 <h3>لا توجد عمليات جرد</h3>
-                                <p>ابدأ جردة جديدة للمخزون من الزر أعلاه</p>
+                                <p>الجرد الجديد من صفحة إدخال وجرد المخزون</p>
                             </div>
                         </td>
                     </tr>

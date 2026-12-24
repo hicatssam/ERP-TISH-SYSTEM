@@ -11,6 +11,7 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Finance\GeneralLedgerIntegrationService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +48,9 @@ class StockEntryService
      * Sales the POS made while stock was short are kept aside as pending. What is on
      * the shelf is already without them, so the count settles those of completed
      * orders. Orders still open keep theirs.
+     *
+     * A followed material whose batches do not add up to its balance is put right by the
+     * same count: afterwards both equal what is on the shelf.
      *
      * @param list<array{product_id:int, actual_quantity:float, seen_quantity:float, seen_pending:float, unit_cost?:?float, expiry_date?:?string}> $rows
      * @return array{document_id:?int, changed:int, settled:int}
@@ -94,7 +98,13 @@ class StockEntryService
                 $cost = round((float) ($row['unit_cost'] ?? 0), 4) ?: $costBefore;
                 $settled = $this->completed($pending);
 
-                $this->assertCountable($product, $locationId, $target, $stock, $index);
+                $this->assertCountable($product, $target, $stock, $index);
+                $batches = $this->tracked($product) ? $this->batches($locationId, $product->id) : collect();
+                $repair = $this->needsRepair($product, $batches, $before, $row['expiry_date'] ?? null);
+
+                if ($repair && ! $actor->isAdmin()) {
+                    $this->fail($index, $product, 'رصيدها لا يطابق دفعاتها، ويضبطها المدير فقط.');
+                }
 
                 if ($pending !== [] && $settled !== [] && ! $actor->isAdmin()) {
                     $this->fail($index, $product, 'عليها مبيعات كاشير معلّقة، ويسوّيها المدير فقط.');
@@ -102,7 +112,7 @@ class StockEntryService
                 // A balance that never had a cost gets one even if its quantity is right.
                 $setsCost = $this->same($difference, 0) && $target > 0 && $costBefore <= 0 && $cost > 0;
 
-                if ($this->same($difference, 0) && $settled === [] && ! $setsCost) {
+                if ($this->same($difference, 0) && $settled === [] && ! $setsCost && ! $repair) {
                     continue;
                 }
                 if ($target > 0 && $difference > 0 && $cost <= 0) {
@@ -111,17 +121,22 @@ class StockEntryService
 
                 $documentId ??= $this->document($locationId, $note, $actor);
                 $firstEntry = ! $this->everReceived($locationId, $product->id);
-                $itemId = $this->line($documentId, $product->id, $before, $costBefore, $target, $cost, $pending, $actor);
+                $itemId = $this->line($documentId, $product->id, $before, $costBefore, $target, $cost, $pending, $actor,
+                    $repair ? $batches : null);
                 $soldQuantity = $this->settle($documentId, $itemId, $settled, $actor);
                 $settledCount += count($settled);
 
+                if ($repair) {
+                    $this->rebuildBatches($product, $locationId, $batches, $target, $cost, $row['expiry_date'] ?? null, $documentId, $index);
+                }
+
                 if ($difference > 0) {
                     $this->add($product, $locationId, $difference, $cost, $row['expiry_date'] ?? null,
-                        $firstEntry, $documentId, $itemId, $index, $actor);
+                        $firstEntry, $documentId, $itemId, $index, $actor, ! $repair);
                 } elseif ($difference < 0) {
                     $this->take($product, $locationId, -$difference, MovementReason::StockCountAdjustment,
                         'inventory_reconciliations', $documentId, "stock-entry:{$documentId}:{$itemId}",
-                        $note, $actor);
+                        $note, $actor, ! $repair);
                 } elseif ($setsCost) {
                     $this->inventory->setMissingUnitCost($locationId, $product->id, $cost, $actor->id);
                 }
@@ -184,21 +199,13 @@ class StockEntryService
 
     private function add(
         Product $product, int $locationId, float $quantity, float $cost, ?string $expiry,
-        bool $firstEntry, int $documentId, int $itemId, int $index, User $actor
+        bool $firstEntry, int $documentId, int $itemId, int $index, User $actor, bool $toBatch = true
     ): void {
         $batchId = null;
         $unitCost = number_format($cost, 4, '.', '');
 
-        if ($this->tracked($product)) {
-            if ($product->tracks_expiry && ! $expiry) {
-                $this->fail($index, $product, 'اكتب تاريخ انتهاء الكمية الزائدة.');
-            }
-            $batchId = InventoryBatch::query()->create([
-                'product_id' => $product->id, 'location_id' => $locationId,
-                'batch_number' => "INV-{$documentId}-{$product->id}", 'expiry_date' => $expiry,
-                'received_quantity' => $quantity, 'available_quantity' => $quantity,
-                'unit_cost' => $unitCost, 'base_unit_cost' => $unitCost,
-            ])->id;
+        if ($toBatch && $this->tracked($product)) {
+            $batchId = $this->newBatch($product, $locationId, $quantity, $unitCost, $expiry, $documentId, $index)->id;
         }
 
         $this->inventory->increase(
@@ -216,20 +223,79 @@ class StockEntryService
         );
     }
 
+    private function newBatch(
+        Product $product, int $locationId, float $quantity, string $unitCost, ?string $expiry, int $documentId, int $index
+    ): InventoryBatch {
+        if ($product->tracks_expiry && ! $expiry) {
+            $this->fail($index, $product, 'اكتب تاريخ انتهاء الكمية الزائدة.');
+        }
+
+        return InventoryBatch::query()->create([
+            'product_id' => $product->id, 'location_id' => $locationId,
+            'batch_number' => "INV-{$documentId}-{$product->id}", 'expiry_date' => $expiry,
+            'received_quantity' => $quantity, 'available_quantity' => $quantity,
+            'unit_cost' => $unitCost, 'base_unit_cost' => $unitCost,
+        ]);
+    }
+
+    /** @return Collection<int, InventoryBatch> the batch that expires first comes first */
+    private function batches(int $locationId, int $productId): Collection
+    {
+        return InventoryBatch::query()->where('location_id', $locationId)->where('product_id', $productId)
+            ->where('available_quantity', '!=', 0)
+            ->orderByRaw('expiry_date IS NULL')->orderBy('expiry_date')->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /** Batches that disagree with the balance, or that wait for the expiry date now written. */
+    private function needsRepair(Product $product, Collection $batches, float $balance, ?string $expiry): bool
+    {
+        if (! $this->tracked($product)) {
+            return false;
+        }
+
+        return ! $this->same($batches->sum(fn ($batch) => (float) $batch->available_quantity), $balance)
+            || ($product->tracks_expiry && $expiry && $batches->contains(fn ($batch) => $batch->expiry_date === null));
+    }
+
+    /**
+     * Make the batches add up to the counted quantity. What is gone left the batch that
+     * expires first; what no dated batch covers becomes a batch of this count. The balance
+     * itself still moves only through InventoryService.
+     */
+    private function rebuildBatches(
+        Product $product, int $locationId, Collection $batches, float $target, float $cost, ?string $expiry, int $documentId, int $index
+    ): void {
+        $usable = fn (InventoryBatch $batch): bool => (float) $batch->available_quantity > 0
+            && ! ($product->tracks_expiry && $batch->expiry_date === null);
+        $covered = round($batches->filter($usable)->sum(fn ($batch) => (float) $batch->available_quantity), 3);
+        $extra = max(0.0, round($covered - $target, 3));
+
+        foreach ($batches as $batch) {
+            $held = (float) $batch->available_quantity;
+            $gone = $usable($batch) ? min($held, $extra) : $held;
+            $extra = $usable($batch) ? round($extra - $gone, 3) : $extra;
+            if (! $this->same($gone, 0)) {
+                $batch->update(['available_quantity' => round($held - $gone, 3)]);
+            }
+        }
+
+        if ($target - $covered > 0.0005) {
+            $this->newBatch($product, $locationId, round($target - $covered, 3), number_format($cost, 4, '.', ''),
+                $expiry, $documentId, $index);
+        }
+    }
+
     /** Tracked stock leaves the batch that expires first. */
     private function take(
         Product $product, int $locationId, float $quantity, MovementReason $reason,
-        string $referenceType, ?int $referenceId, string $key, ?string $note, User $actor
+        string $referenceType, ?int $referenceId, string $key, ?string $note, User $actor, bool $fromBatches = true
     ): void {
         $parts = [[null, $quantity]];
 
-        if ($this->tracked($product)) {
+        if ($fromBatches && $this->tracked($product)) {
             $parts = [];
             $left = $quantity;
-            $batches = InventoryBatch::query()->where('location_id', $locationId)->where('product_id', $product->id)
-                ->where('available_quantity', '>', 0)
-                ->orderByRaw('expiry_date IS NULL')->orderBy('expiry_date')->orderBy('id')->lockForUpdate()->get();
-            foreach ($batches as $batch) {
+            foreach ($this->batches($locationId, $product->id) as $batch) {
                 $part = round(min($left, (float) $batch->available_quantity), 3);
                 if ($part > 0) {
                     $parts[] = [$batch, $part];
@@ -261,7 +327,7 @@ class StockEntryService
         }
     }
 
-    private function assertCountable(?Product $product, int $locationId, float $target, ?Inventory $stock, int $index): void
+    private function assertCountable(?Product $product, float $target, ?Inventory $stock, int $index): void
     {
         if (! $product || ! $product->is_active || (! $product->is_raw_material && ! $stock)) {
             $this->fail($index, $product, 'ليست مادة مخزون مفعّلة.');
@@ -272,13 +338,6 @@ class StockEntryService
         $this->assertWholePieces($product, $target, "items.{$index}");
         if ((float) ($stock?->reserved_quantity ?? 0) > $target) {
             $this->fail($index, $product, 'الكمية أقل من المحجوز منها.');
-        }
-        if ($this->tracked($product)) {
-            $batches = (float) InventoryBatch::query()->where('location_id', $locationId)
-                ->where('product_id', $product->id)->sum('available_quantity');
-            if (! $this->same($batches, $stock?->quantity ?? 0)) {
-                $this->fail($index, $product, 'رصيدها لا يطابق دفعاتها، وتحتاج تسوية من الجرد التأسيسي.');
-            }
         }
     }
 
@@ -338,7 +397,8 @@ class StockEntryService
     }
 
     private function line(
-        int $documentId, int $productId, float $before, float $costBefore, float $target, float $cost, array $pending, User $actor
+        int $documentId, int $productId, float $before, float $costBefore, float $target, float $cost, array $pending, User $actor,
+        ?Collection $batchesBefore = null
     ): int {
         return (int) DB::table('inventory_reconciliation_items')->insertGetId([
             'reconciliation_id' => $documentId,
@@ -350,6 +410,10 @@ class StockEntryService
             'deferred_quantity' => round(array_sum(array_column($pending, 'pending_quantity')), 3),
             'counted_at' => now(),
             'counted_by' => $actor->id,
+            // What the batches said before the count put them right.
+            'batch_snapshot' => $batchesBefore?->map(fn ($batch) => $batch->only(['id', 'batch_number', 'available_quantity']) + [
+                'expiry_date' => $batch->expiry_date?->toDateString(),
+            ])->values()->toJson(),
             'status' => 'posted',
             'revision' => 1,
             'created_at' => now(),

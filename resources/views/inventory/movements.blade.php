@@ -98,5 +98,8 @@
         @endif
     </div>
     <div class="iv-noprint">{{ $movements->links() }}</div>
+    <p class="iv-muted iv-noprint">سجلات سابقة:
+        <a href="{{ route('inventory.opening-stock.index') }}">الرصيد الافتتاحي</a>
+        @can('inventory.count') · <a href="{{ route('stock-counts.index') }}">جلسات الجرد</a>@endcan</p>
 </div>
 @endsection

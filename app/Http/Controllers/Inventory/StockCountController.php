@@ -8,7 +8,6 @@ use App\Http\Requests\Inventory\StoreStockCountRequest;
 use App\Http\Requests\Inventory\UpdateStockCountRequest;
 use App\Models\Inventory;
 use App\Models\Product;
-use App\Models\Location;
 use App\Models\LocationProduct;
 use App\Models\StockCount;
 use App\Models\StockCountItem;
@@ -40,15 +39,10 @@ class StockCountController extends Controller
         return view('inventory.stock-counts.index', ['stockCounts' => $query->latest()->paginate(20)]);
     }
 
-    public function create(): View
+    /** New counts are written on the one count page; the sessions here are the older record. */
+    public function create(): RedirectResponse
     {
-        $this->authorize('create', StockCount::class);
-        $user = Auth::user();
-        $locations = $user->isAdmin()
-            ? Location::query()->active()->orderBy('name')->get()
-            : collect([$user->primaryLocation()])->filter();
-
-        return view('inventory.stock-counts.create', compact('locations'));
+        return to_route('inventory.entry');
     }
 
     public function store(StoreStockCountRequest $request): RedirectResponse

@@ -54,6 +54,9 @@ class StockEntryController extends Controller
                     'pending' => $balance['pending_pos_consumption'],
                     'cost' => (float) ($costs[$product->id] ?? 0),
                     'expiry' => (bool) $product->tracks_expiry,
+                    // Batches that do not match the balance, or have no date: this count puts them right.
+                    'repair' => $balance['batch_mismatch'] || $balance['undated'] > 0,
+                    'dated' => round($balance['batch_total'] - $balance['undated'], 3),
                 ];
             })->sortBy([['category', 'asc'], ['name', 'asc']])->values(),
             'drafts' => DB::table('opening_stock_drafts')->where('created_by', $request->user()->id)
