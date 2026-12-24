@@ -3382,6 +3382,7 @@ window.tishCollectionV72 = (() => {
         <button type="button" id="rbRefreshRecentOrders" class="rb-load-more" hidden>تحديث الطلبات والحالات</button>
         @include('restaurant.pos.partials.recent-orders')
 @include('restaurant.pos.partials.refund-window')
+@include('restaurant.pos.partials.invoice-correction')
     </div>
 
 </div>
@@ -6327,6 +6328,7 @@ body.rb-pos-mode {
 .rb-paid-table{width:100%;border-collapse:collapse;background:#fff;color:var(--rb-text);font-size:13px}
 .rb-paid-table th{padding:10px;background:var(--rb-soft);font-size:12px;text-align:start}
 .rb-paid-table td{padding:11px 10px;border-bottom:1px solid var(--rb-border);overflow-wrap:anywhere}
+.rb-paid-correct{display:block;min-height:36px;margin-top:6px;padding:4px 12px;border:1px solid var(--rb-border);border-radius:9px;background:var(--rb-soft);color:var(--rb-orange);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .rb-paid-table td:nth-child(2){font-weight:900;white-space:nowrap}
 .rb-drawer-empty{
     margin:12px 0;
@@ -11541,6 +11543,7 @@ function openCheckout(action = 'bill_payment') {
                 ${print(order.combined_print_url, 'الورقتين')}
                 ${order.open_url ? `<button type="button" class="is-main" data-unified-edit-url="${escapeHtml(order.open_url)}" data-unified-edit-order="${order.id}">فتح وتحصيل</button>` : ''}
                 ${order.collect_url ? `<button type="button" class="is-main" data-tish-transfer="${escapeHtml(order.collect_url)}" data-location="${locationId}">تحصيل الباقي</button>` : ''}
+                ${order.correct_url ? `<button type="button" data-correct-url="${escapeHtml(order.correct_url)}">تصحيح الفاتورة</button>` : ''}
                 ${order.cancel_url ? `<a class="is-danger" data-tish-direct-cancel="1" href="${escapeHtml(order.cancel_url)}">إلغاء الطلب</a>` : ''}
             </div>`;
         return card;
@@ -11557,7 +11560,8 @@ function openCheckout(action = 'bill_payment') {
             body = table.tBodies[0];
         }
         body.insertAdjacentHTML('beforeend', orders.map(order => `<tr>
-            <td>${escapeHtml(order.customer)}</td>
+            <td>${escapeHtml(order.customer)}${order.correct_url
+                ? `<button type="button" class="rb-paid-correct" data-correct-url="${escapeHtml(order.correct_url)}">تصحيح الفاتورة</button>` : ''}</td>
             <td>${money(order.paid)}</td>
             <td>${escapeHtml([...new Set(order.payments.map(payment => payment.name))].join(' + ') || '—')}</td>
         </tr>`).join(''));
