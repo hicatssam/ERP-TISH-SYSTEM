@@ -1654,6 +1654,8 @@
 @if($invoice && $tickets->isNotEmpty())<button data-print="customer">فاتورة العميل فقط / Invoice only</button><button data-print="kitchen">المطبخ فقط / Kitchen only</button>@endif
 <a href="{{ request()->fullUrlWithQuery(['width'=>$paperWidth === 80 ? 58 : 80,'preview'=>1]) }}">{{ $paperWidth === 80 ? '58 mm' : '80 mm' }}</a><button onclick="window.close()">إغلاق / Close</button></div>
 @if($invoice)
+{{-- Two copies of the invoice in one print job, each on its own page. The kitchen ticket stays single. --}}
+<?php ob_start(); ?>
 <section class="receipt customer-copy" data-document="invoice" data-density="{{ $invoiceDensity }}">
 
 {{-- TISH-COMPACT-INVOICE-V510580 --}}
@@ -2083,6 +2085,7 @@ if (
 </div>
 
 </section>
+<?php echo str_repeat(ob_get_clean(), 2); ?>
 @endif
 @if($tickets->isNotEmpty() || ($includeKitchen && $tishAdditionIds !== null))
 <section class="receipt kitchen-copy tish50983" data-document="kitchen" data-density="{{ $kitchenDensity }}">

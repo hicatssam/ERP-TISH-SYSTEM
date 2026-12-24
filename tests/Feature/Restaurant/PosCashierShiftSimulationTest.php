@@ -748,7 +748,11 @@ class PosCashierShiftSimulationTest extends TestCase
             ->assertOk()->getContent();
         $html = $receipt();
         $this->assertStringContainsString('<bdi>-2.00</bdi>', $html);
-        $this->assertSame(1, substr_count($html, '<div class="status">'));
+        // Two identical invoices for one print; each says it once.
+        $copies = array_slice(explode('<section class="receipt customer-copy"', $html), 1);
+        $this->assertCount(2, $copies);
+        $this->assertSame(strstr($copies[0], '</section>', true), strstr($copies[1], '</section>', true));
+        $this->assertSame(1, substr_count($copies[0], '<div class="status">'));
         $this->assertStringNotContainsString('Channel discount', $html);
 
         // A sales channel's own discount is printed on its own line.
@@ -5561,6 +5565,15 @@ class PosCashierShiftSimulationTest extends TestCase
         }
         // Without the thermal layout the token must still never print everything.
         $this->assertSame([$added], $names(['addition_token' => $token]));
+        // The invoice prints twice, the kitchen ticket once.
+        $kitchen = $this->get(route('restaurant.pos.orders.kitchen-print', ['order' => $order, 'format' => 'thermal']))->getContent();
+        $this->assertSame([1, 0], [substr_count($kitchen, 'data-document="kitchen"'), substr_count($kitchen, 'data-document="invoice"')]);
+        foreach (['invoice.print', 'kitchen.print', 'invoice.combined_print'] as $name) {
+            $f['cashier']->givePermissionTo(Permission::findOrCreate('restaurant_pos.'.$name, 'web'));
+        }
+        $both = $this->actingAs($f['cashier']->fresh())->get(route('restaurant.pos.orders.invoice-print',
+            ['order' => $order, 'format' => 'thermal', 'kitchen' => 1]))->assertOk()->getContent();
+        $this->assertSame([1, 2], [substr_count($both, 'data-document="kitchen"'), substr_count($both, 'data-document="invoice"')]);
         // A deliberate full reprint is unchanged.
         $this->assertEqualsCanonicalizing([$old, $added], $names(['format' => 'thermal']));
 
