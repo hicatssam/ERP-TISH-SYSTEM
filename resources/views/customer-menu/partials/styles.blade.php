@@ -908,6 +908,44 @@ body.tish-paper #toast.toast.show
 
 /* TISH-TOAST-LAYOUT-V31 END */
 
+
+body.tish-paper #toast.toast .tish-toast-actions{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:10px;
+    margin-top:14px;
+}
+
+body.tish-paper #toast.toast :is(.tish-toast-pay,.tish-toast-more){
+    flex:1 1 100%;
+    display:grid;
+    place-items:center;
+    min-height:46px;
+    padding:8px 14px;
+    border:0;
+    font:inherit;
+    font-size:15px;
+    font-weight:800;
+    text-decoration:none;
+    cursor:pointer;
+    color:#503927;
+    background:transparent url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;
+}
+
+body.tish-paper #toast.toast .tish-toast-pay{
+    color:#fff7e6;
+    background-image:url('/assets/tish-paper/paper/nav-active.webp');
+}
+
+body.tish-paper #toast.toast:not(.show) .tish-toast-actions{
+    display:none;
+}
+
+body.tish-paper #toast.toast :is(.tish-toast-pay,.tish-toast-more):focus-visible{
+    outline:2px dashed #a4211e;
+    outline-offset:2px;
+}
 </style>
 
 

@@ -329,7 +329,7 @@ window.CustomerMenu = (function () {
 
     let toastTimer;
     var tishMealBatchActive = false;
-    function toast(message, duration = 4500, kind = 'info') {
+    function toast(message, duration = 4500, kind = 'info', actions = null) {
         if (tishMealBatchActive) return;
         const el = document.getElementById('toast');
         if (!el) return;
@@ -358,10 +358,32 @@ window.CustomerMenu = (function () {
         close.onclick = hide;
 
         el.append(content, close);
+        if (actions) el.append(actions(hide));
 
         el.classList.add('show');
 
         toastTimer = setTimeout(hide, duration);
+    }
+
+    // Every "added to cart" message leads on to the cart, except on the cart itself.
+    function addedToast(message) {
+        const cartUrl = document.getElementById('toast')?.dataset.cartUrl;
+        if (!cartUrl) return toast(message, 3500, 'success');
+        toast(message, 8000, 'success', hide => {
+            const row = document.createElement('span');
+            row.className = 'tish-toast-actions';
+            const pay = document.createElement('a');
+            pay.className = 'tish-toast-pay';
+            pay.href = cartUrl;
+            pay.textContent = mealEnglish ? 'Complete payment' : 'إكمال الدفع';
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'tish-toast-more';
+            more.textContent = mealEnglish ? 'Keep browsing' : 'متابعة التصفح';
+            more.onclick = hide;
+            row.append(pay, more);
+            return row;
+        });
     }
 
     function cartRows() {
@@ -635,6 +657,8 @@ window.CustomerMenu = (function () {
             console.warn('Meal UI refresh:',error);
         }
 
+        addedToast(mealEnglish ? 'Meal added to cart' : 'تمت إضافة الوجبة للسلة');
+
         return true;
     }
 
@@ -872,11 +896,9 @@ window.CustomerMenu = (function () {
                 )
             );
 
-            toast(
+            addedToast(
                 tr('تمت إضافة الوجبة للسلة',
-                   'Meal added to cart'),
-                3500,
-                'success'
+                   'Meal added to cart')
             );
 
         }catch(error){
@@ -947,10 +969,9 @@ window.CustomerMenu = (function () {
         }
         cart[key].quantity = Math.min(50, Number(cart[key].quantity || 0) + Number(qty || 1));
         saveCart();
-        toast(mealEnglish
+        addedToast(mealEnglish
         ? 'Added to your basket. Enjoy!'
-        : 'تمت الإضافة للسلة، صحتين وعافية!',
-        3500, 'success');
+        : 'تمت الإضافة للسلة، صحتين وعافية!');
         return true;
     }
 
@@ -1089,7 +1110,7 @@ window.CustomerMenu = (function () {
         addMealBundle: addMealBundle,
         PRODUCTS, LOCATION_CODE, mealUnavailable, mealLabel, mealToast, stateLabel, sortByState,
         expiredMealRows: () => cartRows().filter(row => mealUnavailable(product(row.product_id))),
-        esc, money, product, image, toast,
+        esc, money, product, image, toast, addedToast,
         cartRows, cartCount, cartTotal, addToCart, addMealToCart, changeCart, removeFromCart, clearCart,
         isFavorite, toggleFavorite, favorites: () => favorites.slice(),
         ordersHistory, pushOrder, checkoutToken, selectedTable,
@@ -1097,7 +1118,7 @@ window.CustomerMenu = (function () {
     };
 })();
 </script>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" @unless(request()->routeIs('customer-menu.cart')) data-cart-url="{{ route('customer-menu.cart', $location->code) }}" @endunless></div>
 
 
 {{-- TISH-LIVE-AVAILABILITY-V1 --}}

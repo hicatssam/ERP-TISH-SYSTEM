@@ -197,11 +197,8 @@ const start=()=>{
         const success=
             /تمت إضافة|added to cart|✓/i.test(msg);
 
-        CM.toast(
-            msg,
-            4000,
-            success?'success':'warning'
-        );
+        if(success)CM.addedToast(msg);
+        else CM.toast(msg,4000,'warning');
     }
  function selected(){const p=current(),s=state();return [...modList(p,s).filter(({m})=>s.mods.get(id(m.id))).map(({m})=>({key:'m'+m.id,name:m.name,q:s.mods.get(id(m.id)),price:Number(m.price_delta||0),kind:'mod',m})),...[...s.sides].map(([key,q])=>({key:'s'+key,name:CM.product(key)?.name||'',q,price:Number(CM.product(key)?.price||0),kind:'side',id:key}))];}
  const slots=[[76,18],[24,79],[82,73],[18,26],[50,91],[50,8]];
