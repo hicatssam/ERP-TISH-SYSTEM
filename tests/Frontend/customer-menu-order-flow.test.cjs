@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
+const menuPage = require('../js/_menu-page.cjs');
 const root = path.resolve(__dirname, '../..');
 const products = [{product_id: 1, name: 'Cake', price: 10, available: true, is_variant_product: true,
     variants: [{id: 2, name: 'Large', price: 18, modifier_groups: [{id: 3, modifiers: [{id: 4, name: 'Extra', price_delta: 2}]}]}], modifier_groups: []}];
@@ -35,7 +36,7 @@ function cart(blocked = false, saved = {}, table = null, motion = false) {
     const bodyClassList = makeClassList();
     const menuClassList = makeClassList();
     const nodes = {cmStickyCart: stickyCart, cmStickyCartCount: stickyCount, cmStickyCartTotal: stickyTotal};
-    let source = fs.readFileSync(path.join(root, 'resources/views/customer-menu/partials/cart-engine.blade.php'), 'utf8');
+    let source = menuPage('partials/cart-engine');
     source = source.slice(source.indexOf('<script>') + 8, source.indexOf('</script>'));
     source = source.replace('@json($menuItems ?? [])', JSON.stringify(products))
         .replace('@json(\\App\\Support\\CustomerMenuLanguage::isEnglish())', 'false')
@@ -161,7 +162,7 @@ test('uploaded pictures and pages with private pictures still ask the network fi
 
 test('standalone app checks service worker updates too', async () => {
     let registered = false, updated = false;
-    const source = fs.readFileSync(path.join(root, 'resources/views/customer-menu/partials/pwa-install.blade.php'), 'utf8').split('<script>')[1].split('</script>')[0];
+    const source = menuPage('partials/pwa-install').split('<script>')[1].split('</script>')[0];
     const navigator = {serviceWorker: {register(url, options) {
         assert.equal(url, '/sw.js'); assert.equal(options.updateViaCache, 'none'); registered = true;
         return Promise.resolve({update() {updated = true; return Promise.resolve();}});
@@ -186,7 +187,7 @@ test('successful checkout clears the pending request token', () => {
 });
 
 test('selected bank account exposes receiving details and escapes instructions', () => {
-    const source = fs.readFileSync(path.join(root, 'resources/views/customer-menu/checkout/checkout.blade.php'), 'utf8');
+    const source = menuPage('checkout/checkout');
     const fn = source.slice(source.indexOf('function renderSelectedPaymentAccount()'), source.indexOf('\n}\n', source.indexOf('function renderSelectedPaymentAccount()')) + 3);
     const target = {innerHTML: ''};
     const context = {menuT: label => label, tishCopyButton: () => '', methods: [{id: 1, accounts: [{id: 2, account_number: 'ACC-123', account_holder_name: 'Dahab', iban: 'PS-123', instructions: '<img src=x>'}]}],
@@ -202,7 +203,7 @@ test('QR table is carried across menu pages and cleared after checkout', () => {
     cm.clearCart(); assert.equal(cm.selectedTable(), null);
 });
 test('QR checkout preselects only the server-resolved table when dine-in is enabled', () => {
-    const source = fs.readFileSync(path.join(root, 'resources/views/customer-menu/checkout/checkout.blade.php'), 'utf8');
+    const source = menuPage('checkout/checkout');
     const fn = source.slice(source.indexOf('function showLockedTable()'), source.indexOf('function serviceFields()'));
     assert.match(fn, /qrTable/);
     for (const [qrTable, dineIn, expected] of [

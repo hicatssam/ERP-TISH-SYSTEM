@@ -3,10 +3,9 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const { resolve } = require('node:path');
 const vm = require('node:vm');
-const engine = readFileSync(resolve(__dirname, '../../resources/views/customer-menu/partials/cart-engine.blade.php'), 'utf8');
+const menuPage = require('./_menu-page.cjs');
+const engine = menuPage('partials/cart-engine');
 const source = engine.slice(engine.indexOf('    function mealState(p)'), engine.indexOf('    function mealMessage(p)'));
 
 function api(mealEnglish, now, windows) {

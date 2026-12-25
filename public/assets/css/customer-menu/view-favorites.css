@@ -1,0 +1,132 @@
+#favoritesItems:has(.tish-circle-card),
+#tishRelatedCards {
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:18px;
+    align-items:start;
+    width:100%;
+}
+
+#favoritesItems .tish-circle-card,
+#tishRelatedCards .tish-circle-card {
+    width:100%;
+    min-width:0;
+    margin:0;
+}
+
+@media(max-width:767px) {
+    #favoritesItems:has(.tish-circle-card),
+    #tishRelatedCards {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;
+    }
+}
+
+#favoritesItems,
+#tishRelatedCards {
+    padding-bottom:20px;
+}
+
+/* tish-full-disc-cards-v51038 */
+/* TISH-FULL-DISC-CARDS-V51038 */
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image,
+
+html body.tish-paper
+.tish-circle-card[data-id][data-studio]
+.tish-circle-image {
+
+    position:absolute!important;
+
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    overflow:hidden!important;
+
+    background:transparent!important;
+
+    -webkit-mask:
+        url('/assets/tish-paper/light-1/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+
+    mask:
+        url('/assets/tish-paper/light-1/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+}
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image img.tish-circle-photo,
+
+html body.tish-paper
+.tish-circle-card[data-id][data-studio]
+.tish-circle-image img.tish-circle-photo {
+
+    position:absolute!important;
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    min-width:0!important;
+    min-height:0!important;
+
+    max-width:none!important;
+    max-height:none!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    transform-origin:center center!important;
+
+    transform:
+        translateY(-13%)
+        scale(1.02)!important;
+
+    background:transparent!important;
+
+    -webkit-mask:none!important;
+    mask:none!important;
+
+    mix-blend-mode:normal!important;
+
+    margin:0!important;
+    padding:0!important;
+
+    border:0!important;
+    border-radius:0!important;
+
+    filter:none!important;
+}
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image::before,
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image::after {
+
+    display:none!important;
+    content:none!important;
+}
+
+/* Preserve transparent cutout images. */
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image img.tish-photo-cutout {
+
+    object-fit:contain!important;
+
+    width:80%!important;
+    height:49%!important;
+
+    inset:12% 10% auto 10%!important;
+
+    transform:none!important;
+}

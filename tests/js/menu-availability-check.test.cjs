@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const vm = require('node:vm');
+const menuPage = require('./_menu-page.cjs');
 const read = path => readFileSync(resolve(__dirname, '../..', path), 'utf8');
 const viewer = read('public/assets/js/customer-menu/tish-category-v5056.js');
 const source = viewer.slice(viewer.indexOf(' const unavailableText='), viewer.indexOf(' function tvAvailabilityReasonV386'));
@@ -39,7 +40,7 @@ test('pressing the button without a result checks again and never adds', () => {
   assert.match(press, /if\(!stockAt\)\{\$\('tvRetry'\)\.onclick\(\);return;\}/);
 });
 test('notifications are offered only after an order from this device', () => {
-  const push = read('resources/views/customer-menu/partials/visitor-push.blade.php');
+  const push = menuPage('partials/visitor-push');
   assert.match(push, /if\(!active\s*&& ordered\s*&& Notification\.permission!=='denied'/);
   assert.match(push, /let ordered=false;[\s\S]{0,200}customer_menu_orders/);
 });

@@ -1,0 +1,7 @@
+/* tish-product-card-client-theme */
+/* TISH paper uses the same signature red for interactive accents. */
+body.tish-paper {
+    --primary: var(--tish-paper-red);
+    --tish-card-primary: var(--tish-paper-red);
+    --tish-card-accent: var(--tish-paper-red);
+}

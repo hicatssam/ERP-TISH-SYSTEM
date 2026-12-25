@@ -7,10 +7,12 @@ use Tests\TestCase;
 
 class MenuMotionIntegrationTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     #[Test]
     public function intro_stays_switched_off_and_its_script_keeps_the_video_cue(): void
     {
-        $view = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
+        $view = $this->menuPage('show');
         // The restaurant switched the intro off on the live menu for everyone.
         $this->assertStringContainsString('$introMode = \'off\';', $view);
         $this->assertMatchesRegularExpression('/@if\(false\)\s*<!-- TISH-INTRO-24H-FIX-V2 -->/', $view);
@@ -23,8 +25,8 @@ class MenuMotionIntegrationTest extends TestCase
     #[Test]
     public function catalog_motion_does_not_replace_product_or_cart_logic(): void
     {
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
-        $catalog = file_get_contents(resource_path('views/customer-menu/products.blade.php'));
+        $home = $this->menuPage('show');
+        $catalog = $this->menuPage('products');
         $sharedCard = file_get_contents(public_path('assets/js/customer-menu/tish-product-circle-card-v8.js'));
         $paperMotion = file_get_contents(public_path('assets/js/customer-menu/tish-paper-motion-v10.js'));
         $layout = file_get_contents(public_path('assets/css/customer-menu/tish-product-layout-v10.css'));
@@ -51,10 +53,10 @@ class MenuMotionIntegrationTest extends TestCase
     #[Test]
     public function mobile_cart_summary_and_banner_motion_follow_accessibility_preferences(): void
     {
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
-        $navigation = file_get_contents(resource_path('views/customer-menu/partials/bottom-nav.blade.php'));
-        $cart = file_get_contents(resource_path('views/customer-menu/partials/cart-engine.blade.php'));
-        $styles = file_get_contents(resource_path('views/customer-menu/partials/styles.blade.php'));
+        $home = $this->menuPage('show');
+        $navigation = $this->menuPage('partials/bottom-nav');
+        $cart = $this->menuPage('partials/cart-engine');
+        $styles = $this->menuPage('partials/styles');
 
         $this->assertStringContainsString('cmStickyCartCount', $navigation);
         $this->assertStringContainsString('cmStickyCartTotal', $navigation);

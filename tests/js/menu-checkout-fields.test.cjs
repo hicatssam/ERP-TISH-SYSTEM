@@ -3,9 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const menuPage = require('./_menu-page.cjs');
 
 const root = path.join(__dirname, '../..');
-const page = fs.readFileSync(path.join(root, 'resources/views/customer-menu/checkout/checkout.blade.php'), 'utf8');
+const page = menuPage('checkout/checkout');
 const between = (from, to) => page.slice(page.indexOf(from), page.indexOf(to, page.indexOf(from)));
 const code = between('function checkoutProblems()', 'const reviewFields') + between('function latinDigits', 'function saveCustomerDetails');
 

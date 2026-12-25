@@ -21,7 +21,7 @@ class TishCustomerNavigationPolishTest extends TestCase
 
     public function test_navigation_keeps_real_links_active_marker_and_reduced_motion_support(): void
     {
-        $nav = file_get_contents(resource_path('views/customer-menu/partials/bottom-nav.blade.php'));
+        $nav = $this->menuPage('partials/bottom-nav');
         $motion = file_get_contents(public_path('assets/css/customer-menu/tish-nav-motion-v1.css'));
 
         $this->assertStringContainsString("route('customer-menu.show'", $nav);
@@ -37,7 +37,7 @@ class TishCustomerNavigationPolishTest extends TestCase
     public function test_home_keeps_admin_hero_and_search_category_cart_hooks(): void
     {
         $home = $this->menuTemplate('show');
-        $nav = file_get_contents(resource_path('views/customer-menu/partials/bottom-nav.blade.php'));
+        $nav = $this->menuPage('partials/bottom-nav');
 
         $this->assertStringContainsString("asset('assets/tish-paper/brand/tish-drive-hero-clean.svg')", $home);
         $this->assertStringContainsString('id="searchInput"', $home);

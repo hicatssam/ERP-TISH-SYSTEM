@@ -2,10 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const menuPage = require('../js/_menu-page.cjs');
 const root = path.resolve(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 
-const partial = read('resources/views/customer-menu/partials/unified-header.blade.php');
+const partial = menuPage('partials/unified-header');
 const css = read('public/assets/css/customer-menu/tish-unified-header-v1.css');
 const i18n = read('public/assets/js/customer-menu/i18n.js');
 
@@ -16,17 +17,17 @@ const pages = [
  'product.blade.php',
 ];
 test('all navigable public TISH product/cart pages use one shared header', () => {
- const topbar = read('resources/views/customer-menu/partials/topbar.blade.php');
+ const topbar = menuPage('partials/topbar');
  assert.match(topbar, /partials\.unified-header/);
  for (const page of pages) {
-  const file = read('resources/views/customer-menu/' + page);
+  const file = menuPage(page);
   assert.match(file, /partials\.topbar/, page + ' must use shared header');
  }
- assert.match(read('resources/views/customer-menu/my-orders.blade.php'), /partials\.unified-header/);
+ assert.match(menuPage('my-orders'), /partials\.unified-header/);
 });
 test('cart and tracking have their own header with branch home link and language switch', () => {
  for (const [page, header] of [['cart/cart.blade.php','cart-reference-header'],['track.blade.php','wrap track-header']]) {
-  const file = read('resources/views/customer-menu/' + page);
+  const file = menuPage(page);
   const start = file.indexOf('class="' + header + '"');
   assert.ok(start > 0, page + ' must render ' + header);
   const markup = file.slice(start, start + 1600);
@@ -51,9 +52,9 @@ test('language behavior still targets the shared button host before legacy heade
  assert.match(i18n, /url\.searchParams\.set\('lang',next\)/);
 });
 test('tracking continues back to orders; checkout continues back to cart', () => {
- const tracking = read('resources/views/customer-menu/track.blade.php');
- const checkout = read('resources/views/customer-menu/checkout/checkout.blade.php');
+ const tracking = menuPage('track');
+ const checkout = menuPage('checkout/checkout');
  assert.match(tracking, /partials\.bottom-nav/);
- assert.match(read('resources/views/customer-menu/partials/bottom-nav.blade.php'), /customer-menu\.my-orders/);
+ assert.match(menuPage('partials/bottom-nav'), /customer-menu\.my-orders/);
  assert.match(checkout, /backUrl' => route\('customer-menu\.cart'/);
 });

@@ -7,13 +7,15 @@ use Tests\TestCase;
 
 class BrandWatermarkIntegrationTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     #[Test]
     public function watermark_uses_configured_logo_and_does_not_intercept_interactions(): void
     {
-        $watermark = file_get_contents(resource_path('views/customer-menu/partials/brand-watermark.blade.php'));
-        $css = file_get_contents(resource_path('views/customer-menu/partials/styles.blade.php'));
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
-        $menu = file_get_contents(resource_path('views/customer-menu/products.blade.php'));
+        $watermark = $this->menuPage('partials/brand-watermark');
+        $css = $this->menuPage('partials/styles');
+        $home = $this->menuPage('show');
+        $menu = $this->menuPage('products');
 
         $this->assertStringContainsString("\$branding['logo']", $watermark);
         $this->assertStringContainsString("customer-menu.partials.brand-watermark", $home);

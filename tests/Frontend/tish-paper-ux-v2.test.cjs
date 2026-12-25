@@ -4,10 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const withStylesheets = require('../js/_menu-bundles.cjs');
+const menuPage = require('../js/_menu-page.cjs');
 const read = p => withStylesheets(fs.readFileSync(path.join(root, p), 'utf8'));
 const style = read('public/assets/css/customer-menu/tish-paper-ux-v2.css');
-const cart = read('resources/views/customer-menu/cart/cart.blade.php');
-const checkout = read('resources/views/customer-menu/checkout/checkout.blade.php');
+const cart = menuPage('cart/cart');
+const checkout = menuPage('checkout/checkout');
 
 test('paper UX stylesheet is loaded last on cart and checkout', () => {
     for (const source of [cart, checkout]) {

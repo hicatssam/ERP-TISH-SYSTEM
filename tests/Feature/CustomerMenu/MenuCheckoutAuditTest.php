@@ -7,10 +7,12 @@ use Tests\TestCase;
 
 class MenuCheckoutAuditTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     #[Test]
     public function checkout_requires_a_configured_payment_account_before_submission(): void
     {
-        $view = file_get_contents(resource_path('views/customer-menu/checkout/checkout.blade.php'));
+        $view = $this->menuPage('checkout/checkout');
 
         $this->assertStringContainsString('id="paymentAccountSelect" aria-required="true"', $view);
         $this->assertStringContainsString('configuredAccounts.length > 0', $view);
@@ -23,7 +25,7 @@ class MenuCheckoutAuditTest extends TestCase
     #[Test]
     public function product_variant_photos_reset_and_complete_the_image_skeleton(): void
     {
-        $detail = file_get_contents(resource_path('views/customer-menu/product.blade.php'));
+        $detail = $this->menuPage('product');
         $loader = file_get_contents(public_path('assets/js/customer-menu/tish-visuals.js'));
 
         $this->assertStringContainsString('tish:product-image-changed', $detail);
@@ -36,7 +38,7 @@ class MenuCheckoutAuditTest extends TestCase
     #[Test]
     public function my_orders_uses_bounded_status_refresh_without_overlapping_batches(): void
     {
-        $view = file_get_contents(resource_path('views/customer-menu/my-orders.blade.php'));
+        $view = $this->menuPage('my-orders');
         $this->assertStringContainsString('refreshingStatuses', $view);
         $this->assertStringContainsString('Math.min(4,rows.length)', $view);
         $this->assertStringContainsString('setInterval(refreshStatuses,20000)', $view);

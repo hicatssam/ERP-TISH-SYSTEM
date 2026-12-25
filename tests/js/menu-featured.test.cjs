@@ -3,10 +3,9 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const { resolve } = require('node:path');
 const vm = require('node:vm');
-const page = readFileSync(resolve(__dirname, '../../resources/views/customer-menu/show.blade.php'), 'utf8');
+const menuPage = require('./_menu-page.cjs');
+const page = menuPage('show');
 const start = page.indexOf('    function pickFeatured(');
 const pick = vm.runInNewContext(`const CM={mealUnavailable:p=>!!p.later};${page.slice(start, page.indexOf('\n    }\n', start) + 7)};pickFeatured`);
 const item = (id, category, over = {}) => ({ id, category, available: true, ...over });

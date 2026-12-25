@@ -7,10 +7,12 @@ use Tests\TestCase;
 
 class PaperPolishIntegrationTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     #[Test]
     public function empty_cart_uses_a_large_branded_paper_bag_without_changing_checkout(): void
     {
-        $cart = file_get_contents(resource_path('views/customer-menu/cart/cart.blade.php'));
+        $cart = $this->menuPage('cart/cart');
         $styles = file_get_contents(public_path('assets/css/customer-menu/tish-paper-polish-v13.css'));
 
         $this->assertStringContainsString('tish-cart-bag-art', $cart);
@@ -25,7 +27,7 @@ class PaperPolishIntegrationTest extends TestCase
     #[Test]
     public function native_install_remains_intact_and_pin_uses_full_paper_fold(): void
     {
-        $pwa = file_get_contents(resource_path('views/customer-menu/partials/pwa-install.blade.php'));
+        $pwa = $this->menuPage('partials/pwa-install');
         $js = file_get_contents(public_path('assets/js/customer-menu/tish-paper-controls-v12.js'));
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-paper-polish-v13.css'));
 
@@ -40,7 +42,7 @@ class PaperPolishIntegrationTest extends TestCase
     #[Test]
     public function orders_keep_real_local_order_links_and_show_paper_details(): void
     {
-        $orders = file_get_contents(resource_path('views/customer-menu/my-orders.blade.php'));
+        $orders = $this->menuPage('my-orders');
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-paper-polish-v13.css'));
 
         $this->assertStringContainsString("const ordersKey='customer_menu_orders'", $orders);
@@ -48,7 +50,7 @@ class PaperPolishIntegrationTest extends TestCase
         $this->assertStringContainsString('localUrl(item.url)', $orders);
         $this->assertStringContainsString('data-order-index=', $orders);
         $this->assertStringContainsString('orderStatus', $orders);
-        $header = file_get_contents(resource_path('views/customer-menu/partials/unified-header.blade.php'));
+        $header = $this->menuPage('partials/unified-header');
         $this->assertStringContainsString("partials.unified-header", $orders);
         $this->assertStringContainsString('tish-paper-page-arrow', $header);
         $this->assertStringContainsString('data-cm-language-host', $header);
@@ -60,7 +62,7 @@ class PaperPolishIntegrationTest extends TestCase
     #[Test]
     public function all_admin_banners_share_an_outer_paper_frame_without_replacing_images(): void
     {
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
+        $home = $this->menuPage('show');
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-paper-polish-v13.css'));
 
         $this->assertStringContainsString('class="tish-paper-banner-frame"', $home);

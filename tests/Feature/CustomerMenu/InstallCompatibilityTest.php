@@ -7,10 +7,12 @@ use Tests\TestCase;
 
 class InstallCompatibilityTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     #[Test]
     public function customer_manifest_and_early_prompt_capture_are_present(): void
     {
-        $head = file_get_contents(resource_path('views/customer-menu/partials/pwa-head.blade.php'));
+        $head = $this->menuPage('partials/pwa-head');
         $this->assertStringContainsString("route('customer-menu.manifest')", $head);
         $this->assertStringContainsString("apple-touch-icon-180.png", $head);
         $this->assertStringContainsString('beforeinstallprompt', $head);
@@ -20,8 +22,8 @@ class InstallCompatibilityTest extends TestCase
     #[Test]
     public function install_button_has_cross_browser_fallback_and_correct_hidden_style(): void
     {
-        $install = file_get_contents(resource_path('views/customer-menu/partials/pwa-install.blade.php'));
-        $styles = file_get_contents(resource_path('views/customer-menu/partials/styles.blade.php'));
+        $install = $this->menuPage('partials/pwa-install');
+        $styles = $this->menuPage('partials/styles');
 
         $this->assertStringContainsString('state.prompt', $install);
         $this->assertStringContainsString('openHelp()', $install);

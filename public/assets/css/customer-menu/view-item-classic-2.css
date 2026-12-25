@@ -1,0 +1,206 @@
+#favoritesItems:has(.tish-circle-card),
+#tishRelatedCards {
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:18px;
+    align-items:start;
+    width:100%;
+}
+
+#favoritesItems .tish-circle-card,
+#tishRelatedCards .tish-circle-card {
+    width:100%;
+    min-width:0;
+    margin:0;
+}
+
+@media(max-width:767px) {
+    #favoritesItems:has(.tish-circle-card),
+    #tishRelatedCards {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;
+    }
+}
+
+#favoritesItems,
+#tishRelatedCards {
+    padding-bottom:20px;
+}
+
+/* TISH-RELATED-CAROUSEL-V122 */
+
+body.tish-paper #relatedShowcase #tishRelatedCards {
+    display:contents!important;
+    padding:0!important;
+}
+
+body.tish-paper #relatedShowcase
+.related-slide .tish-circle-card {
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+}
+
+body.tish-paper #relatedShowcase
+.related-controls {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:14px;
+    margin-top:16px;
+}
+
+body.tish-paper #relatedShowcase
+#featuredDots {
+    display:flex;
+    align-items:center;
+    gap:7px;
+}
+
+body.tish-paper #relatedShowcase
+[hidden] {
+    display:none!important;
+}
+
+body.tish-paper #relatedShowcase
+.related-controls > button {
+    width:38px;
+    height:38px;
+    border:0;
+    border-radius:50%;
+    color:#fff1d9;
+    background:#9a170f;
+}
+
+body.tish-paper #relatedShowcase
+.cm-showcase-dot {
+    width:8px;
+    height:8px;
+    padding:0;
+    border:0;
+    border-radius:50%;
+    background:#c6aa88;
+}
+
+body.tish-paper #relatedShowcase
+.cm-showcase-dot[aria-current="true"] {
+    background:#9a170f;
+    width:20px;
+    border-radius:8px;
+}
+
+/* TISH-SLIDER-CONTROLS-V162 */
+
+body.tish-paper .related-controls{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:center!important;
+
+    gap:14px!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:44px!important;
+
+    padding:4px 0!important;
+    margin:12px auto 20px!important;
+}
+
+body.tish-paper .related-controls #featuredDots{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:center!important;
+
+    gap:7px!important;
+    width:auto!important;
+    height:auto!important;
+    min-height:0!important;
+
+    margin:0!important;
+    padding:0!important;
+}
+
+body.tish-paper .related-controls #featuredDots > *{
+    display:block!important;
+
+    width:8px!important;
+    height:8px!important;
+    min-width:8px!important;
+    min-height:8px!important;
+    max-height:8px!important;
+
+    flex:0 0 auto!important;
+    padding:0!important;
+    margin:0!important;
+
+    border:0!important;
+    border-radius:20px!important;
+
+    background:#b9a589!important;
+    box-shadow:none!important;
+
+    transform:none!important;
+    transition:width .25s ease,
+               background-color .25s ease!important;
+}
+
+body.tish-paper .related-controls #featuredDots >
+:is(.active,.is-active,[aria-current="true"],
+[aria-pressed="true"],[aria-selected="true"]){
+    width:24px!important;
+    background:#a3160d!important;
+}
+
+body.tish-paper .related-controls #featuredDots > *::before,
+body.tish-paper .related-controls #featuredDots > *::after{
+    content:none!important;
+    display:none!important;
+}
+
+body.tish-paper .related-controls >
+:is([data-showcase-prev],[data-showcase-next]){
+    position:relative!important;
+
+    width:36px!important;
+    height:36px!important;
+    min-width:36px!important;
+    min-height:36px!important;
+
+    flex:0 0 36px!important;
+
+    margin:0!important;
+    padding:0!important;
+
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+
+    background:transparent
+      url('/assets/tish-paper/light-1/nav-active.webp')
+      center/100% 100% no-repeat!important;
+
+    color:#fff0d9!important;
+
+    transition:scale .18s ease!important;
+}
+
+body.tish-paper .related-controls >
+:is([data-showcase-prev],[data-showcase-next]):active{
+    scale:.88;
+}
+
+body.tish-paper .related-controls [hidden]{
+    display:none!important;
+}
+
+body.tish-paper .related-controls button:focus-visible{
+    outline:2px dashed #a3160d!important;
+    outline-offset:4px!important;
+}
+
+@media(prefers-reduced-motion:reduce){
+    body.tish-paper .related-controls *{
+        transition:none!important;
+    }
+}

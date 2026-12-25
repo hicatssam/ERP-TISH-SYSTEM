@@ -34,7 +34,7 @@ class CircularMenuDesignTest extends TestCase
     #[Test]
     public function install_button_is_accessible_with_text_inside_a_circle(): void
     {
-        $install = file_get_contents(resource_path('views/customer-menu/partials/pwa-install.blade.php'));
+        $install = $this->menuPage('partials/pwa-install');
         $shared = $this->menuTemplate('partials/styles');
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-circular-ui.css'));
 
@@ -42,7 +42,7 @@ class CircularMenuDesignTest extends TestCase
             "/id=\"pwaInstallBtn\" aria-label=\"\\{\\{[^}]*'Pin menu' : 'ثبّت المنيو' \\}\\}\"/u", $install
         );
         $this->assertStringContainsString('tish-circular-ui.css', $shared);
-        $this->assertMatchesRegularExpression('/bundle-shared\\.min\\.css\\?v=[0-9a-f]{12}$/', \App\Support\CustomerMenuCss::urls('shared')[0]);
+        $this->assertMatchesRegularExpression('/bundle-base\\.min\\.css\\?v=[0-9a-f]{12}$/', \App\Support\CustomerMenuCss::urls('base')[0]);
         $this->assertStringContainsString('body.crisp-customer-menu #pwaInstallBtn', $css);
         $this->assertStringContainsString('border-radius:50%!important', $css);
         $this->assertStringContainsString('cm-has-sticky-cart #pwaInstallBtn', $css);
@@ -56,7 +56,7 @@ class CircularMenuDesignTest extends TestCase
     public function product_addons_are_only_branch_catalog_items_and_respect_choice_requirements(): void
     {
         $controller = file_get_contents(app_path('Http/Controllers/CustomerOrdering/CustomerMenuController.php'));
-        $product = file_get_contents(resource_path('views/customer-menu/product.blade.php'));
+        $product = $this->menuPage('product');
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-circular-ui.css'));
 
         $this->assertStringContainsString("'addOnGroups' => \$addOnGroups", $controller);
@@ -77,7 +77,7 @@ class CircularMenuDesignTest extends TestCase
     #[Test]
     public function home_categories_use_one_circular_visual_and_safe_rtl_scrolling(): void
     {
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
+        $home = $this->menuPage('show');
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-circular-ui.css'));
 
         $this->assertStringContainsString('id="categories"', $home);
@@ -95,7 +95,7 @@ class CircularMenuDesignTest extends TestCase
     #[Test]
     public function dismissed_intro_does_not_reappear_during_menu_navigation(): void
     {
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
+        $home = $this->menuPage('show');
         $this->assertStringContainsString('cm-skip-menu-intro', $home);
         $this->assertStringContainsString('tish_menu_intro_seen_', $home);
         $this->assertStringContainsString("sessionStorage.setItem(key, '1')", $home);
@@ -127,7 +127,7 @@ class CircularMenuDesignTest extends TestCase
     #[Test]
     public function homepage_promo_banner_clips_slides_inside_the_paper_frame(): void
     {
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
+        $home = $this->menuPage('show');
         $css = file_get_contents(public_path('assets/css/customer-menu/tish-paper-polish-v13.css'));
 
         $this->assertMatchesRegularExpression(
@@ -143,8 +143,8 @@ class CircularMenuDesignTest extends TestCase
     #[Test]
     public function cart_checkout_and_order_tracking_actions_remain_connected(): void
     {
-        $cart = file_get_contents(resource_path('views/customer-menu/cart/cart.blade.php'));
-        $checkout = file_get_contents(resource_path('views/customer-menu/checkout/checkout.blade.php'));
+        $cart = $this->menuPage('cart/cart');
+        $checkout = $this->menuPage('checkout/checkout');
         $orders = $this->menuTemplate('my-orders');
 
         $this->assertStringContainsString('CM.cartRows()', $cart);

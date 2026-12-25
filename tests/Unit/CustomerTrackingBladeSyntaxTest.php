@@ -7,9 +7,11 @@ use Tests\TestCase;
 
 class CustomerTrackingBladeSyntaxTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     public function test_tracking_template_compiles_to_valid_php(): void
     {
-        $blade = file_get_contents(resource_path('views/customer-menu/track.blade.php'));
+        $blade = $this->menuPage('track');
 
         $this->assertIsString($blade);
 

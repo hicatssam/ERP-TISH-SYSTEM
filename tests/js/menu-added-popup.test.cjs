@@ -1,10 +1,9 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
+const menuPage = require('./_menu-page.cjs');
 
-const source = fs.readFileSync(path.join(__dirname, '../../resources/views/customer-menu/partials/cart-engine.blade.php'), 'utf8');
+const source = menuPage('partials/cart-engine');
 const code = source.slice(source.indexOf('    let toastTimer;'), source.indexOf('    function cartRows()'));
 
 function popup(cartUrl, english = false) {

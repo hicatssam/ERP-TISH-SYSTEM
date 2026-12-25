@@ -1,0 +1,715 @@
+#tishIntroSound{
+    position:absolute;
+    right:20px;
+    top:max(20px,env(safe-area-inset-top));
+    z-index:30;
+    display:grid;
+    place-items:center;
+    width:48px;
+    height:48px;
+    padding:0;
+    border:0;
+    background:transparent
+        url('/assets/tish-paper/light-1/favorite-disc.webp')
+        center/contain no-repeat;
+    font-size:22px;
+    cursor:pointer;
+    filter:drop-shadow(0 3px 5px #0003);
+}
+
+#tishIntroSound:focus-visible{
+    outline:2px dashed #a3160d;
+    outline-offset:3px;
+}
+
+#tishIntroSound {
+    display:none!important;
+}
+
+/* TISH-MENU-BANNER-FULLWIDTH-V291273 */
+
+/* الحاوية العامة للبانر */
+.tish-menu-promo,
+.tish-menu-banner,
+.tish-menu-masthead,
+.tishPromoCarousel,
+.tishPromoSlider,
+.tishPromoWrap {
+    width: 100% !important;
+    max-width: 1300px !important;
+    margin-inline: auto !important;
+    padding-inline: 0 !important;
+}
+
+/* أي wrapper داخلي */
+.tish-menu-promo .swiper,
+.tish-menu-banner .swiper,
+.tish-menu-masthead .swiper,
+.tishPromoCarousel .swiper,
+.tishPromoSlider .swiper,
+.tishPromoWrap .swiper,
+.tish-menu-promo .swiper-wrapper,
+.tish-menu-banner .swiper-wrapper,
+.tish-menu-masthead .swiper-wrapper,
+.tishPromoCarousel .swiper-wrapper,
+.tishPromoSlider .swiper-wrapper,
+.tishPromoWrap .swiper-wrapper,
+.tish-menu-promo .swiper-slide,
+.tish-menu-banner .swiper-slide,
+.tish-menu-masthead .swiper-slide,
+.tishPromoCarousel .swiper-slide,
+.tishPromoSlider .swiper-slide,
+.tishPromoWrap .swiper-slide {
+    width: 100% !important;
+    max-width: 1300px !important;
+    margin-inline: auto !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+/* الصورة نفسها */
+.tish-menu-promo img,
+.tish-menu-banner img,
+.tish-menu-masthead img,
+.tishPromoCarousel img,
+.tishPromoSlider img,
+.tishPromoWrap img,
+.tish-menu-promo picture img,
+.tish-menu-banner picture img,
+.tish-menu-masthead picture img,
+.tishPromoCarousel picture img,
+.tishPromoSlider picture img,
+.tishPromoWrap picture img {
+    display: block !important;
+    width: 100% !important;
+    max-width: 1300px !important;
+    height: auto !important;
+    object-fit: cover !important;
+    margin-inline: auto !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+/* إزالة أي ظل أو pseudo shadow */
+.tish-menu-promo::before,
+.tish-menu-promo::after,
+.tish-menu-banner::before,
+.tish-menu-banner::after,
+.tish-menu-masthead::before,
+.tish-menu-masthead::after,
+.tishPromoCarousel::before,
+.tishPromoCarousel::after,
+.tishPromoSlider::before,
+.tishPromoSlider::after,
+.tishPromoWrap::before,
+.tishPromoWrap::after {
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+/* جوال: خليه ماسك المساحة بشكل أفضل */
+@media (max-width: 768px) {
+    .tish-menu-promo,
+    .tish-menu-banner,
+    .tish-menu-masthead,
+    .tishPromoCarousel,
+    .tishPromoSlider,
+    .tishPromoWrap {
+        max-width: 100% !important;
+        padding-inline: 0 !important;
+    }
+
+    .tish-menu-promo img,
+    .tish-menu-banner img,
+    .tish-menu-masthead img,
+    .tishPromoCarousel img,
+    .tishPromoSlider img,
+    .tishPromoWrap img {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+}
+
+/* TISH-MENU-BANNER-TEAR-V291278 — pronounced torn paper edge */
+body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame {
+  --tish-promo-width: min(920px, 100vw);
+  box-sizing: border-box !important;
+  width: var(--tish-promo-width) !important;
+  max-width: 920px !important;
+  margin-inline: calc((100% - var(--tish-promo-width)) / 2) !important;
+  padding-inline: 0 !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion .reference-hero,
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack,
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide,
+body.tish-paper.reference-home .reference-masthead #homePromotion .tish-paper-cover-banner {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion,
+body.tish-paper.reference-home .reference-masthead #homePromotion .reference-hero,
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack,
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide,
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide img {
+  box-shadow: none !important;
+  filter: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide::before,
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide::after {
+  background: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  display: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion .banner-slide .banner-copy {
+  background: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide {
+  aspect-ratio: 3 / 1 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+@media (max-width: 767px) {
+  body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame {
+    --tish-promo-width: min(920px, calc(100vw - max(8px, env(safe-area-inset-left, 0px)) - max(8px, env(safe-area-inset-right, 0px))));
+    margin-block: 8px 14px !important;
+    padding: 0 !important;
+  }
+  body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide {
+    aspect-ratio: 3 / 1 !important;
+    min-height: 0 !important;
+    background: transparent !important;
+  }
+  body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide img {
+    object-fit: contain !important;
+    object-position: center !important;
+    aspect-ratio: auto !important;
+  }
+  body.tish-paper.reference-home .reference-masthead #homePromotion #bannerDots {
+    padding: 7px 0 4px !important;
+    margin: 0 !important;
+  }
+}
+/* Paper backing stays within the existing promotion width. No drop shadow. */
+body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame {
+  position: relative !important;
+  isolation: isolate;
+  background: none !important;
+  padding: 12px 12px 18px !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame::before {
+  content: "" !important;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #f5e6cd;
+  background-image: linear-gradient(rgba(255,250,234,.36), rgba(255,250,234,.58)), url("/assets/tish-paper/light-1/background.webp");
+  background-position: center;
+  background-size: 100% auto;
+  background-repeat: repeat-y;
+  clip-path: polygon(0.5% 3%, 3% 1%, 6% 2%, 9% 0.5%, 12% 2%, 16% 0%, 20% 1.5%, 24% 0.5%, 28% 2%, 32% 0%, 36% 1.5%, 40% 0.5%, 44% 2%, 48% 0%, 52% 1.5%, 56% 0.5%, 60% 2%, 64% 0%, 68% 1.5%, 72% 0.5%, 76% 2%, 80% 0%, 84% 1.5%, 88% 0.5%, 92% 2%, 96% 0.5%, 99.5% 3%, 98.5% 13%, 100% 25%, 98.8% 37%, 100% 49%, 98.5% 61%, 99.8% 73%, 98.5% 85%, 99.5% 94%, 98.0% 99%, 96.0% 96%, 94.0% 100%, 92.0% 95%, 90.0% 98%, 88.0% 94%, 86.0% 99%, 84.0% 97%, 82.0% 100%, 80.0% 95%, 78.0% 99%, 76.0% 94%, 74.0% 98%, 72.0% 96%, 70.0% 100%, 68.0% 95%, 66.0% 98%, 64.0% 94%, 62.0% 99%, 60.0% 96%, 58.0% 100%, 56.0% 95%, 54.0% 98%, 52.0% 94%, 50.0% 99%, 48.0% 96%, 46.0% 100%, 44.0% 95%, 42.0% 98%, 40.0% 94%, 38.0% 99%, 36.0% 96%, 34.0% 100%, 32.0% 95%, 30.0% 98%, 28.0% 94%, 26.0% 99%, 24.0% 96%, 22.0% 100%, 20.0% 95%, 18.0% 98%, 16.0% 94%, 14.0% 99%, 12.0% 96%, 10.0% 100%, 8.0% 95%, 6.0% 98%, 4.0% 94%, 2.0% 99%, 0.5% 94%, 1.2% 83%, 0% 71%, 1.3% 59%, 0.2% 47%, 1.4% 35%, 0% 23%, 1.2% 12%);
+  box-shadow: none !important;
+  filter: none !important;
+}
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack,
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide,
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerDots {
+  background: transparent !important;
+}
+@media (max-width: 767px) {
+  body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-banner-frame {
+    padding: 9px 7px 14px !important;
+  }
+}
+
+/* TISH-MENU-RED-TEAR-ALL-V291279 — only the actual slide and the All category */
+body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack > .banner-slide {
+  clip-path: polygon(0 0, 100% 0, 100% 96%, 98.8% 98.6%, 97.5% 96.8%, 96.3% 99.4%, 94.7% 98%, 93.1% 100%, 91.8% 97.7%, 90% 99.3%, 88.2% 96.9%, 86.7% 98.8%, 84.9% 97.9%, 83% 100%, 81.8% 98.3%, 79.9% 99.2%, 78.2% 96.7%, 76.7% 98.5%, 75% 97.6%, 73.1% 100%, 71.7% 98.5%, 70.2% 99.2%, 68.1% 96.5%, 66.6% 98.4%, 64.7% 100%, 63.1% 98.4%, 61.5% 99.5%, 59.8% 97.3%, 58.3% 99%, 56.4% 98%, 55% 100%, 53.6% 97.6%, 51.9% 98.8%, 50.1% 96.6%, 48.7% 98.5%, 47.1% 100%, 45.3% 98.4%, 43.8% 99.6%, 42% 97.6%, 40.1% 99%, 38.5% 98.2%, 36.9% 100%, 35.4% 97.5%, 33.6% 99.1%, 31.8% 96.8%, 30.2% 98.3%, 28.3% 100%, 26.7% 98.7%, 25% 99.4%, 23.3% 97.5%, 21.7% 99.3%, 20% 98.1%, 18.3% 100%, 16.7% 97.4%, 15% 99%, 13.4% 96.7%, 11.7% 98.5%, 10% 100%, 8.3% 98.3%, 6.7% 99.3%, 5.1% 97.2%, 3.3% 98.8%, 1.6% 97.6%, 0% 99%) !important;
+}
+body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual {
+  background: transparent url("/assets/tish-paper/light-1/all-ivory-v291279.webp") center / contain no-repeat !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+body.tish-paper.reference-home #categories .cat.active[data-cat="all"] .cat-visual {
+  background-image: url("/assets/tish-paper/light-1/all-red-v291279.webp") !important;
+}
+body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual > :is(i, img, svg),
+body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual::before,
+body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual::after,
+body.tish-paper.reference-home #categories .cat[data-cat="all"]::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* TISH-ALL-ICON-FIX-V2912710 */
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat[data-cat="all"] .cat-visual {
+    display: grid !important;
+    place-items: center !important;
+    background: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    overflow: visible !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat[data-cat="all"] .cat-visual > img.tish-all-icon {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    grid-area: 1 / 1 !important;
+    background: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat[data-cat="all"] .cat-visual > img.tish-all-icon-ivory {
+    display: block !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat[data-cat="all"] .cat-visual > img.tish-all-icon-red {
+    display: none !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat.active[data-cat="all"] .cat-visual > img.tish-all-icon-ivory {
+    display: none !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference
+button.cat.active[data-cat="all"] .cat-visual > img.tish-all-icon-red {
+    display: block !important;
+}
+
+/* TISH-MENU-UX-TYPOGRAPHY-V2912711 */
+
+html body.tish-paper.reference-home {
+    --tish-text-gap: 4px;
+    --tish-content-gap: 12px;
+    --tish-section-gap: 24px;
+}
+
+/* Section rhythm */
+html body.tish-paper.reference-home
+.reference-section {
+    margin-block-start: var(--tish-section-gap) !important;
+}
+
+html body.tish-paper.reference-home
+.reference-section-head {
+    align-items: center !important;
+    gap: 12px !important;
+    margin-block-end: var(--tish-content-gap) !important;
+}
+
+html body.tish-paper.reference-home
+.reference-section-head > div {
+    min-width: 0 !important;
+}
+
+/* Heading hierarchy */
+html body.tish-paper.reference-home
+.reference-section-head h2 {
+    font-size: clamp(20px, 4.8vw, 25px) !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    margin: 0 !important;
+}
+
+html body.tish-paper.reference-home
+.reference-section-head p {
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    margin: 4px 0 0 !important;
+}
+
+html body.tish-paper.reference-home
+.reference-section-copy {
+    gap: 8px !important;
+}
+
+/* Section actions */
+html body.tish-paper.reference-home
+.reference-see-all {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    min-height: 44px !important;
+    align-items: center !important;
+}
+
+/* Category labels */
+html body.tish-paper.reference-home
+#categories.tish-round-reference button.cat {
+    gap: 6px !important;
+}
+
+html body.tish-paper.reference-home
+#categories.tish-round-reference button.cat b {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+    margin: 0 !important;
+    text-align: center !important;
+}
+
+/* Product typography */
+html body.tish-paper.reference-home
+:is(#productGrid,#featuredGrid)
+:is(.product-name,.product-title,h3) {
+    font-size: clamp(14px, 3.7vw, 17px) !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+    margin-block: 0 !important;
+    overflow-wrap: anywhere !important;
+}
+
+html body.tish-paper.reference-home
+:is(#productGrid,#featuredGrid) .product-desc {
+    font-size: 12px !important;
+    line-height: 1.6 !important;
+    margin-block: 4px 8px !important;
+}
+
+html body.tish-paper.reference-home
+:is(#productGrid,#featuredGrid)
+:is(.product-price,.price) {
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Hide only the daily meals heading */
+html body.tish-paper.reference-home
+.tish-daily-meals-heading-hidden {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Search readability */
+html body.tish-paper.reference-home
+#searchInput {
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+}
+
+/* Desktop */
+@media (min-width: 768px) {
+    html body.tish-paper.reference-home {
+        --tish-section-gap: 28px;
+        --tish-content-gap: 14px;
+    }
+
+    html body.tish-paper.reference-home
+    #categories.tish-round-reference button.cat b {
+        font-size: 14px !important;
+    }
+
+    html body.tish-paper.reference-home
+    :is(#productGrid,#featuredGrid) .product-desc {
+        font-size: 13px !important;
+    }
+}
+
+/* TISH-DYNAMIC-MAIN-HERO-V2912714 */
+
+/* Prevent the legacy masthead image from appearing twice */
+html body.tish-paper.reference-home
+.reference-masthead > .reference-masthead-image {
+    display: none !important;
+}
+
+/* Uploaded image retains the existing hero width */
+html body.tish-paper.reference-home
+.reference-masthead .tish-custom-hero {
+    position: relative !important;
+    isolation: isolate !important;
+    overflow: hidden !important;
+}
+
+/* Respect the configured image height and position */
+html body.tish-paper.reference-home
+.reference-masthead .tish-custom-hero
+img.tish-drive-hero-art {
+    display: block !important;
+    width: 100% !important;
+    height: var(--masthead-height, 340px) !important;
+    max-height: 600px !important;
+    aspect-ratio: auto !important;
+    object-fit: cover !important;
+    object-position: var(--tish-upload-position, center) !important;
+}
+
+/* Admin-controlled overlay */
+html body.tish-paper.reference-home
+.reference-masthead .tish-custom-hero::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    background: #000 !important;
+    opacity: var(--masthead-overlay, 0) !important;
+    pointer-events: none !important;
+    z-index: 1 !important;
+}
+
+/* Preserve interactive hero buttons */
+html body.tish-paper.reference-home
+.reference-masthead .tish-custom-hero
+.tish-drive-hero-actions {
+    z-index: 3 !important;
+}
+
+@media(max-width:600px) {
+    html body.tish-paper.reference-home
+    .reference-masthead .tish-custom-hero
+    img.tish-drive-hero-art {
+        /* A lower frame cuts more of the picture: favour its upper part,
+           where the name is, unless the admin chose a position. */
+        object-position: var(--tish-upload-position-phone, var(--tish-upload-position, center)) !important;
+        /* About 140px at the default setting: the first items stay in reach. */
+        height: clamp(
+            120px,
+            calc(var(--masthead-height, 340px) * .41),
+            180px
+        ) !important;
+    }
+}
+
+/* tish-mobile-card-v472 */
+@media screen and (max-width: 600px) {
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product:has(.product-body):has(.product-price-row) {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+        min-height: clamp(172px, 50vw, 250px) !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-media {
+        width: 72% !important;
+        height: clamp(70px, 22vw, 125px) !important;
+        aspect-ratio: auto !important;
+        margin-inline: auto !important;
+        flex-shrink: 0 !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-media img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-body {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+        position: relative !important;
+        inset: auto !important;
+        width: 88% !important;
+        max-width: 88% !important;
+        height: auto !important;
+        flex-shrink: 0 !important;
+        gap: 3px !important;
+        margin-inline: auto !important;
+        padding: 3px 0 !important;
+        text-align: center !important;
+        transform: none !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-body h3 {
+        position: relative !important;
+        inset: auto !important;
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical !important;
+        -webkit-line-clamp:unset!important;
+        font-size: clamp(12px, 3.65vw, 18px) !important;
+        line-height: 1.25 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        overflow: hidden !important;
+        transform: none !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-desc {
+        position: relative !important;
+        inset: auto !important;
+        display: block !important;
+        font-size: clamp(10px, 2.8vw, 13px) !important;
+        line-height: 1.4 !important;
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        white-space: nowrap !important;
+        text-overflow: ellipsis !important;
+        transform: none !important;
+    }
+
+    html body.tish-paper:is(.reference-home,.tish-paper-products)
+    .product .product-price-row {
+        box-sizing: border-box !important;
+        width: 78% !important;
+        min-height: 26px !important;
+        height: auto !important;
+        flex-shrink: 0 !important;
+        margin-inline: auto !important;
+        margin-top: 4px !important;
+        gap: 4px !important;
+    }
+}
+
+/* tish-full-disc-cards-v51038 */
+/* TISH-FULL-DISC-CARDS-V51038 */
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image,
+
+html body.tish-paper
+.tish-circle-card[data-id][data-studio]
+.tish-circle-image {
+
+    position:absolute!important;
+
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    overflow:hidden!important;
+
+    background:transparent!important;
+
+    -webkit-mask:
+        url('/assets/tish-paper/light-1/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+
+    mask:
+        url('/assets/tish-paper/light-1/product-disc.webp')
+        center / 100% 100% no-repeat!important;
+}
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image img.tish-circle-photo,
+
+html body.tish-paper
+.tish-circle-card[data-id][data-studio]
+.tish-circle-image img.tish-circle-photo {
+
+    position:absolute!important;
+    inset:0!important;
+
+    width:100%!important;
+    height:100%!important;
+
+    min-width:0!important;
+    min-height:0!important;
+
+    max-width:none!important;
+    max-height:none!important;
+
+    object-fit:cover!important;
+    object-position:center!important;
+
+    transform-origin:center center!important;
+
+    transform:
+        translateY(-13%)
+        scale(1.02)!important;
+
+    background:transparent!important;
+
+    -webkit-mask:none!important;
+    mask:none!important;
+
+    mix-blend-mode:normal!important;
+
+    margin:0!important;
+    padding:0!important;
+
+    border:0!important;
+    border-radius:0!important;
+
+    filter:none!important;
+}
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image::before,
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image::after {
+
+    display:none!important;
+    content:none!important;
+}
+
+/* Preserve transparent cutout images. */
+
+html body.tish-paper
+.tish-circle-card[data-id]
+.tish-circle-image img.tish-photo-cutout {
+
+    object-fit:contain!important;
+
+    width:80%!important;
+    height:49%!important;
+
+    inset:12% 10% auto 10%!important;
+
+    transform:none!important;
+}

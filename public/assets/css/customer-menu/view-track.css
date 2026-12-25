@@ -1,0 +1,411 @@
+        *{box-sizing:border-box}
+        body{
+            margin:0;
+            min-height:100vh;
+            background:
+                radial-gradient(circle at 90% 0%, color-mix(in srgb,var(--accent) 20%,transparent), transparent 25rem),
+                var(--bg);
+            color:var(--text);
+            font-family:Cairo,Tajawal,Arial,sans-serif;
+            padding-bottom:calc(102px + var(--safe-bottom));
+        }
+        a{color:inherit;text-decoration:none}
+        .wrap{width:min(820px,calc(100% - 30px));margin:auto}
+        .appBar{
+            background:var(--primary);
+            color:#fff;
+            font-size:.82rem;
+        }
+        .appBarInner{
+            min-height:40px;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+        }
+        .appHint{display:flex;align-items:center;gap:7px;opacity:.92}
+        .appLinks{display:flex;align-items:center;gap:8px}
+        .appLink{
+            display:inline-flex;
+            align-items:center;
+            gap:7px;
+            padding:6px 10px;
+            border-radius:999px;
+            font-weight:900;
+            white-space:nowrap;
+        }
+        .downloadLink{background:var(--accent);color:var(--text)}
+        .websiteLink{border:1px solid rgba(255,255,255,.28);color:#fff}
+        .websiteLink img{width:20px;height:20px;object-fit:contain;border-radius:6px;background:#fff}
+        .topbar{
+            position:sticky;
+            top:0;
+            z-index:30;
+            padding:18px 0;
+            background:color-mix(in srgb,var(--bg) 92%,transparent);
+            backdrop-filter:blur(12px);
+        }
+        .topin{display:flex;align-items:center;justify-content:space-between;gap:14px}
+        .brand{display:flex;align-items:center;gap:10px}
+        .brand img{width:42px;height:42px;object-fit:contain}
+        .brand b,.brand small{display:block}
+        .brand small{color:var(--muted);font-size:.76rem}
+        .back{color:var(--primary);font-weight:900}
+        .card{
+            background:var(--surface);
+            border:1px solid color-mix(in srgb,var(--text) 8%,transparent);
+            border-radius:calc(var(--radius) + 5px);
+            padding:clamp(20px,5vw,38px);
+            box-shadow:0 22px 65px color-mix(in srgb,var(--text) 11%,transparent);
+        }
+        .orderHead{
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap:18px;
+            padding-bottom:24px;
+            border-bottom:1px solid color-mix(in srgb,var(--text) 9%,transparent);
+        }
+        .eyebrow{font-size:.78rem;color:var(--muted);font-weight:800}
+        h1{margin:5px 0 0;font-size:clamp(25px,5vw,38px)}
+        .status{
+            display:inline-flex;
+            align-items:center;
+            gap:7px;
+            padding:9px 13px;
+            border-radius:999px;
+            background:color-mix(in srgb,var(--accent) 22%,var(--surface));
+            color:var(--primary);
+            font-size:.82rem;
+            font-weight:900;
+            white-space:nowrap;
+        }
+        .statusDot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+        .paymentSummary{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:15px 16px;border:1px solid color-mix(in srgb,var(--primary) 13%,var(--surface));border-radius:24px;background:var(--surface);box-shadow:0 8px 24px color-mix(in srgb,var(--text) 6%,transparent)}
+        .paymentSummaryIcon{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--primary) 8%,var(--surface));color:var(--primary);font-size:1.05rem}
+        .paymentSummaryText{flex:1;min-width:0;display:grid;gap:4px}
+        .paymentSummaryText strong{font-size:.92rem}
+        .paymentSummaryText small{font-size:.77rem;line-height:1.5;color:var(--muted)}
+        .paymentSummaryBadge{display:inline-flex;align-items:center;justify-content:center;max-width:44%;border-radius:999px;padding:8px 11px;font-size:.75rem;line-height:1.35;text-align:center;font-weight:900;background:color-mix(in srgb,var(--primary) 9%,var(--surface));color:var(--primary)}
+        .paymentSummaryBadge[data-payment-state="paid"]{background:#e3f5eb;color:#116b3c}
+        .paymentSummaryBadge[data-payment-state="partial"],.paymentSummaryBadge[data-payment-state="review"]{background:#fff1d5;color:#875300}
+        .paymentSummaryBadge[data-payment-state="refunded"]{background:#e9e9f4;color:#514d79}
+        @media(max-width:400px){.paymentSummary{gap:9px;padding:12px}.paymentSummaryBadge{font-size:.7rem;padding:8px;max-width:43%}.paymentSummaryIcon{width:38px;height:38px;flex-basis:38px}}
+
+        .progress{padding:28px 0 25px}
+        .progressLine{display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+        .progressLine::before{
+            content:"";
+            position:absolute;
+            top:17px;
+            right:12.5%;
+            left:12.5%;
+            height:3px;
+            background:color-mix(in srgb,var(--text) 12%,transparent);
+        }
+        .progressItem{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.74rem;font-weight:800}
+        .progressItem .dot{
+            display:grid;
+            place-items:center;
+            width:36px;
+            height:36px;
+            margin:0 auto 8px;
+            border-radius:50%;
+            background:var(--bg);
+            border:3px solid color-mix(in srgb,var(--text) 13%,transparent);
+            color:var(--muted);
+            font-size:.8rem;
+        }
+        .progressItem.on{color:var(--primary)}
+        .progressItem.on .dot{background:var(--primary);border-color:var(--primary);color:#fff}
+        .progressItem.current .dot{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 28%,transparent)}
+        .progressItem[data-stage="3"].on .dot{background:var(--primary);border-color:var(--primary);color:#fff}
+        .progressItem[data-stage="3"].current{color:var(--primary);font-weight:900}
+        .notice{
+            display:none;
+            padding:12px 14px;
+            margin-bottom:20px;
+            border-radius:12px;
+            background:color-mix(in srgb,var(--accent) 16%,var(--surface));
+            color:var(--primary);
+            font-size:.9rem;
+        }
+        .notice.show{display:block}
+        .sectionTitle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}
+        .sectionTitle h2{font-size:1rem;margin:0}
+        .live{font-size:.72rem;color:var(--muted)}
+        .items{border-top:1px solid color-mix(in srgb,var(--text) 9%,transparent)}
+        .item{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid color-mix(in srgb,var(--text) 9%,transparent)}
+        .item small{display:block;color:var(--muted);margin-top:3px}
+        .item b{white-space:nowrap;color:var(--primary)}
+        .total{display:flex;justify-content:space-between;gap:12px;padding-top:20px;font-size:1.15rem;font-weight:900}
+        .total span:last-child{color:var(--primary)}
+        .footerActions{display:flex;gap:10px;margin-top:27px}
+        .action{flex:1;text-align:center;padding:12px 14px;border-radius:12px;font-weight:900}
+        .action.primary{background:var(--primary);color:#fff}
+        .action.secondary{border:1px solid color-mix(in srgb,var(--primary) 20%,transparent);color:var(--primary)}
+        .cancelled .progress{opacity:.42}
+        .action{font-family:inherit;font-size:.85rem;cursor:pointer}
+        .customer-alert-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0}
+        .customer-alert-controls button{border:1px solid var(--primary);background:var(--surface);color:var(--primary);border-radius:12px;padding:10px 16px;font:800 .82rem Cairo,Tajawal,Arial,sans-serif;cursor:pointer}
+        .customer-alert-controls small{color:var(--muted)}
+        .customer-status-alert{display:none;margin:10px 0;padding:13px;border-radius:12px;background:color-mix(in srgb,var(--accent) 18%,var(--surface));font-weight:800}
+        .customer-status-alert.show{display:block}
+        @media(max-width:560px){
+            .wrap{width:min(100% - 20px,820px)}
+            .topbar{padding:12px 0}
+            .brand img{width:36px;height:36px}
+            .orderHead{flex-direction:column}
+            .status{align-self:flex-start}
+            .progressItem{font-size:.65rem}
+            .progressItem .dot{width:32px;height:32px}
+            .progressLine::before{top:15px}
+            .footerActions{flex-direction:column}
+            .appBarInner{min-height:38px}
+            .appHint{font-size:.72rem}
+            .appHint span:last-child{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+            .appLink{padding:6px 8px;font-size:.74rem}
+            .websiteLink span{display:none}
+        }
+
+        /* Order-status paper overlay, deliberately separate from system push. */
+        .tish-status-overlay{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(25,12,11,.68);backdrop-filter:blur(5px)}
+        .tish-status-overlay.is-open{display:flex}
+        .tish-status-sheet{position:relative;width:min(100%,410px);max-height:min(90dvh,700px);overflow:auto;padding:30px 22px 24px;text-align:center;color:#251512;background:#f5e5c6;border:3px solid #271b17;box-shadow:12px 14px 0 #b92c24,0 24px 65px rgba(0,0,0,.45);clip-path:polygon(0 0,98% 0,100% 3%,99% 96%,96% 100%,2% 99%,0 96%,1% 3%);animation:tish-paper-open .48s cubic-bezier(.2,1.2,.25,1) both}
+        .tish-status-close{position:absolute;top:10px;left:12px;border:2px solid #251512;background:transparent;border-radius:50%;width:36px;height:36px;font-weight:900;cursor:pointer}
+        .tish-status-icon{position:relative;display:grid;place-items:center;margin:6px auto 14px;width:100px;height:100px;border:4px solid #271b17;border-radius:50%;background:#c52e27;color:white;font-size:48px}
+        .tish-status-overlay[data-state="preparing"] .tish-status-icon::before{content:"♨";position:absolute;top:-30px;font-size:30px;animation:tish-steam 1.6s ease-in-out infinite}
+        .tish-status-sheet h2{font-size:clamp(23px,6vw,32px);margin:8px 0;color:#c52e27}
+        .tish-status-sheet p{margin:7px 0 12px;line-height:1.6}
+        .tish-status-items{margin:15px 0;padding:12px;border-top:2px dashed #624d40;border-bottom:2px dashed #624d40;text-align:start;font-weight:700;font-size:.87rem}
+        .tish-status-items span{display:block;margin:5px 0}
+        .tish-status-actions{display:flex;gap:8px;margin-top:18px}
+        .tish-status-actions button{flex:1;padding:12px 10px;cursor:pointer;border:2px solid #251512;font-weight:900;font-family:inherit;background:#c52e27;color:#fff}
+        .tish-status-actions button:last-child{background:#f5e5c6;color:#251512}
+        .tish-status-mini{position:fixed;z-index:90;bottom:calc(85px + env(safe-area-inset-bottom,0px));left:12px;right:12px;max-width:440px;margin:auto;display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#f5e5c6;color:#251512;border:2px solid #251512;box-shadow:4px 5px 0 #c52e27;border-radius:9px;cursor:pointer;font:900 .85rem Cairo,Tajawal,Arial,sans-serif}
+        .tish-status-mini.is-visible{display:flex}
+        @keyframes tish-paper-open{from{opacity:0;transform:translateY(80px) rotate(-5deg) scale(.82)}to{opacity:1;transform:none}}
+        @keyframes tish-steam{50%{opacity:.3;transform:translateY(-12px)}}
+        @media(prefers-reduced-motion:reduce){.tish-status-sheet,.tish-status-overlay[data-state="preparing"] .tish-status-icon::before{animation:none}}
+    
+/* TISH-STATUS-POPUP-PAPER-V1 */
+#tishStatusOverlay .tish-status-sheet {
+    width: min(100%, 400px) !important;
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding: 35px 22px 25px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: #252525 !important;
+    background: #f3eee6
+      url('/assets/tish-paper/light-1/background.webp')
+      center / 540px auto repeat !important;
+    box-shadow: 9px 12px 0 #a91f17,
+      0 25px 65px #0005 !important;
+    clip-path: polygon(
+      0 1%, 12% 0, 30% 1%, 51% 0,
+      72% 1%, 90% 0, 100% 1%,
+      99% 98%, 83% 100%, 60% 99%,
+      37% 100%, 14% 99%, 0 100%
+    );
+}
+
+#tishStatusOverlay .tish-status-sheet::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 18px;
+    background: url('/assets/tish-paper/decor/red-torn-top.svg')
+      center / 100% 100% no-repeat;
+    pointer-events: none;
+}
+
+#tishStatusOverlay .tish-status-icon {
+    width: 88px;
+    height: 88px;
+    border: 3px solid #252525;
+    background: #a91f17;
+    box-shadow: 4px 5px 0 #25252526;
+}
+
+#tishStatusOverlay .tish-status-sheet h2 {
+    color: #a91f17 !important;
+    font-weight: 950;
+    font-size: clamp(24px, 6vw, 31px);
+    line-height: 1.4;
+    margin: 10px 0 !important;
+}
+
+#tishStatusOverlay .tish-status-sheet p {
+    line-height: 1.75;
+    font-weight: 650;
+    margin: 8px 0 12px;
+}
+
+#tishStatusOverlay .tish-status-items {
+    border-top: 1px dashed #866a53;
+    border-bottom: 1px dashed #866a53;
+    padding: 13px 4px !important;
+    margin: 18px 0 !important;
+    line-height: 1.8;
+}
+
+#tishStatusOverlay .tish-status-items span {
+    margin: 7px 0;
+}
+
+#tishStatusOverlay .tish-status-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+}
+
+#tishStatusOverlay .tish-status-actions button {
+    min-width: 0;
+    min-height: 58px;
+    padding: 12px 8px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent
+      url('/assets/tish-paper/light-1/nav-active.webp')
+      center / 100% 100% no-repeat !important;
+    color: #fff9ed !important;
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+#tishStatusOverlay .tish-status-actions button:last-child {
+    background: transparent
+      url('/assets/tish-paper/light-1/category-ivory.webp')
+      center / 100% 100% no-repeat !important;
+    color: #252525 !important;
+}
+
+#tishStatusOverlay .tish-status-close {
+    position: absolute;
+    top: 17px;
+    left: 17px;
+    z-index: 3;
+    border: 2px solid #252525;
+    background: #f3eee6;
+    color: #252525;
+}
+
+#tishStatusOverlay .tish-status-actions button:focus-visible,
+#tishStatusOverlay .tish-status-close:focus-visible {
+    outline: 3px solid #a91f17;
+    outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+    #tishStatusOverlay {
+        padding: 14px;
+    }
+    #tishStatusOverlay .tish-status-sheet {
+        padding: 30px 18px 20px !important;
+    }
+    #tishStatusOverlay .tish-status-actions button {
+        font-size: 13px;
+        min-height: 56px;
+    }
+}
+
+
+/* TISH-TRACK-MINI-PAPER-V4 */
+#tishStatusMini.tish-status-mini{
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom,0px));
+    z-index: 60;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+
+    min-height: 58px !important;
+    padding: 13px 18px 15px !important;
+
+    background: transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat !important;
+    border: 0 !important;
+    outline: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    clip-path: none !important;
+
+    color: #2a241f !important;
+    text-decoration: none !important;
+}
+
+#tishStatusMini.tish-status-mini:hover,
+#tishStatusMini.tish-status-mini:active,
+#tishStatusMini.tish-status-mini:focus,
+#tishStatusMini.tish-status-mini:focus-visible{
+    background: transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat !important;
+    border: 0 !important;
+    outline: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #2a241f !important;
+}
+
+#tishStatusMini.tish-status-mini::before,
+#tishStatusMini.tish-status-mini::after{
+    content: none !important;
+    display: none !important;
+}
+
+#tishStatusMini.tish-status-mini *{
+    box-shadow: none !important;
+}
+
+#tishStatusMini.tish-status-mini > span{
+    color: #2a241f !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    font-weight: 800 !important;
+}
+
+#tishStatusMini.tish-status-mini > span:first-child{
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+#tishStatusMini.tish-status-mini > span:last-child{
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    font-weight: 900 !important;
+    text-decoration: none !important;
+}
+
+#tishStatusMini.tish-status-mini i,
+#tishStatusMini.tish-status-mini .fa-solid,
+#tishStatusMini.tish-status-mini .fa{
+    color: #b32020 !important;
+    font-size: 13px !important;
+}
+
+@media (max-width: 480px){
+    #tishStatusMini.tish-status-mini{
+        left: 10px;
+        right: 10px;
+        bottom: calc(72px + env(safe-area-inset-bottom,0px));
+        min-height: 56px !important;
+        padding: 12px 15px 14px !important;
+    }
+
+    #tishStatusMini.tish-status-mini > span{
+        font-size: 11px !important;
+    }
+}

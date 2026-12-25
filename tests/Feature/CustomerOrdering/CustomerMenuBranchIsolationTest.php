@@ -20,6 +20,8 @@ use Tests\TestCase;
 
 class CustomerMenuBranchIsolationTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     use RefreshDatabase;
 
     /** Customers get a general message; these tests check which rule refused the order. */
@@ -73,8 +75,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
                 $html
             );
         }
-        $this->assertStringContainsString('height:calc(76px + var(--safe-bottom))', $html);
-        $this->assertStringContainsString('padding-bottom:calc(102px + var(--safe-bottom))', $html);
+        $this->assertBottomNavigationLeavesRoom($html);
     }
 
     public function test_tracking_page_keeps_the_five_tab_navigation_on_the_orders_tab(): void
@@ -89,11 +90,11 @@ class CustomerMenuBranchIsolationTest extends TestCase
             ->assertSee('class="nav-btn active"', false)
             ->assertSee("const cartKey = 'dahab_cart_' + locationCode;", false)
             ->assertSee("const favoriteKey = 'dahab_favorites_' + locationCode;", false)
-            ->assertSee('padding-bottom:calc(102px + var(--safe-bottom))', false)
             ->assertSee('viewport-fit=cover', false)
             ->assertDontSee('window.CustomerMenu =', false);
 
         $html = $response->getContent();
+        $this->assertBottomNavigationLeavesRoom($html);
         $this->assertSame(5, substr_count($html, '<a class="nav-btn '));
         foreach (['show', 'products', 'cart', 'favorites', 'my-orders'] as $page) {
             $this->assertStringContainsString(route('customer-menu.'.$page, $branch->code), $html);
@@ -104,6 +105,16 @@ class CustomerMenuBranchIsolationTest extends TestCase
         );
     }
 
+    /** The stylesheets the page links keep its last lines clear of the bottom bar. */
+    private function assertBottomNavigationLeavesRoom(string $html): void
+    {
+        preg_match_all('#<link rel="stylesheet" href="[^"]*(/assets/css/customer-menu/[\w.-]+)\?v=#', $html, $sheets);
+        $css = implode("\n", array_map(fn (string $sheet): string => file_get_contents(public_path(ltrim($sheet, '/'))), $sheets[1]));
+
+        $this->assertStringContainsString('height:calc(76px + var(--safe-bottom))', $css);
+        $this->assertStringContainsString('padding-bottom:calc(102px + var(--safe-bottom))', $css);
+    }
+
     public function test_all_branch_based_pages_share_one_bottom_navigation_component(): void
     {
         $files = [
@@ -112,7 +123,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
             'cart/cart.blade.php', 'checkout/checkout.blade.php',
         ];
         foreach ($files as $file) {
-            $view = file_get_contents(resource_path('views/customer-menu/'.$file));
+            $view = $this->menuPage(substr($file, 0, -strlen('.blade.php')));
             $this->assertStringContainsString(
                 "@include('customer-menu.partials.bottom-nav'",
                 $view,
@@ -122,7 +133,7 @@ class CustomerMenuBranchIsolationTest extends TestCase
 
         // The branch chooser has no selected location yet, so route links
         // to five branch-specific tabs must not render on that screen.
-        $chooser = file_get_contents(resource_path('views/customer-menu/branches.blade.php'));
+        $chooser = $this->menuPage('branches');
         $this->assertStringNotContainsString('partials.bottom-nav', $chooser);
     }
 

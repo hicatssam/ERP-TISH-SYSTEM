@@ -1,0 +1,254 @@
+/* tish-beef-drag-v517 */
+html body.tish-paper
+#detailMedia.beef-3d-ready{
+
+    perspective:850px;
+    touch-action:pan-y pinch-zoom;
+
+    user-select:none;
+    -webkit-user-select:none;
+
+    cursor:grab;
+}
+
+html body.tish-paper
+#detailMedia.beef-is-dragging{
+
+    cursor:grabbing;
+}
+
+/* Replace the old static depth effect. */
+
+#detailMedia.beef-3d-ready > .tish-beef-depth{
+    display:none!important;
+}
+
+#detailMedia > .beef-drag-depth{
+
+    position:absolute!important;
+    inset:0!important;
+
+    z-index:3;
+
+    perspective:650px;
+
+    pointer-events:none!important;
+}
+
+#detailMedia[data-beef-cutout="1"] > .beef-drag-depth{
+
+    z-index:1;
+}
+
+/* The neighboring real burgers. */
+
+html body.tish-paper
+#detailMedia .beef-depth-photo{
+
+    position:absolute!important;
+
+    left:50%!important;
+    top:40%!important;
+
+    right:auto!important;
+    bottom:auto!important;
+
+    width:28%!important;
+    height:auto!important;
+    aspect-ratio:1;
+
+    max-width:none!important;
+
+    object-fit:contain!important;
+
+    margin:0!important;
+    padding:0!important;
+
+    border-radius:50%!important;
+
+    filter:drop-shadow(
+        0 4px 4px #42180d30
+    );
+
+    transition:
+        transform .25s cubic-bezier(.22,.8,.3,1),
+        opacity .20s ease;
+
+    pointer-events:none!important;
+}
+
+html body.tish-paper
+#detailMedia .beef-depth-photo.is-cutout{
+
+    width:44%!important;
+    border-radius:0!important;
+}
+
+/* Move only a real transparent foreground product. */
+
+html body.tish-paper
+#detailMedia[data-beef-cutout="1"] > img{
+
+    z-index:2!important;
+
+    transition:
+        translate .25s ease,
+        scale .25s ease;
+
+    translate:var(--beef-shift,0px) 0;
+
+    scale:var(--beef-scale,1);
+}
+
+#detailMedia.beef-is-dragging .beef-depth-photo,
+
+#detailMedia.beef-is-dragging[data-beef-cutout="1"] > img{
+
+    transition:none!important;
+}
+
+/* Keep stickers and navigation above the products. */
+
+#detailMedia #tishPaperStickers{
+    z-index:7!important;
+}
+
+#detailMedia #tishBeefRail{
+    z-index:11!important;
+}
+
+#detailMedia #detailFav{
+    z-index:12!important;
+}
+
+@media(prefers-reduced-motion:reduce){
+
+    #detailMedia .beef-depth-photo,
+    #detailMedia[data-beef-cutout="1"] > img{
+
+        transition:none!important;
+    }
+
+    #detailMedia .beef-depth-photo{
+        display:none!important;
+    }
+
+    #detailMedia[data-beef-cutout="1"] > img{
+
+        translate:none!important;
+        scale:1!important;
+    }
+}
+
+/* tish-smooth-beef-v518 */
+/* Only the product participates in the transition. */
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(root){
+
+    animation:none!important;
+}
+
+::view-transition-old(root){
+    display:none!important;
+}
+
+::view-transition-group(tish-beef-stage){
+
+    animation:none!important;
+}
+
+::view-transition-old(tish-beef-stage){
+
+    display:none!important;
+}
+
+::view-transition-new(tish-beef-stage){
+
+    animation:none!important;
+}
+
+/* Smooth product-only motion. */
+
+::view-transition-old(tish-beef-photo){
+
+    animation:beefExitV518
+        .18s ease-in both!important;
+}
+
+::view-transition-new(tish-beef-photo){
+
+    animation:beefEnterV518
+        .26s cubic-bezier(.2,.75,.25,1)
+        both!important;
+}
+
+@keyframes beefExitV518{
+
+    to{
+        opacity:0;
+        transform:scale(.96);
+    }
+}
+
+@keyframes beefEnterV518{
+
+    from{
+        opacity:0;
+        transform:scale(.94);
+    }
+
+    to{
+        opacity:1;
+        transform:scale(1);
+    }
+}
+
+/* Clean stage when idle. */
+
+#detailMedia:not(.beef-is-dragging)
+.beef-depth-photo{
+
+    opacity:0!important;
+}
+
+/* Neighbor grows naturally during the gesture. */
+
+html body.tish-paper
+#detailMedia.beef-is-dragging
+.beef-depth-photo{
+
+    transition:none!important;
+
+    filter:drop-shadow(
+        0 5px 5px #35170d30
+    );
+}
+
+/* Less visual noise in the selector. */
+
+#tishBeefRail .beef-thumb{
+
+    opacity:.85;
+}
+
+#tishBeefRail .beef-thumb[aria-current="page"]{
+
+    opacity:1;
+}
+
+#tishBeefRail[aria-busy="true"]{
+
+    opacity:1!important;
+}
+
+@media(prefers-reduced-motion:reduce){
+
+    ::view-transition-old(*),
+    ::view-transition-new(*),
+    ::view-transition-group(*){
+
+        animation:none!important;
+    }
+}

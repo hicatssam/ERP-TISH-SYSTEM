@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const vm = require('node:vm');
+const menuPage = require('./_menu-page.cjs');
 const read = path => readFileSync(resolve(__dirname, '../..', path), 'utf8');
 
 function i18n(lang) {
@@ -30,7 +31,7 @@ test('English counts and translated Arabic counts', () => {
   assert.equal(t('11 قطعة'), '11 items');
 });
 test('prices drop only a zero fraction', () => {
-  const engine = read('resources/views/customer-menu/partials/cart-engine.blade.php');
+  const engine = menuPage('partials/cart-engine');
   const money = vm.runInNewContext(`const currencySymbol='₪';(${engine.match(/function money\(value\) \{.*\}/)[0]})`);
   assert.deepEqual([8, 8.5, 12.25, 100, 0, '20.00'].map(money), ['8 ₪', '8.50 ₪', '12.25 ₪', '100 ₪', '0 ₪', '20 ₪']);
   const compact = read('public/assets/js/customer-menu/tish-compact-price-v15.js');

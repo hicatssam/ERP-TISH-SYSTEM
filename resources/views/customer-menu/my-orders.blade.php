@@ -11,23 +11,7 @@
 <title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'My orders' : 'طلباتي' }} — {{ $brandName }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
-<style>
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,Tajawal,Arial,sans-serif;padding-bottom:calc(102px + var(--safe-bottom))}
-a{text-decoration:none;color:inherit}.wrap{width:min(720px,calc(100% - 28px));margin:auto}
-.topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(18px);border-bottom:1px solid color-mix(in srgb,var(--text) 7%,transparent)}
-.topin{height:72px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:10px}.brand img{width:54px;height:54px;object-fit:contain}.brand b,.brand small{display:block}.brand small{font-size:.68rem;color:var(--muted);margin-top:2px}
-.back{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:var(--surface);border:1px solid color-mix(in srgb,var(--text) 8%,transparent);font-size:20px}
-main{padding:22px 0}.titleRow{margin-bottom:18px}.titleRow h1{margin:0 0 4px;font-size:1.35rem}.titleRow p{margin:0;color:var(--muted);font-size:.8rem}
-.orders{display:grid;gap:10px}.order{display:flex;align-items:center;gap:12px;padding:14px;background:var(--surface);border-radius:17px;border:1px solid color-mix(in srgb,var(--text) 7%,transparent)}
-.orderIcon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:14px;background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--primary);font-size:20px}
-.orderInfo{min-width:0;flex:1}.orderInfo strong{display:block;font-size:.92rem}.orderInfo small{display:block;color:var(--muted);font-size:.7rem;margin-top:3px}.orderInfo .orderStatus{color:var(--primary);font-weight:900}.orderInfo .orderStatus[data-state="cancelled"]{color:#c73f3f}.orderInfo .orderStatus[data-state="ready"],.orderInfo .orderStatus[data-state="completed"]{color:#18864b}
-.arrow{color:var(--primary);font-size:20px}.empty{text-align:center;padding:70px 20px}.emptyIcon{font-size:42px}.empty h2{font-size:1rem;margin:12px 0 5px}.empty p{font-size:.78rem;color:var(--muted);margin:0 0 16px}.primary{display:inline-flex;padding:11px 18px;border-radius:13px;background:var(--primary);color:#fff;font-weight:900;font-size:.82rem}
-@media(min-width:700px){.wrap{width:min(920px,calc(100% - 40px))}.orders{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:561px){body{padding-bottom:30px}}
-</style>
-@include('customer-menu.partials.css', ['bundle' => 'orders'])
+@include('customer-menu.partials.css', ['bundle' => 'my-orders'])
 </head>
 <body class="cm-my-orders tish-paper">
 <header class="topbar cm-unified-header-outer"><div class="wrap">

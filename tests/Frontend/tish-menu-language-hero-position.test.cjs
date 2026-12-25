@@ -2,11 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const menuPage = require('../js/_menu-page.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const i18n = fs.readFileSync(path.join(root, 'public/assets/js/customer-menu/i18n.js'), 'utf8');
 const hero = fs.readFileSync(path.join(root, 'public/assets/css/customer-menu/tish-drive-home-hero-v1.css'), 'utf8');
-const layout = fs.readFileSync(path.join(root, 'resources/views/customer-menu/show.blade.php'), 'utf8');
+const layout = menuPage('show');
 
 test('TISH home language toggle lives inside same hero control layer as favorites', () => {
     assert.match(i18n, /document\.querySelector\('body\.reference-home \.tish-drive-hero-actions'\)/);

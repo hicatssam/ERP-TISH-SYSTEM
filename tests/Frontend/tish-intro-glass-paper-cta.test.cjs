@@ -1,9 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const menuPage = require('../js/_menu-page.cjs');
 
-const view = fs.readFileSync(path.resolve(__dirname, '../../resources/views/customer-menu/show.blade.php'),'utf8');
+const view = menuPage('show');
 
 test('intro removes the sound button and its handlers but still plays muted video', () => {
  assert.doesNotMatch(view, /introSoundToggle|syncSoundToggle|soundEnabledByUser/);

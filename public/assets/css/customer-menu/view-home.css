@@ -1,0 +1,334 @@
+.reference-home{
+ background:
+  radial-gradient(circle at 8% 8%,color-mix(in srgb,var(--primary) 4%,transparent),transparent 28rem),
+  var(--bg);
+}
+.reference-home .shell{width:min(var(--home-width),calc(100% - 30px))}
+.reference-home .menu-area{padding-bottom:112px}
+body.tish-paper.reference-home .reference-masthead .tish-paper-banner-frame{
+ background:none!important;
+ filter:none!important;
+}
+body.tish-paper.reference-home .reference-masthead .tish-paper-banner-frame:has(.banner-artwork-only){
+ padding:clamp(6px,1.35vw,16px)!important;
+}
+body.tish-paper.reference-home .reference-masthead .tish-paper-banner-frame .banner-slide.banner-artwork-only{
+ aspect-ratio:3 / 1;
+ min-height:0!important;
+ display:grid;
+ place-items:center;
+}
+body.tish-paper.reference-home .reference-masthead .tish-paper-banner-frame .banner-artwork-only img{
+ display:block;
+ width:100%;
+ height:auto!important;
+ max-height:100%;
+ aspect-ratio:3 / 1;
+ object-fit:contain!important;
+}
+body.tish-paper.reference-home .reference-brand-copy .reference-brand-name{display:block;font-size:clamp(.9rem,3.5vw,1.25rem);line-height:1.35;margin:0}
+body.tish-paper.reference-home .reference-brand-copy p{font-size:.72rem;line-height:1.35;margin:2px 0 5px;color:var(--tish-paper-red)}
+body.tish-paper.reference-home .reference-home-copy{margin-block:5px 9px}
+body.tish-paper.reference-home .reference-home-copy h1{margin:0;font-size:clamp(1rem,4vw,1.35rem);line-height:1.4}
+body.tish-paper.reference-home .reference-home-copy p{margin:1px 0 0;color:var(--muted);font-size:.78rem}
+body.tish-paper.reference-home .reference-masthead::before{content:none!important}
+body.tish-paper.reference-home .reference-header-row{gap:10px;min-height:72px}
+body.tish-paper.reference-home .reference-brand{gap:8px;min-width:0}
+body.tish-paper.reference-home .reference-brand-copy{min-width:0;overflow-wrap:anywhere}
+body.tish-paper.reference-home .reference-actions{flex:0 0 auto}
+body.tish-paper.reference-home .reference-logo-square{
+ padding:0;background:transparent!important;
+}
+body.tish-paper.reference-home .reference-logo-square .reference-client-logo{
+ border-radius:50%!important;
+}
+body.tish-paper.reference-home .reference-masthead .tish-paper-banner-frame .banner-slide,
+body.tish-paper.reference-home .reference-masthead .tish-paper-banner-frame .tish-paper-cover-banner{
+ aspect-ratio:3 / 1;min-height:clamp(118px,29vw,230px)!important;
+}
+/* Let the shared paper canvas show through the full masthead, including search. */
+body.tish-paper.reference-home .reference-masthead.is-illustrated::after{
+ display:none;
+}
+.reference-header{padding:20px 0 8px}
+.reference-header-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.reference-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.reference-logo,.reference-logo-fallback{width:62px;height:62px;border-radius:18px;border:1px solid var(--line);background:var(--surface);box-shadow:0 8px 24px rgba(20,17,18,.07);flex:0 0 auto}
+.reference-logo{object-fit:contain;padding:5px}
+.reference-logo-fallback{display:grid;place-items:center;background:var(--primary);color:#fff;font-size:1.4rem;font-weight:900}
+
+
+.reference-actions{display:flex;gap:10px;direction:ltr}
+.reference-actions .icon-btn{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:1.35rem;box-shadow:0 8px 24px rgba(20,17,18,.06)}
+.reference-actions .badge{top:-4px;left:auto;right:-4px;min-width:24px;height:24px;font-size:.78rem;border:2px solid var(--bg)}
+.reference-greeting{margin:22px 0 16px}
+.reference-greeting h1{margin:0;font-size:clamp(2rem,7vw,3.2rem);line-height:1;font-weight:900;letter-spacing:-.045em}
+.reference-greeting p{margin:10px 0 0;color:var(--muted);font-size:clamp(1.1rem,4vw,1.5rem);font-weight:500}
+.reference-home .tools{gap:12px;margin:8px 0 16px}
+.reference-home .search input{height:66px;padding-inline:58px 20px;border-radius:20px;font-size:1.1rem;box-shadow:0 8px 26px rgba(20,17,18,.045)}
+.reference-home .search i{right:21px;font-size:1.35rem;color:var(--text)}
+.reference-home .filter-square{width:66px;height:66px;border-radius:20px;font-size:1.25rem;box-shadow:0 8px 26px rgba(20,17,18,.045)}
+.reference-hero{position:relative;overflow:hidden;margin:10px 0 0;border-radius:24px;background:#1b1214;box-shadow:0 14px 34px rgba(24,15,17,.14)}
+body.tish-paper.reference-home #bannerTrack{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr);
+ width:100%;
+}
+body.tish-paper.reference-home #bannerTrack > .banner-slide{
+ grid-area:1 / 1;
+ width:100%;
+ min-width:0;
+ visibility:hidden;
+ opacity:0;
+ pointer-events:none;
+}
+body.tish-paper.reference-home #bannerTrack > .banner-slide[data-banner-active]{
+ z-index:1;
+ visibility:visible;
+ opacity:1;
+ pointer-events:auto;
+}
+@media(prefers-reduced-motion:no-preference){
+ body.tish-paper.reference-home #bannerTrack > .banner-slide[data-banner-active]{animation:tish-banner-appear 260ms ease-out}
+}
+@keyframes tish-banner-appear{from{opacity:0}to{opacity:1}}
+.banner-slide{position:relative;min-width:100%;aspect-ratio:2.9/1;overflow:hidden;color:#fff;direction:rtl;display:block}
+.banner-slide img{width:100%;height:100%;object-fit:cover}
+.banner-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,5,6,.12),rgba(9,5,6,var(--home-overlay)) 62%,rgba(9,5,6,.82))}
+.banner-copy{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:clamp(18px,5vw,44px);max-width:70%}
+.banner-copy .tag{display:inline-flex;padding:8px 16px;border-radius:999px;background:var(--primary);color:#fff;font-size:.8rem;font-weight:900;margin-bottom:10px}
+.banner-copy h2{margin:0;font-size:clamp(1.55rem,5vw,2.7rem);font-weight:900;line-height:1.1}
+.banner-copy p{margin:10px 0 0;max-width:460px;color:rgba(255,255,255,.86);font-size:.92rem;line-height:1.7}
+.banner-cta{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:10px 18px;border-radius:999px;background:var(--primary);color:#fff;font-size:.9rem;font-weight:900}
+.banner-cta i{transform:rotate(180deg)}
+.banner-dots{display:flex;justify-content:center;gap:8px;padding:12px;background:var(--bg)}
+.banner-dots button{width:10px;height:10px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--muted) 24%,transparent);transition:.2s}
+.banner-dots button.active{width:24px;border-radius:999px;background:var(--primary)}
+.reference-hero-fallback{min-height:260px;background:linear-gradient(90deg,rgba(8,4,5,.12),rgba(8,4,5,.78)),var(--primary) center/cover no-repeat;display:flex;align-items:center;color:#fff;padding:32px}
+.reference-section{margin-top:var(--home-gap)}
+.reference-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px}
+.reference-section-copy{display:flex;align-items:flex-start;gap:9px}
+.reference-section-icon{color:var(--accent);font-size:1.4rem;margin-top:3px}
+.reference-section-head h2{margin:0;font-size:clamp(1.35rem,4vw,1.8rem);font-weight:900}
+.reference-section-head p{margin:4px 0 0;color:var(--muted);font-size:.88rem}
+.reference-see-all{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--primary) 3%,var(--surface));padding:10px 16px;color:var(--primary);font-size:.86rem;font-weight:900}
+.reference-see-all i{font-size:.72rem}
+.reference-home .categories{gap:12px;padding:2px 0 6px;scroll-snap-type:x proximity}
+.reference-home .cat{min-width:96px;min-height:118px;padding:10px;border-radius:22px;color:var(--text);justify-content:center;scroll-snap-align:start;box-shadow:0 7px 22px rgba(20,17,18,.045)}
+.reference-home .cat.active{background:color-mix(in srgb,var(--primary) 6%,var(--surface));color:var(--text);border:2px solid var(--primary)}
+.cat-visual{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--category-color,var(--primary)) 11%,var(--surface));color:var(--category-color,var(--primary));overflow:hidden;font-size:1.7rem}
+.reference-home .cat img{width:100%;height:100%;border-radius:0;object-fit:cover}
+.reference-home .cat b{font-size:.86rem}
+.reference-home .grid{gap:16px}
+.reference-home .product{border-radius:var(--home-radius);box-shadow:var(--home-shadow);border-color:color-mix(in srgb,var(--text) 7%,transparent);overflow:hidden}
+.reference-home .product-media{height:auto;aspect-ratio:var(--home-image-ratio);background:#f2eeeb}
+.reference-home .product-media img{padding:0;object-fit:var(--home-image-fit);background:#f2eeeb}
+.reference-home .fav{top:12px;left:12px;width:39px;height:39px;border-radius:12px;color:var(--text)}
+.reference-home .product-body{padding:13px 14px 15px}
+.reference-home .product h3{font-size:1rem;margin:0}
+.reference-home .product-desc{min-height:2.8em;margin:6px 0 12px;font-size:.78rem;line-height:1.4}
+.reference-home .price{color:var(--primary);font-size:1.02rem}
+.reference-home .details{border-radius:12px;padding:10px 15px;font-size:.82rem}
+.product-ribbon{position:absolute;z-index:3;top:12px;right:12px;padding:7px 11px;border-radius:999px;background:var(--primary);color:#fff;font-size:.7rem;font-weight:900;box-shadow:0 5px 16px rgba(0,0,0,.14)}
+.catalog-section.is-focused{scroll-margin-top:18px}
+.intro{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:var(--primary) center/cover no-repeat;transition:opacity .45s ease,visibility .45s ease}
+.intro::before{content:"";position:absolute;inset:0;background:rgba(13,7,9,.48)}
+.intro.hide{opacity:0;visibility:hidden;pointer-events:none}
+.intro-box{position:relative;z-index:1;max-width:440px;text-align:var(--home-intro-align);color:#fff;padding:28px}
+.intro-logo{width:92px;height:92px;object-fit:contain;margin:0 auto 18px;border-radius:22px;background:#fff;padding:5px}
+.intro-box small{display:block;margin-bottom:8px;color:rgba(255,255,255,.78);font-weight:800}
+.intro-box h1{margin:0;font-size:2.25rem;font-weight:900}
+.intro-box p{margin:10px 0 0;color:rgba(255,255,255,.82);line-height:1.7}
+.intro-enter{margin-top:20px;border:0;border-radius:999px;background:#fff;color:var(--primary);padding:12px 22px;font-weight:900}
+@media(max-width:700px){
+ .reference-home .shell{width:min(100% - 24px,560px)}
+ .reference-header{padding-top:14px}
+ .reference-logo,.reference-logo-fallback{width:52px;height:52px;border-radius:15px}
+ .reference-actions .icon-btn{width:50px;height:50px;border-radius:15px}
+
+ .banner-slide{aspect-ratio:2.55/1;min-height:170px}
+ .banner-copy{max-width:88%;padding:20px}
+ .banner-copy p{font-size:.78rem}
+ .reference-home .grid{gap:12px}
+ .reference-home .product-body{padding:10px 10px 12px}
+ .reference-home .product h3{font-size:.88rem}
+ .reference-home .product-desc{font-size:.7rem}
+ .reference-home .details{padding:9px 12px}
+ .reference-home .price{font-size:.87rem}
+}
+@media(max-width:380px){
+ .reference-brand{gap:7px}
+
+ .reference-actions{gap:6px}
+ .reference-actions .icon-btn{width:44px;height:44px}
+ .reference-home .cat{min-width:84px}
+}
+
+/* Motion only: preserve the existing layout and configurable brand palette. */
+@keyframes cmHeroEnter{from{opacity:.15;transform:translateY(30px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes cmSectionEnter{from{opacity:.1;transform:translateY(22px)}to{opacity:1;transform:none}}
+.reference-home .reference-hero,.reference-home .reference-hero-fallback,.reference-home .reference-banner{animation:cmHeroEnter .85s cubic-bezier(.2,.75,.2,1) both}
+.reference-home .reference-section-head{animation:cmSectionEnter .65s cubic-bezier(.2,.75,.2,1) both}
+
+@keyframes cmIntroReveal{from{opacity:0;transform:translate3d(0,18px,0) scale(.94);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes cmCardReveal{from{opacity:0;transform:translate3d(0,20px,0)}to{opacity:1;transform:none}}
+@keyframes cmBannerCopyReveal{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+.intro:not(.hide) .intro-logo{animation:cmIntroReveal .75s cubic-bezier(.2,.75,.2,1) both}
+.intro:not(.hide) .intro-box small{animation:cmIntroReveal .6s .13s both}
+.intro:not(.hide) .intro-box h1{animation:cmIntroReveal .7s .19s both}
+.intro:not(.hide) .intro-box p{animation:cmIntroReveal .7s .29s both}
+.intro:not(.hide) .intro-enter{animation:cmIntroReveal .65s .4s both;transition:transform .2s ease}
+.intro-enter:active{transform:scale(.96)}
+.reference-home .cat{transition:transform .28s cubic-bezier(.2,.75,.2,1),background-color .28s ease,border-color .28s ease,box-shadow .28s ease}
+.reference-home .cat:active{transform:scale(.95)}
+.reference-home .cat.active{transform:translateY(-3px)}
+.reference-home .product.cm-reveal{animation:cmCardReveal .52s cubic-bezier(.2,.75,.2,1) both;animation-delay:var(--cm-delay,0ms)}
+.reference-home .product-media img{transition:transform .55s cubic-bezier(.2,.75,.2,1)}
+@media(hover:hover){.reference-home .product:hover .product-media img{transform:scale(1.045)}}
+.reference-home .banner-slide .banner-copy{animation:cmBannerCopyReveal .55s ease both}
+.reference-home .details{transition:transform .18s ease,box-shadow .25s ease}
+.reference-home .details:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){
+ .intro:not(.hide) .intro-logo,.intro:not(.hide) .intro-box small,.intro:not(.hide) .intro-box h1,.intro:not(.hide) .intro-box p,.intro:not(.hide) .intro-enter,.reference-home .product.cm-reveal,.reference-home .banner-slide .banner-copy{animation:none!important}
+ .reference-home .cat,.reference-home .product-media img,.reference-home .details,.reference-home .banner-track{transition:none!important}
+ .reference-home .reference-hero,.reference-home .reference-hero-fallback,.reference-home .reference-banner,.reference-home .reference-section-head{animation:none!important}
+ .reference-home .cat.active{transform:none}
+}
+
+
+
+
+
+
+
+
+/* TISH cinematic intro: seamless paper surroundings */
+@media (min-width: 921px) {
+  body.tish-paper #intro.tish-reel-intro {
+    background:
+      url('/assets/tish-paper/light-1/background.webp')
+      center center / cover no-repeat !important;
+  }
+
+  body.tish-paper #intro.tish-reel-intro .intro-reel {
+    object-fit: contain !important;
+    object-position: center center !important;
+  }
+}
+
+/* TISH unified desktop intro */
+@media (min-width: 921px) {
+  body.tish-paper #intro.tish-reel-intro {
+    position: fixed !important;
+    inset: 0 !important;
+    left: 50% !important;
+    right: auto !important;
+    width: 920px !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    transform: translateX(-50%) !important;
+    background: #f5e4cd
+      url('/assets/tish-paper/light-1/background.webp')
+      center top / 540px auto repeat !important;
+    box-shadow: none !important;
+  }
+
+  body.tish-paper #intro.tish-reel-intro .intro-reel {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
+  }
+
+  /* Hide the underlying menu during the intro */
+  body.tish-paper:has(#intro:not(.hide):not(.tish-booth-opening)) > .app {
+    visibility: hidden !important;
+  }
+}
+
+/* Prevent an already-dismissed intro from flashing during navigation. */
+
+html.cm-skip-menu-intro #intro{display:none!important}
+html.cm-intro-open{overflow:hidden}
+body.tish-paper #intro.tish-reel-intro{overflow:hidden;background:#f5e4cd;overscroll-behavior:contain}
+#intro.tish-reel-intro::before{display:none}
+#intro .intro-reel{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom}
+/* The CTA is an actual button, composited over the booth window.
+   Keep the paper shape independent of the video, for every viewport. */
+#intro.tish-reel-intro{
+ --intro-order-x:65%;
+ --intro-order-y:59%;
+ --intro-order-width:clamp(110px,35vw,154px);
+}
+#intro.tish-reel-intro .intro-box{
+ position:absolute;
+ z-index:8;
+ left:var(--intro-order-x);
+ top:var(--intro-order-y);
+ width:var(--intro-order-width);
+ max-width:none;
+ margin:0;
+ padding:0;
+ text-align:center;
+ transform:translate(-50%,-50%);
+ pointer-events:none;
+}
+#intro.tish-reel-intro .intro-enter{
+ box-sizing:border-box;
+ position:relative;
+ display:inline-flex;
+ justify-content:center;
+ align-items:center;
+ width:100%;
+ height:auto;
+ min-height:54px;
+ padding:13px 17px;
+ margin:0;
+ border:0;
+ border-radius:0;
+ background:#f5e4cd url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
+ color:#a91f17;
+ font:900 clamp(15px,4vw,20px)/1.25 Tajawal,Cairo,Arial,sans-serif;
+ text-align:center;
+ cursor:pointer;
+ pointer-events:auto;
+ box-shadow:none;
+ filter:drop-shadow(0 5px 4px #2b120d4d);
+ clip-path:polygon(0 8%,8% 5%,13% 0,22% 4%,30% 1%,39% 5%,48% 0,58% 4%,69% 1%,78% 5%,87% 1%,96% 5%,100% 13%,96% 24%,100% 35%,96% 46%,100% 59%,96% 70%,99% 81%,93% 96%,83% 93%,73% 100%,62% 95%,50% 99%,40% 95%,29% 100%,19% 94%,8% 98%,1% 90%,5% 79%,1% 67%,5% 55%,0 44%,4% 32%);
+ transform-origin:center;
+}
+#intro.tish-reel-intro .intro-enter[hidden]{display:none!important}
+#intro.tish-reel-intro .intro-skip{position:absolute;z-index:20;inset-inline-end:16px;top:max(16px,env(safe-area-inset-top));padding:9px 15px;border:1px solid #fff8e8;border-radius:8px;background:#28221de8;color:#fff8e8;font:inherit;font-weight:800;cursor:pointer}
+#intro.tish-reel-intro .intro-skip:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#intro.tish-reel-intro .intro-enter:hover{
+ filter:drop-shadow(0 8px 6px #2b120d66);
+}
+body.tish-paper #intro.tish-reel-intro .intro-enter:focus-visible{
+ outline:3px solid #a91f17;
+ outline-offset:4px;
+}
+@media(prefers-reduced-motion:no-preference){
+ #intro.tish-reel-intro:not(.hide) .intro-enter:not([hidden]){
+  animation:tish-paper-cta-appear 450ms cubic-bezier(.2,1,.3,1) both,
+            tish-paper-cta-breathe 2.5s ease-in-out 450ms infinite;
+ }
+ #intro.tish-reel-intro .intro-enter:active{
+  animation:none!important;
+  transform:scale(.97);
+ }
+}
+@keyframes tish-paper-cta-appear{
+ 0%{opacity:0;transform:translateY(13px) rotate(-3deg) scale(.85)}
+ 70%{opacity:1;transform:translateY(-3px) rotate(1deg) scale(1.04)}
+ 100%{opacity:1;transform:translateY(0) rotate(0) scale(1)}
+}
+@keyframes tish-paper-cta-breathe{
+ 0%,100%{transform:translateY(0) rotate(-.8deg)}
+ 50%{transform:translateY(-4px) rotate(.8deg)}
+}
+@media(max-width:420px){
+ #intro.tish-reel-intro{--intro-order-width:clamp(108px,35vw,136px)}
+ #intro.tish-reel-intro .intro-enter{min-height:51px;padding:12px 13px}
+}
+@media(prefers-reduced-motion:reduce){#intro.tish-reel-intro{transition:none}}

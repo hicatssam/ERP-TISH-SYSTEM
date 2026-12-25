@@ -18,12 +18,14 @@ use Tests\TestCase;
 
 class CustomerMenuOrderLifecycleTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     use RefreshDatabase;
 
     #[Test]
     public function public_tracking_page_shows_distinct_live_payment_status(): void
     {
-        $view = file_get_contents(resource_path('views/customer-menu/track.blade.php'));
+        $view = $this->menuPage('track');
         $this->assertStringContainsString('id="paymentSummary"', $view);
         $this->assertStringContainsString('id="paymentBadge"', $view);
         $this->assertStringContainsString('id="paymentDescription"', $view);

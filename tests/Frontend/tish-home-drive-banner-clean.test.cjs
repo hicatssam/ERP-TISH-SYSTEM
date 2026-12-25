@@ -2,9 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const menuPage = require('../js/_menu-page.cjs');
 
 const root = path.resolve(__dirname, '../..');
-const home = fs.readFileSync(path.join(root, 'resources/views/customer-menu/show.blade.php'), 'utf8');
+const home = menuPage('show');
 const svg = fs.readFileSync(path.join(root, 'public/assets/tish-paper/brand/tish-drive-hero-clean.svg'), 'utf8');
 
 test('TISH homepage uses the self-contained PSD-derived hero image, not the old black-placeholder art', () => {

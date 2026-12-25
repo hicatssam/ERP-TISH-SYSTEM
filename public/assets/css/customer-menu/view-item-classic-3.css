@@ -1,0 +1,125 @@
+/* tish-sticky-preview-v498 */
+html body.tish-paper .tish-sticky-product-preview{
+    position:fixed;
+    top:10px;
+    left:50%;
+    transform:translateX(-50%) translateY(-14px);
+    z-index:9998;
+    width:min(92vw,430px);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px 10px;
+    border-radius:16px;
+    background:rgba(245,235,216,.96);
+    border:1px solid rgba(133,84,44,.18);
+    box-shadow:0 10px 24px rgba(49,29,16,.14);
+    backdrop-filter:blur(6px);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .22s ease, transform .22s ease;
+    direction:rtl;
+}
+
+html body.tish-paper .tish-sticky-product-preview.is-visible{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+}
+
+html body.tish-paper .tish-sticky-product-preview__circle{
+    width:62px;
+    height:62px;
+    min-width:62px;
+    border-radius:50%;
+    background:#b50f0f;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+}
+
+html body.tish-paper .tish-sticky-product-preview__circle img{
+    width:88%;
+    height:88%;
+    object-fit:contain;
+    object-position:center;
+    display:block;
+}
+
+html body.tish-paper .tish-sticky-product-preview__meta{
+    min-width:0;
+    flex:1 1 auto;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+}
+
+html body.tish-paper .tish-sticky-product-preview__name{
+    font-size:15px;
+    font-weight:900;
+    line-height:1.25;
+    color:#2d1c14;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+
+html body.tish-paper .tish-sticky-product-preview__sub{
+    font-size:11px;
+    font-weight:700;
+    color:#8c5b40;
+    line-height:1.2;
+}
+
+html body.tish-paper .tish-sticky-product-preview__price{
+    flex:0 0 auto;
+    min-width:58px;
+    text-align:center;
+    padding:7px 10px;
+    border-radius:10px;
+    background:#b31313;
+    color:#fff8ec;
+    font-size:14px;
+    font-weight:900;
+    line-height:1;
+    box-shadow:0 5px 12px rgba(112,0,0,.18);
+    white-space:nowrap;
+}
+
+@media (min-width: 901px){
+    html body.tish-paper .tish-sticky-product-preview{
+        top:14px;
+        width:min(430px,40vw);
+    }
+}
+
+@media (max-width: 420px){
+    html body.tish-paper .tish-sticky-product-preview{
+        gap:8px;
+        padding:7px 8px;
+        border-radius:14px;
+    }
+
+    html body.tish-paper .tish-sticky-product-preview__circle{
+        width:54px;
+        height:54px;
+        min-width:54px;
+    }
+
+    html body.tish-paper .tish-sticky-product-preview__name{
+        font-size:14px;
+    }
+
+    html body.tish-paper .tish-sticky-product-preview__price{
+        min-width:50px;
+        padding:6px 8px;
+        font-size:13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    html body.tish-paper .tish-sticky-product-preview{
+        transition:none;
+    }
+}

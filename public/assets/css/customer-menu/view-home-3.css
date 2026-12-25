@@ -1,0 +1,47 @@
+/* TISH SELECTED CATEGORY IMAGE ONLY */
+html body.tish-paper #categories.tish-round-reference button.cat::before,
+html body.tish-paper #categories.tish-round-reference button.cat::after,
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual::before,
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual::after {
+    display:none!important;
+    content:none!important;
+}
+
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual {
+    display:grid!important;
+    place-items:center!important;
+    background:none!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    clip-path:none!important;
+    mask:none!important;
+    -webkit-mask:none!important;
+    padding:0!important;
+    overflow:visible!important;
+    filter:none!important;
+    transform:none!important;
+}
+
+html body.tish-paper #categories.tish-round-reference button.cat .cat-visual img {
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    background:none!important;
+    border:0!important;
+    border-radius:0!important;
+    padding:0!important;
+    filter:none!important;
+    box-shadow:none!important;
+    clip-path:none!important;
+    transform:none!important;
+}
+
+html body.tish-paper #categories.tish-round-reference button.cat
+.cat-visual:not(:has(img:not([hidden]))) {
+    display:none!important;
+}
+
+.category-selected-image[hidden] {
+    display:none!important;
+}

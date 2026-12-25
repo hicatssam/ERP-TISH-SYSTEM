@@ -7,6 +7,7 @@ const { createHash } = require('node:crypto');
 const { existsSync, readdirSync, readFileSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 const { spawnSync } = require('node:child_process');
+const menuPage = require('./_menu-page.cjs');
 
 const root = resolve(__dirname, '../..');
 const read = file => readFileSync(join(root, file), 'utf8');
@@ -35,6 +36,16 @@ test('every stylesheet group used by a page is defined', () => {
   }
 });
 
+test('a menu page carries only the styles that the settings decide', () => {
+  for (const file of walk('resources/views/customer-menu')) {
+    if (file.endsWith('/invoice.blade.php')) continue; // Opened and printed on its own.
+    for (const [block, css] of read(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+      assert.match(css, /\{\{ /, `${file}: move fixed rules to public/assets/css/customer-menu`);
+      assert.ok(block.length < 1500, `${file}: ${block.length} characters of inline styles`);
+    }
+  }
+});
+
 test('the icon font contains every icon the menu mentions', () => {
   const css = read('public/assets/css/customer-menu/tish-icons.css');
   const styles = new Set(['fa-solid', 'fa-regular', 'fa-brands', 'fa-display']);
@@ -50,7 +61,7 @@ test('the icon font contains every icon the menu mentions', () => {
 });
 
 test('menu pages load no fonts or icons from other sites', () => {
-  assert.doesNotMatch(read('resources/views/customer-menu/partials/styles.blade.php'), /googleapis|gstatic|cdnjs/);
+  assert.doesNotMatch(menuPage('partials/styles'), /googleapis|gstatic|cdnjs/);
 });
 
 test('no letter makes the browser download two font files of one family', () => {

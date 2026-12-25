@@ -7,11 +7,13 @@ use Tests\TestCase;
 
 class FloatingShowcaseIntegrationTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     #[Test]
     public function homepage_uses_branding_logo_in_a_non_interactive_floating_background(): void
     {
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
-        $brand = file_get_contents(resource_path('views/customer-menu/partials/brand-watermark.blade.php'));
+        $home = $this->menuPage('show');
+        $brand = $this->menuPage('partials/brand-watermark');
         $css = file_get_contents(public_path('assets/css/customer-menu/floating-showcase.css'));
 
         $this->assertStringContainsString('floatingBrandingEnabled = true', $home);
@@ -26,7 +28,7 @@ class FloatingShowcaseIntegrationTest extends TestCase
     #[Test]
     public function carousel_keeps_real_product_and_cart_links_and_works_with_controls_or_swipe(): void
     {
-        $home = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
+        $home = $this->menuPage('show');
         $script = file_get_contents(public_path('assets/js/customer-menu/featured-carousel.js'));
         $style = file_get_contents(public_path('assets/css/customer-menu/floating-showcase.css'));
 

@@ -5,13 +5,14 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
 const withStylesheets = require('../js/_menu-bundles.cjs');
+const menuPage = require('../js/_menu-page.cjs');
 const read = relative => withStylesheets(fs.readFileSync(path.join(root, relative), 'utf8'));
 const styles = read('public/assets/css/customer-menu/tish-drive-ui-fixes-v1.css');
-const show = read('resources/views/customer-menu/show.blade.php');
-const checkout = read('resources/views/customer-menu/checkout/checkout.blade.php');
-const cart = read('resources/views/customer-menu/cart/cart.blade.php');
-const orders = read('resources/views/customer-menu/my-orders.blade.php');
-const topbar = read('resources/views/customer-menu/partials/topbar.blade.php');
+const show = menuPage('show');
+const checkout = menuPage('checkout/checkout');
+const cart = menuPage('cart/cart');
+const orders = menuPage('my-orders');
+const topbar = menuPage('partials/topbar');
 
 test('each affected customer-menu screen loads the screenshot refinements', () => {
     for (const source of [show, checkout, cart, orders]) {

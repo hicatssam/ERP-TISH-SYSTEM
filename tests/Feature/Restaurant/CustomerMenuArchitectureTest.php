@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 class CustomerMenuArchitectureTest extends TestCase
 {
+    use \Tests\Concerns\ReadsCustomerMenuStylesheets;
+
     #[Test]
     public function customer_menu_routes_are_public_and_complete(): void
     {
@@ -39,7 +41,7 @@ class CustomerMenuArchitectureTest extends TestCase
     #[Test]
     public function customer_menu_home_keeps_the_reference_mobile_sections(): void
     {
-        $view = file_get_contents(resource_path('views/customer-menu/show.blade.php'));
+        $view = $this->menuPage('show');
 
         foreach ([
             'reference-header',
