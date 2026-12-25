@@ -163,6 +163,8 @@ const start=()=>{
 
  const sideCatalog=CM.PRODUCTS.filter(p=>sideKind(p));
  const photo=(p,s)=>variant(p,s)?.cutout_image||variant(p,s)?.image||p.cutoutImage||p.image||'';
+ // The copy the menu cards already downloaded; enough for every thumbnail.
+ const smallPhoto=p=>p?.cutoutImage||p?.imageSmall||p?.image||'';
  function image(parent,src,fallback,label){const img=mk('img');img.alt=label||'';img.draggable=false;img.decoding='async';if(src){img.src=src;img.onerror=()=>{if(fallback&&img.getAttribute('src')!==fallback){img.src=fallback;}else{img.remove();parent.append(mk('span','tv-image-fallback','—'));}};parent.append(img);}else parent.append(mk('span','tv-image-fallback','—'));}
  function urlFor(p,normal=false){const u=new URL(location.href);u.pathname=u.pathname.replace(/\/product\/\d+\/?$/,'/product/'+encodeURIComponent(p.id));u.searchParams.set('tish3d',normal?'0':'1');u.hash='';return u;}
  // One read-only availability request for the entire branch; fail closed when the contract is missing.
@@ -270,7 +272,14 @@ const start=()=>{
    }
 
    const face=mk('div','tv-disc-face'),photoBox=mk('div','tv-card-art');
-   image(photoBox,photo(p,s),p.image,p.name);face.append(photoBox);
+   const picture=photo(p,s),first=picture===p.image?smallPhoto(p):picture;
+   image(photoBox,first,p.image,p.name);face.append(photoBox);
+   // Show the small copy at once, then sharpen only the item in front.
+   if(offset===0&&first&&first!==picture){
+     const shown=photoBox.querySelector('img'),large=new Image();
+     large.onload=()=>{if(shown?.getAttribute('src')===first)shown.src=picture;};
+     large.src=picture;
+   }
    const infoBox=mk('div','tv-card-caption');
    infoBox.append(mk('strong','tv-card-title',p.name),mk('small','tv-card-category',category(p)));
    face.append(infoBox);
@@ -1249,12 +1258,12 @@ $('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).f
  }
 
  function sections(){const root=$('tvSections'),p=current(),s=state();root.replaceChildren();const buckets=[];
-   for(const g of groups(p,s)){const rows=(g.modifiers||[]).map(m=>{const layer=m.configuration?.tish_builder_layer||m.builder_layer||{};const fries=/فرايز|fries|بطاطا/i.test(m.name||'')?CM.product(200):null;return{key:id(m.id),name:m.name,price:Number(m.price_delta||0),src:m.cutout_image||m.image_url||m.image||layer.image||layer.image_url||fries?.cutoutImage||fries?.image,fallback:fries?.image||m.image,kind:'mod',g,m};});if(rows.length)buckets.push(['m'+g.id,g.name||tr('إضافات على مزاجك','Customize'),rows]);}
+   for(const g of groups(p,s)){const rows=(g.modifiers||[]).map(m=>{const layer=m.configuration?.tish_builder_layer||m.builder_layer||{};const fries=/فرايز|fries|بطاطا/i.test(m.name||'')?CM.product(200):null;return{key:id(m.id),name:m.name,price:Number(m.price_delta||0),src:m.cutout_image||m.image_url||m.image||layer.image||layer.image_url||smallPhoto(fries),fallback:fries?.image||m.image,kind:'mod',g,m};});if(rows.length)buckets.push(['m'+g.id,g.name||tr('إضافات على مزاجك','Customize'),rows]);}
    const linked=linkedRowsV5087(p,modList(p,s).map(x=>x.m),CM.PRODUCTS,linked5087);
    const managed=new Set((linked5087.managed||[]).map(String));
-   const linkedRows=linked.map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:a.cutoutImage||a.image,fallback:a.image,kind:'side',p:a}));
+   const linkedRows=linked.map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:smallPhoto(a),fallback:a.image,kind:'side',p:a}));
    if(linkedRows.length)buckets.push(['linked-products-v5087',tr('منتجات مرتبطة بالوجبة','Pair with your meal'),linkedRows]);
-   for(const kind of ['sides','drinks']){const rows=sideCatalog.filter(a=>id(a.id)!==id(p.id)&&!managed.has(String(a.id))&&sideKind(a)===kind).map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:a.cutoutImage||a.image,fallback:a.image,kind:'side',p:a}));if(rows.length)buckets.push([kind,kind==='drinks'?tr('المشروبات','Drinks'):tr('المقبلات','Sides'),rows]);}
+   for(const kind of ['sides','drinks']){const rows=sideCatalog.filter(a=>id(a.id)!==id(p.id)&&!managed.has(String(a.id))&&sideKind(a)===kind).map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:smallPhoto(a),fallback:a.image,kind:'side',p:a}));if(rows.length)buckets.push([kind,kind==='drinks'?tr('المشروبات','Drinks'):tr('المقبلات','Sides'),rows]);}
    for(const [key,title,rows] of tvSauceBucketsV5077(buckets,tr)){const section=mk('section','tv-section'),head=mk('div','tv-heading'),rail=mk('div','tv-rail');head.append(mk('h2','',title),mk('small','',tr('اسحب للمزيد ↔','Swipe ↔')));rail.tabIndex=0;rail.setAttribute('aria-label',title);rows.sort((a,b)=>Number(b.kind==='mod'?mAvailable(b.m):pAvailable(b.p))-Number(a.kind==='mod'?mAvailable(a.m):pAvailable(a.p)));for(const a of rows)rail.append(card(a));section.append(head,rail);root.append(section);rail.scrollLeft=s.scroll.get(key)||0;rail.addEventListener('scroll',()=>s.scroll.set(key,rail.scrollLeft),{passive:true});}
  }
  function controls(){const s=state();for(const node of $('tvSections').querySelectorAll('.tv-card')){const o=cardData.get(node),a=o.desc,isMod=a.kind==='mod',q=(isMod?s.mods:s.sides).get(a.key)||0,available=isMod?mAvailable(a.m):pAvailable(a.p),max=isMod?maxM(a.m):50,needs=!isMod&&complex(a.p);node.classList.toggle('selected',q>0);
@@ -1418,7 +1427,7 @@ $('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).f
  );
 
  // Preload all category photos once, without opening additional product documents.
- list.forEach(p=>{const src=p.cutoutImage||p.image;if(src){const img=new Image();img.src=src;}});
+ list.forEach(p=>{const src=smallPhoto(p);if(src){const img=new Image();img.src=src;}});
  $('tvLayout').hidden=false;$('tvCheckout').hidden=false;$('tvFallback').hidden=true;render();measure();refresh().then(ok=>{sections();paint(null,false);if(!ok)notice(tr('تعذر التحقق من التوفر. استخدم العرض العادي أو أعد المحاولة.','Availability unavailable. Use standard view or retry.'));});console.info('TISH CATEGORY V5056 READY',list.length);
 };
 if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});

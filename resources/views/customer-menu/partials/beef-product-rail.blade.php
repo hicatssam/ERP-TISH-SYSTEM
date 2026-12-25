@@ -101,7 +101,7 @@
            @endif>
 
             @if(!empty($burger['image']))
-                <img src="{{ $burger['image'] }}"
+                <img src="{{ $burger['image_small'] ?? $burger['image'] }}"
                      alt=""
                      width="44"
                      height="44"

@@ -115,7 +115,7 @@ final class PublicImageUrl
             // hand-made ones, then (below) the original image.
             $suffixes = [$extraSize !== null ? '-'.$extraSize : ''];
             if ($profile === 'menu') {
-                $widths = array_reverse(\App\Services\MenuImageOptimizer::widths($path));
+                $widths = \App\Services\MenuImageOptimizer::servedWidths($path);
                 $suffixes = [...array_map(fn (int $width): string => '-'.$width, $widths), ...$suffixes];
             }
 
@@ -158,12 +158,20 @@ final class PublicImageUrl
             return null;
         }
 
-        $small = $match[2] === '500' ? 300 : 800;
-        if (! self::servedFile("{$match[1]}-{$small}.webp")) {
-            return null;
+        // 300 and 800 are the copies made before the smaller phone sizes existed.
+        foreach ($match[2] === '500' ? [400, 300] : [720, 800] as $small) {
+            if (self::servedFile("{$match[1]}-{$small}.webp")) {
+                return "/storage/{$match[1]}-{$small}.webp {$small}w, {$url} {$match[2]}w";
+            }
         }
 
-        return "/storage/{$match[1]}-{$small}.webp {$small}w, {$url} {$match[2]}w";
+        return null;
+    }
+
+    /** The smallest address in a srcset() value, or the full address without one. */
+    public static function small(?string $url, ?string $srcset): ?string
+    {
+        return $srcset ? strtok($srcset, ' ') : $url;
     }
 
     public static function url(?string $path): ?string

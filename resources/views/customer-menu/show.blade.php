@@ -1656,7 +1656,7 @@ html body.tish-paper
   <div class="reference-masthead {{ !empty($theme['header_image']) ? 'is-illustrated' : '' }}"
        style="--masthead-height:{{ $theme['header_height'] ?? 340 }}px;--masthead-overlay:{{ ($theme['header_overlay'] ?? 15) / 100 }}">
    @if(!empty($theme['header_image']))
-    <img class="reference-masthead-image" src="{{ $theme['header_image'] }}" @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 100vw, 760px" @endif alt="" fetchpriority="low"
+    <img class="reference-masthead-image" src="{{ $theme['header_image'] }}" @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 60vw, 760px" @endif alt="" fetchpriority="low"
          style="object-position:{{ $theme['header_position'] ?? 'center' }}" loading="lazy" decoding="async">
    @endif
   {{-- Supplied TISH Drive hero replaces the old London-style header artwork.
@@ -1677,7 +1677,7 @@ html body.tish-paper
    <img class="tish-drive-hero-art"
         src="{{ !empty($theme['header_image']) ? $theme['header_image'] : asset('assets/tish-paper/brand/tish-drive-hero-clean.svg') }}"
         alt="{{ $branding['name'] }} — Hear it. Feel it."
-        @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 100vw, 760px" @endif
+        @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 60vw, 760px" @endif
         width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};@if(($theme['header_position'] ?? 'center') === 'center')--tish-upload-position-phone:center 20%;@endif" decoding="async">
    {{-- Preserve admin-editable brand identity for assistive technologies and
         customer header customization, while the supplied art is visual. --}}
@@ -1752,7 +1752,7 @@ html body.tish-paper
       @else
        <article class="banner-slide {{ ($banner['artwork_only'] ?? false) ? 'banner-artwork-only' : '' }}" @if($loop->first) data-banner-active @else inert @endif>
       @endif
-        <img src="{{ $banner['image'] }}" alt="{{ $banner['title'] ?: 'إعلان من ' . $branding['name'] }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" fetchpriority="{{ $loop->first ? 'auto' : 'low' }}">
+        <img src="{{ $banner['image'] }}" @if($banner['image_srcset']) srcset="{{ $banner['image_srcset'] }}" sizes="(max-width:760px) 60vw, 900px" @endif alt="{{ $banner['title'] ?: 'إعلان من ' . $branding['name'] }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" fetchpriority="{{ $loop->first ? 'auto' : 'low' }}">
         @if(!($banner['artwork_only'] ?? false) && ($banner['title'] || $banner['subtitle'] || $banner['badge_text'] || $banner['cta_text']))
         <div class="banner-copy">
          @if($banner['badge_text'])<span class="tag">{{ $banner['badge_text'] }}</span>@endif

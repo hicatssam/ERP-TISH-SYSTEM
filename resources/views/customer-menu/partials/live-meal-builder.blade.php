@@ -594,7 +594,7 @@ body.tish-paper .detail-body .tish-addon-actions {
 
             chip.className='tish-picked-item';
 
-            const source=item.cutoutImage||item.image;
+            const source=item.cutoutImage||item.imageSmall||item.image;
 
             if(source){
 

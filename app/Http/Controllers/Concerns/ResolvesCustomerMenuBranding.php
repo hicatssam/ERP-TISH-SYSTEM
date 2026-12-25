@@ -346,7 +346,8 @@ trait ResolvesCustomerMenuBranding
                         $product->category?->name, $product->category?->name_ar,
                     ])->filter()->unique()->implode(' '),
                     'image' => $image,
-                    'image_srcset' => PublicImageUrl::srcset($image),
+                    'image_srcset' => $imageSrcset = PublicImageUrl::srcset($image),
+                    'image_small' => PublicImageUrl::small($image, $imageSrcset),
                     'cutout_image' => $cutouts->cutoutUrl($cutoutSource),
                     'category_id' => $product->category?->id,
                     'category' => CustomerMenuLanguage::name($product->category?->name, $product->category?->name_ar) ?: (CustomerMenuLanguage::isEnglish() ? 'Other' : 'أخرى'),
@@ -619,6 +620,7 @@ trait ResolvesCustomerMenuBranding
             ->concat($generalBanners)
             ->filter(fn (array $banner) => filled($banner['image']))
             ->sortBy('sort_order')
+            ->map(fn (array $banner): array => $banner + ['image_srcset' => PublicImageUrl::srcset($banner['image'])])
             ->values();
     }
 

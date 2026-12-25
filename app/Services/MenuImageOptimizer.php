@@ -16,20 +16,33 @@ final class MenuImageOptimizer
 {
     private const RECORD = 'tish-optimized/generated.json';
 
-    private const QUALITY = 80;
-
     private const MAX_PIXELS = 30_000_000;
 
     /** Widths wanted for a stored image, largest last. */
     public static function widths(string $path): array
     {
         return match (true) {
-            str_starts_with($path, 'categories/') => [200],
-            (bool) preg_match('#^(products|product-variants|restaurant-menu|menu-cutouts)/#', $path) => [300, 500],
-            (bool) preg_match('#^(customer-menu|banners|menu-banners)/#', $path) => [800, 1200],
+            str_starts_with($path, 'categories/') => [160],
+            (bool) preg_match('#^(products|product-variants|restaurant-menu|menu-cutouts)/#', $path) => [300, 400, 500],
+            (bool) preg_match('#^(customer-menu|banners|menu-banners)/#', $path) => [720, 1200],
             str_starts_with($path, 'branding/') && str_contains(strtolower(basename($path)), 'logo') => [512],
             default => [],
         };
+    }
+
+    /** Widths made by earlier versions: still served until the new copies exist. */
+    public static function servedWidths(string $path): array
+    {
+        return array_values(array_unique([
+            ...array_reverse(self::widths($path)),
+            ...(str_starts_with($path, 'categories/') ? [200] : []),
+        ]));
+    }
+
+    /** Copies for phones are shown at two to three pixels per dot, where a lower quality cannot be seen. */
+    private static function quality(int $width): int
+    {
+        return [160 => 75, 400 => 72, 720 => 65][$width] ?? 80;
     }
 
     public static function relativePath(string $hash, int $width): string
@@ -81,7 +94,7 @@ final class MenuImageOptimizer
         $image = $this->read($source, $info[2]);
         $written = [];
         foreach ($wanted as $width) {
-            $bytes = $this->encode($image, $width);
+            $bytes = $this->encode($image, $width, self::quality($width));
             // A copy that is not smaller would only make the page slower.
             if (strlen($bytes) >= $result['before']) {
                 continue;
@@ -141,7 +154,7 @@ final class MenuImageOptimizer
         return $image;
     }
 
-    private function encode(\GdImage $image, int $width): string
+    private function encode(\GdImage $image, int $width, int $quality): string
     {
         $sourceWidth = imagesx($image);
         $sourceHeight = imagesy($image);
@@ -155,7 +168,7 @@ final class MenuImageOptimizer
         imagecopyresampled($copy, $image, 0, 0, 0, 0, $width, $height, $sourceWidth, $sourceHeight);
 
         ob_start();
-        $encoded = imagewebp($copy, null, self::QUALITY);
+        $encoded = imagewebp($copy, null, $quality);
         $bytes = (string) ob_get_clean();
         imagedestroy($copy);
         if (! $encoded || $bytes === '') {

@@ -41,6 +41,7 @@ window.CustomerMenu = (function () {
         description: x.description ?? '',
         image: x.image ?? '',
         imageSrcset: x.image_srcset ?? '',
+        imageSmall: x.image_small ?? x.image ?? '',
         cutoutImage: x.cutout_image ?? '',
         category: String(x.category_id ?? x.category?.id ?? 'uncategorized'),
         category_name: x.category ?? '',
@@ -259,7 +260,7 @@ window.CustomerMenu = (function () {
                     name: [p.name, variant?.name].filter(Boolean).join(' - '),
                     price,
                     quantity: 0,
-                    image: p.cutoutImage || p.image || '',
+                    image: p.cutoutImage || p.imageSmall || p.image || '',
                     original_image: p.image || '',
                     prep_time_minutes: p.prepTimeMinutes ?? null,
                 };
@@ -319,9 +320,10 @@ window.CustomerMenu = (function () {
         const photoClass = isCutout ? 'tish-photo-cutout' : 'tish-photo-source';
         const fallbackUrl = webpPicture ? rawPicture : (isCutout && p.image ? p.image : '');
         const fallback = fallbackUrl ? esc(fallbackUrl) : '';
-        // The two-column card is about half the phone's width.
+        // The card is about half the phone's width. The smaller size stated here
+        // makes sharp screens take the small copy: two dots per point are enough.
         const srcset = !webpPicture && picture === p.image && p.imageSrcset
-            ? ` srcset="${esc(p.imageSrcset)}" sizes="(max-width:760px) 45vw, 300px"` : '';
+            ? ` srcset="${esc(p.imageSrcset)}" sizes="(max-width:760px) 34vw, 300px"` : '';
         return picture
             ? `<img class="${esc(cls)} ${photoClass}" src="${esc(picture)}"${srcset} data-fallback="${fallback}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="this.removeAttribute('srcset');if(this.dataset.fallback){const old=this.dataset.fallback;this.dataset.fallback='';this.classList.remove('tish-photo-cutout');this.classList.add('tish-photo-source');this.src=old;}else{this.outerHTML='<div class=&quot;product-placeholder&quot;>${initial}</div>';}">`
             : `<div class="product-placeholder">${initial}</div>`;
@@ -589,7 +591,7 @@ window.CustomerMenu = (function () {
                 name: displayName,
                 price: unitPrice,
                 quantity: 0,
-                image: p.cutoutImage || p.image || '',
+                image: p.cutoutImage || p.imageSmall || p.image || '',
                 original_image: p.image || '',
                 prep_time_minutes: p.prepTimeMinutes ?? null,
             };
@@ -962,7 +964,7 @@ window.CustomerMenu = (function () {
                 name: displayName,
                 price: unitPrice,
                 quantity: 0,
-                image: p.cutoutImage || p.image || '',
+                image: p.cutoutImage || p.imageSmall || p.image || '',
                 original_image: p.image || '',
                 prep_time_minutes: p.prepTimeMinutes ?? null,
             };
