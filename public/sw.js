@@ -1,4 +1,6 @@
-const CACHE_NAME = 'dahab-pwa-shell-v6';
+const CACHE_NAME = 'dahab-pwa-shell-v7';
+const CACHE_LIMIT = 500;
+const REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
 const CUTOUT_CACHE = 'tish-versioned-cutouts-v1';
 const CUTOUT_LIMIT = 160;
 
@@ -30,6 +32,71 @@ async function versionedCutout(request) {
             await Promise.all(keys.slice(0, Math.max(0, keys.length - CUTOUT_LIMIT))
                 .map(key => cache.delete(key)));
         } catch (_) { /* Quota or storage errors are non-fatal. */ }
+    }
+    return response;
+}
+
+/**
+ * True for an address that changes whenever its content changes: it has a
+ * version (?v=...), or a content hash or a numbered folder in its path. A saved
+ * copy of it can never be out of date, so the network is not asked again.
+ */
+function isFixedAsset(url) {
+    const path = url.pathname;
+
+    return (path.startsWith('/assets/') && Boolean(url.searchParams.get('v')))
+        || /^\/assets\/tish-paper\/light-\d+\//.test(path)
+        || /^\/build\/assets\/[^/]+-[\w-]{8}\.\w+$/.test(path)
+        || /^\/storage\/tish-optimized\/menu\/[0-9a-f]{64}(-\d+)?\.webp$/.test(path);
+}
+
+/** Pictures and fonts of the application that have no version in their address. */
+function isPlainArtwork(request, url) {
+    return url.pathname.startsWith('/assets/') && ['image', 'font'].includes(request.destination);
+}
+
+let trimmed = false;
+async function keep(request, response) {
+    if (!response || response.status !== 200 || response.redirected) return;
+
+    // Clone immediately, before the page reads the body. A failure here must
+    // never break the page itself.
+    const copy = response.clone();
+    try {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, copy);
+        if (trimmed) return;
+        trimmed = true;
+        const keys = await cache.keys();
+        await Promise.all(keys.slice(0, Math.max(0, keys.length - CACHE_LIMIT)).map(key => cache.delete(key)));
+    } catch (_) { /* Quota or storage errors are non-fatal. */ }
+}
+
+async function savedCopy(request) {
+    try { return await caches.match(request); } catch (_) { return undefined; }
+}
+
+async function fixedAsset(event) {
+    const saved = await savedCopy(event.request);
+    if (saved) return saved;
+
+    const response = await fetch(event.request);
+    event.waitUntil(keep(event.request, response));
+    return response;
+}
+
+/** Show the copy on the phone at once; look for a newer one at most once a day. */
+async function plainArtwork(event) {
+    const { request } = event;
+    const saved = await savedCopy(request);
+    const response = saved || await fetch(request);
+    if (!saved) event.waitUntil(keep(request, response));
+
+    // The Date header is the moment the server sent it, also for a copy that
+    // came from the browser's own cache.
+    const age = Date.now() - Date.parse(response.headers.get('date') || '');
+    if (!(age < REFRESH_AFTER_MS)) {
+        event.waitUntil(fetch(request, { cache: 'no-cache' }).then(newer => keep(request, newer)).catch(() => {}));
     }
     return response;
 }
@@ -73,8 +140,8 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Only public, versioned image URLs are cache-first. HTML, stock,
-    // meal availability, orders, payment and other requests keep their policy.
+    // HTML, stock, meal availability, orders, payment and other requests are
+    // never answered from a saved copy while the phone is online.
     if (isVersionedCutout(request, url)) {
         event.respondWith(versionedCutout(request));
         return;
@@ -94,24 +161,26 @@ self.addEventListener('fetch', event => {
         return;
     }
 
+    if (!request.headers.has('Range')) {
+        if (isFixedAsset(url)) {
+            event.respondWith(fixedAsset(event));
+            return;
+        }
+
+        if (isPlainArtwork(request, url)) {
+            event.respondWith(plainArtwork(event));
+            return;
+        }
+    }
+
+    // Everything else is asked for first; a saved copy is the offline fallback.
     event.respondWith(
         (async () => {
-            const cached = await caches.match(request);
+            const cached = await savedCopy(request);
 
-            // Fetch current assets first; cached responses are the offline fallback.
-            // Clone immediately (before the
-            // response body can be read anywhere else), cache the clone,
-            // and return the original. Any caching failure is swallowed
-            // so it never breaks the actual page/image/font load.
             try {
                 const response = await fetch(request, { cache: 'no-cache' });
-
-                if (response && response.ok) {
-                    const copy = response.clone();
-                    caches.open(CACHE_NAME)
-                        .then(cache => cache.put(request, copy))
-                        .catch(() => {});
-                }
+                event.waitUntil(keep(request, response));
 
                 return response;
             } catch (error) {

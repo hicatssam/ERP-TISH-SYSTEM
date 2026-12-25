@@ -106,23 +106,57 @@ test('retried order is stored once in history', () => {
     const cm = cart(); cm.pushOrder({url: '/track/1', location: 'B01'}); cm.pushOrder({url: '/track/1', location: 'B01'});
     assert.equal(cm.ordersHistory().length, 1);
 });
-async function worker(networkFails) {
-    const handlers = {}; let options;
-    const fresh = {ok: true, clone() { return this; }, tag: 'fresh'};
-    const cached = {tag: 'old'};
-    const context = {URL, Response, self: {location: {origin: 'https://example.test'}, addEventListener(type, fn) { handlers[type] = fn; }},
-        caches: {async match() {return cached;}, async open() {return {async put() {}};}},
-        async fetch(request, opts) {options = opts; if (networkFails) throw Error('offline'); return fresh;}};
+async function worker({networkFails = false, path: asset = '/assets/app.js', destination = 'script', saved = true, savedAt = Date.now(), headers = {}} = {}) {
+    const handlers = {}, requests = [], stored = []; const waits = [];
+    const fresh = {ok: true, status: 200, redirected: false, headers: new Headers({date: new Date(savedAt).toUTCString()}), clone() { return this; }, tag: 'fresh'};
+    const cached = saved ? {tag: 'old', headers: new Headers({date: new Date(savedAt).toUTCString()})} : undefined;
+    const context = {URL, Response, Date, self: {location: {origin: 'https://example.test'}, addEventListener(type, fn) { handlers[type] = fn; }},
+        caches: {async match() {return cached;}, async open() {return {async put(request) {stored.push(request.url);}, async keys() {return [];}, async delete() {}};}},
+        async fetch(request, opts) {requests.push(opts?.cache || 'default'); if (networkFails) throw Error('offline'); return fresh;}};
     vm.runInNewContext(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), context);
     let response;
-    handlers.fetch({request: {method: 'GET', mode: 'cors', url: 'https://example.test/assets/app.js', destination: 'script'}, respondWith(p) {response = p;}});
-    return {response: await response, options};
+    handlers.fetch({request: {method: 'GET', mode: 'cors', url: 'https://example.test' + asset, destination, headers: new Headers(headers)},
+        respondWith(p) {response = p;}, waitUntil(p) {waits.push(p);}});
+    const result = await response;
+    for (let i = 0; i < waits.length; i++) await waits[i];
+    return {response: result, requests, stored};
 }
 test('installed app uses the new script immediately when online', async () => {
-    const result = await worker(false); assert.equal(result.response.tag, 'fresh'); assert.equal(result.options.cache, 'no-cache');
+    const result = await worker(); assert.equal(result.response.tag, 'fresh'); assert.deepEqual(result.requests, ['no-cache']);
 });
 test('installed app retains cached assets when offline', async () => {
-    assert.equal((await worker(true)).response.tag, 'old');
+    assert.equal((await worker({networkFails: true})).response.tag, 'old');
+});
+const hash = 'a'.repeat(64);
+for (const [asset, destination] of [
+    ['/assets/css/customer-menu/bundle-shared.min.css?v=62ef4d822559', 'style'],
+    ['/assets/js/customer-menu/menu-search.js?v=1', 'script'],
+    ['/assets/tish-paper/light-1/background.webp', 'image'],
+    [`/storage/tish-optimized/menu/${hash}-500.webp`, 'image'],
+]) {
+    test(`a saved copy of ${asset.slice(0, 60)} is used without asking the network`, async () => {
+        const again = await worker({path: asset, destination});
+        assert.equal(again.response.tag, 'old'); assert.deepEqual(again.requests, []);
+        const first = await worker({path: asset, destination, saved: false});
+        assert.equal(first.response.tag, 'fresh'); assert.deepEqual(first.requests, ['default']);
+        assert.equal(first.stored.length, 1);
+    });
+}
+test('artwork without a version is shown at once and refreshed once a day', async () => {
+    const icon = {path: '/assets/tish-paper/icons/cart.svg', destination: 'image'};
+    assert.deepEqual((await worker(icon)).requests, []);
+    const old = await worker({...icon, savedAt: Date.now() - 25 * 3600 * 1000});
+    assert.equal(old.response.tag, 'old'); assert.deepEqual(old.requests, ['no-cache']); assert.equal(old.stored.length, 1);
+    assert.equal((await worker({...icon, savedAt: 0, networkFails: true})).response.tag, 'old');
+    // Not saved yet: the browser's own cache may answer, and an old answer is checked too.
+    assert.deepEqual((await worker({...icon, saved: false})).requests, ['default']);
+    assert.deepEqual((await worker({...icon, saved: false, savedAt: 0})).requests, ['default', 'no-cache']);
+});
+test('uploaded pictures and pages with private pictures still ask the network first', async () => {
+    for (const asset of ['/storage/products/photo.png', '/storage/products/photo.png?v=2', '/orders/5/proof', '/assets/app.js']) {
+        const result = await worker({path: asset, destination: asset.endsWith('.js') ? 'script' : 'image'});
+        assert.equal(result.response.tag, 'fresh', asset); assert.deepEqual(result.requests, ['no-cache'], asset);
+    }
 });
 
 test('standalone app checks service worker updates too', async () => {
