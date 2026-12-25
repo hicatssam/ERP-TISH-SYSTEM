@@ -9,7 +9,7 @@ html body .tish-future-alert{
 }
 html body .tish-future-alert::before{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;
+ background:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
 }
 html body .tish-future-alert[aria-pressed="false"]{color:#8b3026!important}
 html body .tish-future-alert svg{display:block;width:23px;height:23px;fill:currentColor;flex-shrink:0}
@@ -72,7 +72,7 @@ html[dir] body.tish-paper .cm-unified-header-actions.tish-alert-host .cm-languag
 html[dir] body.tish-paper .cm-unified-header-actions.tish-alert-host .tish-future-alert{order:1!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
 html[dir] body.tish-paper .cm-unified-header-actions.tish-alert-host .cm-unified-header-back{
  order:2!important;position:relative!important;inset:auto!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
- padding:0!important;margin:0!important;background:transparent url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ padding:0!important;margin:0!important;background:transparent url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
 }
 html[dir="rtl"] body.tish-paper .cm-unified-header-actions.tish-alert-host .cm-unified-header-back i{transform:rotate(180deg)!important}
 html[dir="ltr"] body.tish-paper .cm-unified-header-actions.tish-alert-host .cm-unified-header-back i{transform:none!important}
@@ -84,7 +84,7 @@ html[dir="ltr"] body.tish-paper .cm-unified-header-actions.tish-alert-host .cm-u
 @media print{html[dir] body.tish-paper .cm-unified-header-actions.tish-alert-host{display:none!important}}
 
 </style>
-<link rel="stylesheet" href="/assets/css/customer-menu/tish-paper-disc-reference-v1.css?v=1">
+<link rel="stylesheet" href="/assets/css/customer-menu/tish-paper-disc-reference-v1.css?v=2">
 <script>
 (function () {
     'use strict';

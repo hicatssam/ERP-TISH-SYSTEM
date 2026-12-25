@@ -21,7 +21,7 @@ body.tish-paper.tish-checkout-page .menu-area .shell {
   inset:0;
   z-index:-1;
   pointer-events:none;
-  background:#fbefd9 url('../../tish-paper/paper/background.webp') center/400px auto;
+  background:#fbefd9 url('../../tish-paper/light-1/background.webp') center/400px auto;
   background-blend-mode:soft-light;
   clip-path:polygon(0 4px, 8% 1px, 18% 5px, 30% 0, 43% 4px, 57% 1px, 70% 5px, 83% 0, 94% 3px, 100% 1px, 100% calc(100% - 4px), 89% 100%, 76% calc(100% - 4px), 63% 100%, 50% calc(100% - 3px), 37% 100%, 22% calc(100% - 3px), 11% 100%, 0 calc(100% - 3px));
 }
@@ -51,7 +51,7 @@ body.tish-paper.tish-checkout-page #checkoutForm :is(input:not([type=hidden]):no
 body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],input[name="car_type"],input[name="car_color"],input[name="parking_spot"],#paymentAccountSelect,textarea) {
   min-height:52px;
   padding:9px 14px 13px;
-  background:transparent url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+  background:transparent url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
   border:0!important;
 }
 body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[name="phone"],input[name="car_type"],input[name="car_color"],input[name="parking_spot"],#paymentAccountSelect,textarea):focus {
@@ -70,10 +70,10 @@ body.tish-paper.tish-checkout-page :is(.payment-card,.table-card,.checkout-paper
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
-  background:transparent url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+  background:transparent url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
 }
 body.tish-paper.tish-checkout-page :is(.payment-card.active,.table-card.selected,.checkout-paper-choice[aria-pressed="true"]) {
-  background:transparent url('../../tish-paper/paper/nav-active.webp') center/100% 100% no-repeat!important;
+  background:transparent url('../../tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat!important;
   color:#fff8ed!important;
 }
 .tish-checkout-page :is(.payment-card.active,.table-card.selected) small {
@@ -111,7 +111,7 @@ body.tish-paper.tish-checkout-page :is(.payment-card.active,.table-card.selected
   width:42px;
   height:4px;
   margin-top:5px;
-  background:url('../../tish-paper/paper/nav-active.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat;
 }
 .tish-checkout-page :is(#paymentProofField,#paymentAccountDetails:not(:empty)) {
   margin-top:12px;
@@ -225,7 +225,7 @@ body.tish-paper.tish-checkout-page .checkout-receipt .order-summary {
 body.tish-paper.tish-checkout-page #checkoutSubmit:not(:disabled) {
   min-height:56px;
   border-radius:0!important;
-  background:transparent url('../../tish-paper/paper/nav-active.webp') center/100% 100% no-repeat!important;
+  background:transparent url('../../tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat!important;
 }
 .tish-checkout-page .checkout-install {
   display:flex;
@@ -298,6 +298,6 @@ body.tish-paper.tish-checkout-page .payment-card.active .radio::after {
 }
 .tish-checkout-page .upload-field {
   padding:18px 12px;
-  background:transparent url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;
+  background:transparent url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
   border:1px dashed #aa8868;
 }

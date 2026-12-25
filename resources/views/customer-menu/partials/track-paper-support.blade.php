@@ -76,7 +76,7 @@ body .tish-support-fab:focus-visible,
     max-height:calc(100% - 24px); max-height:calc(100dvh - 24px);
     overflow:auto; overscroll-behavior:contain; padding:21px 22px calc(22px + env(safe-area-inset-bottom,0px));
     border:0; border-top:2px solid #fff4dd; border-radius:18px 18px 0 0;
-    background:#f3e2c5 url('/assets/tish-paper/paper/background.webp') center/cover;
+    background:#f3e2c5 url('/assets/tish-paper/light-1/background.webp') center/cover;
     color:#261b13; box-shadow:0 -10px 36px #26130d55; text-align:center;
     font-family:inherit; box-sizing:border-box;
 }
@@ -91,7 +91,7 @@ body .tish-support-fab:focus-visible,
 .tish-support-dialog .tish-support-title{margin:0 auto 10px;display:inline-block;padding:9px 23px;color:#fff4df;background:var(--tish-paper-red,#aa201a);font-size:1.45rem;font-weight:900;line-height:1.3;clip-path:polygon(1% 6%,15% 2%,30% 5%,48% 0,70% 4%,98% 1%,100% 92%,83% 98%,60% 95%,40% 100%,20% 95%,0 97%)}
 .tish-support-dialog .tish-support-copy{margin:0 auto 18px;max-width:30ch;font-size:.92rem;line-height:1.6;color:#4d382b}
 .tish-support-dialog .tish-support-links{display:grid;gap:10px}
-.tish-support-dialog .tish-support-link{display:flex;align-items:center;gap:12px;min-height:72px;padding:11px 12px;text-align:start;color:#261b13;background:#faedda url('/assets/tish-paper/paper/category-ivory.webp') center/cover;border:1px solid #cbb494;border-radius:8px 13px 9px 12px;box-shadow:0 3px 0 #78573b24;text-decoration:none;font:inherit}
+.tish-support-dialog .tish-support-link{display:flex;align-items:center;gap:12px;min-height:72px;padding:11px 12px;text-align:start;color:#261b13;background:#faedda url('/assets/tish-paper/light-1/category-ivory.webp') center/cover;border:1px solid #cbb494;border-radius:8px 13px 9px 12px;box-shadow:0 3px 0 #78573b24;text-decoration:none;font:inherit}
 .tish-support-dialog .tish-support-link:active{transform:translateY(1px)}
 .tish-support-dialog .tish-support-channel-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:12px;color:#fff}
 .tish-support-dialog .tish-support-channel-icon svg{width:25px;height:25px}

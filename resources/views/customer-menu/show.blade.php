@@ -265,7 +265,7 @@ body.tish-paper.reference-home #bannerTrack > .banner-slide[data-banner-active]{
 @media (min-width: 921px) {
   body.tish-paper #intro.tish-reel-intro {
     background:
-      url('{{ asset('assets/tish-paper/paper/background.webp') }}')
+      url('{{ asset('assets/tish-paper/light-1/background.webp') }}')
       center center / cover no-repeat !important;
   }
 
@@ -288,7 +288,7 @@ body.tish-paper.reference-home #bannerTrack > .banner-slide[data-banner-active]{
     margin: 0 !important;
     transform: translateX(-50%) !important;
     background: #f5e4cd
-      url('{{ asset('assets/tish-paper/paper/background.webp') }}')
+      url('{{ asset('assets/tish-paper/light-1/background.webp') }}')
       center top / 540px auto repeat !important;
     box-shadow: none !important;
   }
@@ -348,7 +348,7 @@ body.tish-paper #intro.tish-reel-intro{overflow:hidden;background:#f5e4cd;oversc
  margin:0;
  border:0;
  border-radius:0;
- background:#f5e4cd url('{{ asset('assets/tish-paper/paper/category-ivory.webp') }}') center/100% 100% no-repeat;
+ background:#f5e4cd url('{{ asset('assets/tish-paper/light-1/category-ivory.webp') }}') center/100% 100% no-repeat;
  color:#a91f17;
  font:900 clamp(15px,4vw,20px)/1.25 Tajawal,Cairo,Arial,sans-serif;
  text-align:center;
@@ -554,7 +554,7 @@ body.tish-paper .tools .search::before {
     opacity: 1 !important;
 
     background-image:
-        url('/assets/tish-paper/paper/category-ivory.webp') !important;
+        url('/assets/tish-paper/light-1/category-ivory.webp') !important;
     background-repeat: no-repeat !important;
     background-position: center top !important;
     background-size: 100% 175% !important;
@@ -685,7 +685,7 @@ html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions
  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
  max-width:44px!important;margin:0!important;padding:0!important;
  border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important;
- background:transparent url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  color:#ad2117!important;filter:drop-shadow(0 3px 2px #54362240)!important;
  pointer-events:auto!important;transform:none!important;translate:none!important;
 }
@@ -709,7 +709,7 @@ html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions
  min-width:70px!important;width:auto!important;min-height:40px!important;height:40px!important;
  margin:0 auto 0 0!important;padding:6px 12px!important;
  border:0!important;border-radius:0!important;box-shadow:none!important;
- background:transparent url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
  color:#27211d!important;filter:drop-shadow(0 3px 2px #54362235)!important;
  font:900 13px/1.3 "TISH Noto",Arial,sans-serif!important;pointer-events:auto!important;
 }
@@ -754,7 +754,7 @@ html body.tish-paper.reference-home #homePromotion{margin-top:8px!important;marg
 }
 </style>
 
-<link rel="stylesheet" href="/assets/css/customer-menu/tish-round-categories-v2.css?v=2">
+<link rel="stylesheet" href="/assets/css/customer-menu/tish-round-categories-v2.css?v=3">
 
 <style>
 /* TISH SELECTED CATEGORY IMAGE ONLY */
@@ -807,7 +807,7 @@ html body.tish-paper #categories.tish-round-reference button.cat
 </style>
 
 @include('customer-menu.partials.category-selection-style')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-red-paper-v1.css') }}?v=102">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-red-paper-v1.css') }}?v=103">
 
 <style>
 #tishIntroSound{
@@ -822,7 +822,7 @@ html body.tish-paper #categories.tish-round-reference button.cat
     padding:0;
     border:0;
     background:transparent
-        url('/assets/tish-paper/paper/favorite-disc.webp')
+        url('/assets/tish-paper/light-1/favorite-disc.webp')
         center/contain no-repeat;
     font-size:22px;
     cursor:pointer;
@@ -1037,7 +1037,7 @@ body.tish-paper.reference-home .reference-masthead #homePromotion.tish-paper-ban
   z-index: -1;
   pointer-events: none;
   background-color: #f5e6cd;
-  background-image: linear-gradient(rgba(255,250,234,.36), rgba(255,250,234,.58)), url("{{ asset('assets/tish-paper/paper/background.webp') }}");
+  background-image: linear-gradient(rgba(255,250,234,.36), rgba(255,250,234,.58)), url("{{ asset('assets/tish-paper/light-1/background.webp') }}");
   background-position: center;
   background-size: 100% auto;
   background-repeat: repeat-y;
@@ -1062,7 +1062,7 @@ body.tish-paper.reference-home .reference-masthead #homePromotion #bannerTrack >
   clip-path: polygon(0 0, 100% 0, 100% 96%, 98.8% 98.6%, 97.5% 96.8%, 96.3% 99.4%, 94.7% 98%, 93.1% 100%, 91.8% 97.7%, 90% 99.3%, 88.2% 96.9%, 86.7% 98.8%, 84.9% 97.9%, 83% 100%, 81.8% 98.3%, 79.9% 99.2%, 78.2% 96.7%, 76.7% 98.5%, 75% 97.6%, 73.1% 100%, 71.7% 98.5%, 70.2% 99.2%, 68.1% 96.5%, 66.6% 98.4%, 64.7% 100%, 63.1% 98.4%, 61.5% 99.5%, 59.8% 97.3%, 58.3% 99%, 56.4% 98%, 55% 100%, 53.6% 97.6%, 51.9% 98.8%, 50.1% 96.6%, 48.7% 98.5%, 47.1% 100%, 45.3% 98.4%, 43.8% 99.6%, 42% 97.6%, 40.1% 99%, 38.5% 98.2%, 36.9% 100%, 35.4% 97.5%, 33.6% 99.1%, 31.8% 96.8%, 30.2% 98.3%, 28.3% 100%, 26.7% 98.7%, 25% 99.4%, 23.3% 97.5%, 21.7% 99.3%, 20% 98.1%, 18.3% 100%, 16.7% 97.4%, 15% 99%, 13.4% 96.7%, 11.7% 98.5%, 10% 100%, 8.3% 98.3%, 6.7% 99.3%, 5.1% 97.2%, 3.3% 98.8%, 1.6% 97.6%, 0% 99%) !important;
 }
 body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual {
-  background: transparent url("{{ asset('assets/tish-paper/categories/all-ivory-v291279.webp') }}") center / contain no-repeat !important;
+  background: transparent url("{{ asset('assets/tish-paper/light-1/all-ivory-v291279.webp') }}") center / contain no-repeat !important;
   border: 0 !important;
   box-shadow: none !important;
   filter: none !important;
@@ -1070,7 +1070,7 @@ body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual {
   overflow: visible !important;
 }
 body.tish-paper.reference-home #categories .cat.active[data-cat="all"] .cat-visual {
-  background-image: url("{{ asset('assets/tish-paper/categories/all-red-v291279.webp') }}") !important;
+  background-image: url("{{ asset('assets/tish-paper/light-1/all-red-v291279.webp') }}") !important;
 }
 body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual > :is(i, img, svg),
 body.tish-paper.reference-home #categories .cat[data-cat="all"] .cat-visual::before,
@@ -1515,11 +1515,11 @@ html body.tish-paper
     background:transparent!important;
 
     -webkit-mask:
-        url('/assets/tish-paper/paper/product-disc.webp')
+        url('/assets/tish-paper/light-1/product-disc.webp')
         center / 100% 100% no-repeat!important;
 
     mask:
-        url('/assets/tish-paper/paper/product-disc.webp')
+        url('/assets/tish-paper/light-1/product-disc.webp')
         center / 100% 100% no-repeat!important;
 }
 
@@ -1716,10 +1716,10 @@ html body.tish-paper
     <button class="cat active" type="button" data-cat="all">
      <span class="cat-visual">
 <img class="tish-all-icon tish-all-icon-ivory"
-     src="{{ asset('assets/tish-paper/categories/all-ivory-v291279.webp') }}"
+     src="{{ asset('assets/tish-paper/light-1/all-ivory-v291279.webp') }}"
      alt="" loading="eager" decoding="async">
 <img class="tish-all-icon tish-all-icon-red"
-     src="{{ asset('assets/tish-paper/categories/all-red-v291279.webp') }}"
+     src="{{ asset('assets/tish-paper/light-1/all-red-v291279.webp') }}"
      alt="" loading="eager" decoding="async">
 </span>
      <b>الكل</b>
@@ -2585,11 +2585,11 @@ if (!reel.src) reel.src = reel.dataset.src;
         scale:none!important;
 
         -webkit-mask:
-            url('/assets/tish-paper/paper/product-disc.webp')
+            url('/assets/tish-paper/light-1/product-disc.webp')
             center/100% 100% no-repeat!important;
 
         mask:
-            url('/assets/tish-paper/paper/product-disc.webp')
+            url('/assets/tish-paper/light-1/product-disc.webp')
             center/100% 100% no-repeat!important;
 
         z-index:2!important;

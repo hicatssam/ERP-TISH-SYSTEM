@@ -6,7 +6,7 @@ body.tish-category-viewer .menu-area{padding-bottom:calc(var(--tv-nav) + var(--t
 .tv-preview,.tv-detail{min-width:0}
 .tv-stage{position:relative;height:clamp(210px,66vw,340px);overflow:hidden;perspective:800px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .tv-stage:active{cursor:grabbing}
-.tv-slide{position:absolute;width:clamp(190px,62vw,310px);aspect-ratio:1;top:50%;left:50%;margin:0;will-change:transform,opacity;transform-style:preserve-3d;background:transparent url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;display:grid;place-items:center}
+.tv-slide{position:absolute;width:clamp(190px,62vw,310px);aspect-ratio:1;top:50%;left:50%;margin:0;will-change:transform,opacity;transform-style:preserve-3d;background:transparent url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;display:grid;place-items:center}
 .tv-slide>img{width:86%;height:86%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 6px #420b0630)}
 .tv-slide:not([data-offset="0"]){pointer-events:auto}
 .tv-fav{position:absolute;inset:9% auto auto 8%;border:0;border-radius:50%;width:38px;height:38px;background:#f8ebd4;color:var(--tv-red);font-size:23px;z-index:5}
@@ -37,9 +37,9 @@ body.tish-category-viewer .menu-area{padding-bottom:calc(var(--tv-nav) + var(--t
 .tv-heading small{font-size:10px;color:var(--tv-muted)}
 .tv-rail{display:flex;overflow-x:auto;overflow-y:hidden;gap:7px;padding:5px 3px 8px;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;touch-action:pan-x pan-y}
 .tv-rail::-webkit-scrollbar{display:none}
-.tv-card{box-sizing:border-box;flex:0 0 96px;width:96px;height:186px;display:grid;grid-template-rows:64px 28px 18px 44px 12px;gap:2px;align-items:center;justify-items:center;padding:5px 4px;background:url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;border-radius:5px;box-shadow:0 2px 4px #53331b20;scroll-snap-align:start}
+.tv-card{box-sizing:border-box;flex:0 0 96px;width:96px;height:186px;display:grid;grid-template-rows:64px 28px 18px 44px 12px;gap:2px;align-items:center;justify-items:center;padding:5px 4px;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;border-radius:5px;box-shadow:0 2px 4px #53331b20;scroll-snap-align:start}
 .tv-card.selected{box-shadow:inset 0 0 0 1.5px var(--tv-red),0 3px 6px #ad190f25}
-.tv-disc{position:relative;display:grid;place-items:center;width:64px;height:64px;border:2px solid #efdbb8;outline:1px solid var(--tv-red);border-radius:50%;padding:3px;background:#ad190f url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;color:#fff2d9;overflow:hidden}
+.tv-disc{position:relative;display:grid;place-items:center;width:64px;height:64px;border:2px solid #efdbb8;outline:1px solid var(--tv-red);border-radius:50%;padding:3px;background:#ad190f url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;color:#fff2d9;overflow:hidden}
 .tv-disc img{width:100%;height:100%;object-fit:contain;border-radius:50%}
 .tv-card.selected .tv-disc:after{content:'✓';position:absolute;top:0;left:0;background:#fff0d5;color:var(--tv-red);border-radius:50%;width:17px;height:17px;font-size:12px}
 .tv-card.blocked .tv-disc{filter:grayscale(1);opacity:.45}
@@ -78,13 +78,13 @@ body.tish-category-viewer .tv-disc-face{
  clip-path:polygon(50% 0%,57% 1%,65% 3%,72% 7%,80% 10%,87% 17%,92% 24%,96% 34%,98% 43%,100% 51%,98% 61%,95% 70%,89% 79%,82% 86%,72% 93%,62% 97%,52% 100%,42% 98%,32% 95%,23% 90%,15% 83%,9% 74%,4% 65%,1% 55%,0% 45%,3% 35%,8% 26%,14% 18%,23% 11%,33% 6%,42% 2%)!important;
  overflow:hidden!important;isolation:isolate;
 }
-body.tish-category-viewer .tv-disc-face::before{content:'';position:absolute;inset:0;background:url('/assets/tish-paper/paper/background.webp') center/cover;opacity:.08;mix-blend-mode:multiply;pointer-events:none}
+body.tish-category-viewer .tv-disc-face::before{content:'';position:absolute;inset:0;background:url('/assets/tish-paper/light-1/background.webp') center/cover;opacity:.08;mix-blend-mode:multiply;pointer-events:none}
 body.tish-category-viewer .tv-disc-face>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;object-fit:contain!important;object-position:center!important;border-radius:0!important;transform:none!important;filter:none!important;pointer-events:none}
 body.tish-category-viewer .tv-fav{z-index:8;inset:10% auto auto 10%}
 body.tish-category-viewer .tv-stickers{z-index:9}
 body.tish-category-viewer .tv-indicator{gap:5px;margin-top:0;min-height:36px}
 body.tish-category-viewer #tvCounter{direction:ltr;unicode-bidi:isolate;display:inline-block}
-body.tish-category-viewer .tv-card{background:#f4e5cb url('/assets/tish-paper/paper/background.webp') center/240px auto!important;border:1px solid #d5bc9566!important;border-radius:4px!important;box-shadow:0 2px 3px #50331d16!important;padding:5px 4px!important;height:174px!important;grid-template-rows:64px 27px 17px 39px 12px!important;gap:1px!important}
+body.tish-category-viewer .tv-card{background:#f4e5cb url('/assets/tish-paper/light-1/background.webp') center/240px auto!important;border:1px solid #d5bc9566!important;border-radius:4px!important;box-shadow:0 2px 3px #50331d16!important;padding:5px 4px!important;height:174px!important;grid-template-rows:64px 27px 17px 39px 12px!important;gap:1px!important}
 body.tish-category-viewer .tv-card.selected{box-shadow:inset 0 0 0 1.5px #ad190f,0 2px 5px #ad190f25!important}
 body.tish-category-viewer .tv-image-fallback{display:grid!important;place-items:center!important;font-size:23px!important;color:#fff0d5!important;opacity:.9}
 body.tish-category-viewer .tv-card.blocked .tv-image-fallback{color:#7d6c58!important;opacity:1!important}
@@ -128,7 +128,7 @@ body.tish-category-viewer #tvIngredients{margin:5px 0!important;padding:6px 0!im
 body.tish-category-viewer .tv-section{padding:6px 0!important;margin:3px 0!important}
 body.tish-category-viewer .tv-heading{margin:0 0 4px!important}
 body.tish-category-viewer .tv-rail{gap:6px!important;padding:4px 3px 6px!important}
-body.tish-category-viewer .tv-card{height:166px!important;grid-template-rows:61px 27px 17px 33px 13px!important;gap:1px!important;padding:5px 4px!important;align-content:start!important;box-shadow:0 2px 4px #4f301c20!important;border:1px solid #c8ad823b!important;background:#f5e6cc url('/assets/tish-paper/paper/background.webp') center/260px auto!important}
+body.tish-category-viewer .tv-card{height:166px!important;grid-template-rows:61px 27px 17px 33px 13px!important;gap:1px!important;padding:5px 4px!important;align-content:start!important;box-shadow:0 2px 4px #4f301c20!important;border:1px solid #c8ad823b!important;background:#f5e6cc url('/assets/tish-paper/light-1/background.webp') center/260px auto!important}
 body.tish-category-viewer .tv-card.selected{box-shadow:inset 0 0 0 1.5px #ad190f,0 2px 4px #ad190f22!important}
 body.tish-category-viewer .tv-disc{width:60px!important;height:60px!important}
 body.tish-category-viewer .tv-controls{min-height:33px!important;height:33px!important}
@@ -151,12 +151,12 @@ html body.tish-category-viewer .tv-slide{width:clamp(230px,73vw,320px)!important
 html body.tish-category-viewer .tv-disc-face{
  position:absolute!important;inset:0!important;display:block!important;
  clip-path:none!important;
- -webkit-mask-image:url('/assets/tish-paper/paper/product-disc.webp')!important;
- mask-image:url('/assets/tish-paper/paper/product-disc.webp')!important;
+ -webkit-mask-image:url('/assets/tish-paper/light-1/product-disc.webp')!important;
+ mask-image:url('/assets/tish-paper/light-1/product-disc.webp')!important;
  -webkit-mask-size:100% 100%!important;mask-size:100% 100%!important;
  -webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;
  mask-mode:alpha;
- background:#b21910 url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ background:#b21910 url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  background-blend-mode:multiply!important;
  overflow:hidden!important;
 }
@@ -181,13 +181,13 @@ html body.tish-category-viewer .tv-card-category{font-size:clamp(10px,2.9vw,14px
 html body.tish-category-viewer .tv-card-ticket{
  position:absolute;z-index:7;left:22%;top:85%;width:56%;height:11%;min-height:30px;
  display:flex;justify-content:center;align-items:center;gap:9px;
- background:#f6e8ce url('/assets/tish-paper/paper/background.webp') center/cover!important;
- -webkit-mask:url('/assets/tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat;
- mask:url('/assets/tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat;
+ background:#f6e8ce url('/assets/tish-paper/light-1/background.webp') center/cover!important;
+ -webkit-mask:url('/assets/tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat;
+ mask:url('/assets/tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat;
  color:#ad190f;font-size:clamp(13px,4vw,20px);font-weight:900;
 }
 html body.tish-category-viewer .tv-card-cart{display:grid;place-items:center;background:#ad190f;color:#fff2db;border:0;border-radius:50%;width:28px;height:28px;padding:0;cursor:pointer;font-size:12px}
-html body.tish-category-viewer .tv-fav{inset:13% auto auto 14%!important;width:clamp(35px,12vw,46px)!important;height:clamp(35px,12vw,46px)!important;background:#f5e5ca url('/assets/tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat!important;color:#ad190f;box-shadow:none!important}
+html body.tish-category-viewer .tv-fav{inset:13% auto auto 14%!important;width:clamp(35px,12vw,46px)!important;height:clamp(35px,12vw,46px)!important;background:#f5e5ca url('/assets/tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;color:#ad190f;box-shadow:none!important}
 html body.tish-category-viewer .tv-card-badge{position:absolute;z-index:8;top:14%;right:12%;max-width:44%;padding:4px 9px;color:#fff3db;background:#2b211d;font-size:10px;font-weight:800;transform:rotate(7deg);border-radius:2px;white-space:nowrap}
 html body.tish-category-viewer .tv-card-badge.tv-badge-available{background:#25482e}
 html body.tish-category-viewer .tv-detail h1{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;margin:0!important;padding:0!important}
@@ -214,7 +214,7 @@ html body.tish-category-viewer .tv-stickers{inset:0!important;overflow:visible!i
 html body.tish-category-viewer .tv-sticker.tv-edge-tag{
  width:max-content!important;min-width:53px!important;max-width:29%!important;min-height:32px!important;
  padding:5px 6px!important;border:0!important;border-radius:2px!important;
- background:#f7e8cd url('/assets/tish-paper/paper/background.webp') center/190px auto!important;
+ background:#f7e8cd url('/assets/tish-paper/light-1/background.webp') center/190px auto!important;
  color:#493020!important;box-shadow:0 3px 6px #420e0a42!important;
  transform:translate(-50%,-50%) rotate(var(--tilt,0deg))!important;
  white-space:normal!important;text-align:center!important;overflow:visible!important;pointer-events:auto!important;
@@ -353,8 +353,8 @@ html body.tish-category-viewer #tvSections .tv-disc{
 }
 html body.tish-category-viewer #tvSections .tv-disc::before{
  content:'';position:absolute;inset:0;z-index:-1;
- background:#b21910 url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;background-blend-mode:multiply;
- -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;mask-mode:alpha;
+ background:#b21910 url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;background-blend-mode:multiply;
+ -webkit-mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;mask-mode:alpha;
  pointer-events:none;
 }
 html body.tish-category-viewer #tvSections .tv-disc img{
@@ -380,10 +380,10 @@ html body.tish-category-viewer #tvSections .tv-card-status{font-size:10px!import
 
 /* TISH BLACK & RED PAPER V5065 — mini cards only. */
 html body.tish-category-viewer #tvSections .tv-disc::before{
- background:#34302d url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ background:#34302d url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  background-blend-mode:multiply!important;
- -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
- mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ -webkit-mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
+ mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  mask-mode:alpha;
  filter:drop-shadow(0 2px 2px #38281930);
 }
@@ -401,17 +401,17 @@ html body.tish-category-viewer #tvSections .tv-controls button{
 }
 html body.tish-category-viewer #tvSections .tv-controls button::before{
  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:#c71b13 url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;
+ background:#c71b13 url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
  background-blend-mode:multiply;
- -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;
- mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;
+ -webkit-mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
+ mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
  mask-mode:alpha;
 }
 html body.tish-category-viewer #tvSections .tv-controls button.tv-dec{
  color:#ad190f!important;
 }
 html body.tish-category-viewer #tvSections .tv-controls button.tv-dec::before{
- background:#e6d0ac url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;
+ background:#e6d0ac url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
  background-blend-mode:multiply;
 }
 html body.tish-category-viewer #tvSections .tv-controls button:active:not(:disabled){transform:scale(.9)}
@@ -429,10 +429,10 @@ html body.tish-category-viewer #tvSections .tv-disc .tv-image-fallback{color:#ff
 
 /* TISH UNIFIED RED PAPER V5066 — mini cards, selection rim only. */
 html body.tish-category-viewer #tvSections .tv-disc::before{
- background:#b9140b url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ background:#b9140b url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  background-blend-mode:multiply!important;
- -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
- mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ -webkit-mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
+ mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  mask-mode:alpha;
  filter:none!important;
  transition:opacity .16s ease;
@@ -447,8 +447,8 @@ html body.tish-category-viewer #tvSections .tv-card.selected .tv-disc::after{
  inset:-2.5px!important;width:auto!important;height:auto!important;
  border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;
  display:block!important;background:#fff9ed!important;
- -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
- mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ -webkit-mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
+ mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  mask-mode:alpha;z-index:-2!important;pointer-events:none!important;
 }
 html body.tish-category-viewer #tvSections .tv-card.selected .tv-disc{
@@ -456,7 +456,7 @@ html body.tish-category-viewer #tvSections .tv-card.selected .tv-disc{
 }
 html body.tish-category-viewer #tvSections .tv-card.blocked .tv-disc::before{opacity:.48!important;filter:grayscale(.25)!important}
 html body.tish-category-viewer #tvSections .tv-controls button:not(.tv-dec)::before{
- background:#b9140b url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ background:#b9140b url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  background-blend-mode:multiply!important;
 }
 @media(prefers-reduced-motion:reduce){
@@ -726,11 +726,11 @@ html body.tish-category-viewer
     background:transparent!important;
 
     -webkit-mask:
-        url('/assets/tish-paper/paper/product-disc.webp')
+        url('/assets/tish-paper/light-1/product-disc.webp')
         center / 100% 100% no-repeat!important;
 
     mask:
-        url('/assets/tish-paper/paper/product-disc.webp')
+        url('/assets/tish-paper/light-1/product-disc.webp')
         center / 100% 100% no-repeat!important;
 }
 

@@ -19,7 +19,7 @@
 .crisp-customer-menu .details:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){.crisp-customer-menu .product.cm-card-motion{animation:none!important}.crisp-customer-menu .cat{transition:none!important}}
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-drive-ui-fixes-v1.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-drive-ui-fixes-v1.css') }}?v=3">
 
 
 
@@ -58,7 +58,7 @@ body.tish-paper .tools .search::before {
     opacity: 1 !important;
 
     background-image:
-        url('/assets/tish-paper/paper/category-ivory.webp') !important;
+        url('/assets/tish-paper/light-1/category-ivory.webp') !important;
     background-repeat: no-repeat !important;
     background-position: center top !important;
     background-size: 100% 175% !important;
@@ -165,7 +165,7 @@ body.tish-paper .tools .search:focus-within::before {
 }
 </style>
 
-<link rel="stylesheet" href="/assets/css/customer-menu/tish-round-categories-v2.css?v=2">
+<link rel="stylesheet" href="/assets/css/customer-menu/tish-round-categories-v2.css?v=3">
 
 <style>
 /* TISH SELECTED CATEGORY IMAGE ONLY */
@@ -218,7 +218,7 @@ html body.tish-paper #categories.tish-round-reference button.cat
 </style>
 
 @include('customer-menu.partials.category-selection-style')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-red-paper-v1.css') }}?v=102">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-red-paper-v1.css') }}?v=103">
 
 <script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=153"></script>
 
@@ -371,11 +371,11 @@ html body.tish-paper
     background:transparent!important;
 
     -webkit-mask:
-        url('/assets/tish-paper/paper/product-disc.webp')
+        url('/assets/tish-paper/light-1/product-disc.webp')
         center / 100% 100% no-repeat!important;
 
     mask:
-        url('/assets/tish-paper/paper/product-disc.webp')
+        url('/assets/tish-paper/light-1/product-disc.webp')
         center / 100% 100% no-repeat!important;
 }
 
@@ -926,11 +926,11 @@ renderProducts();
         scale:none!important;
 
         -webkit-mask:
-            url('/assets/tish-paper/paper/product-disc.webp')
+            url('/assets/tish-paper/light-1/product-disc.webp')
             center/100% 100% no-repeat!important;
 
         mask:
-            url('/assets/tish-paper/paper/product-disc.webp')
+            url('/assets/tish-paper/light-1/product-disc.webp')
             center/100% 100% no-repeat!important;
 
         z-index:2!important;

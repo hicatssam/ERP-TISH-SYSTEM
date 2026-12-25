@@ -18,7 +18,7 @@ body.tish-paper.tish-cart-page #cartItems .cart-row {
   min-height:309px!important;
   padding:18px 11px 24px!important;
   box-sizing:border-box!important;
-  background-image:url('../../tish-paper/paper/category-ivory.webp')!important;
+  background-image:url('../../tish-paper/light-1/category-ivory.webp')!important;
   background-position:center!important;
   background-size:100% 100%!important;
   background-repeat:no-repeat!important;
@@ -224,7 +224,7 @@ body.tish-paper.tish-checkout-page #checkoutForm :is(input[name="name"],input[na
   outline:0!important;
   box-shadow:none!important;
   background-color:transparent!important;
-  background-image:url('../../tish-paper/paper/category-ivory.webp')!important;
+  background-image:url('../../tish-paper/light-1/category-ivory.webp')!important;
   background-repeat:no-repeat!important;
   background-position:center center!important;
   background-size:100% 100%!important;
@@ -274,7 +274,7 @@ body.tish-paper.tish-checkout-page #checkoutForm :is(.checkout-paper-choice,.tab
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
-  background-image:url('../../tish-paper/paper/category-ivory.webp')!important;
+  background-image:url('../../tish-paper/light-1/category-ivory.webp')!important;
   background-color:transparent!important;
   background-size:100% 100%!important;
   background-position:center!important;
@@ -295,7 +295,7 @@ body.tish-paper.tish-checkout-page #checkoutForm .checkout-paper-choice i {
   line-height:1.2;
 }
 body.tish-paper.tish-checkout-page #checkoutForm :is(.checkout-paper-choice[aria-pressed="true"],.table-card.selected,.payment-card.active) {
-  background-image:url('../../tish-paper/paper/nav-active.webp')!important;
+  background-image:url('../../tish-paper/light-1/nav-active.webp')!important;
   color:#fff7e6!important;
   filter:drop-shadow(0 3px 2px #52211d36);
 }

@@ -13,9 +13,9 @@
 @include('customer-menu.partials.meta-description', ['description' => $product['description'] ?? ''])
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-paper.css') }}?v=121">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-product-paper.css') }}?v=122">
 @include('customer-menu.partials.pwa-head')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-cinematic.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-menu-cinematic.css') }}?v=3">
 
 
 <style>
@@ -338,7 +338,7 @@ body.tish-paper .related-controls >
     box-shadow:none!important;
 
     background:transparent
-      url('/assets/tish-paper/paper/nav-active.webp')
+      url('/assets/tish-paper/light-1/nav-active.webp')
       center/100% 100% no-repeat!important;
 
     color:#fff0d9!important;
@@ -368,7 +368,7 @@ body.tish-paper .related-controls button:focus-visible{
 </style>
 
 <!-- TISH-SMART-MEAL-V5050 -->
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-smart-meal-v5050.css') }}?v=5057">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-smart-meal-v5050.css') }}?v=5058">
 </head>
 <body class="crisp-customer-menu tish-paper tish-product-page">
 <div class="app crisp-menu-app">
@@ -2077,7 +2077,7 @@ html body.tish-paper:not(.tish-smart-ready)
 
     background:
         linear-gradient(#fff4df55,#dec39b22),
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat,
         #f2dfbf;
 
@@ -2370,7 +2370,7 @@ html body.tish-paper:not(.tish-smart-ready)
 
     background:
         linear-gradient(#f5e7cd55,#c39c6022),
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/160% 160% no-repeat,
         #f1dfc0!important;
 
@@ -2623,7 +2623,7 @@ html body.tish-paper:not(.tish-smart-ready)
 
     background:
         linear-gradient(#bc8e4b12,#b68b5026),
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/cover no-repeat,
         #e6cba4!important;
 
@@ -2654,7 +2654,7 @@ html body.tish-paper:not(.tish-smart-ready)
 
     background:
         linear-gradient(#cb9b5d22,#ba80462b),
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/cover no-repeat,
         #e6c79c!important;
 }
@@ -3259,7 +3259,7 @@ html body.tish-paper:not(.tish-smart-ready).tish-product-page
             #ead7b72b,
             #dfc49b22
         ),
-        url('/assets/tish-paper/paper/category-ivory.webp')!important;
+        url('/assets/tish-paper/light-1/category-ivory.webp')!important;
 
     background-size:
         100% 100%,
@@ -4126,7 +4126,7 @@ html body.tish-paper.tish-product-page
 
         background:
             linear-gradient(#f5e6cc22,#d4b68a22),
-            url('/assets/tish-paper/paper/category-ivory.webp')
+            url('/assets/tish-paper/light-1/category-ivory.webp')
             center/260% 260% no-repeat,
             #f3e3c6!important;
 
@@ -4951,7 +4951,7 @@ html body.tish-paper.tish-product-page
             linear-gradient(
                 #c3a07114,#bd955d25
             ),
-            url('/assets/tish-paper/paper/category-ivory.webp')
+            url('/assets/tish-paper/light-1/category-ivory.webp')
             center/260% 260% no-repeat,
             #e6cda7!important;
 

@@ -35,7 +35,7 @@ body.tish-paper.tish-cart-page #cartItems>.tish-cart-empty-paper{
   padding:26px 26px 30px!important;
   box-sizing:border-box!important;
   text-align:center!important;
-  background:url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
@@ -152,7 +152,7 @@ body.tish-paper.tish-cart-page #cartItems .tish-cart-empty-paper>.tish-cart-brow
   padding:10px 25px!important;
   border:0!important;
   border-radius:0!important;
-  background:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat!important;
   color:#fff6ea!important;
   font-family:Cairo,Tajawal,Arial,sans-serif!important;
   font-weight:900!important;
@@ -178,7 +178,7 @@ body.tish-paper.tish-cart-page .order-summary{
   max-height:none!important;
   margin:2px auto 13px!important;
   padding:31px 28px 37px!important;
-  background:url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;

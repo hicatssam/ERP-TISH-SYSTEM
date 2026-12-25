@@ -12,7 +12,7 @@ body.tish-paper.tish-cart-page .tish-cart-empty-paper{
  position:relative;min-height:360px;padding:20px 18px 32px;margin:8px 0 13px;
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
  text-align:center;color:var(--tish-paper-ink);
- background:url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;
+ background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
  filter:drop-shadow(0 7px 5px #5a3b282d);
 }
 body.tish-paper.tish-cart-page .tish-cart-bag-art{position:relative;width:min(235px,70%);height:188px;margin:0 auto 0;display:grid;place-items:center}
@@ -34,7 +34,7 @@ body.tish-paper.tish-cart-page .tish-cart-browse{
  display:inline-flex;align-items:center;justify-content:center;
  min-width:180px;min-height:56px;margin:10px 0 0;padding:11px 26px;
  border:0;color:#fff!important;font-weight:900;font-size:clamp(1.25rem,4vw,1.75rem);
- background:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat;
+ background:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat;
  filter:drop-shadow(0 4px 3px #4d342b28)
 }
 body.tish-paper.tish-cart-page .cart-row{
@@ -57,7 +57,7 @@ body.tish-paper.tish-cart-page .cart-row .row-actions button[data-remove]{
 }
 body.tish-paper.tish-cart-page .order-summary{
  margin:5px 0 11px!important;padding:30px 25px 30px!important;
- background:url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
  box-shadow:none!important;filter:drop-shadow(0 6px 4px #57351d29)
 }
 body.tish-paper.tish-cart-page .summary-row{
@@ -74,12 +74,12 @@ body.tish-paper.tish-cart-page .cart-total strong:last-child{white-space:nowrap;
 body.tish-paper.tish-cart-page .cart-note{margin:8px 0 0;text-align:center;font-size:.8rem;line-height:1.75}
 body.tish-paper.tish-cart-page .checkout-start{
  width:100%;height:66px;min-height:66px;margin:3px 0 0!important;
- background:url('../../tish-paper/paper/category-red.webp') center/100% 100% no-repeat!important;
+ background:url('../../tish-paper/light-1/category-red.webp') center/100% 100% no-repeat!important;
  color:#fff!important;border:0!important;font-size:clamp(1.3rem,4vw,1.6rem);
  text-shadow:0 1px 0 #6b150c33;font-weight:900;filter:drop-shadow(0 4px 2px #59332338)
 }
 body.tish-paper.tish-cart-page .checkout-start:disabled{
- background-image:url('../../tish-paper/paper/nav-charcoal.webp')!important;
+ background-image:url('../../tish-paper/light-1/nav-charcoal.webp')!important;
  filter:grayscale(.65);opacity:.53;cursor:not-allowed
 }
 @media(max-width:535px){

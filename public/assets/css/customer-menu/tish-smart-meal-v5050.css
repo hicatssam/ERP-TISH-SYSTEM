@@ -18,7 +18,7 @@ body.tish-smart-ready .ts-arrows{display:none;gap:4px}
 body.tish-smart-ready .ts-arrow{border:0;background:transparent;color:var(--ts-red);font-size:24px;width:36px;height:36px;cursor:pointer}
 body.tish-smart-ready .ts-side,body.tish-smart-ready #pickerContainer .ts-mod-rail .ts-mod{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;flex:0 0 clamp(88px,24vw,102px)!important;width:clamp(88px,24vw,102px)!important;min-width:0!important;max-width:none!important;min-height:0!important;height:auto!important;gap:4px!important;padding:3px 1px!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;scroll-snap-align:start;isolation:isolate!important}
 body.tish-smart-ready #pickerContainer .ts-mod-rail .ts-mod::before,body.tish-smart-ready #pickerContainer .ts-mod-rail .ts-mod::after{content:none!important;display:none!important}
-body.tish-smart-ready .ts-disc{display:grid!important;place-items:center!important;position:relative!important;width:74px!important;height:74px!important;min-width:74px!important;min-height:74px!important;max-width:74px!important;max-height:74px!important;padding:4px!important;border:2px solid #d7b991!important;border-radius:50%!important;background:#ad190f url('../../tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;overflow:hidden!important;color:#fff2d9!important;font-size:24px!important;box-shadow:none!important;flex:none!important;cursor:pointer}
+body.tish-smart-ready .ts-disc{display:grid!important;place-items:center!important;position:relative!important;width:74px!important;height:74px!important;min-width:74px!important;min-height:74px!important;max-width:74px!important;max-height:74px!important;padding:4px!important;border:2px solid #d7b991!important;border-radius:50%!important;background:#ad190f url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;overflow:hidden!important;color:#fff2d9!important;font-size:24px!important;box-shadow:none!important;flex:none!important;cursor:pointer}
 body.tish-smart-ready .ts-disc img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;position:static!important;transform:none!important;filter:none!important}
 body.tish-smart-ready :is(.ts-selected,.ts-mod.selected) .ts-disc{border-color:#a91c12!important;box-shadow:0 0 0 2px #f7e6c9,0 0 0 4px #a91c12!important}
 body.tish-smart-ready :is(.ts-selected,.ts-mod.selected) .ts-disc::after{content:'✓';position:absolute;inset:2px 2px auto auto;width:17px;height:17px;border-radius:50%;background:#fff1d8;color:#a91c12;font-size:12px;display:grid;place-items:center;font-weight:900}
@@ -944,7 +944,7 @@ html body.tish-smart-ready
     isolation:isolate!important;
 
     background:
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat!important;
 
     border:0!important;

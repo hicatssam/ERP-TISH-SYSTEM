@@ -3,7 +3,7 @@
 
 body.tish-paper .tish-circle-card .tish-circle-paper {
     background-image:
-        url('../../tish-paper/paper/product-disc.webp') !important;
+        url('../../tish-paper/light-1/product-disc.webp') !important;
 
     filter:
         grayscale(1)
@@ -35,7 +35,7 @@ body.tish-paper .tish-circle-card .tish-circle-price {
     background-color:transparent !important;
 
     background-image:
-        url('../../tish-paper/paper/category-ivory.webp')
+        url('../../tish-paper/light-1/category-ivory.webp')
         !important;
 
     background-position:center !important;
@@ -106,18 +106,18 @@ body.tish-paper .tish-circle-card .tish-circle-paper {
     background-color:#9A170F !important;
 
     background-image:
-        url('../../tish-paper/paper/background.webp')
+        url('../../tish-paper/light-1/background.webp')
         !important;
 
     background-size:350px auto !important;
     background-blend-mode:multiply !important;
 
     -webkit-mask:
-        url('../../tish-paper/paper/product-disc.webp')
+        url('../../tish-paper/light-1/product-disc.webp')
         center/100% 100% no-repeat !important;
 
     mask:
-        url('../../tish-paper/paper/product-disc.webp')
+        url('../../tish-paper/light-1/product-disc.webp')
         center/100% 100% no-repeat !important;
 
     filter:none !important;
@@ -136,7 +136,7 @@ body.tish-paper .tish-circle-card .tish-circle-paper {
     background-color:#9a170f !important;
 
     background-image:
-        url('../../tish-paper/paper/product-disc.webp')
+        url('../../tish-paper/light-1/product-disc.webp')
         !important;
 
     background-size:100% 100% !important;
@@ -171,7 +171,7 @@ body.tish-paper .tish-circle-card
     background-color:#252322 !important;
 
     background-image:
-        url('../../tish-paper/paper/nav-charcoal.webp')
+        url('../../tish-paper/light-1/nav-charcoal.webp')
         !important;
 
     background-size:100% 100% !important;
@@ -190,7 +190,7 @@ body.tish-paper .tish-circle-card
     color:#9a170f !important;
 
     background-image:
-        url('../../tish-paper/paper/category-ivory.webp')
+        url('../../tish-paper/light-1/category-ivory.webp')
         !important;
 
     background-size:100% 100% !important;
@@ -541,8 +541,8 @@ body.tish-paper .tish-circle-card .tish-circle-image {
     height:100%!important;
     overflow:hidden!important;
 
-    -webkit-mask-image:url('/assets/tish-paper/paper/product-disc.webp');
-    mask-image:url('/assets/tish-paper/paper/product-disc.webp');
+    -webkit-mask-image:url('/assets/tish-paper/light-1/product-disc.webp');
+    mask-image:url('/assets/tish-paper/light-1/product-disc.webp');
 
     -webkit-mask-size:100% 100%;
     mask-size:100% 100%;
@@ -627,10 +627,10 @@ body.tish-paper .tish-circle-card[data-studio]
 
     background:transparent!important;
 
-    -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp')
+    -webkit-mask:url('/assets/tish-paper/light-1/product-disc.webp')
         center/100% 100% no-repeat!important;
 
-    mask:url('/assets/tish-paper/paper/product-disc.webp')
+    mask:url('/assets/tish-paper/light-1/product-disc.webp')
         center/100% 100% no-repeat!important;
 
     mask-mode:alpha!important;

@@ -20,7 +20,7 @@
 .tish-meals h2{font-size:clamp(19px,3vw,28px);margin:0 0 14px;font-weight:900}
 .tish-meals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,22px)}
 .tish-meal-card{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:232px;padding:clamp(17px,2.5vw,28px);gap:8px;text-decoration:none!important;color:#28221d!important;background:none!important;border:0!important;box-shadow:none!important;transition:transform .22s ease}
-.tish-meal-card::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;filter:drop-shadow(0 5px 3px #573b2333)}
+.tish-meal-card::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;filter:drop-shadow(0 5px 3px #573b2333)}
 .tish-meal-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .tish-meal-heading strong{font-size:clamp(15px,2.5vw,25px);font-weight:900;line-height:1.4;overflow-wrap:anywhere}
 .meal-state-mark{flex:none;width:10px;height:10px;border-radius:50%;background:#a87528;box-shadow:0 0 0 4px #a8752820}
@@ -35,8 +35,8 @@
 .meal-next bdi{font-size:clamp(22px,3.3vw,36px);font-variant-numeric:tabular-nums}
 .meal-progress{height:5px;width:100%;border-radius:4px;background:#a91f1719;overflow:hidden}
 .meal-progress span{display:block;width:100%;height:100%;background:#a91f17;border-radius:4px;transition:width .8s linear}
-.meal-cta{display:block;margin-top:auto;width:100%;text-align:center;padding:11px 8px;color:#fff4e7;background:url('/assets/tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat;font-weight:900;font-size:clamp(11px,1.7vw,16px);line-height:1.4}
-.tish-meal-card[data-state="upcoming"] .meal-cta,.tish-meal-card[data-state="ended"] .meal-cta{background:url('/assets/tish-paper/paper/nav-charcoal.webp') center/100% 100% no-repeat}
+.meal-cta{display:block;margin-top:auto;width:100%;text-align:center;padding:11px 8px;color:#fff4e7;background:url('/assets/tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat;font-weight:900;font-size:clamp(11px,1.7vw,16px);line-height:1.4}
+.tish-meal-card[data-state="upcoming"] .meal-cta,.tish-meal-card[data-state="ended"] .meal-cta{background:url('/assets/tish-paper/light-1/nav-charcoal.webp') center/100% 100% no-repeat}
 .tish-meal-card[data-state="open"]{cursor:pointer}
 .tish-meal-card[data-state="open"]:hover{transform:translateY(-3px)}
 .tish-meal-card[aria-disabled="true"]{cursor:default;transform:none!important}
@@ -206,7 +206,7 @@ html[lang="en"] #tishMealSchedule{font-family:"TISH Oswald","TISH Noto",sans-ser
 .meal-cta {
     color:#9a170f !important;
     background:transparent
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat !important;
     font-weight:900 !important;
 }
@@ -234,7 +234,7 @@ html[lang="en"] #tishMealSchedule{font-family:"TISH Oswald","TISH Noto",sans-ser
 .meal-cta {
     color:#f5e4cd !important;
     background:transparent
-        url('/assets/tish-paper/paper/nav-charcoal.webp')
+        url('/assets/tish-paper/light-1/nav-charcoal.webp')
         center/100% 100% no-repeat !important;
 }
 
@@ -247,17 +247,17 @@ html[lang="en"] #tishMealSchedule{font-family:"TISH Oswald","TISH Noto",sans-ser
 .tish-meal-card[data-state="open"]::before {
 
     background:#9a170f
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat !important;
 
     background-blend-mode:multiply !important;
 
     -webkit-mask:
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat !important;
 
     mask:
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat !important;
 
     filter:none !important;
@@ -316,10 +316,10 @@ html body #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="
     filter:drop-shadow(0 4px 3px rgba(51,20,12,.35));
 }
 #tishMealSchedule .tish-meal-card[data-meal="breakfast"] > .tish-meal-art {
-    background-image:url('/assets/tish-paper/meals/breakfast-v287.webp');
+    background-image:url('/assets/tish-paper/light-1/breakfast-v287.webp');
 }
 #tishMealSchedule .tish-meal-card[data-meal="lunch"] > .tish-meal-art {
-    background-image:url('/assets/tish-paper/meals/lunch-v287.webp');
+    background-image:url('/assets/tish-paper/light-1/lunch-v287.webp');
 }
 #tishMealSchedule .tish-meal-card:is([data-state="open"],[data-state="ended"],[data-state="upcoming"]):has(> .tish-meal-art) > :is(.tish-meal-heading,.meal-hours,.meal-message,.meal-clock,.meal-next,.meal-progress,.meal-cta) {
     position:relative;

@@ -11,7 +11,7 @@
 {{-- The alert classes are set here, not when the bell is added, so the page below does not move. --}}
 <nav class="cm-unified-header tish-alert-header" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Page navigation' : 'التنقل بين الصفحات' }}">
  <a class="cm-unified-header-brand" href="{{ $cmHeaderHome }}" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Menu home' : 'الرئيسية' }}">
-  <img class="cm-unified-header-logo" src="{{ asset('assets/tish-paper/brand/logo-disc-small.webp') }}" alt="" width="62" height="62">
+  <img class="cm-unified-header-logo" src="{{ asset('assets/tish-paper/light-1/logo-disc-small.webp') }}" alt="" width="62" height="62">
   <span class="cm-unified-header-brand-copy">
    <strong>{{ $cmHeaderName }}</strong>
    <small>{{ $cmHeaderBranch }}</small>

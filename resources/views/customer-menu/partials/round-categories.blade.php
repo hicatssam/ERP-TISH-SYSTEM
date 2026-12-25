@@ -18,7 +18,7 @@ html body.tish-paper:is(.reference-home,.tish-paper-products) #categories.tish-r
  display:grid!important;place-items:center!important;position:relative!important;isolation:isolate!important;
  width:clamp(62px,17vw,78px)!important;height:clamp(62px,17vw,78px)!important;min-width:0!important;min-height:0!important;
  flex:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
- background:transparent url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  color:#a91f17!important;overflow:visible!important;box-shadow:none!important;
  filter:drop-shadow(0 3px 2px #67412b40)!important;transform:none!important;
 }
@@ -27,7 +27,7 @@ html body.tish-paper:is(.reference-home,.tish-paper-products) #categories.tish-r
 }
 html body.tish-paper:is(.reference-home,.tish-paper-products) #categories.tish-round-categories .cat.active .cat-visual::before{
  content:""!important;display:block!important;position:absolute!important;inset:4px!important;z-index:-1!important;pointer-events:none!important;
- background:#ad2117 url('/assets/tish-paper/paper/nav-active.webp') center/145% 145% no-repeat!important;
+ background:#ad2117 url('/assets/tish-paper/light-1/nav-active.webp') center/145% 145% no-repeat!important;
  clip-path:polygon(50% 0%,58% 2%,64% 1%,70% 5%,77% 7%,83% 12%,88% 19%,92% 23%,95% 31%,98% 38%,97% 44%,100% 51%,97% 58%,98% 65%,94% 72%,90% 77%,86% 84%,78% 88%,72% 93%,65% 96%,58% 96%,50% 100%,42% 98%,35% 97%,29% 94%,21% 90%,16% 85%,10% 78%,6% 71%,3% 65%,2% 58%,0% 51%,2% 44%,1% 38%,5% 31%,8% 24%,13% 18%,18% 12%,25% 8%,31% 4%,38% 3%,44% 1%)!important;
 }
 html body.tish-paper:is(.reference-home,.tish-paper-products) #categories.tish-round-categories .cat .cat-visual i{

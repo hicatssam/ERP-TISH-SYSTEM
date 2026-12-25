@@ -42,7 +42,7 @@ body.tish-paper.reference-home .catalog-section .grid .product::before{
   position:absolute!important;
   inset:0!important;
   z-index:0!important;
-  background-image:url('../../tish-paper/paper/product-disc.webp')!important;
+  background-image:url('../../tish-paper/light-1/product-disc.webp')!important;
   background-position:center!important;
   background-size:100% 100%!important;
   background-repeat:no-repeat!important;
@@ -205,7 +205,7 @@ body.tish-paper.reference-home .catalog-section .grid .product-price-row{
   min-width:0!important;
   padding:3px 13px!important;
   margin:0!important;
-  background:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat!important;
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
@@ -298,7 +298,7 @@ body.tish-paper.reference-home .catalog-section .grid .fav{
   padding:0!important;
   border:0!important;
   border-radius:50%!important;
-  background:url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
   color:#27221e!important;
   font-size:clamp(.95rem,1.35vw,1.2rem)!important;
   box-shadow:none!important;
@@ -333,7 +333,7 @@ body.tish-paper.reference-home .catalog-section .grid .product-ribbon{
   margin:0!important;
   border:0!important;
   border-radius:0!important;
-  background:url('../../tish-paper/paper/availability-green.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/availability-green.webp') center/100% 100% no-repeat!important;
   color:#f6fff1!important;
   font-size:clamp(.68rem,1vw,.86rem)!important;
   font-weight:900!important;
@@ -359,7 +359,7 @@ body.tish-paper.tish-paper-products #productGrid .product-status.is-unavailable,
 body.tish-paper.reference-home .catalog-section .grid .product-status.is-unavailable,
 body.tish-paper.tish-paper-products #productGrid .product-ribbon,
 body.tish-paper.reference-home .catalog-section .grid .product-ribbon{
-  background-image:url('../../tish-paper/paper/price-ticket.webp')!important;
+  background-image:url('../../tish-paper/light-1/price-ticket.webp')!important;
 }
 body.tish-paper.tish-paper-products #productGrid .product-status.is-unavailable::before,
 body.tish-paper.reference-home .catalog-section .grid .product-status.is-unavailable::before{

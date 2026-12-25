@@ -1226,7 +1226,7 @@ html body.tish-paper.tish-product-page
 
     background:
         #f5e5c7
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat;
 
     clip-path:polygon(
@@ -2246,7 +2246,7 @@ body.tish-product-page .tish-flying-sticker::before{
     z-index:-1;
 
     background:
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/240% 240% no-repeat,
         #eddbbd;
 
@@ -2812,7 +2812,7 @@ body.tish-product-page #tishStickerEditor{
     border-radius:7px 5px 9px 4px;
 
     background:
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/260% 260% no-repeat,
         #f5e4c7;
 

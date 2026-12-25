@@ -429,7 +429,7 @@ body.tish-paper #toast.toast {
     padding: 18px 46px 20px !important;
 
     background: #fff1da
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center top / 100% 175% no-repeat !important;
 
     color: #493526 !important;
@@ -560,7 +560,7 @@ body.tish-paper #toast.toast::before {
     content: '' !important;
 
     background: #f6e7d0
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center / 100% 100% no-repeat !important;
 
     border-radius: 0 !important;
@@ -675,7 +675,7 @@ body.tish-paper #toast.toast::before{
     box-shadow:none!important;
 
     background:#f4e5cd
-        url('/assets/tish-paper/paper/background.webp')
+        url('/assets/tish-paper/light-1/background.webp')
         center/cover no-repeat!important;
 
     -webkit-mask:none!important;
@@ -930,12 +930,12 @@ body.tish-paper #toast.toast :is(.tish-toast-pay,.tish-toast-more){
     text-decoration:none;
     cursor:pointer;
     color:#503927;
-    background:transparent url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;
+    background:transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
 }
 
 body.tish-paper #toast.toast .tish-toast-pay{
     color:#fff7e6;
-    background-image:url('/assets/tish-paper/paper/nav-active.webp');
+    background-image:url('/assets/tish-paper/light-1/nav-active.webp');
 }
 
 body.tish-paper #toast.toast:not(.show) .tish-toast-actions{
@@ -988,7 +988,7 @@ html body.tish-paper .tish-circle-badge--soldout {
     border-radius: 0 !important;
 
     background-image:
-        url('/assets/tish-paper/paper/background.webp') !important;
+        url('/assets/tish-paper/light-1/background.webp') !important;
 
     background-blend-mode: multiply !important;
     background-size: 120px 120px !important;

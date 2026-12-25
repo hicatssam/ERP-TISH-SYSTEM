@@ -5,7 +5,7 @@ html:has(body.tish-paper.cm-my-orders) {
   background:
     linear-gradient(#a91f17, #a91f17) center top / 100% 5px no-repeat,
     url('../../tish-paper/decor/red-torn-top.svg') center top / 100% 32px no-repeat,
-    #f5e4cd url('../../tish-paper/paper/background.webp') center top / 540px auto repeat!important;
+    #f5e4cd url('../../tish-paper/light-1/background.webp') center top / 540px auto repeat!important;
   overscroll-behavior-y:none;
 }
 body.tish-paper.cm-my-orders {
@@ -107,5 +107,5 @@ body.tish-paper.cm-my-orders .emptyIcon {
   margin:auto;
   color:var(--tish-paper-red);
   font-size:1.45rem;
-  background:url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;
 }

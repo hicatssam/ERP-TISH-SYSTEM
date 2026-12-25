@@ -7,7 +7,7 @@
 <title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Favorites' : 'المفضلة' }} - {{ $branding['name'] ?? config('app.name') }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-favorites-paper.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-favorites-paper.css') }}?v=3">
 @include('customer-menu.partials.pwa-head')
 
 {{-- TISH-UNIFIED-CARD-V12 --}}
@@ -71,11 +71,11 @@ html body.tish-paper
     background:transparent!important;
 
     -webkit-mask:
-        url('/assets/tish-paper/paper/product-disc.webp')
+        url('/assets/tish-paper/light-1/product-disc.webp')
         center / 100% 100% no-repeat!important;
 
     mask:
-        url('/assets/tish-paper/paper/product-disc.webp')
+        url('/assets/tish-paper/light-1/product-disc.webp')
         center / 100% 100% no-repeat!important;
 }
 

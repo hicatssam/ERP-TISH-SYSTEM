@@ -213,7 +213,7 @@ html body.tish-paper
 
     background:
         linear-gradient(#c5a06b22,#c5a06b22),
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/260% 260% no-repeat,
         #e6cba3;
 

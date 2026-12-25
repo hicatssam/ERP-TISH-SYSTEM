@@ -13,7 +13,7 @@
 <title>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Checkout' : 'إتمام الطلب' }} - {{ $branding['name'] ?? config('app.name') }}</title>
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-checkout-paper.css') }}?v=6">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-checkout-paper.css') }}?v=7">
 @include('customer-menu.partials.pwa-head')
 @include('customer-menu.partials.css', ['bundle' => 'cart-fixes'])
 <style>
@@ -45,7 +45,7 @@ body.tish-paper.tish-checkout-page #checkoutForm #vehicleField input {
     appearance: none !important;
 
     background-color: transparent !important;
-    background-image: url('/assets/tish-paper/paper/category-ivory.webp') !important;
+    background-image: url('/assets/tish-paper/light-1/category-ivory.webp') !important;
     background-position: center !important;
     background-size: 100% 100% !important;
     background-repeat: no-repeat !important;
@@ -103,7 +103,7 @@ body.tish-checkout-page #summaryItems .cart-row {
     box-shadow:none !important;
 
     background:transparent
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat !important;
 }
 
@@ -164,7 +164,7 @@ body.tish-checkout-page #etaBanner:not([hidden]) {
     padding:18px 16px !important;
 
     background:transparent
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat !important;
 
     color:#a91c13 !important;
@@ -190,7 +190,7 @@ body.tish-checkout-page .order-summary .cart-total {
     border-radius:0 !important;
 
     background:transparent
-        url('/assets/tish-paper/paper/price-ticket.webp')
+        url('/assets/tish-paper/light-1/price-ticket.webp')
         center/100% 100% no-repeat !important;
 }
 
@@ -483,7 +483,7 @@ body.tish-checkout-page .checkout-install {
             box-shadow:none!important;
             padding:14px 19px!important;
             background:transparent
-                url('/assets/tish-paper/paper/category-ivory.webp')
+                url('/assets/tish-paper/light-1/category-ivory.webp')
                 center/100% 100% no-repeat!important;
             color:#38251d!important;
             font-size:1rem!important;
@@ -565,7 +565,7 @@ body.tish-checkout-page .checkout-install {
         border:0!important;
         border-radius:0!important;
         box-shadow:none!important;
-        background:transparent url('/assets/tish-paper/paper/category-ivory.webp')
+        background:transparent url('/assets/tish-paper/light-1/category-ivory.webp')
             center/100% 100% no-repeat!important;
         color:#38251d!important;
         box-sizing:border-box!important;
@@ -580,7 +580,7 @@ body.tish-checkout-page .checkout-install {
     }
 
     body.tish-paper #checkoutForm .tish-evidence-option:has(input:checked) {
-        background-image:url('/assets/tish-paper/paper/nav-active.webp')!important;
+        background-image:url('/assets/tish-paper/light-1/nav-active.webp')!important;
         color:#fff7e6!important;
     }
 
@@ -607,7 +607,7 @@ body.tish-checkout-page .checkout-install {
         border-radius:0!important;
         box-shadow:none!important;
         padding:14px 20px!important;
-        background:transparent url('/assets/tish-paper/paper/category-ivory.webp')
+        background:transparent url('/assets/tish-paper/light-1/category-ivory.webp')
             center/100% 100% no-repeat!important;
         color:#38251d!important;
         font-size:1rem!important;

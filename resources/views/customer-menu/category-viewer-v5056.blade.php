@@ -19,7 +19,7 @@ $tvDescriptions = \App\Models\Product::query()->whereIn('id',$tvIds)->pluck($tvE
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.pwa-head')
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-category-v5056.css') }}?v=510546">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-category-v5056.css') }}?v=510547">
 <style id="tish-product-price-ink-v5081">
 
 /* V5081 — shared dark price ink with the cart; preserve motion and controls. */
@@ -63,7 +63,7 @@ html body.tish-paper.tish-category-viewer .tv5070-cat-nav button {
     padding:10px 17px!important;
     border:0!important;
     border-radius:0!important;
-    background:transparent url('{{ asset("assets/tish-paper/paper/category-ivory.webp") }}') center/100% 100% no-repeat!important;
+    background:transparent url('{{ asset("assets/tish-paper/light-1/category-ivory.webp") }}') center/100% 100% no-repeat!important;
     color:#503326!important;
     box-shadow:none!important;
     text-shadow:none!important;
@@ -74,7 +74,7 @@ html body.tish-paper.tish-category-viewer .tv5070-cat-nav button {
     transition:filter .15s ease,transform .15s ease;
 }
 html body.tish-paper.tish-category-viewer .tv5070-cat-nav button[aria-pressed="true"] {
-    background:transparent url('{{ asset("assets/tish-paper/paper/category-red.webp") }}') center/100% 100% no-repeat!important;
+    background:transparent url('{{ asset("assets/tish-paper/light-1/category-red.webp") }}') center/100% 100% no-repeat!important;
     color:#fff5de!important;
     text-shadow:0 1px 1px #68150980!important;
     filter:drop-shadow(0 2px 1px rgba(80,25,15,.18));
@@ -104,8 +104,8 @@ html body.tish-paper.tish-category-viewer .tv5070-cat-nav button:focus-visible {
 <style id="tish-paper-checkout-v50904">
 /* TISH-PAPER-CHECKOUT-V50904 */
 html body.tish-paper.tish-category-viewer{
- --t50904-cream:transparent url('{{ asset("assets/tish-paper/paper/category-ivory.webp") }}?v=5a6c99bdf965') center/100% 100% no-repeat;
- --t50904-red:transparent url('{{ asset("assets/tish-paper/paper/category-red.webp") }}?v=0179fc3e0b07') center/100% 100% no-repeat;
+ --t50904-cream:transparent url('{{ asset("assets/tish-paper/light-1/category-ivory.webp") }}?v=5a6c99bdf965') center/100% 100% no-repeat;
+ --t50904-red:transparent url('{{ asset("assets/tish-paper/light-1/category-red.webp") }}?v=0179fc3e0b07') center/100% 100% no-repeat;
  --t50904-cut:polygon(0.5% 5%,4% 2%,8% 4%,12% 1%,17% 3%,23% 1%,28% 3%,34% 1%,40% 3%,46% 1%,52% 3%,59% 1%,65% 3%,71% 1%,77% 3%,83% 1%,89% 3%,95% 1%,99% 5%,98.7% 18%,100% 27%,98.5% 37%,99.5% 47%,98.5% 59%,100% 70%,98.8% 83%,99% 95%,95% 98%,89% 96%,83% 99%,77% 97%,71% 99%,65% 97%,59% 99%,53% 97%,47% 99%,41% 97%,35% 99%,29% 97%,23% 99%,17% 97%,11% 99%,6% 97%,1% 95%,1.5% 82%,0% 71%,1.5% 59%,0% 46%,1.5% 34%,0% 22%);
 }
 html body.tish-paper.tish-category-viewer .tv5070-cat-nav{
@@ -565,7 +565,7 @@ html body.tish-category-viewer .tv5070-nav{display:none!important}
     position:absolute;
     inset:0;
     z-index:-1;
-    background:#f1dac1 url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100%;
+    background:#f1dac1 url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100%;
     clip-path:polygon(
         2% 4%,9% 1%,16% 3%,23% 0%,
         31% 2%,40% 1%,49% 3%,59% 0%,
@@ -707,7 +707,7 @@ html body.tish-category-viewer .tv5070-nav{display:none!important}
 
 #tvIngredients .tv-tag {
     background:#e8d4b8
-    url('/assets/tish-paper/paper/category-ivory.webp')
+    url('/assets/tish-paper/light-1/category-ivory.webp')
     center/100% 100%!important;
     border:0!important;
     border-radius:4px!important;

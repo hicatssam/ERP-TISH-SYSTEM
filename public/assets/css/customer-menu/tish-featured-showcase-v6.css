@@ -59,7 +59,7 @@ body.tish-paper.reference-home #featuredSection .reference-see-all{
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
-  background:url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
   color:#a92217!important;
   font-weight:900!important;
   font-size:.87rem!important;
@@ -148,7 +148,7 @@ body.tish-paper.reference-home #featuredSection .tish-featured-card{
   padding:0!important;
   overflow:visible!important;
   isolation:isolate!important;
-  background:url('../../tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
@@ -259,7 +259,7 @@ body.tish-paper.reference-home #featuredSection .tish-featured-price{
   padding:5px 13px!important;
   z-index:4!important;
   border:0!important;
-  background:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat!important;
   color:#fff7ed!important;
   font-family:Cairo,Tajawal,Arial,sans-serif!important;
   font-size:clamp(1.07rem,1.75vw,1.46rem)!important;
@@ -314,7 +314,7 @@ body.tish-paper.reference-home #featuredSection .tish-featured-fav{
   margin:0!important;
   border:0!important;
   border-radius:0!important;
-  background:url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
   color:#30241d!important;
   font-size:1.25rem!important;
   box-shadow:none!important;
@@ -336,7 +336,7 @@ body.tish-paper.reference-home #featuredSection .tish-featured-badge{
   margin:0!important;
   padding:7px 13px!important;
   border:0!important;
-  background:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat!important;
   color:#fff6e8!important;
   font-family:Cairo,Tajawal,Arial,sans-serif!important;
   font-size:.75rem!important;
@@ -363,7 +363,7 @@ body.tish-paper.reference-home #featuredSection .cm-showcase-nav{
   padding:0!important;
   border:0!important;
   border-radius:0!important;
-  background:url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
   color:#ae2519!important;
   font-size:1.09rem!important;
   box-shadow:none!important;

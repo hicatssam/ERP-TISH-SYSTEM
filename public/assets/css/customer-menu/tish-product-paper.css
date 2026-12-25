@@ -17,7 +17,7 @@ body.tish-paper.tish-product-page .detail-media {
   place-items:center;
   border:0!important;
   border-radius:0!important;
-  background:transparent url('../../tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+  background:transparent url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
   box-shadow:none!important;
 }
 body.tish-paper.tish-product-page .detail-media > img {
@@ -45,7 +45,7 @@ body.tish-paper.tish-product-page :is(.detail-body,.tish-complete-meal,.option-r
   inset:0;
   z-index:-1;
   pointer-events:none;
-  background:#f8ead7 url('../../tish-paper/paper/background.webp') center/380px auto;
+  background:#f8ead7 url('../../tish-paper/light-1/background.webp') center/380px auto;
   clip-path:polygon(0 4px,9% 1px,19% 5px,31% 0,43% 4px,57% 1px,68% 5px,81% 0,94% 3px,100% 1px,100% calc(100% - 4px),90% 100%,78% calc(100% - 4px),66% 100%,52% calc(100% - 3px),38% 100%,23% calc(100% - 3px),12% 100%,0 calc(100% - 3px));
 }
 body.tish-paper.tish-product-page :is(.detail-body,.tish-complete-meal) {
@@ -70,7 +70,7 @@ body.tish-paper.tish-product-page .detail-price {
   padding:8px 20px;
   min-height:44px;
   color:#fff8ed;
-  background:url('../../tish-paper/paper/nav-active.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat;
   font-variant-numeric:tabular-nums;
 }
 body.tish-paper.tish-product-page :is(.qty button,.tish-addon-discover,.tish-addon-category-icon) {
@@ -78,7 +78,7 @@ body.tish-paper.tish-product-page :is(.qty button,.tish-addon-discover,.tish-add
   border:0;
   border-radius:0;
   color:var(--tish-paper-red);
-  background:transparent url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;
+  background:transparent url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
 }
 body.tish-paper.tish-product-page .qty button {
   min-width:44px;
@@ -86,7 +86,7 @@ body.tish-paper.tish-product-page .qty button {
 body.tish-paper.tish-product-page .add-detail:not(:disabled) {
   min-height:52px;
   border-radius:0!important;
-  background:transparent url('../../tish-paper/paper/nav-active.webp') center/100% 100% no-repeat!important;
+  background:transparent url('../../tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat!important;
 }
 body.tish-paper.tish-product-page .add-detail:not(:disabled):active {
   scale:.97;
@@ -143,7 +143,7 @@ body.tish-paper.tish-product-page :is(.tish-addons-grid,.related-row) {
   gap:12px;
 }
 body.tish-paper.tish-product-page :is(.tish-addon-card,.related-row .product) {
-  background:transparent url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+  background:transparent url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
@@ -181,7 +181,7 @@ body.tish-paper.tish-product-page :is(.tish-addon-add,.tish-addon-pick) {
   border:0!important;
   border-radius:0!important;
   color:#fff8ed;
-  background:transparent url('../../tish-paper/paper/nav-active.webp') center/100% 100% no-repeat!important;
+  background:transparent url('../../tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat!important;
 }
 @media (prefers-reduced-motion:no-preference) {
   .tish-product-page :is(.tish-addon-card,.related-row .product):focus-within img {
@@ -259,7 +259,7 @@ body.tish-paper.tish-product-page :is(.tish-addon-add,.tish-addon-pick) {
 .tish-product-page .related-showcase button:is([data-showcase-prev],[data-showcase-next],[data-showcase-pause]) {
   width:44px;
   height:44px;
-  background:transparent url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat;
+  background:transparent url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;
 }
 .tish-product-page .related-showcase .cm-showcase-dot {
   display:grid;
@@ -400,7 +400,7 @@ body.tish-paper.tish-product-page
   border-radius:0 !important;
   box-shadow:none !important;
   background:transparent
-    url('../../tish-paper/paper/category-ivory.webp')
+    url('../../tish-paper/light-1/category-ivory.webp')
     center/100% 100% no-repeat !important;
 }
 
@@ -512,7 +512,7 @@ body.tish-paper.tish-product-page
   line-height:1 !important;
   white-space:nowrap !important;
   background:transparent
-    url('../../tish-paper/paper/nav-active.webp')
+    url('../../tish-paper/light-1/nav-active.webp')
     center/100% 100% no-repeat !important;
 }
 
@@ -536,7 +536,7 @@ body.tish-paper.tish-product-page
   transform:none !important;
   color:#fff8ef !important;
   background:transparent
-    url('../../tish-paper/paper/nav-active.webp')
+    url('../../tish-paper/light-1/nav-active.webp')
     center/100% 100% no-repeat !important;
 }
 
@@ -618,7 +618,7 @@ body.tish-paper.tish-product-page
     border-width: 22px 16px 35px !important;
 
     border-image:
-      url('../../tish-paper/paper/category-ivory.webp')
+      url('../../tish-paper/light-1/category-ivory.webp')
       55 48 65 48 fill /
       22px 16px 35px 16px /
       0 stretch !important;
@@ -723,10 +723,10 @@ body.tish-paper.tish-product-page
     filter:none!important;
     mix-blend-mode:normal!important;
 
-    -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp')
+    -webkit-mask:url('/assets/tish-paper/light-1/product-disc.webp')
         center/100% 100% no-repeat!important;
 
-    mask:url('/assets/tish-paper/paper/product-disc.webp')
+    mask:url('/assets/tish-paper/light-1/product-disc.webp')
         center/100% 100% no-repeat!important;
 
     border-radius:0!important;
@@ -755,10 +755,10 @@ body.tish-paper.tish-product-page
 
     background:#ae100b!important;
 
-    -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp')
+    -webkit-mask:url('/assets/tish-paper/light-1/product-disc.webp')
         center/100% 100% no-repeat!important;
 
-    mask:url('/assets/tish-paper/paper/product-disc.webp')
+    mask:url('/assets/tish-paper/light-1/product-disc.webp')
         center/100% 100% no-repeat!important;
 }
 

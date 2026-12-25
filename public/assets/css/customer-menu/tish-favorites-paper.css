@@ -11,7 +11,7 @@ body.tish-paper.tish-favorites-page.cm-has-sticky-cart .menu-area {
 }
 .tish-favorites-page :is(.favorite-card,.favorite-empty) {
   position:relative;
-  background:url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
   filter:drop-shadow(0 4px 4px #4b2c1d26);
 }
 .tish-favorites-page .favorite-card {
@@ -26,7 +26,7 @@ body.tish-paper.tish-favorites-page.cm-has-sticky-cart .menu-area {
   place-items:center;
   aspect-ratio:1;
   padding:10%;
-  background:url('../../tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
 }
 .tish-favorites-page .favorite-photo img {
   width:100%;
@@ -57,7 +57,7 @@ body.tish-paper.tish-favorites-page.cm-has-sticky-cart .menu-area {
   padding:0;
   border:0;
   color:var(--tish-paper-red);
-  background:transparent url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat;
+  background:transparent url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;
 }
 .tish-favorites-page .favorite-action {
   display:inline-flex;
@@ -70,7 +70,7 @@ body.tish-paper.tish-favorites-page.cm-has-sticky-cart .menu-area {
   color:#fff8ed;
   font-size:.82rem;
   font-weight:900;
-  background:transparent url('../../tish-paper/paper/nav-active.webp') center/100% 100% no-repeat;
+  background:transparent url('../../tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat;
 }
 .tish-favorites-page .favorite-unavailable {
   color:var(--tish-paper-muted);

@@ -273,7 +273,7 @@
     border-radius: 0 !important;
     color: #252525 !important;
     background: #f3eee6
-      url('/assets/tish-paper/paper/background.webp')
+      url('/assets/tish-paper/light-1/background.webp')
       center / 540px auto repeat !important;
     box-shadow: 9px 12px 0 #a91f17,
       0 25px 65px #0005 !important;
@@ -346,7 +346,7 @@
     border-radius: 0 !important;
     box-shadow: none !important;
     background: transparent
-      url('/assets/tish-paper/paper/nav-active.webp')
+      url('/assets/tish-paper/light-1/nav-active.webp')
       center / 100% 100% no-repeat !important;
     color: #fff9ed !important;
     font-family: inherit;
@@ -357,7 +357,7 @@
 
 #tishStatusOverlay .tish-status-actions button:last-child {
     background: transparent
-      url('/assets/tish-paper/paper/category-ivory.webp')
+      url('/assets/tish-paper/light-1/category-ivory.webp')
       center / 100% 100% no-repeat !important;
     color: #252525 !important;
 }
@@ -408,7 +408,7 @@
     min-height: 58px !important;
     padding: 13px 18px 15px !important;
 
-    background: transparent url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat !important;
+    background: transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat !important;
     border: 0 !important;
     outline: 0 !important;
     border-radius: 0 !important;
@@ -424,7 +424,7 @@
 #tishStatusMini.tish-status-mini:active,
 #tishStatusMini.tish-status-mini:focus,
 #tishStatusMini.tish-status-mini:focus-visible{
-    background: transparent url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat !important;
+    background: transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat !important;
     border: 0 !important;
     outline: 0 !important;
     border-radius: 0 !important;
@@ -486,7 +486,7 @@
 }
 
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-v2.css') }}?v=paid-paper-20261224">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-v2.css') }}?v=paid-paper-20261225">
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=4">
 
 <style>
@@ -521,7 +521,7 @@ body#tishTrack{
  --tp-ticket:polygon(3% 15%,7% 7%,12% 9%,18% 2%,24% 6%,32% 1%,40% 6%,49% 0,57% 4%,65% 1%,73% 6%,81% 0,88% 5%,95% 3%,98% 18%,100% 36%,97% 51%,100% 69%,96% 85%,90% 96%,81% 92%,74% 100%,65% 94%,56% 98%,47% 92%,39% 100%,31% 95%,23% 98%,15% 93%,8% 100%,3% 87%,0 67%,2% 49%,0 30%);
  --tp-shadow:0 4px 3px #78502d45,0 8px 8px #54341e1c;
  --tp-rays:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23b51c11' d='M38 14 17 0 30 17ZM29 23 0 12 19 26ZM26 31 8 35 25 35Z'/%3E%3C/svg%3E");
- background:var(--tish-paper-ivory,#f3eee6) url('/assets/tish-paper/paper/background.webp') center top / 540px auto repeat!important;background-blend-mode:normal!important;
+ background:var(--tish-paper-ivory,#f3eee6) url('/assets/tish-paper/light-1/background.webp') center top / 540px auto repeat!important;background-blend-mode:normal!important;
  color:var(--tp-ink);padding-bottom:calc(83px + env(safe-area-inset-bottom,0px))!important;
 }
 body#tishTrack::before{height:17px!important;background:var(--tp-texture),#bd1c0e!important;background-size:172px 168px,auto!important;background-blend-mode:multiply!important;clip-path:polygon(0 0,100% 0,100% 43%,96% 47%,92% 38%,88% 65%,84% 46%,80% 62%,76% 51%,71% 72%,67% 55%,62% 79%,57% 55%,51% 82%,47% 61%,43% 90%,38% 70%,33% 95%,29% 73%,25% 92%,20% 79%,15% 100%,10% 80%,5% 100%,0 81%);z-index:1}
@@ -545,7 +545,7 @@ body#tishTrack{
  --tp-mask-size:100% 12px,100% 12px,9px calc(100% - 22px),9px calc(100% - 22px),calc(100% - 16px) calc(100% - 22px);
  --tp-mask-position:top center,bottom center,left center,right center,center;
  --tp-circle:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22black%22%20d%3D%22M99.05%2050%20L99.06%2052.14%20L98.63%2054.25%20L98.05%2056.33%20L98.12%2058.48%20L98%2060.64%20L96.32%2062.41%20L95.44%2064.33%20L95.02%2066.39%20L94.53%2068.45%20L94.29%2070.65%20L92.87%2072.32%20L92.57%2074.58%20L91.31%2076.32%20L90.35%2078.25%20L88.95%2079.88%20L87.08%2081.11%20L85.71%2082.73%20L83.88%2083.88%20L82.2%2085.14%20L80.76%2086.66%20L79.63%2088.61%20L77.6%2089.42%20L76.13%2091.02%20L74.36%2092.2%20L72.62%2093.45%20L70.72%2094.43%20L68.4%2094.42%20L66.63%2095.7%20L64.44%2095.81%20L62.49%2096.62%20L60.45%2097.16%20L58.39%2097.57%20L56.29%2097.77%20L54.26%2098.69%20L52.14%2098.97%20L50%2099.01%20L47.87%2098.71%20L45.76%2098.47%20L43.69%2097.89%20L41.6%2097.65%20L39.69%2096.51%20L37.49%2096.67%20L35.42%2096.25%20L33.45%2095.48%20L31.47%2094.73%20L29.41%2094.16%20L27.31%2093.6%20L26%2091.57%20L24.02%2090.78%20L22.57%2089.17%20L20.51%2088.43%20L18.71%2087.29%20L16.87%2086.16%20L15.8%2084.2%20L13.58%2083.38%20L12.3%2081.64%20L10.84%2080.05%20L10.05%2077.98%20L9.05%2076.09%20L7.82%2074.35%20L7.55%2072.1%20L6.14%2070.45%20L5.03%2068.63%20L4.37%2066.61%20L3.93%2064.53%20L2.61%2062.7%20L2.01%2060.64%20L2.32%2058.41%20L1.96%2056.33%20L1.57%2054.24%20L2.23%2052.09%20L1.33%2050%20L1.77%2047.89%20L2.3%2045.83%20L1.71%2043.64%20L2.08%2041.55%20L2.13%2039.39%20L3.23%2037.47%20L3.38%2035.3%20L4.31%2033.37%20L5.42%2031.53%20L6.89%2029.9%20L7.23%2027.74%20L8%2025.75%20L8.82%2023.76%20L10.46%2022.31%20L11.6%2020.53%20L13%2018.95%20L13.67%2016.71%20L16.03%2016.03%20L17.66%2014.71%20L18.84%2012.86%20L21%2012.21%20L22.4%2010.58%20L24.31%209.67%20L25.81%208.1%20L27.25%206.3%20L29.49%206.01%20L31.28%204.81%20L33.24%203.94%20L35.3%203.39%20L37.54%203.49%20L39.61%203.11%20L41.67%202.76%20L43.78%202.73%20L45.81%202.16%20L47.86%200.94%20L50%200.69%20L52.15%200.74%20L54.23%201.66%20L56.33%201.92%20L58.42%202.22%20L60.49%202.69%20L62.55%203.16%20L64.6%203.7%20L66.58%204.44%20L68.42%205.54%20L70.57%205.88%20L72.7%206.4%20L74.38%207.77%20L75.98%209.21%20L77.84%2010.25%20L79.19%2011.96%20L80.89%2013.19%20L82.44%2014.6%20L84.26%2015.74%20L85.32%2017.64%20L87.27%2018.73%20L88.8%2020.23%20L90.13%2021.9%20L90.78%2024.02%20L91.75%2025.9%20L93.44%2027.39%20L93.5%2029.71%20L95.01%2031.36%20L95.53%2033.43%20L95.87%2035.54%20L97.07%2037.39%20L98.05%2039.35%20L98.63%2041.42%20L98.65%2043.59%20L98.87%2045.72%20L99.09%2047.86%20Z%22%2F%3E%3C%2Fsvg%3E");
- --tp-original-paper:var(--tish-paper-ivory,#f3eee6) url('/assets/tish-paper/paper/background.webp') center top/540px auto repeat;
+ --tp-original-paper:var(--tish-paper-ivory,#f3eee6) url('/assets/tish-paper/light-1/background.webp') center top/540px auto repeat;
 }
 body#tishTrack main.wrap::before,
 body#tishTrack #trackingCard::before,body#tishTrack #trackingCard::after,
@@ -565,7 +565,7 @@ body#tishTrack #trackingCard::before,body#tishTrack .track-summary::before,body#
 }
 body#tishTrack #trackingCard::after{background:var(--tp-original-paper)}
 body#tishTrack .track-summary::after,body#tishTrack #paymentSummary::after{
- background:linear-gradient(#fff9ed38,#fff4e626),url('/assets/tish-paper/paper/background.webp') center top/540px auto repeat;
+ background:linear-gradient(#fff9ed38,#fff4e626),url('/assets/tish-paper/light-1/background.webp') center top/540px auto repeat;
 }
 body#tishTrack #trackingCard,body#tishTrack .track-summary,body#tishTrack #paymentSummary{
  filter:drop-shadow(0 3px 2px #65412436) drop-shadow(0 5px 4px #6c48251c);
@@ -643,25 +643,25 @@ body#tishTrack .bottom-nav .nav-btn{height:63px!important}
 /* The compact labels use the actual menu ticket assets at their original compact proportions.
    Pending/refund/payment-review semantics are unchanged. */
 body#tishTrack .track-language .cm-language-switch{
- background:transparent url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
  clip-path:none!important;background-blend-mode:normal!important;
 }
 body#tishTrack #label{
- background:transparent url('/assets/tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat!important;
  background-blend-mode:normal!important;clip-path:none!important;
 }
 body#tishTrack #label:is([data-order-state="ready"],[data-order-state="completed"]),
 body#tishTrack #paymentBadge[data-payment-state="paid"]{
- background:transparent url('/assets/tish-paper/paper/availability-green.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-1/availability-green.webp') center/100% 100% no-repeat!important;
  background-blend-mode:normal!important;clip-path:none!important;
 }
 body#tishTrack #label[data-order-state="loading"]{background:#766354!important}
 body#tishTrack .track-summary .total span:last-child{
- background:transparent url('/assets/tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat!important;
  background-blend-mode:normal!important;clip-path:none!important;
 }
 body#tishTrack .bottom-nav .nav-btn.active{
- background:transparent url('/assets/tish-paper/paper/nav-active.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat!important;
  background-blend-mode:normal!important;clip-path:none!important;
 }
 body#tishTrack .track-summary .sectionTitle{
@@ -673,7 +673,7 @@ body#tishTrack .notice.show,body#tishTrack .customer-status-alert.show{
 }
 body#tishTrack .notice.show::before,body#tishTrack .customer-status-alert.show::before{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:linear-gradient(#f5b5af77,#f5b5af77),url('/assets/tish-paper/paper/background.webp') center top/540px auto repeat;
+ background:linear-gradient(#f5b5af77,#f5b5af77),url('/assets/tish-paper/light-1/background.webp') center top/540px auto repeat;
  -webkit-mask-image:var(--tp-mask);mask-image:var(--tp-mask);
  -webkit-mask-size:var(--tp-mask-size);mask-size:var(--tp-mask-size);
  -webkit-mask-position:var(--tp-mask-position);mask-position:var(--tp-mask-position);
@@ -701,7 +701,7 @@ body#tishTrack .progressItem .dot::after,body#tishTrack .paymentSummaryIcon::aft
 }
 body#tishTrack .paymentSummaryIcon{position:relative}
 body#tishTrack .progressItem.on .dot::after{
- background:linear-gradient(#b51c11dd,#b51c11dd),url('/assets/tish-paper/paper/background.webp') center/180px auto repeat;
+ background:linear-gradient(#b51c11dd,#b51c11dd),url('/assets/tish-paper/light-1/background.webp') center/180px auto repeat;
  background-blend-mode:multiply,normal;border:3px solid #fff0dd;
 }
 body#tishTrack .progressItem.on .dot{background:none!important;border-color:transparent!important;box-shadow:none!important}
@@ -726,7 +726,7 @@ body#tishTrack #enableOrderAlerts{
 }
 body#tishTrack #enableOrderAlerts::before{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;
+ background:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
 }
 body#tishTrack #enableOrderAlerts[data-alert-state="off"]{color:#8b3026}
 body#tishTrack #enableOrderAlerts i{line-height:1}
@@ -808,7 +808,7 @@ body#tishTrack #tishPaperBell {
     align-items:center;
     justify-content:center;
     background:#e9d4b4;
-    background-image:url('/assets/tish-paper/paper/background.webp');
+    background-image:url('/assets/tish-paper/light-1/background.webp');
     color:#a91c13;
     border:0;
     border-radius:0;
@@ -939,7 +939,7 @@ body#tishTrack #trackingCard::before {
 body#tishTrack #trackingCard::after {
     background:
         linear-gradient(#fff9ee20,#fff6e418),
-        url('/assets/tish-paper/paper/background.webp')
+        url('/assets/tish-paper/light-1/background.webp')
         center top/460px auto repeat;
 }
 
@@ -976,7 +976,7 @@ body#tishTrack #label {
     font-weight:900!important;
     min-height:43px;
     background:
-        url('/assets/tish-paper/paper/price-ticket.webp')
+        url('/assets/tish-paper/light-1/price-ticket.webp')
         center/100% 100% no-repeat!important;
 }
 
@@ -987,7 +987,7 @@ body#tishTrack #label:is(
 body#tishTrack #paymentBadge[data-payment-state="paid"] {
     background:
         linear-gradient(#298b35dd,#176b26e8),
-        url('/assets/tish-paper/paper/background.webp')
+        url('/assets/tish-paper/light-1/background.webp')
         center/190px auto repeat!important;
 
     background-blend-mode:normal!important;
@@ -1036,7 +1036,7 @@ body#tishTrack .progressItem .dot {
 body#tishTrack .progressItem.on .dot::after {
     background:
         linear-gradient(#bb2418de,#a41910e8),
-        url('/assets/tish-paper/paper/background.webp')
+        url('/assets/tish-paper/light-1/background.webp')
         center/170px auto repeat;
     background-blend-mode:normal;
     border:3px solid #fff1de;
@@ -1105,7 +1105,7 @@ body#tishTrack #statusDescription.show {
 body#tishTrack #statusDescription.show::before {
     background:
         linear-gradient(#f5b5af88,#f5b5af88),
-        url('/assets/tish-paper/paper/background.webp')
+        url('/assets/tish-paper/light-1/background.webp')
         center/460px auto repeat;
 }
 
@@ -1137,7 +1137,7 @@ body#tishTrack #tishMainAlertsButton {
 
     color:#9e1b13;
     background:
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat;
 
     border:2px solid #a42116;
@@ -1280,7 +1280,7 @@ body#tishTrack #tishOpenRetry {
     font-weight:900;
     color:#fff7e6;
     background:transparent
-        url('/assets/tish-paper/paper/nav-active.webp')
+        url('/assets/tish-paper/light-1/nav-active.webp')
         center/100% 100% no-repeat!important;
     border:0;
     cursor:pointer;
@@ -1319,7 +1319,7 @@ body#tishTrack #tishRetryDialog {
     color:#38251d;
 
     background:#f3e5ce
-        url('/assets/tish-paper/paper/background.webp')
+        url('/assets/tish-paper/light-1/background.webp')
         center/460px auto repeat;
 
     box-shadow:
@@ -1361,7 +1361,7 @@ body#tishTrack #tishCloseRetry {
     border-radius:0;
 
     background:transparent
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat!important;
 }
 
@@ -1384,7 +1384,7 @@ body#tishTrack #tishRetryDialog .tish-retry-mode {
     padding:12px 15px;
 
     background:transparent
-        url('/assets/tish-paper/paper/category-ivory.webp')
+        url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat;
 
     color:#38251d;
@@ -1394,7 +1394,7 @@ body#tishTrack #tishRetryDialog .tish-retry-mode {
 body#tishTrack #tishRetryDialog
 .tish-retry-mode:has(input:checked) {
     background:transparent
-        url('/assets/tish-paper/paper/nav-active.webp')
+        url('/assets/tish-paper/light-1/nav-active.webp')
         center/100% 100% no-repeat;
 
     color:#fff7e6;
@@ -1479,13 +1479,13 @@ body#tishTrack:has(#tishRetryDialog[open])
 
 body#tishTrack #tishRetryDialog {
     --retry-paper:
-        url('/assets/tish-paper/paper/background.webp');
+        url('/assets/tish-paper/light-1/background.webp');
 
     --retry-ivory:
-        url('/assets/tish-paper/paper/category-ivory.webp');
+        url('/assets/tish-paper/light-1/category-ivory.webp');
 
     --retry-red:
-        url('/assets/tish-paper/paper/nav-active.webp');
+        url('/assets/tish-paper/light-1/nav-active.webp');
 
     --retry-edge:polygon(
         1% 2%, 8% 0%, 16% 2%, 24% 1%,
@@ -1799,7 +1799,7 @@ body#tishTrack #tishCloseRetry {
     height:43px!important;
 
     background:
-        url('/assets/tish-paper/paper/product-disc.webp')
+        url('/assets/tish-paper/light-1/product-disc.webp')
         center/100% 100% no-repeat!important;
 
     color:#a4211e!important;
@@ -1851,7 +1851,7 @@ body#tishTrack #tishRetryFeedback:not(:empty) {
 
     background:
         linear-gradient(#f5c1ad70,#f5c1ad70),
-        url('/assets/tish-paper/paper/background.webp')
+        url('/assets/tish-paper/light-1/background.webp')
         center/360px auto repeat;
 
     clip-path:var(--tp-edge);
@@ -1939,7 +1939,7 @@ body#tishTrack #saveInvoiceImage::before {
     z-index:-1;
 
     background:
-        url('/assets/tish-paper/paper/price-ticket.webp')
+        url('/assets/tish-paper/light-1/price-ticket.webp')
         center/100% 100% no-repeat;
 
     pointer-events:none;
@@ -2005,7 +2005,7 @@ body #tishTrackBack.tish-track-back-link {
     font-weight:900;
     font-size:14px;
     line-height:1.3;
-    background:#eddfc5 url('/assets/tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;
+    background:#eddfc5 url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
     border:0;
     border-radius:0;
     box-shadow:0 2px 4px #42261525;
@@ -2031,7 +2031,7 @@ body #tishInvoicePngPanel {
     overflow:auto !important;
     overscroll-behavior:contain;
     color:#26201b !important;
-    background:#f4e5cc url('/assets/tish-paper/paper/background.webp') center/cover !important;
+    background:#f4e5cc url('/assets/tish-paper/light-1/background.webp') center/cover !important;
     border:2px solid #a91c13 !important;
     border-radius:12px !important;
     box-shadow:0 10px 48px #0008 !important;
@@ -2088,7 +2088,7 @@ body #tishInvoicePngFeedback {color:#554231 !important; font-size:13px !importan
 html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"],
 html body #paymentBadge[data-payment-state="paid"] {
     background-color:#257d35 !important;
-    background-image:linear-gradient(rgba(15,83,31,.36),rgba(15,83,31,.36)),url('/assets/tish-paper/paper/availability-green.webp') !important;
+    background-image:linear-gradient(rgba(15,83,31,.36),rgba(15,83,31,.36)),url('/assets/tish-paper/light-1/availability-green.webp') !important;
     background-size:100% 100%,100% 100% !important;
     background-position:center !important;
     background-repeat:no-repeat !important;
@@ -2109,7 +2109,7 @@ html body #paymentBadge[data-payment-state="paid"] {
 html body#tishTrack #paymentBadge[data-payment-state="paid"],
 html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
     display:inline-flex!important;align-items:center;justify-content:center;
-    background:transparent url('{{ asset('assets/tish-paper/paper/availability-green.webp') }}') center/100% 100% no-repeat!important;
+    background:transparent url('{{ asset('assets/tish-paper/light-1/availability-green.webp') }}') center/100% 100% no-repeat!important;
     background-blend-mode:normal!important;
     color:#fff!important;font-weight:900!important;
     border:0!important;border-radius:0!important;box-shadow:none!important;
@@ -2277,7 +2277,7 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
                 #tishLateProof {
                     padding:20px;
                     margin:0 0 14px;
-                    background:url('/assets/tish-paper/paper/category-ivory.webp')
+                    background:url('/assets/tish-paper/light-1/category-ivory.webp')
                         center/100% 100% no-repeat;
                     color:#38251d;
                 }
@@ -2322,7 +2322,7 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
                     min-height:48px;
                     border:0;
                     background:transparent
-                        url('/assets/tish-paper/paper/nav-active.webp')
+                        url('/assets/tish-paper/light-1/nav-active.webp')
                         center/100% 100% no-repeat;
                     color:#fff7e6;
                     font:inherit;
@@ -2479,7 +2479,7 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
                     padding:18px;
                     margin:0 0 18px;
                     color:#38251d;
-                    background:url('/assets/tish-paper/paper/category-ivory.webp')
+                    background:url('/assets/tish-paper/light-1/category-ivory.webp')
                         center/100% 100% no-repeat;
                     filter:drop-shadow(0 4px 3px #65412430);
                 }
@@ -2527,7 +2527,7 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
                 }
 
                 #tishPaymentRetry .tish-retry-mode:has(input:checked) {
-                    background:url('/assets/tish-paper/paper/nav-active.webp')
+                    background:url('/assets/tish-paper/light-1/nav-active.webp')
                         center/100% 100% no-repeat;
                     color:#fff7e6;
                 }
@@ -2548,7 +2548,7 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
 
                 #tishPaymentRetry button {
                     min-height:49px;
-                    background:url('/assets/tish-paper/paper/nav-active.webp')
+                    background:url('/assets/tish-paper/light-1/nav-active.webp')
                         center/100% 100% no-repeat;
                     border:0;
                     color:#fff7e6;
@@ -4148,10 +4148,10 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
         const saveInvoiceButton = document.getElementById('saveInvoiceImage');
         @php
             $receiptArtAssets = [
-                'background' => asset('assets/tish-paper/paper/background.webp'),
-                'paper' => asset('assets/tish-paper/paper/category-ivory.webp'),
+                'background' => asset('assets/tish-paper/light-1/background.webp'),
+                'paper' => asset('assets/tish-paper/light-1/category-ivory.webp'),
                 'redTop' => asset('assets/tish-paper/decor/red-torn-top.svg'),
-                'redPrice' => asset('assets/tish-paper/paper/price-ticket.webp'),
+                'redPrice' => asset('assets/tish-paper/light-1/price-ticket.webp'),
                 'lightning' => asset('assets/tish-paper/decor/lightning.svg'),
                 'halftone' => asset('assets/tish-paper/decor/halftone.svg'),
                 'logo' => $brandLogo,

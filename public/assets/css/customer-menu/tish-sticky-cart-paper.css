@@ -30,11 +30,11 @@ body.tish-paper .cm-sticky-cart:not([hidden])::before{
   inset:0!important;
   pointer-events:none!important;
   background-color:var(--tish-card-primary,var(--primary))!important;
-  background-image:url('../../tish-paper/paper/background.webp')!important;
+  background-image:url('../../tish-paper/light-1/background.webp')!important;
   background-size:390px auto!important;
   background-blend-mode:multiply!important;
-  -webkit-mask:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
-  mask:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat!important;
+  -webkit-mask:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat!important;
+  mask:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat!important;
   filter:drop-shadow(0 5px 5px rgba(62,34,25,.23));
 }
 body.tish-paper .cm-sticky-cart:not([hidden]) > *{position:relative;z-index:1;}
@@ -45,7 +45,7 @@ body.tish-paper .cm-sticky-cart .cm-sticky-cart-icon {
   height:34px!important;
   border:0!important;
   border-radius:0!important;
-  background:url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
   color:var(--primary)!important;
 }
 body.tish-paper .cm-sticky-cart .cm-sticky-cart-copy strong,
@@ -55,7 +55,7 @@ body.tish-paper .cm-sticky-cart .cm-sticky-cart-cta {
   min-height:39px!important;
   padding:8px 12px!important;
   border-radius:0!important;
-  background:url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
   color:var(--tish-card-primary,var(--primary))!important;
   font-weight:900!important;
   font-size:clamp(.7rem,2.4vw,.86rem)!important;

@@ -29,7 +29,7 @@ body.tish-paper #pwaInstallBtn.tish-paper-pin-control:not([hidden]){
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
-  background:transparent url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat!important;
+  background:transparent url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
   clip-path:polygon(0 5%,8% 2%,17% 4%,25% 0,36% 3%,47% 1%,58% 4%,68% 1%,79% 3%,90% 0,100% 5%,98% 22%,100% 37%,98% 55%,100% 71%,98% 87%,100% 97%,90% 100%,78% 97%,65% 100%,52% 97%,40% 100%,26% 98%,13% 100%,0 96%,2% 76%,0 57%,2% 40%,0 21%);
   color:var(--tish-control-color)!important;
   filter:drop-shadow(0 6px 4px rgba(60,37,25,.27))!important;
@@ -113,7 +113,7 @@ body.tish-paper.tish-cart-page #cartItems .cart-row .row-actions button.paper-ca
 body.tish-paper .cm-sticky-cart .cm-sticky-cart-icon{
   display:grid!important;
   place-items:center!important;
-  background:url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;

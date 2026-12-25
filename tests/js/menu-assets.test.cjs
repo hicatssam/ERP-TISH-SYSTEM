@@ -73,3 +73,21 @@ test('no letter makes the browser download two font files of one family', () => 
     assert.equal(owner.get(`TISH Noto U+${letter.codePointAt(0).toString(16)}`), 'NotoSansArabic-menu.woff2', letter);
   }
 });
+
+test('menu pages use the light artwork, and each copy exists', () => {
+  const heavy = /tish-paper\/(?:paper|categories|meals)\/[\w-]+\.webp/g;
+  const files = [
+    ...walk('resources/views/customer-menu'),
+    ...walk('public/assets/css/customer-menu'),
+  ].filter(file => !/invoice/.test(file)); // Invoices are printed: they keep the full artwork.
+  for (const file of files) {
+    const source = read(file);
+    for (const [image] of source.matchAll(heavy)) {
+      const copy = image.replace(/^.*\//, 'public/assets/tish-paper/light-1/');
+      assert.ok(!existsSync(join(root, copy)), `${file}: ${image} has a light copy`);
+    }
+    for (const [image] of source.matchAll(/tish-paper\/light-\d+\/[\w-]+\.webp/g)) {
+      assert.ok(existsSync(join(root, 'public/assets', image)), `${file}: ${image}`);
+    }
+  }
+});

@@ -46,7 +46,7 @@ html body.tish-paper #categories#categories button.cat[data-cat] > :is(.cat-visu
     min-height:var(--tish-category-disc)!important;
     flex:0 0 var(--tish-category-disc)!important;
     padding:9%!important;
-    background:transparent url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+    background:transparent url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
     border:0!important;
     border-radius:50%!important;
     outline:0!important;
@@ -148,10 +148,10 @@ html body.tish-paper #categories#categories button.cat[data-cat].active > :is(.c
     height:auto!important;
     z-index:0!important;
     pointer-events:none!important;
-    background:#c5251b url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+    background:#c5251b url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
     background-blend-mode:multiply!important;
-    -webkit-mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
-    mask:url('/assets/tish-paper/paper/product-disc.webp') center/100% 100% no-repeat!important;
+    -webkit-mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
+    mask:url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
     border:0!important;
     box-shadow:none!important;
     border-radius:0!important;

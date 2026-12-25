@@ -50,7 +50,7 @@ body.tish-paper .tish-circle-paper {
   pointer-events:none;
   /* Render original warm textured paper. The old lighten blend was turning
      the entire badge white and erasing the paper fibres. */
-  background:url('../../tish-paper/paper/product-disc.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
   -webkit-mask:none;
   mask:none;
   filter:brightness(1.035) contrast(.94) drop-shadow(0 4px 3px rgba(69,42,23,.18));
@@ -71,7 +71,7 @@ body.tish-paper .tish-circle-favorite {
   padding:0;
   border:0;
   border-radius:50%;
-  background:url('../../tish-paper/paper/favorite-disc.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;
   color:var(--tish-circle-red);
   box-shadow:none;
   font-size:clamp(1.15rem,5.3cqw,1.6rem);
@@ -97,11 +97,11 @@ body.tish-paper .tish-circle-badge {
   padding:7px 10px;
   color:var(--tish-circle-on-red);
   background-color:var(--tish-circle-red);
-  background-image:url('../../tish-paper/paper/background.webp');
+  background-image:url('../../tish-paper/light-1/background.webp');
   background-size:350px auto;
   background-blend-mode:multiply;
-  -webkit-mask:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat;
-  mask:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat;
+  -webkit-mask:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat;
+  mask:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat;
   border:0;
   font-size:clamp(.66rem,3.8cqw,.9rem);
   font-weight:900;
@@ -230,11 +230,11 @@ body.tish-paper .tish-circle-price {
   border:0;
   color:var(--tish-circle-on-red);
   background-color:var(--tish-circle-red);
-  background-image:url('../../tish-paper/paper/background.webp');
+  background-image:url('../../tish-paper/light-1/background.webp');
   background-size:350px auto;
   background-blend-mode:multiply;
-  -webkit-mask:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat;
-  mask:url('../../tish-paper/paper/price-ticket.webp') center/100% 100% no-repeat;
+  -webkit-mask:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat;
+  mask:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat;
   font-size:clamp(.95rem,4.8cqw,1.35rem);
   font-weight:900;
   font-variant-numeric:tabular-nums;
@@ -262,7 +262,7 @@ body.tish-paper .tish-circle-add {
   border:0;
   border-radius:0;
   color:var(--tish-circle-red);
-  background:url('../../tish-paper/paper/category-ivory.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
   font-family:inherit;
   font-size:clamp(.72rem,4cqw,1.06rem);
   font-weight:900;
