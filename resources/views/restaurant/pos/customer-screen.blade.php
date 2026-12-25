@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>شاشة الزبون — {{ $brand }}</title>
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=4">
 <style>
 :root{--ink:#28221d;--red:#a91f17;--muted:#67594c;--paper:#f3eee6;--cream:#fff4e7}
 *{box-sizing:border-box}

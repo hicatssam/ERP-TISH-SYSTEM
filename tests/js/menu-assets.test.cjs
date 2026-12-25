@@ -52,3 +52,24 @@ test('the icon font contains every icon the menu mentions', () => {
 test('menu pages load no fonts or icons from other sites', () => {
   assert.doesNotMatch(read('resources/views/customer-menu/partials/styles.blade.php'), /googleapis|gstatic|cdnjs/);
 });
+
+test('no letter makes the browser download two font files of one family', () => {
+  const css = read('public/assets/css/customer-menu/tish-fonts-v1.css');
+  const owner = new Map();
+  for (const [face] of css.matchAll(/@font-face ?\{[^}]*\}/g)) {
+    const [, family] = face.match(/font-family: ?"([^"]+)"/);
+    const [, file] = face.match(/fonts\/tish\/([\w-]+\.woff2)/);
+    if (family === 'Tajawal') continue; // One file per weight, only one is fetched.
+    assert.ok(existsSync(join(root, 'public/assets/fonts/tish', file)), file);
+    for (const [, from, to] of face.match(/unicode-range: ?([^;}]+)/)[1].matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)) {
+      for (let code = parseInt(from, 16); code <= parseInt(to || from, 16); code++) {
+        const key = `${family} U+${code.toString(16)}`;
+        assert.ok(!owner.has(key), `${key} is in ${owner.get(key)} and ${file}`);
+        owner.set(key, file);
+      }
+    }
+  }
+  for (const letter of 'ابتثجحخدذرزسشصضطظعغفقكلمنهويىةءآأإؤئ٠١٢٣،؟') {
+    assert.equal(owner.get(`TISH Noto U+${letter.codePointAt(0).toString(16)}`), 'NotoSansArabic-menu.woff2', letter);
+  }
+});

@@ -487,7 +487,7 @@
 
 </style>
 <link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-paper-v2.css') }}?v=paid-paper-20261224">
-<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=4">
 
 <style>
 /* TISH-STATUS-BRAND-LOGO-V1 */

@@ -18,7 +18,7 @@
             "tish-unified-header-v1.css",
             "tish-fonts-v1.css"
         ],
-        "version": "62ef4d822559"
+        "version": "22ec8a65fa2b"
     },
     "home": {
         "files": [
@@ -89,6 +89,6 @@
             "tish-orders-paper-touchup.css",
             "tish-fonts-v1.css"
         ],
-        "version": "2275f0b12a99"
+        "version": "b6abbed1a86b"
     }
 }
