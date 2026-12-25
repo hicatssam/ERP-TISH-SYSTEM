@@ -145,7 +145,7 @@ class CircularMenuDesignTest extends TestCase
     {
         $cart = $this->menuPage('cart/cart');
         $checkout = $this->menuPage('checkout/checkout');
-        $orders = $this->menuTemplate('my-orders');
+        $orders = $this->menuPage('my-orders');
 
         $this->assertStringContainsString('CM.cartRows()', $cart);
         $this->assertStringContainsString('CM.cartTotal()', $cart);

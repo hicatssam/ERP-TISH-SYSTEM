@@ -29,34 +29,7 @@
  <a class="nav-btn {{ $activeNav === 'favorites' ? 'active' : '' }}" href="{{ route('customer-menu.favorites', $location->code) }}"><i class="fa-regular fa-heart"></i><img class="tish-paper-nav-icon" src="{{ asset('assets/tish-paper/icons/favorites.svg') }}" alt="" aria-hidden="true"><span>المفضلة</span><b class="nav-badge" id="favBadgeNav">0</b></a>
  <a class="nav-btn {{ $activeNav === 'orders' ? 'active' : '' }}" href="{{ route('customer-menu.my-orders', $location->code) }}"><i class="fa-solid fa-receipt"></i><img class="tish-paper-nav-icon" src="{{ asset('assets/tish-paper/icons/orders.svg') }}" alt="" aria-hidden="true"><span>طلباتي</span></a>
 </nav>
-<script>
-/* TISH: native navigation without ripple or forced layout. */
-(function () {
-  const nav = document.querySelector('[data-tish-nav-motion]');
-  if (!nav) return;
-
-  nav.querySelectorAll('.nav-btn.active').forEach(function (link) {
-    link.setAttribute('aria-current', 'page');
-  });
-
-  nav.addEventListener('pointerdown', function (event) {
-    const link = event.target.closest('.nav-btn');
-    if (!link || !nav.contains(link)) return;
-
-    nav.querySelectorAll('.nav-btn').forEach(function (item) {
-      item.classList.remove('tish-nav-pending');
-    });
-
-    link.classList.add('tish-nav-pending');
-  }, { passive: true });
-
-  window.addEventListener('pageshow', function () {
-    nav.querySelectorAll('.tish-nav-pending').forEach(function (item) {
-      item.classList.remove('tish-nav-pending');
-    });
-  });
-})();
-</script>
+@include('customer-menu.partials.js', ['script' => 'view-bottom-nav'])
 
 
 {{-- TISH-LONDON-HOME-V5033 --}}

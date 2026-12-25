@@ -1,0 +1,1 @@
+(function(){function n(){const t=document.getElementById("tishSupportOpen"),e=document.querySelector("nav.tish-drive-hero-actions,.cart-reference-actions,.cm-unified-header-actions");!t||!e||t.parentElement!==e&&(t.classList.add("tish-support-in-nav"),e.appendChild(t))}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",n,{once:!0}):n()})();

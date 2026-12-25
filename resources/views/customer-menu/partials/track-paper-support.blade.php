@@ -93,80 +93,12 @@
         @endif
     </div>
 </dialog>
-<script>
-(function(){
-    const open = document.getElementById('tishSupportOpen');
-    const dialog = document.getElementById('tishSupportDialog');
-    const close = document.getElementById('tishSupportClose');
-    if (!open || !dialog || !close) return;
-    let oldOverflow = '';
-    open.addEventListener('click', function(){
-        if (dialog.open) return;
-        dialog.showModal();
-        oldOverflow = document.documentElement.style.overflow;
-        document.documentElement.style.overflow = 'hidden';
-        open.setAttribute('aria-expanded','true');
-    });
-    close.addEventListener('click', function(){ dialog.close(); });
-    dialog.addEventListener('click', function(event){
-        if (event.target !== dialog) return;
-        const r = dialog.getBoundingClientRect();
-        if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
-    });
-    dialog.addEventListener('close', function(){
-        document.documentElement.style.overflow = oldOverflow;
-        open.setAttribute('aria-expanded','false');
-        open.focus({preventScroll:true});
-    });
-})();
-</script>
+@include('customer-menu.partials.js', ['script' => 'view-support-dialog'])
 
 {{-- In the header wherever the page has one: a floating button covered items and the order button. --}}
 @if(in_array($tishSupportPlacement ?? '', ['navigation', 'floating'], true))
 
-<script>
-(function () {
-
-    function mountSupportNavigation() {
-
-        const button = document.getElementById(
-            'tishSupportOpen'
-        );
-
-        const navigation = document.querySelector(
-            'nav.tish-drive-hero-actions,.cart-reference-actions,.cm-unified-header-actions'
-        );
-
-        if (!button || !navigation) {
-            return;
-        }
-
-        if (button.parentElement === navigation) {
-            return;
-        }
-
-        button.classList.add(
-            'tish-support-in-nav'
-        );
-
-        navigation.appendChild(button);
-    }
-
-    if (document.readyState === 'loading') {
-
-        document.addEventListener(
-            'DOMContentLoaded',
-            mountSupportNavigation,
-            {once:true}
-        );
-
-    } else {
-
-        mountSupportNavigation();
-    }
-
-})();
-</script>
+@include('customer-menu.partials.js', ['script' => 'view-support-place'])
 
 @endif
 

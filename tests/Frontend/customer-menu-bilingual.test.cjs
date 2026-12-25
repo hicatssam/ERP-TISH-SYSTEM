@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const menuPage = require('../js/_menu-page.cjs');
 
 const code = fs.readFileSync(path.resolve(__dirname, '../../public/assets/js/customer-menu/i18n.js'),'utf8');
 
@@ -94,7 +95,6 @@ test('Arabic continues to show Arabic across the new dynamic messages',()=>{
 });
 
 test('all key QR menu pages localize live content instead of only static markup',()=>{
-    const root = path.resolve(__dirname, '../../resources/views/customer-menu');
     const pages = {
         'product.blade.php':['menuF(', 'menuT('],
         'checkout/checkout.blade.php':['menuF(', 'menuT('],
@@ -104,9 +104,9 @@ test('all key QR menu pages localize live content instead of only static markup'
         'products.blade.php':['CustomerMenuI18n.itemCount('],
     };
     for (const [relative,expected] of Object.entries(pages)) {
-        const page = fs.readFileSync(path.join(root,relative),'utf8');
+        const page = menuPage(relative);
         for (const token of expected) assert.ok(page.includes(token), relative + ' should contain '+token);
     }
-    const styles = fs.readFileSync(path.join(root,'partials/styles.blade.php'),'utf8');
+    const styles = menuPage('partials/styles');
     assert.match(styles, /<script src="[^"]*i18n\.js[^"]*"><\/script>/);
 });

@@ -7,7 +7,7 @@ const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const vm = require('node:vm');
 const views = resolve(__dirname, '../../resources/views/customer-menu');
-const partial = readFileSync(resolve(views, 'partials/menu-back.blade.php'), 'utf8');
+const partial = require('./_menu-page.cjs')('partials/menu-back');
 const source = partial.slice(partial.indexOf('<script>') + 8, partial.indexOf('</script>'));
 
 function press(search, referrer = '') {

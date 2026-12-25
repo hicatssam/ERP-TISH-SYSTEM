@@ -15,4 +15,5 @@ const script = name => `<script>\n${read(`public/assets/js/customer-menu/${name}
 
 module.exports = view => read(`resources/views/customer-menu/${view.replace(/\.blade\.php$/, '')}.blade.php`)
   .replace(/@include\('customer-menu\.partials\.css', \['bundle' => '([\w-]+)'\]\)/g, (_, name) => styles(name))
-  .replace(/@include\('customer-menu\.partials\.js', \['script' => '(view-[\w-]+)'\]\)/g, (_, name) => script(name));
+  .replace(/@include\('customer-menu\.partials\.js', \['script' => '(view-[\w-]+)'(?:\]\)|, 'pageKey' => '\w+', 'pageData' => \[\n([\s\S]*?)\n\s*\]\]\))/g,
+    (_, name, values) => (values ? `${values}\n` : '') + script(name));

@@ -36,6 +36,34 @@ test('every stylesheet group used by a page is defined', () => {
   }
 });
 
+test('every minified script matches its version and is rebuilt after a change', t => {
+  const scripts = JSON.parse(read('resources/js/customer-menu-scripts.json'));
+  for (const [name, version] of Object.entries(scripts)) {
+    const code = read(`public/assets/js/customer-menu/min/${name}.js`);
+    assert.equal(createHash('sha256').update(code).digest('hex').slice(0, 12), version, name);
+  }
+  if (!existsSync(join(root, 'node_modules/esbuild'))) return t.diagnostic('esbuild is not installed: sources not compared');
+  const result = spawnSync(process.execPath, ['scripts/build-menu-js.mjs', '--check'], { cwd: root, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr + '\nRun: node scripts/build-menu-js.mjs');
+});
+
+test('each page passes exactly the values its scripts read', () => {
+  const scripts = JSON.parse(read('resources/js/customer-menu-scripts.json'));
+  const include = /partials\.js', \['script' => '([\w-]+)'(?:, 'pageKey' => '(\w+)', 'pageData' => \[\n([\s\S]*?)\n\s*\]\]\))?/g;
+  const used = new Set();
+  for (const file of walk('resources/views/customer-menu')) {
+    for (const [, name, key, values = ''] of read(file).matchAll(include)) {
+      assert.ok(name in scripts, `${file}: ${name}`);
+      used.add(name);
+      const code = read(`public/assets/js/customer-menu/${name}.js`);
+      const reads = [...code.matchAll(/window\.TishMenuData\.(\w+)\.(\w+)/g)].map(([, k, value]) => `${k}.${value}`);
+      const passes = [...values.matchAll(/^\s{4}'(\w+)' =>/gm)].map(([, value]) => `${key}.${value}`);
+      assert.deepEqual([...new Set(reads)].sort(), passes.sort(), `${file}: ${name}`);
+    }
+  }
+  assert.deepEqual([...used].sort(), Object.keys(scripts).sort());
+});
+
 test('a menu page carries only the styles that the settings decide', () => {
   for (const file of walk('resources/views/customer-menu')) {
     if (file.endsWith('/invoice.blade.php')) continue; // Opened and printed on its own.

@@ -71,8 +71,11 @@ class MenuAvailabilityOrderTest extends TestCase
     {
         $response = $this->get(route('customer-menu.products', $this->branch->code))->assertOk()
             ->assertSee('id="tishCatBar"', false)
-            ->assertSee('data-clear-search', false)
+            ->assertSee(\App\Support\CustomerMenuScripts::url('view-menu'), false)
             ->assertDontSee('<img class="tish-products-custom-header-image"', false);
+
+        $this->assertStringContainsString('data-clear-search',
+            file_get_contents(public_path('assets/js/customer-menu/view-menu.js')));
 
         $text = $response->viewData('menuItems')->firstWhere('name', 'صنف always')['search_text'];
         $this->assertStringContainsString('always', $text);

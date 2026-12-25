@@ -36,18 +36,10 @@ function cart(blocked = false, saved = {}, table = null, motion = false) {
     const bodyClassList = makeClassList();
     const menuClassList = makeClassList();
     const nodes = {cmStickyCart: stickyCart, cmStickyCartCount: stickyCount, cmStickyCartTotal: stickyTotal};
-    let source = menuPage('partials/cart-engine');
-    source = source.slice(source.indexOf('<script>') + 8, source.indexOf('</script>'));
-    source = source.replace('@json($menuItems ?? [])', JSON.stringify(products))
-        .replace('@json(\\App\\Support\\CustomerMenuLanguage::isEnglish())', 'false')
-        .replace(/\{\{ \\Illuminate\\Support\\Js::from\(app\([^\n]+publicStatus[^\n]+ \}\}/, '{}')
-        .replace(/\{\{ \\Illuminate\\Support\\Js::from\(route\([^\n]+ \}\}/, '"/menu/B01/meal-schedules"')
-        .replace('@json($location->code)', '"B01"')
-        .replace(/@json\(request\(\)->boolean\('leave_table'\)[^\n]+?has\('qr'\)\)/, 'false')
-        .replace(/@json\(\s*collect\(glob\([\s\S]*?->all\(\)\s*\)/, '{}')
-        .replace('@json($selectedTable ?? null)', JSON.stringify(table))
-        .replace(/@json\(app\([^\n]+\)/, '"₪"');
-    const context = {performance, window: {}, document: {body: {classList: bodyClassList}, addEventListener() {}, dispatchEvent() {},
+    const source = fs.readFileSync(path.join(root, 'public/assets/js/customer-menu/view-cart-engine.js'), 'utf8');
+    const engine = {products, english: false, mealStatus: {}, mealStatusUrl: '/menu/B01/meal-schedules', location: 'B01',
+        table, leaveTable: false, currency: '₪', webpProducts: {}};
+    const context = {performance, window: {TishMenuData: {engine}}, document: {body: {classList: bodyClassList}, addEventListener() {}, dispatchEvent() {},
         querySelectorAll() { return []; }, querySelector(selector) { return selector === 'main.menu-area' ? {classList: menuClassList} : null; },
         getElementById(id) { return nodes[id] || null; }},
         localStorage: {getItem(k) {return values.get(k) || null;}, setItem(k, v) {if(blocked) throw Error('blocked'); values.set(k, v);}},

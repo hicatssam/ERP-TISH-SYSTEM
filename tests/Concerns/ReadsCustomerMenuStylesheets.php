@@ -35,8 +35,9 @@ trait ReadsCustomerMenuStylesheets
         );
 
         return preg_replace_callback(
-            "/@include\\('customer-menu\\.partials\\.js', \\['script' => '(view-[\\w-]+)'\\]\\)/",
-            fn (array $match): string => "<script>\n".file_get_contents(public_path("assets/js/customer-menu/{$match[1]}.js")).'</script>',
+            "/@include\\('customer-menu\\.partials\\.js', \\['script' => '(view-[\\w-]+)'(?:\\]\\)|, 'pageKey' => '\\w+', 'pageData' => \\[\\n(.*?)\\n\\s*\\]\\]\\))/s",
+            fn (array $match): string => ($match[2] ?? '')."\n<script>\n"
+                .file_get_contents(public_path("assets/js/customer-menu/{$match[1]}.js")).'</script>',
             $source
         );
     }
