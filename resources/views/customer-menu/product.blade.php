@@ -24,6 +24,18 @@
 
 
 <!-- TISH-SMART-MEAL-V5050 -->
+{{-- Styles of the parts below: here, so the page does not change its look while it opens. --}}
+@include('customer-menu.partials.css', ['bundle' => 'gallery'])
+@include('customer-menu.partials.css', ['bundle' => 'beef-rail'])
+@include('customer-menu.partials.css', ['bundle' => 'beef-rail-2'])
+@include('customer-menu.partials.css', ['bundle' => 'bottom-nav'])
+@include('customer-menu.partials.css', ['bundle' => 'install'])
+@include('customer-menu.partials.css', ['bundle' => 'visitor-push'])
+@include('customer-menu.partials.css', ['bundle' => 'builder'])
+@include('customer-menu.partials.css', ['bundle' => 'meal-builder'])
+@include('customer-menu.partials.css', ['bundle' => 'item-classic-2'])
+@include('customer-menu.partials.css', ['bundle' => 'support'])
+@include('customer-menu.partials.css', ['bundle' => 'item-classic-3'])
 </head>
 <body class="crisp-customer-menu tish-paper tish-product-page">
 <div class="app crisp-menu-app">
@@ -1383,7 +1395,6 @@ paintFav();
 
 
 <!-- TISH-STICKY-PREVIEW-V498 START -->
-@include('customer-menu.partials.css', ['bundle' => 'item-classic-2'])
 
 <script id="tish-sticky-preview-v498-script">
 (function(){
@@ -1523,7 +1534,6 @@ paintFav();
 </html>
 
 
-@include('customer-menu.partials.css', ['bundle' => 'item-classic-3'])
 
 
 {{-- TISH-FIXED-MEAL-V500-START --}}

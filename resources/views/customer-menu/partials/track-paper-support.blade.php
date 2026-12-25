@@ -57,7 +57,6 @@
         : null;
 @endphp
 @if($supportPhone || $supportWhatsAppUrl || $supportInstagram)
-@include('customer-menu.partials.css', ['bundle' => 'support'])
 <button type="button" id="tishSupportOpen" class="tish-support-fab" aria-label="{{ $supportEnglish ? 'Contact support' : 'الدعم الفني' }}" aria-haspopup="dialog" aria-controls="tishSupportDialog" aria-expanded="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 12h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2Zm18 0h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2ZM20 19c0 2-2 3-5 3h-2"/><path d="M11 22h2"/></svg>
 </button>

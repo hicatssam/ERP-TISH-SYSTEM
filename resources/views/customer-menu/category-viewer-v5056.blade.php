@@ -50,8 +50,10 @@ $tvDescriptions = \App\Models\Product::query()->whereIn('id',$tvIds)->pluck($tvE
 
 })();
 </script>
-
-
+{{-- Styles of the parts below: here, so the page does not change its look while it opens. --}}
+@include('customer-menu.partials.css', ['bundle' => 'bottom-nav'])
+@include('customer-menu.partials.css', ['bundle' => 'install'])
+@include('customer-menu.partials.css', ['bundle' => 'visitor-push'])
 </head>
 <body class="crisp-customer-menu tish-paper tish-category-viewer">
 <div class="app crisp-menu-app">

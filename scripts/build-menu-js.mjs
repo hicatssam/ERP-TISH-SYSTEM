@@ -9,7 +9,7 @@
  * its min folder. To add a script, put its name with an empty version in
  * resources/js/customer-menu-scripts.json and run this. The scripts are plain
  * page scripts, not modules: their top-level names are shared between files
- * and stay as they are.
+ * and stay as they are. The output needs no newer browser than the sources do.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ mkdirSync(join(source, 'min'), { recursive: true });
 for (const [name, version] of Object.entries(manifest)) {
     const code = transformSync(
         readFileSync(join(source, `${name}.js`), 'utf8'),
-        { loader: 'js', minify: true, target: 'esnext', charset: 'utf8', legalComments: 'none' },
+        { loader: 'js', minify: true, target: 'es2020', charset: 'utf8', legalComments: 'none' },
     ).code;
     const hash = createHash('sha256').update(code).digest('hex').slice(0, 12);
     const output = join(source, `min/${name}.js`);

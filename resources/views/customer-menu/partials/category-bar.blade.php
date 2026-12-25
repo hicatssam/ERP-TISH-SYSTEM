@@ -9,5 +9,4 @@
   @endforeach
  </div>
 </nav>
-@include('customer-menu.partials.css', ['bundle' => 'category-bar'])
 @include('customer-menu.partials.js', ['script' => 'view-category-bar'])

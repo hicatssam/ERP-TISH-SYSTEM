@@ -56,82 +56,81 @@
         "version": "1d95b57e1543"
     },
     "meals": {
+        "view": "partials/meal-schedules",
         "files": [
             "view-meals.css"
         ],
         "version": "6ff96d1827ee"
     },
     "category-bar": {
+        "view": "partials/category-bar",
         "files": [
             "view-category-bar.css"
         ],
         "version": "2f288f0e79e8"
     },
     "bottom-nav": {
+        "view": "partials/bottom-nav",
         "files": [
             "view-bottom-nav.css"
         ],
         "version": "cb22c7c00c91"
     },
     "visitor-push": {
+        "view": "partials/visitor-push",
         "files": [
             "view-visitor-push.css"
         ],
         "version": "b25532dfa024"
     },
     "install": {
+        "view": "partials/pwa-install",
         "files": [
             "view-install.css"
         ],
         "version": "8fccf5a7f1a2"
     },
     "builder": {
+        "view": "partials/smart-product-builder",
         "files": [
             "view-builder.css"
         ],
         "version": "b69e8bb6dbc1"
     },
     "meal-builder": {
+        "view": "partials/live-meal-builder",
         "files": [
             "view-meal-builder.css"
         ],
         "version": "f9827ce83016"
     },
     "beef-rail": {
+        "view": "partials/beef-product-rail",
         "files": [
             "view-beef-rail.css"
         ],
         "version": "e6ce69677d59"
     },
     "beef-rail-2": {
+        "view": "partials/beef-product-rail",
         "files": [
             "view-beef-rail-2.css"
         ],
         "version": "71b181315ee6"
     },
     "gallery": {
+        "view": "partials/product-gallery",
         "files": [
             "view-gallery.css"
         ],
         "version": "b2bacbabb00c"
     },
-    "meal-push": {
-        "files": [
-            "view-meal-push.css"
-        ],
-        "version": "1581017e39fa"
-    },
     "support": {
+        "view": "partials/track-paper-support",
         "files": [
             "view-support.css"
         ],
         "version": "cd401c76beb0"
-    },
-    "round-categories": {
-        "files": [
-            "view-round-categories.css"
-        ],
-        "version": "64ffe2a8a270"
     },
     "home-2": {
         "files": [

@@ -3,7 +3,6 @@
     $galleryEnglish = \App\Support\CustomerMenuLanguage::isEnglish();
 @endphp
 @if(count($galleryUrls))
-@include('customer-menu.partials.css', ['bundle' => 'gallery'])
 <div class="tish-gallery-controls" id="tishGalleryControls" hidden role="group" aria-label="{{ $galleryEnglish ? 'Product photos' : 'صور المنتج' }}">
     <button type="button" class="tish-gallery-arrow tish-gallery-prev" aria-label="{{ $galleryEnglish ? 'Previous photo' : 'الصورة السابقة' }}">‹</button>
     <button type="button" class="tish-gallery-arrow tish-gallery-next" aria-label="{{ $galleryEnglish ? 'Next photo' : 'الصورة التالية' }}">›</button>

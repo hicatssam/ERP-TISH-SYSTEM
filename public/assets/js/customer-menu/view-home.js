@@ -184,6 +184,15 @@
     let bannerIndex = 0;
     let bannerTimer = null;
 
+    function loadBanner(slide) {
+        const image = slide.querySelector('img[data-src]');
+        if (!image) return;
+        if (image.dataset.srcset) image.srcset = image.dataset.srcset;
+        image.src = image.dataset.src;
+        delete image.dataset.src;
+        delete image.dataset.srcset;
+    }
+
     function showBanner(index) {
         if (!slides.length) return;
         bannerIndex = (index + slides.length) % slides.length;
@@ -191,13 +200,16 @@
             const active = slideIndex === bannerIndex;
             slide.toggleAttribute('data-banner-active', active);
             slide.inert = !active;
-            if (active) { const image = slide.querySelector('img'); if (image) image.loading = 'eager'; }
+            if (active) loadBanner(slide);
         });
         dots.forEach(function (dot, dotIndex) { dot.classList.toggle('active', dotIndex === bannerIndex); });
     }
 
     if (track && slides.length > 1) {
         showBanner(0);
+        const loadOthers = function () { slides.forEach(loadBanner); };
+        if (document.readyState === 'complete') loadOthers();
+        else window.addEventListener('load', loadOthers, {once: true});
         const hero = track.closest('.reference-hero');
         let hovered = false;
         let focused = false;

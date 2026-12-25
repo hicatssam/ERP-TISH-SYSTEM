@@ -67,10 +67,28 @@ test('each page passes exactly the values its scripts read', () => {
 test('a menu page carries only the styles that the settings decide', () => {
   for (const file of walk('resources/views/customer-menu')) {
     if (file.endsWith('/invoice.blade.php')) continue; // Opened and printed on its own.
+    if (/partials\/(round-categories|meal-push-optin)\./.test(file)) continue; // No page uses them.
     for (const [block, css] of read(file).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
       assert.match(css, /\{\{ /, `${file}: move fixed rules to public/assets/css/customer-menu`);
       assert.ok(block.length < 1500, `${file}: ${block.length} characters of inline styles`);
     }
+  }
+});
+
+test('every page links the styles of its parts in the head, in the order of the parts', () => {
+  const views = Object.fromEntries(walk('resources/views/customer-menu')
+    .map(file => [file.replace(/^.*customer-menu\//, '').replace('.blade.php', ''), read(file).replace(/\{\{--[\s\S]*?--\}\}/g, '')]));
+  const link = /@include\('customer-menu\.partials\.css', \['bundle' => '([\w-]+)'\]\)/g;
+  const parts = source => [...source.matchAll(/@include\w*\((?:[^,'"]+,\s*)?'customer-menu\.([\w.-]+)'/g)]
+    .map(([, name]) => name.replaceAll('.', '/')).filter(name => name !== 'category-viewer-v5056')
+    .flatMap(name => [name, ...parts(views[name])]);
+  for (const [name, source] of Object.entries(views)) {
+    if (!source.includes('</head>') || name === 'invoice') continue;
+    const [head, body] = source.split('</head>');
+    assert.ok(![...body.matchAll(link)].length, `${name}: link stylesheets in the head`);
+    const linked = [...head.matchAll(link)].map(([, bundle]) => bundle);
+    const needed = [...new Set(parts(body))].flatMap(part => Object.keys(bundles).filter(bundle => bundles[bundle].view === part));
+    assert.deepEqual(linked.filter(bundle => bundles[bundle].view), needed, name);
   }
 });
 

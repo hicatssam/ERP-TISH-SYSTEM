@@ -31,7 +31,12 @@ trait ReadsCustomerMenuStylesheets
                     : "<link rel=\"stylesheet\" href=\"{$file}\">",
                 $bundles[$match[1]]['files']
             )),
-            file_get_contents(resource_path("views/customer-menu/{$view}.blade.php"))
+            // The stylesheet of a part is linked by the pages that use it.
+            implode("\n", array_map(
+                fn (string $name): string => "@include('customer-menu.partials.css', ['bundle' => '{$name}'])",
+                array_keys(array_filter($bundles, fn (array $bundle): bool => ($bundle['view'] ?? '') === $view))
+            ))
+            .file_get_contents(resource_path("views/customer-menu/{$view}.blade.php"))
         );
 
         return preg_replace_callback(

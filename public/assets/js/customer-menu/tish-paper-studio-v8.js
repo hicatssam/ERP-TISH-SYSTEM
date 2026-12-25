@@ -31,7 +31,8 @@
                 '.tish-circle-image img'
             );
 
-            if(!img) return;
+            // Only a cut-out is replaced: a card with the plain photo already has it.
+            if(!img || !img.classList.contains('tish-photo-cutout')) return;
 
             card.dataset.studioLoading = '1';
 

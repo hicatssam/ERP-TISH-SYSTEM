@@ -86,6 +86,8 @@
         })
     };
 
-    setTimeout(start, 150);
+    // These photos are for the next pages: this page comes first.
+    if (document.readyState === 'complete') setTimeout(start, 150);
+    else window.addEventListener('load', () => setTimeout(start, 150), {once: true});
 
 })();

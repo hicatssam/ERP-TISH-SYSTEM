@@ -129,7 +129,6 @@
 
 </nav>
 
-@include('customer-menu.partials.css', ['bundle' => 'beef-rail'])
 
 <script>
 (function(){
@@ -777,7 +776,6 @@
 @endif
 
 
-@include('customer-menu.partials.css', ['bundle' => 'beef-rail-2'])
 
 
 {{-- TISH-SMOOTH-BEEF-V518 --}}

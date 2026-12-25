@@ -7,8 +7,9 @@
  *
  * Edit the original files in public/assets/css/customer-menu, never the
  * bundle-*.min.css ones. The order inside each bundle is the page's cascade
- * order: keep it. The merged files stay in the same folder so that relative
- * url(...) values keep working.
+ * order: keep it. "view" names the part of the page a bundle belongs to; every
+ * page that uses the part links the bundle in its head. The merged files stay
+ * in the same folder so that relative url(...) values keep working.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

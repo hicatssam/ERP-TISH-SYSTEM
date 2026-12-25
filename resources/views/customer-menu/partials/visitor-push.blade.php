@@ -1,4 +1,3 @@
-@include('customer-menu.partials.css', ['bundle' => 'visitor-push'])
 
 <dialog id="tvpDialog" aria-labelledby="tvpTitle" aria-describedby="tvpDescription">
     <button type="button" id="tvpClose" aria-label="إغلاق">×</button>

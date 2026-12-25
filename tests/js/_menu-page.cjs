@@ -13,7 +13,10 @@ const styles = name => bundles[name].files.map(file => file.startsWith('view-')
   : `<link rel="stylesheet" href="${file}">`).join('\n');
 const script = name => `<script>\n${read(`public/assets/js/customer-menu/${name}.js`)}</script>`;
 
-module.exports = view => read(`resources/views/customer-menu/${view.replace(/\.blade\.php$/, '')}.blade.php`)
+// The stylesheet of a part is linked by the pages that use it.
+const own = view => Object.keys(bundles).filter(name => bundles[name].view === view).map(name => `${styles(name)}\n`).join('');
+
+module.exports = page => (view => own(view) + read(`resources/views/customer-menu/${view}.blade.php`))(page.replace(/\.blade\.php$/, ''))
   .replace(/@include\('customer-menu\.partials\.css', \['bundle' => '([\w-]+)'\]\)/g, (_, name) => styles(name))
   .replace(/@include\('customer-menu\.partials\.js', \['script' => '(view-[\w-]+)'(?:\]\)|, 'pageKey' => '\w+', 'pageData' => \[\n([\s\S]*?)\n\s*\]\]\))/g,
     (_, name, values) => (values ? `${values}\n` : '') + script(name));

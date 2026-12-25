@@ -8,6 +8,9 @@
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.pwa-head')
 @include('customer-menu.partials.css', ['bundle' => 'branches'])
+{{-- Styles of the parts below: here, so the page does not change its look while it opens. --}}
+@include('customer-menu.partials.css', ['bundle' => 'install'])
+@include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body>
 <main class="branch-welcome">

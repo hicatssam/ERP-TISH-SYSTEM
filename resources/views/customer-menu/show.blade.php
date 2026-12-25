@@ -113,8 +113,15 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
-
-
+{{-- Styles of the parts below: here, so the page does not change its look while it opens. --}}
+@include('customer-menu.partials.css', ['bundle' => 'meals'])
+@include('customer-menu.partials.css', ['bundle' => 'category-bar'])
+@include('customer-menu.partials.css', ['bundle' => 'bottom-nav'])
+@include('customer-menu.partials.css', ['bundle' => 'visitor-push'])
+@include('customer-menu.partials.css', ['bundle' => 'install'])
+@include('customer-menu.partials.css', ['bundle' => 'builder'])
+@include('customer-menu.partials.css', ['bundle' => 'home-2'])
+@include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body class="crisp-customer-menu reference-home tish-paper">
 @php
@@ -269,7 +276,8 @@ document.addEventListener('DOMContentLoaded', function () {
       @else
        <article class="banner-slide {{ ($banner['artwork_only'] ?? false) ? 'banner-artwork-only' : '' }}" @if($loop->first) data-banner-active @else inert @endif>
       @endif
-        <img src="{{ $banner['image'] }}" @if($banner['image_srcset']) srcset="{{ $banner['image_srcset'] }}" sizes="(max-width:760px) 60vw, 900px" @endif alt="{{ $banner['title'] ?: 'إعلان من ' . $branding['name'] }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" fetchpriority="{{ $loop->first ? 'auto' : 'low' }}">
+        {{-- The banners start below a phone's first screen. The others are fetched once the page has opened. --}}
+        <img {{ $loop->first ? '' : 'data-' }}src="{{ $banner['image'] }}" @if($banner['image_srcset']) sizes="(max-width:760px) 60vw, 900px" {{ $loop->first ? '' : 'data-' }}srcset="{{ $banner['image_srcset'] }}" @endif alt="{{ $banner['title'] ?: 'إعلان من ' . $branding['name'] }}" loading="lazy" decoding="async" fetchpriority="low">
         @if(!($banner['artwork_only'] ?? false) && ($banner['title'] || $banner['subtitle'] || $banner['badge_text'] || $banner['cta_text']))
         <div class="banner-copy">
          @if($banner['badge_text'])<span class="tag">{{ $banner['badge_text'] }}</span>@endif
@@ -372,13 +380,12 @@ document.addEventListener('DOMContentLoaded', function () {
 @include('customer-menu.partials.js', ['script' => 'view-menu-preload'])
 
 <script src="{{ asset('assets/js/customer-menu/tish-smart-shadow-v7.js') }}?v=7" defer></script>
-<script src="{{ asset('assets/js/customer-menu/tish-paper-studio-v8.js') }}?v=8" defer></script>
+<script src="{{ asset('assets/js/customer-menu/tish-paper-studio-v8.js') }}?v=9" defer></script>
 @include('customer-menu.partials.smart-product-builder')
 
 
 <!-- TISH-MOBILE-CARD-V5044 -->
 
-@include('customer-menu.partials.css', ['bundle' => 'home-2'])
 <!-- TISH-MOBILE-CARD-V5044-END -->
 
 

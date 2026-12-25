@@ -14,8 +14,11 @@
 
 
 <script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=153"></script>
-
-
+{{-- Styles of the parts below: here, so the page does not change its look while it opens. --}}
+@include('customer-menu.partials.css', ['bundle' => 'install'])
+@include('customer-menu.partials.css', ['bundle' => 'bottom-nav'])
+@include('customer-menu.partials.css', ['bundle' => 'visitor-push'])
+@include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body class="crisp-customer-menu tish-paper tish-favorites-page">
 <div class="app crisp-menu-app">

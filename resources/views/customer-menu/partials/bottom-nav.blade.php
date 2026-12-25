@@ -9,7 +9,6 @@
  <span class="cm-sticky-cart-cta">عرض السلة <i class="fa-solid fa-chevron-left" aria-hidden="true"></i></span>
 </a>
 @endif
-@include('customer-menu.partials.css', ['bundle' => 'bottom-nav'])
 <nav class="bottom-nav tish-reference-nav" aria-label="التنقل" data-tish-nav-motion>
  <a class="nav-btn {{ $activeNav === 'home' ? 'active' : '' }}" href="{{ route('customer-menu.show', $location->code) }}"><i class="fa-solid fa-house"></i>
 @if($activeNav === 'home')

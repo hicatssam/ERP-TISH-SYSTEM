@@ -14,7 +14,6 @@
         : 'من '.$mealTime12($start).' إلى '.$mealTime12($end);
 @endphp
 <section class="tish-meals" id="tishMealSchedule" aria-label="{{ $mealEn ? 'Meal times' : 'مواعيد الوجبات' }}" @if(!collect($mealStatus['windows'])->contains(fn($row)=>$row['enabled'] && $row['count'])) hidden @endif>
-@include('customer-menu.partials.css', ['bundle' => 'meals'])
 
 
 <h2>{{ $mealEn ? 'On the menu today' : 'وجبات اليوم' }}</h2>

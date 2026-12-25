@@ -14,6 +14,11 @@
 
 
 <!-- TISH-SMART-CART-V5069 -->
+{{-- Styles of the parts below: here, so the page does not change its look while it opens. --}}
+@include('customer-menu.partials.css', ['bundle' => 'bottom-nav'])
+@include('customer-menu.partials.css', ['bundle' => 'install'])
+@include('customer-menu.partials.css', ['bundle' => 'visitor-push'])
+@include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body id="tishCart" class="crisp-customer-menu tish-paper tish-cart-page">
 <div class="app crisp-menu-app">

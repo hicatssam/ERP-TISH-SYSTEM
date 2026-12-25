@@ -14,8 +14,15 @@
 
 
 <script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=153"></script>
-
-
+{{-- Styles of the parts below: here, so the page does not change its look while it opens. --}}
+@include('customer-menu.partials.css', ['bundle' => 'meals'])
+@include('customer-menu.partials.css', ['bundle' => 'category-bar'])
+@include('customer-menu.partials.css', ['bundle' => 'bottom-nav'])
+@include('customer-menu.partials.css', ['bundle' => 'install'])
+@include('customer-menu.partials.css', ['bundle' => 'visitor-push'])
+@include('customer-menu.partials.css', ['bundle' => 'builder'])
+@include('customer-menu.partials.css', ['bundle' => 'menu-2'])
+@include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body class="crisp-customer-menu tish-paper tish-paper-products">
 @include('customer-menu.partials.brand-watermark')
@@ -124,13 +131,12 @@
     'category' => $initialCategory ?: 'all',
 ]])
 <script src="{{ asset('assets/js/customer-menu/tish-smart-shadow-v7.js') }}?v=7" defer></script>
-<script src="{{ asset('assets/js/customer-menu/tish-paper-studio-v8.js') }}?v=8" defer></script>
+<script src="{{ asset('assets/js/customer-menu/tish-paper-studio-v8.js') }}?v=9" defer></script>
 @include('customer-menu.partials.smart-product-builder')
 
 
 <!-- TISH-MOBILE-CARD-V5044 -->
 
-@include('customer-menu.partials.css', ['bundle' => 'menu-2'])
 <!-- TISH-MOBILE-CARD-V5044-END -->
 
 

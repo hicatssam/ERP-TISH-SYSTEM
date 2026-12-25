@@ -7,9 +7,14 @@
     const title = document.getElementById('pwaInstallTitle');
     const steps = document.getElementById('pwaInstallSteps');
     if ('serviceWorker' in navigator && window.isSecureContext !== false) {
-        navigator.serviceWorker.register('/sw.js', {updateViaCache: 'none'})
-            .then(function (registration) { return registration.update(); })
-            .catch(function () { /* Install help remains accessible if registration fails. */ });
+        // After the page has opened, so that it does not share a slow line with it.
+        const register = function () {
+            navigator.serviceWorker.register('/sw.js', {updateViaCache: 'none'})
+                .then(function (registration) { return registration.update(); })
+                .catch(function () { /* Install help remains accessible if registration fails. */ });
+        };
+        if (document.readyState === 'complete') register();
+        else window.addEventListener('load', register, {once: true});
     }
 
 

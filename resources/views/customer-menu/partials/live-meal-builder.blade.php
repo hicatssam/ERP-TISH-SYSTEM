@@ -1,6 +1,5 @@
 {{-- TISH-LIVE-MEAL-V491 --}}
 
-@include('customer-menu.partials.css', ['bundle' => 'meal-builder'])
 
 
 {{-- TISH-MEAL-UX-V4921 --}}

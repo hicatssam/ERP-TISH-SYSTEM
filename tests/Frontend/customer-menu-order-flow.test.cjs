@@ -159,10 +159,17 @@ test('standalone app checks service worker updates too', async () => {
         assert.equal(url, '/sw.js'); assert.equal(options.updateViaCache, 'none'); registered = true;
         return Promise.resolve({update() {updated = true; return Promise.resolve();}});
     }}};
-    vm.runInNewContext(source, {window: {matchMedia() {return {matches: true};}, navigator}, navigator,
-        document: {getElementById() {return null;}}});
+    const loaded = [];
+    const run = readyState => vm.runInNewContext(source, {navigator, document: {readyState, getElementById() {return null;}},
+        window: {matchMedia() {return {matches: true};}, navigator, addEventListener(name, call) {if (name === 'load') loaded.push(call);}}});
+    run('loading');
+    assert.equal(registered, false, 'the page itself comes first on a slow line');
+    loaded.forEach(call => call());
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(registered, true); assert.equal(updated, true);
+    registered = false;
+    run('complete');
+    assert.equal(registered, true, 'an open page registers at once');
 });
 
 test('refresh token is reused for the same cart but changes for a changed cart', () => {

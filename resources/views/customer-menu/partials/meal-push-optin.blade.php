@@ -1,4 +1,43 @@
-@include('customer-menu.partials.css', ['bundle' => 'meal-push'])
+<style>
+#tishMealPushBox{
+    position:relative;
+    margin:18px auto;
+    padding:20px;
+    max-width:440px;
+    width:calc(100% - 24px);
+    text-align:center;
+    color:#503927;
+    background:#fff3de;
+    border:1px solid #d8c3a6;
+    border-radius:12px;
+}
+#tishMealPushBox h3{
+    color:#a3261d;
+    font-size:21px;
+    margin:8px 0;
+}
+#tishMealPushBox p{
+    font-size:13px;
+    line-height:1.8;
+}
+#tishMealPushButton{
+    background:#a3261d;
+    color:white;
+    border:0;
+    border-radius:8px;
+    padding:12px 20px;
+    font-weight:bold;
+    width:100%;
+    cursor:pointer;
+}
+#tishMealPushButton:disabled{
+    opacity:.6;
+}
+#tishMealPushMessage{
+    margin-top:10px;
+    font-size:12px;
+}
+</style>
 
 <section id="tishMealPushBox" hidden>
     <div style="font-size:30px">🔔</div>

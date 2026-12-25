@@ -12,6 +12,9 @@
 @if(!empty($branding['favicon']))<link rel="icon" href="{{ $branding['favicon'] }}">@endif
 @include('customer-menu.partials.styles')
 @include('customer-menu.partials.css', ['bundle' => 'my-orders'])
+{{-- Styles of the parts below: here, so the page does not change its look while it opens. --}}
+@include('customer-menu.partials.css', ['bundle' => 'bottom-nav'])
+@include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body class="cm-my-orders tish-paper">
 <header class="topbar cm-unified-header-outer"><div class="wrap">
