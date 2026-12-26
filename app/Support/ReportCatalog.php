@@ -12,6 +12,7 @@ class ReportCatalog
     {
         return [
             'day' => ['title' => 'ملخص اليوم', 'route' => 'reports.day', 'permission' => 'reports.view', 'group' => 'المبيعات والمعارض'],
+            'month' => ['title' => 'تقرير الشهر', 'route' => 'reports.month', 'permission' => 'reports.view', 'group' => 'المبيعات والمعارض'],
             'tomorrow-preparation' => ['title' => 'خطة تجهيز الغد — جميع الفروع', 'route' => 'reports.tomorrow-preparation.index', 'permission' => 'reports.view', 'factory_only' => true, 'group' => 'المبيعات والمعارض'],
             'showroom-sweets' => ['title' => 'طلبات حلويات الفروع', 'route' => 'reports.showroom-sweets-requests.index', 'permission' => 'reports.view', 'group' => 'المبيعات والمعارض'],
             'showroom-cake' => ['title' => 'تقرير قسم الكيك اليومي', 'route' => 'showroom-cake-daily-reports.index', 'permission' => 'showroom_cake_daily_reports.view', 'group' => 'المبيعات والمعارض', 'record' => true],

@@ -1012,6 +1012,8 @@ Route::post(
                 ->name('reports.index');
             Route::get('reports/day', \App\Http\Controllers\Reports\DaySummaryController::class)
                 ->name('reports.day');
+            Route::get('reports/month', \App\Http\Controllers\Reports\MonthReportController::class)
+                ->name('reports.month');
             Route::get('reports/{type}', [ReportController::class, 'show'])
                 ->name('reports.show');
             Route::get('reports/{type}/count', [ReportController::class, 'count'])

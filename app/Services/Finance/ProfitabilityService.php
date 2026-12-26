@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\Location;
 use App\Models\OrderItem;
 use App\Models\SalesLedgerEntry;
+use App\Models\User;
 use App\Support\BusinessTime;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -48,6 +49,19 @@ class ProfitabilityService
             'other' => round($report['income']['expenses'] / 100 - $cost, 2),
             'net' => $report['income']['net'] / 100, 'missing' => $report['unlinked_operations'],
             'gap' => round($this->soldInPeriod($this->normalizeLocationIds($locationIds), $from, $to) - (float) $lines->where('code', '4000')->sum('amount'), 2)];
+    }
+
+    /** What salaries cost is for whoever reads the books; the profit is the same for everyone. */
+    public function booksFor(User $user, ?array $books): ?array
+    {
+        if (! $books || $user->can('accounting.reports.view') || $user->can('financial.reports.view')) {
+            return $books;
+        }
+        [$expenses, $rest] = $books['lines']->partition(fn (array $line): bool => (bool) preg_match('/^6[01]\d\d$/', $line['code']));
+        $books['lines'] = $expenses->isEmpty() ? $rest->values()
+            : $rest->push(['code' => '6000', 'name' => 'مصروفات ورواتب', 'amount' => (float) $expenses->sum('amount')])->values();
+
+        return $books;
     }
 
     /** What the sales account should hold: the invoices, and what employees took on their accounts. */

@@ -49,13 +49,6 @@ class DaySummaryService
         }
         $sales = $this->sales($locationId, $day);
         $before = $this->sales($locationId, $weekAgo)['total'];
-        [$discounts, $free] = $this->given($locationId, $day);
-        $lists = [
-            'discounts' => $discounts, 'free' => $free, 'cancelled' => $this->cancelled($locationId, $day),
-            'removed' => $this->removed($locationId, $day), 'waste' => $this->waste($locationId, $day),
-        ];
-        $names = User::query()->with(['employee' => fn ($employee) => $employee->withTrashed()])->whereIn('id', collect($lists)->flatten(1)->pluck('by')->filter()->unique())->get()
-            ->mapWithKeys(fn (User $user): array => [$user->id => trim((string) $user->employee?->full_name) ?: $user->username]);
 
         return [
             'sales' => $sales,
@@ -65,8 +58,32 @@ class DaySummaryService
             'shifts' => $this->shifts($locationId, $day),
             'counts' => $this->counts($locationId, $date, $day),
             'dearer' => $this->dearer($locationId, $day),
-        ] + array_map(fn (Collection $rows): Collection => $rows->sortByDesc('amount')->values()
+        ] + $this->given($locationId, $day);
+    }
+
+    /**
+     * What was given away, cancelled or thrown in some days, the dearest first, and who did it.
+     *
+     * @return array{discounts: Collection, free: Collection, cancelled: Collection, removed: Collection, waste: Collection}
+     */
+    public function given(int $locationId, array $day): array
+    {
+        [$discounts, $free] = $this->discounted($locationId, $day);
+        $lists = [
+            'discounts' => $discounts, 'free' => $free, 'cancelled' => $this->cancelled($locationId, $day),
+            'removed' => $this->removed($locationId, $day), 'waste' => $this->waste($locationId, $day),
+        ];
+        $names = $this->people(collect($lists)->flatten(1)->pluck('by'));
+
+        return array_map(fn (Collection $rows): Collection => $rows->sortByDesc('amount')->values()
             ->map(fn (array $row): array => ['by' => $names[$row['by']] ?? null] + $row), $lists);
+    }
+
+    /** @return Collection<int, string> the names of users, by their id */
+    public function people(Collection $ids): Collection
+    {
+        return User::query()->with(['employee' => fn ($employee) => $employee->withTrashed()])->whereIn('id', $ids->filter()->unique())->get()
+            ->mapWithKeys(fn (User $user): array => [$user->id => trim((string) $user->employee?->full_name) ?: $user->username]);
     }
 
     /** What to buy now, as the shopping list ticks it: used at some time, or followed by an alert. @return Collection<int, string> */
@@ -129,7 +146,8 @@ class DaySummaryService
         return $query->where($column, '>=', $day[0])->where($column, '<', $day[1]);
     }
 
-    private function sales(int $locationId, array $day): array
+    /** @return array{invoices:int, total:float, remaining:float, average:float} */
+    public function sales(int $locationId, array $day): array
     {
         $row = $this->within(Invoice::query()->where('location_id', $locationId)->active(), 'issued_at', $day)
             ->selectRaw('COUNT(*) as invoices, SUM(CASE WHEN total_amount > 0 THEN 1 ELSE 0 END) as charged,
@@ -152,7 +170,7 @@ class DaySummaryService
     }
 
     /** @return array{0: Collection, 1: Collection} discounts, and what was given for free */
-    private function given(int $locationId, array $day): array
+    private function discounted(int $locationId, array $day): array
     {
         $orders = fn () => $this->within(DB::table('invoices as i')->join('orders as o', 'o.id', '=', 'i.order_id')
             ->where('i.order_type', 'order')->where('i.location_id', $locationId)->where('i.status', 'active')
@@ -289,7 +307,7 @@ class DaySummaryService
         })->values();
     }
 
-    private function shifts(int $locationId, array $day): Collection
+    public function shifts(int $locationId, array $day): Collection
     {
         return $this->within(CashSession::query()->with(['employee' => fn ($employee) => $employee->withTrashed()])->where('location_id', $locationId), 'closed_at', $day)
             ->orderBy('closed_at')->get()->toBase()->map(fn (CashSession $shift): array => [

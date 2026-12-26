@@ -139,6 +139,31 @@ class NativeReportController extends Controller
                     $this->section('أرصدة الموردين الحالية', ['المورد', 'العملة', 'الرصيد المستحق'], $d['supplierBalances']->map(fn ($r) => [$r['supplier']->name, $r['supplier']->currency?->code, (float) $r['summary']['outstanding_balance']])),
                 ];
 
+            case 'month':
+                $d = app(MonthReportController::class)->data($request);
+                $r = $d['report'];
+                $sums = [['المبيعات', $r['sales']['total']], ['عدد الفواتير', $r['sales']['invoices']], ['متوسط الفاتورة', $r['sales']['average']], ['المبيعات بالفترة المقابلة من الشهر الماضي', $r['before']],
+                    ['لم يُدفع بعد', $r['sales']['remaining']]];
+                $sections = [$this->section('ملخص '.$d['title'], ['البند', 'القيمة'], $sums)];
+                if ($d['withProfit'] && $r['profit']['books']) {
+                    $sections[] = $this->section('الربح', ['البند', 'المبلغ'], $r['profit']['books']['lines']->map(fn ($line) => [$line['name'], $line['amount']])
+                        ->push(['صافي الربح', $r['profit']['is_profit_reliable'] ? $r['profit']['books']['net'] : 'غير معروف، الكلفة ناقصة'])
+                        ->when($r['estimate'] !== null, fn ($rows) => $rows->push(['تقدير الربح من وصفات وأسعار اليوم', $r['estimate']]))
+                        ->push(['مجموع تأسيس المشروع (مش مخصوم من الربح)', $r['setup']]));
+                    $sections[] = $this->section('المصاريف حسب النوع', ['النوع', 'المبلغ'], $r['expenses']->map(fn ($row) => [$row['name'], $row['amount']]));
+                }
+
+                return array_merge($sections, [
+                    $this->section('الأصناف', array_merge(['الصنف', 'التصنيف', 'الكمية', 'المبيعات'], $d['withProfit'] ? ['كلفة المواد'] : []), $r['dishes']->map(fn ($dish) => array_merge(
+                        [$dish['name'], $dish['category'], $dish['quantity'], $dish['revenue']], $d['withProfit'] ? [$dish['cost'] ?? $dish['problem']] : []))),
+                    $this->section('المبيعات كل يوم', ['التاريخ', 'الفواتير', 'المبيعات'], $r['days']->map(fn ($day) => [$day['date'], $day['invoices'], $day['amount']])),
+                    $this->section('ساعات البيع', ['الساعة', 'الفواتير', 'المبيعات'], $r['hours']->where('invoices', '>', 0)->map(fn ($row) => [sprintf('%02d:00', $row['hour']), $row['invoices'], $row['amount']])),
+                    $this->section('ما دخل الصندوق والحسابات', ['الطريقة', 'المبلغ'], $r['money']->map(fn ($row) => [$row['name'], $row['amount']])),
+                    $this->section('مين باع', ['الاسم', 'الفواتير', 'المبيعات'], $r['sellers']->map(fn ($row) => [$row['name'], $row['invoices'], $row['amount']])),
+                    $this->section('خصومات وإلغاءات وهدر', ['النوع', 'البيان', 'السبب', 'مين', 'المبلغ'], collect(['discounts' => 'خصم', 'free' => 'ضيافة', 'cancelled' => 'طلب ملغى', 'removed' => 'صنف محذوف', 'waste' => 'هدر'])
+                        ->flatMap(fn ($name, $list) => $r['given'][$list]->map(fn ($row) => [$name, $row['title'], $row['reason'], $row['by'], $row['amount']]))),
+                ]);
+
             case 'expenses':
                 $d = app(ExpenseController::class)->reportData($request);
                 $period = $d['from'] || $d['to'] ? ' · '.($d['from'] ?? '…').' إلى '.($d['to'] ?? '…') : '';
