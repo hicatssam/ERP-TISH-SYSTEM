@@ -82,6 +82,8 @@ final class EnsureTishCashierWorkspace
             'orders.show',
             'orders.edit',
             'orders.update',
+            'orders.confirm',
+            'orders.complete',
         ], true)) {
 
             $order = $request->route()->parameter('order');
@@ -110,6 +112,17 @@ final class EnsureTishCashierWorkspace
 
                 \Illuminate\Support\Facades\Gate::forUser($user)
                     ->authorize('view', $order);
+
+            } elseif (in_array($name, ['orders.confirm', 'orders.complete'], true)) {
+
+                $action = $name === 'orders.confirm' ? 'confirm' : 'complete';
+
+                \Illuminate\Support\Facades\Gate::forUser($user)
+                    ->authorize($action, $order);
+
+                // The same rule as the cashier screen: the money comes first.
+                app(\App\Services\Orders\OrderService::class)
+                    ->assertPaymentAllows($order, $action);
 
             } else {
 

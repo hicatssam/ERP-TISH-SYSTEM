@@ -1346,22 +1346,7 @@ if (!$actor->isAdmin() &&
                 return $locked;
             }
             $this->authorize($action === 'confirm' ? 'confirm' : 'complete', $locked);
-            $arrangement = $locked->payment_arrangement?->value
-                ?? $locked->payment_arrangement;
-
-            $requiresPaidOrder = $arrangement === 'pay_now'
-                || (
-                    $locked->order_source === 'customer_menu'
-                    && $arrangement === \App\Enums\PaymentArrangement::PendingVerification->value
-                );
-
-            if ($action === 'confirm' && $requiresPaidOrder
-                && ($locked->payment_status?->value ?? $locked->payment_status) !== 'paid') {
-                throw ValidationException::withMessages(['order' => 'لم يكتمل تحصيل مبلغ الطلب.']);
-            }
-            if ($locked->payments()->where('status', 'pending_verification')->exists()) {
-                throw ValidationException::withMessages(['order' => 'يجب اعتماد الدفعة الإلكترونية أولًا.']);
-            }
+            $orders->assertPaymentAllows($locked, $action);
             if ($action === 'confirm') {
                 return $orders->confirmOrder($locked, $actor);
             }

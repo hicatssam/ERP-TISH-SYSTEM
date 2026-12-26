@@ -47,6 +47,9 @@ final class TishCashierMode
             'orders.show',
             'orders.edit',
             'orders.update',
+            // Accepting and closing an order from its own page, as the cashier screen does.
+            'orders.confirm',
+            'orders.complete',
         ],true);
     }
 }

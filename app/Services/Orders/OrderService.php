@@ -478,6 +478,24 @@ private function createPaymentIfNeeded(Order $order, array $data, ?int $location
             ]);
         }
     }
+
+/** What a cashier may not accept or close yet: an order to be paid now that is not paid, or a transfer nobody approved. */
+public function assertPaymentAllows(Order $order, string $action): void
+{
+    $arrangement = $order->payment_arrangement?->value ?? $order->payment_arrangement;
+    $paidFirst = $arrangement === \App\Enums\PaymentArrangement::PayNow->value
+        || ($order->order_source === 'customer_menu'
+            && $arrangement === \App\Enums\PaymentArrangement::PendingVerification->value);
+
+    if ($action === 'confirm' && $paidFirst
+        && ($order->payment_status?->value ?? $order->payment_status) !== 'paid') {
+        throw ValidationException::withMessages(['order' => 'لم يكتمل تحصيل مبلغ الطلب.']);
+    }
+    if ($order->payments()->where('status', 'pending_verification')->exists()) {
+        throw ValidationException::withMessages(['order' => 'يجب اعتماد الدفعة الإلكترونية أولًا.']);
+    }
+}
+
 public function confirmOrder(Order $order, User $user): Order
 {
     $oldStatus = $order->status?->value ?? $order->status;

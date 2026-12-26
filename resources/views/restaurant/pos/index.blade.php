@@ -17104,8 +17104,11 @@ const url = safeUrl(link.href);
 
                 if (!isRelatedPage(current)) {
 
+                    // Mostly a refused action: its address is not a page of the order.
                     showStatus(
-                        'هذه الصفحة ليست ضمن إدارة الطلب.'
+                        /^\/orders\/\d+\//.test(current.pathname)
+                            ? 'لم تكتمل العملية. اضغط «بداية النافذة» للرجوع إلى الطلب والتأكد من حالته.'
+                            : 'هذه الصفحة ليست ضمن إدارة الطلب. اضغط «بداية النافذة» للرجوع إلى الطلب.'
                     );
 
                     return;
