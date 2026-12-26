@@ -31,6 +31,7 @@
     $missed = $fix->sum('missed') + $ready->sum('missed');
     $user = auth()->user();
     $canChange = $user->can('restaurant_menu.manage');
+    $canWrite = \App\Http\Controllers\Inventory\DishRecipeController::allows($user);
     $sections = array_filter([
         ['تحتاج تصليحاً', $fix, true],
         ['تُباع جاهزة وتُخصم من رصيدها', $asIs, false],
@@ -83,6 +84,7 @@
                             @if($row['state'] === 'fix')
                                 @if($row['can_switch'])
                                     @if($canChange)@include('inventory.partials.menu-mode', ['mode' => 'auto', 'label' => 'اخصم من الوصفة', 'look' => 'btn-gold'])@endif
+                                @elseif($canWrite)<a class="btn btn-gold btn-sm" href="{{ route('inventory.menu.recipe', $row['id']) }}">{{ $row['recipe_id'] ? 'كمّل الوصفة' : 'اكتب وصفته' }}</a>
                                 @elseif($row['recipe_id'])
                                     @can('recipes.view')<a class="btn btn-gold btn-sm" href="{{ route('production.recipes.show', $row['recipe_id']) }}">افتح الوصفة</a>@endcan
                                 @else
@@ -91,6 +93,7 @@
                                 @if($canChange && ! $row['can_switch'])@include('inventory.partials.menu-mode', ['mode' => 'product', 'label' => 'يُباع جاهزاً', 'look' => 'btn-outline'])@endif
                             @elseif($row['state'] === 'as_is')
                                 @if($canChange)@include('inventory.partials.menu-mode', ['mode' => 'auto', 'label' => 'نحضّره بوصفة', 'look' => 'btn-ghost'])@endif
+                            @elseif($canWrite)<a class="btn btn-ghost btn-sm" href="{{ route('inventory.menu.recipe', $row['id']) }}">الوصفة</a>
                             @else
                                 @can('recipes.view')<a class="btn btn-ghost btn-sm" href="{{ route('production.recipes.show', $row['recipe_id']) }}">الوصفة</a>@endcan
                             @endif

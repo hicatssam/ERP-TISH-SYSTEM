@@ -195,8 +195,8 @@ class MenuDeductionTest extends TestCase
         $this->assertSame([9.0, 2.0, 31.0, 50.0], $rows->pluck('sold')->all());
 
         $this->actingAs($this->admin)->get(route('inventory.menu', ['location_id' => $this->branch->id]))->assertOk()
-            ->assertSee(route('production.recipes.create', ['product_id' => $big->product_id]), false)
-            ->assertSee('أضف وصفة')->assertSee('يُباع جاهزاً');
+            ->assertSee(route('inventory.menu.recipe', $big->id), false)
+            ->assertSee('اكتب وصفته')->assertSee('يُباع جاهزاً');
         $this->get(route('production.recipes.create', ['product_id' => $big->product_id]))->assertOk()
             ->assertSeeInOrder(['value="'.$big->product_id.'"', 'selected'], false);
     }
