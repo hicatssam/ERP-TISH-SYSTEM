@@ -52,7 +52,7 @@ $new = [
     ['كاسة قهوة 2 أوز', 'TISH-SUPPLY-COFFEE-CUP-2OZ', 'piece', 300, null, 'bundle', 50],
     ['نايلون شنطة شفاف', 'TISH-SUPPLY-CLEAR-BAG', 'kg', 4, null, 'bag', 0.5],
     ['قفاز أسود', 'TISH-SUPPLY-BLACK-GLOVE', 'piece', 200, null, 'carton', 100],
-    ['كلنس طاولات', 'TISH-SUPPLY-TABLE-TISSUE', 'piece', 50, 1.8, 'packet', 5],
+    ['كلنس طاولات', 'TISH-SUPPLY-TABLE-TISSUE', 'piece', 50, 0.36, 'packet', 5],
     ['ممسحة أرض', 'TISH-SUPPLY-FLOOR-MOP', 'piece', 2, null, null, null],
     ['بريل جلي', 'TISH-SUPPLY-DISH-SOAP', 'piece', 12, 7, 'carton', 12],
 ];
