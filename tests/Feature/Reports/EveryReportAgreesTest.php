@@ -193,7 +193,7 @@ class EveryReportAgreesTest extends TestCase
         $this->at('2026-12-10 12:00');
         $this->sale();
         $expense = app(ExpenseWorkflowService::class);
-        $gas = $expense->createDraft(['location_id' => $this->branch->id, 'expense_category_id' => ExpenseCategory::query()->create(['code' => 'GAS', 'name' => 'غاز', 'is_active' => true])->id,
+        $gas = $expense->createDraft(['location_id' => $this->branch->id, 'expense_category_id' => ExpenseCategory::query()->where('code', 'GAS')->value('id'),
             'payment_method_id' => $this->cash->id, 'amount' => 5, 'expense_date' => '2026-12-10', 'description' => 'جرة غاز'], $this->cashier);
         $expense->submit($gas, $this->cashier);
         $expense->approve($gas->fresh(), $this->admin);

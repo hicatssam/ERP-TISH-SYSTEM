@@ -4,11 +4,13 @@ namespace App\Services\Finance;
 
 use App\Enums\ExpenseStatus;
 use App\Enums\LedgerEntryType;
+use App\Models\CashSession;
 use App\Models\Expense;
 use App\Models\SalesLedgerEntry;
 use App\Models\User;
 use App\Notifications\ExpenseWorkflowNotification;
 use App\Services\ActivityLogger;
+use App\Support\BusinessTime;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,6 +20,49 @@ class ExpenseWorkflowService
         private FinancialPeriodResolver $periods,
         private OperationalJournalService $journals,
     ) {}
+
+    /**
+     * One step: the expense is written and, when its writer may approve and post, it is in the books at once.
+     * Otherwise it waits for one tap of the manager. A repeated request returns the expense it already made.
+     */
+    public function record(array $data, User $user): Expense
+    {
+        return DB::transaction(function () use ($data, $user): Expense {
+            $made = isset($data['request_key']) ? Expense::withTrashed()->where('request_key', $data['request_key'])->first() : null;
+            if ($made) {
+                abort_unless((int) $made->created_by === (int) $user->id, 409);
+
+                return $made;
+            }
+
+            $expense = $this->submit($this->createDraft($data, $user), $user, notify: ! $this->maySettle($user));
+
+            return $this->maySettle($user) ? $this->settle($expense, $user) : $expense;
+        });
+    }
+
+    /** Approve and post together. */
+    public function settle(Expense $expense, User $user): Expense
+    {
+        return DB::transaction(fn (): Expense => $this->post($this->approve($expense, $user), $user));
+    }
+
+    private function maySettle(User $user): bool
+    {
+        return $user->can('expenses.approve') && $user->can('expenses.approve_own') && $user->can('expenses.post');
+    }
+
+    /** The drawer is an open one of the branch, and what leaves it leaves it today. */
+    private function assertDrawer(int $sessionId, array $data): void
+    {
+        $session = CashSession::query()->lockForUpdate()->findOrFail($sessionId);
+        if (! $session->isOpen() || (int) $session->location_id !== (int) $data['location_id']) {
+            throw ValidationException::withMessages(['source' => 'هذه الوردية مغلقة. حدّث الصفحة واختر درجًا مفتوحًا.']);
+        }
+        if ((string) $data['expense_date'] !== BusinessTime::today()) {
+            throw ValidationException::withMessages(['expense_date' => 'مصروف الدرج يُسجّل بتاريخ اليوم.']);
+        }
+    }
 
     public function createDraft(array $data, User $user): Expense
     {
@@ -57,6 +102,10 @@ class ExpenseWorkflowService
                 ]);
             }
 
+            if ($data['cash_session_id'] ?? null) {
+                $this->assertDrawer((int) $data['cash_session_id'], $data);
+            }
+
             $old = $locked->only([
                 'expense_category_id', 'location_id', 'amount', 'expense_date',
                 'payee', 'reference_number', 'description', 'status',
@@ -82,9 +131,9 @@ class ExpenseWorkflowService
         });
     }
 
-    public function submit(Expense $expense, User $user): Expense
+    public function submit(Expense $expense, User $user, bool $notify = true): Expense
     {
-        return DB::transaction(function () use ($expense, $user): Expense {
+        return DB::transaction(function () use ($expense, $user, $notify): Expense {
             /** @var Expense $locked */
             $locked = Expense::query()
                 ->whereKey($expense->id)
@@ -100,6 +149,9 @@ class ExpenseWorkflowService
                         : 'يمكن إرسال مسودة المصروف فقط للاعتماد.',
                 ]);
             }
+            if ($locked->cash_session_id) {
+                $this->assertDrawer((int) $locked->cash_session_id, ['expense_date' => $locked->expense_date->toDateString()] + $locked->only('location_id'));
+            }
 
             $locked->update([
                 'status' => ExpenseStatus::Submitted,
@@ -113,7 +165,9 @@ class ExpenseWorkflowService
             ]);
 
             $this->log($locked, $user, 'expense.submitted', ['status' => 'draft'], ['status' => 'submitted']);
-            $this->notifyReviewers($locked, $user, 'submitted');
+            if ($notify) {
+                $this->notifyReviewers($locked, $user, 'submitted');
+            }
 
             return $locked->fresh();
         });
@@ -213,7 +267,12 @@ class ExpenseWorkflowService
                     $locked->expense_date->toDateString()
                 );
             }
-            $period = $this->periods->openForDate($locked->expense_date->toDateString(), true);
+            $date = $locked->expense_date->toDateString();
+            // The project was set up before its first month: it changes no month's profit, so it is booked today.
+            if ($locked->category?->isSetup() && ! $this->periods->isOpen($date)) {
+                $date = BusinessTime::today();
+            }
+            $period = $this->periods->openForDate($date, true);
             $key = 'expense:' . $locked->id . ':post';
 
             $entry = SalesLedgerEntry::query()->firstOrCreate(
@@ -221,7 +280,7 @@ class ExpenseWorkflowService
                 [
                     'location_id' => $locked->location_id,
                     'financial_period_id' => $period->id,
-                    'entry_date' => $locked->expense_date,
+                    'entry_date' => $date,
                     'entry_type' => LedgerEntryType::Expense,
                     'amount' => $locked->amount,
                     'reference_type' => 'expenses',
@@ -247,9 +306,10 @@ class ExpenseWorkflowService
         });
     }
 
-    public function void(Expense $expense, string $reason, User $user): Expense
+    /** By mistake: the money never left, so the drawer and the day count without it. */
+    public function void(Expense $expense, string $reason, User $user, bool $mistake = false): Expense
     {
-        return DB::transaction(function () use ($expense, $reason, $user): Expense {
+        return DB::transaction(function () use ($expense, $reason, $user, $mistake): Expense {
             /** @var Expense $locked */
             $locked = Expense::query()->whereKey($expense->id)->lockForUpdate()->firstOrFail();
 
@@ -265,7 +325,14 @@ class ExpenseWorkflowService
 
             // Reversals are posted in the currently open period. This preserves
             // closed historical periods instead of silently rewriting them.
-            $period = $this->periods->openForDate(now(), true);
+            $date = BusinessTime::today();
+            if ($mistake) {
+                $this->assertStillCorrectable($locked);
+                $booked = SalesLedgerEntry::query()->where('idempotency_key', 'expense:'.$locked->id.':post')->first()?->entry_date?->toDateString();
+                $date = $booked && $this->periods->isOpen($booked) ? $booked : $date;
+                $locked->update(['entered_by_mistake' => true]);
+            }
+            $period = $this->periods->openForDate($date, true);
             $key = 'expense:' . $locked->id . ':void';
 
             $entry = SalesLedgerEntry::query()->firstOrCreate(
@@ -273,7 +340,7 @@ class ExpenseWorkflowService
                 [
                     'location_id' => $locked->location_id,
                     'financial_period_id' => $period->id,
-                    'entry_date' => \App\Support\BusinessTime::today(),
+                    'entry_date' => $date,
                     'entry_type' => LedgerEntryType::ExpenseReversal,
                     'amount' => $locked->amount,
                     'reference_type' => 'expenses',
@@ -301,6 +368,16 @@ class ExpenseWorkflowService
 
             return $locked->fresh();
         });
+    }
+
+    private function assertStillCorrectable(Expense $expense): void
+    {
+        if ($expense->cash_session_id && ! CashSession::query()->lockForUpdate()->findOrFail($expense->cash_session_id)->isOpen()) {
+            throw ValidationException::withMessages(['reason' => 'وردية هذا المصروف انقفلت وانعدّ درجها. اختر «المبلغ اندفع فعلًا».']);
+        }
+        if ($expense->payment_method_id) {
+            app(CashDayGuard::class)->forMethod((int) $expense->location_id, $expense->paymentMethod, $expense->expense_date->toDateString());
+        }
     }
 
     private function assertIndependentReviewer(Expense $expense, User $user): void

@@ -9,7 +9,7 @@ class CashSession extends Model
 {
     protected $fillable = [
         'employee_id', 'location_id', 'opening_balance', 'opened_at',
-        'status', 'cash_received', 'cash_refunds',
+        'status', 'cash_received', 'cash_refunds', 'cash_expenses',
         'expected_cash', 'actual_cash', 'variance', 'closing_note', 'closed_at', 'closed_by',
     ];
 
@@ -19,6 +19,7 @@ class CashSession extends Model
             'opening_balance' => 'decimal:2',
             'cash_received'   => 'decimal:2',
             'cash_refunds'    => 'decimal:2',
+            'cash_expenses'   => 'decimal:2',
             'expected_cash'   => 'decimal:2',
             'actual_cash'     => 'decimal:2',
             'variance'        => 'decimal:2',

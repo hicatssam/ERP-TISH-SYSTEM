@@ -79,11 +79,14 @@ class DailyCashReconciliationService
         $expenses = DB::table('expenses as e')
             ->leftJoin('payment_methods as pm', 'pm.id', '=', 'e.payment_method_id')
             ->where('e.location_id', $locationId)->whereNull('e.deleted_at')
-            ->whereIn('e.status', ['posted', 'void'])
+            ->where('e.entered_by_mistake', false)->where('e.paid_by_owner', false)
             // Eloquent date casts can persist midnight timestamps on SQLite.
             // An indexed range accepts both a DATE and its timestamp representation.
             ->where('e.expense_date', '>=', $businessDate)
             ->where('e.expense_date', '<', $nextBusinessDate);
+        // Money the cashier took out is not in the books before the manager agrees.
+        $waitingExpenses = (clone $expenses)->whereIn('e.status', ['submitted', 'approved'])->whereNotNull('e.cash_session_id')->count();
+        $expenses->whereIn('e.status', ['posted', 'void']);
         $unclassifiedExpenses = (clone $expenses)->whereNull('e.payment_method_id')->count();
         $cashExpenses = (clone $expenses)->where('pm.type', 'cash')->sum('e.amount');
 
@@ -128,6 +131,7 @@ class DailyCashReconciliationService
                 'transfer_out' => round((float) ($manual['transfer_out'] ?? 0), 2),
             ],
             'unclassified_expenses' => $unclassifiedExpenses,
+            'waiting_expenses' => $waitingExpenses,
             'foreign_cash_supplier_payments' => $foreignCashPayments,
             'unclassified_cash_payroll' => $unclassifiedPayroll,
             'foreign_cash_payroll' => $foreignCashPayroll,

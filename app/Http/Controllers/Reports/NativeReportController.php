@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\PayrollReportController;
 use App\Http\Controllers\Admin\SalesChannelController;
 use App\Http\Controllers\Finance\AccountingBooksController;
 use App\Http\Controllers\Finance\AccountingLedgerController;
+use App\Http\Controllers\Finance\ExpenseController;
 use App\Http\Controllers\Inventory\InventoryExpiryController;
 use App\Http\Controllers\Procurement\ProcurementReportController;
 use App\Http\Controllers\Restaurant\TakeawayDailyReportController;
@@ -136,6 +137,19 @@ class NativeReportController extends Controller
                         $r['invoice']->due_date?->format('Y-m-d'), $r['days_overdue'], $r['bucket'], (float) $r['invoice']->remaining_amount, $r['invoice']->currency?->code,
                     ])),
                     $this->section('أرصدة الموردين الحالية', ['المورد', 'العملة', 'الرصيد المستحق'], $d['supplierBalances']->map(fn ($r) => [$r['supplier']->name, $r['supplier']->currency?->code, (float) $r['summary']['outstanding_balance']])),
+                ];
+
+            case 'expenses':
+                $d = app(ExpenseController::class)->reportData($request);
+                $period = $d['from'] || $d['to'] ? ' · '.($d['from'] ?? '…').' إلى '.($d['to'] ?? '…') : '';
+                return [
+                    $this->section(($d['setup'] ? 'تأسيس المشروع حسب النوع' : 'المصاريف حسب النوع').$period, ['النوع', 'العدد', 'المبلغ', 'منه من جيب صاحب المشروع'], $d['kinds']->values()
+                        ->map(fn ($r) => [$r['name'], $r['count'], $r['amount'], $r['owner']])->push(['المجموع', $d['kinds']->sum('count'), $d['total'], $d['owner']])),
+                    $this->section('التفصيل', ['التاريخ', 'النوع', 'الوصف', 'المبلغ', 'من وين اندفع', 'سجّله', 'الحالة'], $d['query']
+                        ->with(['category', 'creator', 'paymentMethod', 'cashSession.employee'])->orderBy('expense_date')->orderBy('id')->get()->map(fn ($r) => [
+                            $r->expense_date?->format('Y-m-d'), $r->category?->name, $r->description, (float) $r->amount, $r->paidFrom(),
+                            $r->creator?->display_name, $r->status?->label(),
+                        ])),
                 ];
 
             case 'ledger':

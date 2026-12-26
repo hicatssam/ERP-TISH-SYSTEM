@@ -1787,11 +1787,30 @@ document.addEventListener('DOMContentLoaded',function(){
 
                 'accounting.reports.view',
 
+                'expenses.view',
+
+                'costing.view',
+
             ])
 
                 <div class="nav-section">
 
                     <div class="nav-section-title">المالية</div>
+
+                    @if($moduleEnabled('costing'))
+                    @can('expenses.view')
+                        <a href="{{ route('costing.expenses.index') }}" class="nav-item {{ request()->routeIs('costing.expense*') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>
+                            <span>المصروفات</span>
+                        </a>
+                    @endcan
+                    @can('costing.view')
+                        <a href="{{ route('costing.profitability') }}" class="nav-item {{ request()->routeIs('costing.profitability') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>
+                            <span>الربحية والتكلفة</span>
+                        </a>
+                    @endcan
+                    @endif
 
                     @if($moduleEnabled('payments'))
 

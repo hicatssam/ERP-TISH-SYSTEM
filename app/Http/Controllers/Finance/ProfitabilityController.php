@@ -41,7 +41,7 @@ class ProfitabilityController extends Controller
         $summary = $this->profitability->summary($locationIds, $from, $to);
         // What salaries cost is for whoever reads the books; the profit is the same for both.
         if ($summary['books'] && ! $user->can('accounting.reports.view') && ! $user->can('financial.reports.view')) {
-            [$expenses, $rest] = $summary['books']['lines']->partition(fn (array $line): bool => in_array($line['code'], ['6000', '6100'], true));
+            [$expenses, $rest] = $summary['books']['lines']->partition(fn (array $line): bool => (bool) preg_match('/^6[01]\d\d$/', $line['code']));
             $summary['books']['lines'] = $expenses->isEmpty() ? $rest->values()
                 : $rest->push(['code' => '6000', 'name' => 'مصروفات ورواتب', 'amount' => (float) $expenses->sum('amount')])->values();
         }

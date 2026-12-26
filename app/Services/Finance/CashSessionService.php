@@ -104,7 +104,9 @@ final class CashSessionService
                 ->whereBetween('r.processed_at', [$cashSession->opened_at, now()])
                 ->sum('r.amount');
 
-            $expected = round((float) $cashSession->opening_balance + $cashReceived - $cashRefunds, 2);
+            $cashExpenses = (float) \App\Models\Expense::query()->where('cash_session_id', $cashSession->id)->takenFromDrawer()->sum('amount');
+
+            $expected = round((float) $cashSession->opening_balance + $cashReceived - $cashRefunds - $cashExpenses, 2);
             $variance = round((float) $data['actual_cash'] - $expected, 2);
             $note = trim((string) ($data['closing_note'] ?? ''));
             if (abs($variance) >= 0.01 && mb_strlen($note) < 8) {
@@ -117,6 +119,7 @@ final class CashSessionService
                 'status' => 'closed',
                 'cash_received' => $cashReceived,
                 'cash_refunds' => $cashRefunds,
+                'cash_expenses' => $cashExpenses,
                 'expected_cash' => $expected,
                 'actual_cash' => $data['actual_cash'],
                 'variance' => $variance,
@@ -141,6 +144,7 @@ final class CashSessionService
                 'employee_id' => $cashSession->employee_id,
                 'cash_received' => $cashSession->cash_received,
                 'cash_refunds' => $cashSession->cash_refunds,
+                'cash_expenses' => $cashSession->cash_expenses,
                 'expected_cash' => $cashSession->expected_cash,
                 'pending_orders_acknowledged' => (bool) ($data['acknowledge_pending_orders'] ?? false),
                 'closing_note' => $cashSession->closing_note,

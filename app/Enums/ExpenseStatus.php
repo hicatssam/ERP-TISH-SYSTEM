@@ -15,11 +15,11 @@ enum ExpenseStatus: string
     {
         return match ($this) {
             self::Draft => 'مسودة',
-            self::Submitted => 'بانتظار الاعتماد',
-            self::Approved => 'معتمد',
+            self::Submitted => 'بانتظار الموافقة',
+            self::Approved => 'موافق عليه',
             self::Rejected => 'مرفوض',
-            self::Posted => 'مرحّل',
-            self::Void => 'ملغى محاسبيًا',
+            self::Posted => 'مسجّل',
+            self::Void => 'ملغى',
         };
     }
 

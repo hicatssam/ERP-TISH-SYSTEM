@@ -39,6 +39,16 @@ class FinancialPeriodResolver
         return $period;
     }
 
+    /** Whether something of that day can still be booked. */
+    public function isOpen(string $date): bool
+    {
+        try {
+            return (bool) $this->openForDate($date);
+        } catch (ValidationException) {
+            return false;
+        }
+    }
+
     /**
      * The month we are in opens with its first movement, so that selling never waits for it.
      * Past and coming months are opened by hand, and a month that was closed stays closed.

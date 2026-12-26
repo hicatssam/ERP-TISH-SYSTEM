@@ -6,9 +6,12 @@ use App\Enums\ExpenseCategoryType;
 use App\Http\Controllers\Controller;
 use App\Models\ExpenseCategory;
 use App\Services\ActivityLogger;
+use App\Services\Finance\ExpenseAccountService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ExpenseCategoryController extends Controller
@@ -24,13 +27,14 @@ class ExpenseCategoryController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:70', 'alpha_dash', 'unique:expense_categories,code'],
-            'name' => ['required', 'string', 'max:140'],
+            'code' => ['nullable', 'string', 'max:70', 'alpha_dash', 'unique:expense_categories,code'],
+            'name' => ['required', 'string', 'max:140', 'unique:expense_categories,name'],
             'classification' => ['required', Rule::enum(ExpenseCategoryType::class)],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ]);
 
-        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 50);
+        $data['code'] ??= 'K-'.Str::upper(Str::random(8));
 
         $category = ExpenseCategory::create($data + [
             'is_active' => true,
@@ -61,8 +65,18 @@ class ExpenseCategoryController extends Controller
 
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
 
+        // Its account follows its sort; once something is posted, moving it would leave the past elsewhere.
+        $account = fn (string $type): string => in_array($type, ['setup', 'payroll'], true) ? $type : 'expense';
+        if ($account($data['classification']) !== $account((string) $expenseCategory->classification?->value)) {
+            if ($expenseCategory->expenses()->withTrashed()->whereIn('status', ['posted', 'void'])->exists()) {
+                throw ValidationException::withMessages(['classification' => 'على هذا النوع مصاريف مسجّلة. أضف نوعًا جديدًا بدل نقله.']);
+            }
+            $data['accounting_account_id'] = null;
+        }
+
         $old = $expenseCategory->toArray();
         $expenseCategory->update($data);
+        app(ExpenseAccountService::class)->rename($expenseCategory);
 
         ActivityLogger::log(
             userId: $request->user()->id,

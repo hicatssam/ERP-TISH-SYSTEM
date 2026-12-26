@@ -21,6 +21,7 @@
         <style>
             .erp-action-dialog {
                 box-sizing: border-box;
+                margin: auto;
                 width: min(620px, calc(100vw - 24px));
                 max-width: min(620px, calc(100vw - 24px));
                 max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
@@ -41,7 +42,7 @@
             .erp-action-dialog-head p { margin: .35rem 0 0; color: var(--theme-text-muted, var(--text-muted, #687482)); line-height: 1.7; }
             .erp-action-dialog-close { min-width: 44px; min-height: 44px; flex: 0 0 44px; border: 1px solid var(--theme-border, #ddd); border-radius: 10px; background: transparent; color: inherit; font-size: 1.6rem; cursor: pointer; line-height: 1; }
             .erp-action-dialog form { margin: 0; min-width: 0; }
-            .erp-action-dialog .form-grid { margin-bottom: 1rem; }
+            .erp-action-dialog .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .9rem; align-items: start; margin-bottom: 1rem; }
             .erp-action-dialog input, .erp-action-dialog select, .erp-action-dialog textarea { max-width: 100%; box-sizing: border-box; }
             .erp-action-dialog :focus-visible { outline: 2px solid var(--theme-accent, #b8892e); outline-offset: 2px; }
             @media(max-width: 600px) {

@@ -605,14 +605,14 @@ class FinancialPeriodService
 
     private function periodExpenseNet(FinancialPeriod $period): float
     {
-        $posted = (float) DB::table('sales_ledger_entries')
-            ->where('financial_period_id', $period->id)
-            ->where('entry_type', 'expense')
-            ->sum('amount');
-        $reversed = (float) DB::table('sales_ledger_entries')
-            ->where('financial_period_id', $period->id)
-            ->where('entry_type', 'expense_reversal')
-            ->sum('amount');
+        // Setting the project up is not an expense of the month.
+        $entries = DB::table('sales_ledger_entries')->where('financial_period_id', $period->id)
+            ->whereNotExists(fn ($setup) => $setup->from('expenses')
+                ->join('expense_categories', 'expense_categories.id', '=', 'expenses.expense_category_id')
+                ->whereColumn('expenses.id', 'sales_ledger_entries.reference_id')
+                ->where('expense_categories.classification', 'setup'));
+        $posted = (float) (clone $entries)->where('entry_type', 'expense')->sum('amount');
+        $reversed = (float) (clone $entries)->where('entry_type', 'expense_reversal')->sum('amount');
 
         return round(max(0, $posted - $reversed), 2);
     }

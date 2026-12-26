@@ -36,7 +36,7 @@ class ExpenseWorkflowNotification extends Notification
             'fingerprint' => 'expense_' . $this->expense->id . '_' . $this->event . '_' . $notifiable->id,
             'type' => 'expense_workflow',
             'title' => $labels[$this->event] ?? 'تحديث على مصروف',
-            'message' => $this->expense->expense_number . ' — ₪' . number_format((float) $this->expense->amount, 2),
+            'message' => ($this->expense->category?->name ?? $this->expense->expense_number) . ' — ₪' . number_format((float) $this->expense->amount, 2),
             'expense_id' => $this->expense->id,
             'location_id' => $this->expense->location_id,
             'actor_id' => $this->actor->id,

@@ -338,6 +338,7 @@ class ProfitabilityService
                     ->where('sales_ledger_entries.reference_type', '=', 'expenses');
             })
             ->join('expense_categories', 'expense_categories.id', '=', 'expenses.expense_category_id')
+            ->where('expense_categories.classification', '!=', ExpenseCategoryType::Setup->value)
             ->whereIn('sales_ledger_entries.location_id', $ids)
             ->whereDate('sales_ledger_entries.entry_date', '>=', $from->toDateString())
             ->whereDate('sales_ledger_entries.entry_date', '<=', $to->toDateString())

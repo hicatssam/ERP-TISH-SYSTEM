@@ -61,8 +61,8 @@ class OperationalJournalService
             LedgerEntryType::PaymentReversal => [$this->customerCounter($entry), $this->treasuryCode($this->paymentMethod($entry))],
             LedgerEntryType::Refund => [$this->customerCounter($entry), $this->treasuryCode($this->paymentMethod($entry))],
             LedgerEntryType::EmployeeCollection => [$this->treasuryCode($this->paymentMethod($entry)), '1150'],
-            LedgerEntryType::Expense => ['6000', $this->expenseCounter($entry)],
-            LedgerEntryType::ExpenseReversal => [$this->expenseReversalCounter($entry), '6000'],
+            LedgerEntryType::Expense => [$this->expenseAccount($entry), $this->expenseCounter($entry)],
+            LedgerEntryType::ExpenseReversal => [$this->expenseReversalCounter($entry), $this->bookedExpenseAccount($entry)],
             default => [null, null],
         };
         if ($debit === null) {
@@ -122,7 +122,11 @@ class OperationalJournalService
 
     private function expenseCounter(SalesLedgerEntry $entry): string
     {
-        $id = Expense::query()->whereKey($entry->reference_id)->value('payment_method_id');
+        $expense = Expense::query()->findOrFail($entry->reference_id);
+        if ($expense->paid_by_owner) {
+            return '3000';
+        }
+        $id = $expense->payment_method_id;
 
         return $id ? $this->treasuryCode(PaymentMethod::withTrashed()->findOrFail($id)) : '2200';
     }
@@ -131,8 +135,28 @@ class OperationalJournalService
     {
         // Voiding a paid expense does not prove the money returned to the till.
         // Keep the original treasury outflow and recognize a recovery receivable.
-        return Expense::query()->whereKey($entry->reference_id)->value('payment_method_id')
-            ? '1160' : '2200';
+        // One written by mistake never left it, and the owner's own money is taken back at once.
+        $expense = Expense::query()->findOrFail($entry->reference_id);
+        if ($expense->entered_by_mistake || $expense->paid_by_owner) {
+            return $this->expenseCounter($entry);
+        }
+
+        return $expense->payment_method_id ? '1160' : '2200';
+    }
+
+    private function expenseAccount(SalesLedgerEntry $entry): string
+    {
+        return app(ExpenseAccountService::class)
+            ->for(Expense::query()->findOrFail($entry->reference_id)->category()->firstOrFail())->code;
+    }
+
+    /** A reversal leaves the account the expense was posted to, even if its kind has another one now. */
+    private function bookedExpenseAccount(SalesLedgerEntry $entry): string
+    {
+        $posted = SalesLedgerEntry::query()->where('idempotency_key', 'expense:'.$entry->reference_id.':post')->value('id');
+
+        return AccountingJournal::query()->where('source_type', 'sales_ledger_entries')->where('source_id', $posted)->first()
+            ?->lines()->where('debit', '>', 0)->first()?->account?->code ?? $this->expenseAccount($entry);
     }
 
     private function treasuryCode(PaymentMethod $method): string

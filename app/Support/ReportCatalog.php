@@ -20,6 +20,7 @@ class ReportCatalog
             'procurement' => ['title' => 'المشتريات والموردون وأعمار الديون', 'route' => 'procurement.reports.index', 'permission' => 'procurement.reports.view', 'group' => 'المشتريات'],
             'payroll' => ['title' => 'الرواتب ومراكز التكلفة', 'route' => 'payroll.reports.index', 'permission' => 'payroll.reports.view', 'group' => 'الموظفون'],
             'attendance' => ['title' => 'تقرير استثناءات الحضور', 'route' => 'hr.dashboard', 'permission' => 'hr.dashboard.view', 'group' => 'الموظفون'],
+            'expenses' => ['title' => 'المصروفات وتأسيس المشروع', 'route' => 'costing.expenses.index', 'permission' => 'expenses.view', 'module' => 'costing', 'group' => 'المالية'],
             'ledger' => ['title' => 'سجل الترحيلات المالية', 'route' => 'accounting.ledger.index', 'permission' => 'financial.reports.view', 'group' => 'المالية'],
             'statements' => ['title' => 'ميزان المراجعة وقائمة الدخل والمركز المالي', 'route' => 'accounting.books.statements', 'permission' => 'accounting.reports.view', 'group' => 'المالية'],
             'expiry' => ['title' => 'دفعات المخزون وتواريخ الصلاحية', 'route' => 'inventory.expiry.index', 'permission' => 'inventory.view', 'group' => 'المخزون'],

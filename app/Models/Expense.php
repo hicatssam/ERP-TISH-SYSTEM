@@ -16,6 +16,10 @@ class Expense extends Model
         'expense_number',
         'expense_category_id',
         'payment_method_id',
+        'paid_by_owner',
+        'cash_session_id',
+        'entered_by_mistake',
+        'request_key',
         'location_id',
         'financial_period_id',
         'amount',
@@ -43,6 +47,8 @@ class Expense extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'paid_by_owner' => 'boolean',
+            'entered_by_mistake' => 'boolean',
             'expense_date' => 'date',
             'status' => ExpenseStatus::class,
             'submitted_at' => 'datetime',
@@ -54,7 +60,8 @@ class Expense extends Model
     }
 
     public function category(): BelongsTo { return $this->belongsTo(ExpenseCategory::class, 'expense_category_id'); }
-    public function paymentMethod(): BelongsTo { return $this->belongsTo(PaymentMethod::class); }
+    public function paymentMethod(): BelongsTo { return $this->belongsTo(PaymentMethod::class)->withTrashed(); }
+    public function cashSession(): BelongsTo { return $this->belongsTo(CashSession::class); }
     public function location(): BelongsTo { return $this->belongsTo(Location::class); }
     public function financialPeriod(): BelongsTo { return $this->belongsTo(FinancialPeriod::class); }
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
@@ -72,6 +79,22 @@ class Expense extends Model
     public function statusValue(): string
     {
         return $this->status instanceof ExpenseStatus ? $this->status->value : (string) $this->status;
+    }
+
+    /** What went out of a cashier's drawer, waiting for the manager or not. A slip of the pen took nothing out. */
+    public function scopeTakenFromDrawer(Builder $query): Builder
+    {
+        return $query->whereNotNull('cash_session_id')->where('entered_by_mistake', false)
+            ->whereIn('status', [ExpenseStatus::Submitted, ExpenseStatus::Approved, ExpenseStatus::Posted, ExpenseStatus::Void]);
+    }
+
+    public function paidFrom(): string
+    {
+        return match (true) {
+            $this->paid_by_owner => 'من جيب صاحب المشروع',
+            $this->cash_session_id !== null => 'درج '.($this->cashSession?->employee?->full_name ?? 'الكاشير'),
+            default => $this->paymentMethod?->name_ar ?: ($this->paymentMethod?->name ?? 'غير محددة'),
+        };
     }
 
     public function isEditable(): bool

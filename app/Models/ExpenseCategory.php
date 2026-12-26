@@ -13,6 +13,7 @@ class ExpenseCategory extends Model
         'code',
         'name',
         'classification',
+        'accounting_account_id',
         'is_active',
         'is_system',
         'sort_order',
@@ -31,6 +32,11 @@ class ExpenseCategory extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    public function isSetup(): bool
+    {
+        return $this->classification === ExpenseCategoryType::Setup;
     }
 
     public function scopeActive(Builder $query): Builder

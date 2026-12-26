@@ -55,6 +55,12 @@
 @if($drift)
     <div class="alert alert-banner alert-banner-warning" style="margin-bottom:1rem">تنبيه تدقيق: تغيّرت حركة مصدر بعد إقفال اليوم. بقيت نسخة الإقفال كما هي؛ راجع القيود والعمليات اللاحقة، ولا تعتمد على إعادة الحساب لتغيير الإقفال التاريخي.</div>
 @endif
+@if(! $closed && $live['waiting_expenses'])
+    <div class="alert alert-banner alert-banner-warning" style="margin-bottom:1rem">
+        {{ $live['waiting_expenses'] }} مصروف طلع من الدرج وينتظر موافقتك قبل الإقفال.
+        @can('expenses.view')<a href="{{ route('costing.expenses.index') }}">فتح المصروفات</a>@endcan
+    </div>
+@endif
 @if($live['unclassified_expenses'] || $live['foreign_cash_supplier_payments'] || $live['unclassified_cash_payroll'] || $live['foreign_cash_payroll'])
     <div class="alert alert-banner alert-banner-warning" style="margin-bottom:1rem">
         بيانات تحتاج مراجعة قبل الإقفال:
@@ -108,7 +114,7 @@
         @endif
         <div class="form-group"><label class="form-label">النقد الفعلي المعدود *</label><input id="cashActual" type="number" name="actual_closing" step="0.01" min="0" value="{{ old('actual_closing') }}" class="form-input" required></div>
         <div class="form-group"><label class="form-label">سبب الفارق (إلزامي إن وجد)</label><input id="cashNote" name="note" class="form-input" maxlength="1000" value="{{ old('note') }}" placeholder="سبب الفارق إن وجد"></div>
-        <button class="btn btn-gold" @disabled($needsMissingDays || $live['unclassified_expenses'] || $live['foreign_cash_supplier_payments'] || $live['unclassified_cash_payroll'] || $live['foreign_cash_payroll'])>حفظ وإقفال اليوم</button>
+        <button class="btn btn-gold" @disabled($needsMissingDays || $live['waiting_expenses'] || $live['unclassified_expenses'] || $live['foreign_cash_supplier_payments'] || $live['unclassified_cash_payroll'] || $live['foreign_cash_payroll'])>حفظ وإقفال اليوم</button>
     </form>
     <p id="cashPreview" style="margin-top:.75rem"></p>
     @if($date === \App\Support\BusinessTime::today())<p style="margin-top:.75rem"><strong>أقفل اليوم بعد آخر بيع فقط: بعد الإقفال يتوقف الدفع النقدي حتى منتصف الليل.</strong></p>@endif

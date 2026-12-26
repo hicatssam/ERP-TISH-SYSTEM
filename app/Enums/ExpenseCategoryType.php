@@ -12,6 +12,7 @@ enum ExpenseCategoryType: string
     case Utilities = 'utilities';
     case Maintenance = 'maintenance';
     case Other = 'other';
+    case Setup = 'setup';
 
     public function label(): string
     {
@@ -24,6 +25,7 @@ enum ExpenseCategoryType: string
             self::Utilities => 'مرافق وخدمات',
             self::Maintenance => 'صيانة',
             self::Other => 'أخرى',
+            self::Setup => 'تأسيس المشروع',
         };
     }
 }

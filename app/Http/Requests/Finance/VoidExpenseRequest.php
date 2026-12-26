@@ -14,7 +14,8 @@ class VoidExpenseRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reason' => ['required', 'string', 'min:5', 'max:1500'],
+            'reason' => ['required', 'string', 'min:3', 'max:1500'],
+            'mistake' => ['nullable', 'boolean'],
         ];
     }
 }

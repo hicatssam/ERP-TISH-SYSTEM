@@ -68,7 +68,7 @@ class DailyCashReconciliationController extends Controller
             'unclassifiedExpenses' => $canClassify && ! $closed ? Expense::query()
                 ->where('location_id', $locationId)
                 ->where('expense_date', '>=', $date)->where('expense_date', '<', $nextDate)
-                ->whereIn('status', ['posted', 'void'])->whereNull('payment_method_id')
+                ->whereIn('status', ['posted', 'void'])->whereNull('payment_method_id')->where('paid_by_owner', false)
                 ->orderBy('id')->get() : collect(),
             'cashPaymentMethods' => $canClassify && ! $closed ? PaymentMethod::active()->orderBy('sort_order')->get() : collect(),
         ]);
@@ -173,6 +173,9 @@ class DailyCashReconciliationController extends Controller
             }
             $opening = $prior?->actual_closing ?? $data['opening_balance'];
             $live = $this->cash->forDay((int) $data['location_id'], $data['date']);
+            if ($live['waiting_expenses']) {
+                throw ValidationException::withMessages(['cash' => 'في مصروف طلع من الدرج وينتظر موافقة المدير. وافق عليه من صفحة المصروفات ثم أقفل اليوم.']);
+            }
             if ($live['unclassified_expenses'] || $live['foreign_cash_supplier_payments']
                 || $live['unclassified_cash_payroll'] || $live['foreign_cash_payroll']) {
                 throw ValidationException::withMessages([
