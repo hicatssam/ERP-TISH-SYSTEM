@@ -1677,7 +1677,20 @@ document.addEventListener('DOMContentLoaded',function(){
 
                     <div class="nav-section-title">الإنتاج والوصفات</div>
 
-                    @if($moduleEnabled('production'))
+                    @php
+                        // Making a sauce is one press on the stock pages; the long orders are listed while one of them is open.
+                        $prepares = \App\Http\Controllers\Inventory\PreparedMaterialController::allows(auth()->user());
+                        $longOrders = $moduleEnabled('production') && (! $prepares || $moduleEnabled('bakery')
+                            || \App\Models\ProductionOrder::query()->whereNotIn('status', ['completed', 'cancelled', 'rejected'])->exists());
+                    @endphp
+                    @if($prepares)
+                        <a href="{{ route('inventory.prepared') }}" class="nav-item {{ request()->routeIs('inventory.prepared*') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM9 21h6M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>
+                            <span>التحضير</span>
+                        </a>
+                    @endif
+
+                    @if($longOrders)
 
                     @can('production.view')
 
@@ -1737,7 +1750,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
                                 </svg>
 
-                                <span>الوصفات وBOM</span>
+                                <span>الوصفات</span>
 
                             </a>
 

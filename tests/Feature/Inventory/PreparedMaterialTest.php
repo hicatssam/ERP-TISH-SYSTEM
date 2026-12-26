@@ -158,4 +158,16 @@ class PreparedMaterialTest extends TestCase
         }
         $this->assertSame([1, 1], [ProductionOrder::query()->count(), Recipe::query()->where('product_id', $this->sauce->id)->count()]);
     }
+
+    #[Test]
+    public function the_menu_names_one_way_of_making_until_a_long_order_is_open(): void
+    {
+        Permission::findOrCreate('production.view', 'web');
+        $this->mix();
+        $this->made(5)->assertSessionHasNoErrors();
+        $orders = 'href="'.route('production.orders.index').'"';
+        $this->get(route('inventory.prepared'))->assertOk()->assertDontSee($orders, false);
+        ProductionOrder::query()->update(['status' => 'released']);
+        $this->get(route('inventory.prepared'))->assertOk()->assertSee($orders, false);
+    }
 }
