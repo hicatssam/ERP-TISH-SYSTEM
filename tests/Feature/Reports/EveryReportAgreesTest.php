@@ -233,8 +233,64 @@ class EveryReportAgreesTest extends TestCase
 
         // A dish without a cost makes the profit look better than it is, and both pages say so.
         OrderItem::query()->orderBy('id')->first()->update(['cost_snapshotted_at' => null]);
-        $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()->assertSee('تقديري');
-        $this->get(route('accounting.books.statements', ['from' => '2026-12-01', 'to' => '2026-12-31']))->assertOk()->assertSee('بلا كلفة مسجّلة');
+        $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()
+            ->assertSee('غير معروف، الكلفة ناقصة')->assertDontSee('79.00')->assertDontSee('نفس رقم قائمة الدخل');
+        $this->get(route('accounting.books.statements', ['from' => '2026-12-01', 'to' => '2026-12-31']))->assertOk()
+            ->assertSee('بلا كلفة مسجّلة')->assertSee('غير معروف، الكلفة ناقصة')->assertDontSee('صافي نتيجة الفترة');
+    }
+
+    private function costInBooks(): float
+    {
+        return round((float) DB::table('accounting_journal_lines as line')->join('accounting_accounts as account', 'account.id', '=', 'line.accounting_account_id')
+            ->where('account.code', '5000')->sum(DB::raw('line.debit - line.credit')), 2);
+    }
+
+    #[Test]
+    public function the_books_hold_every_known_cost_even_when_a_dish_of_the_order_has_none(): void
+    {
+        DB::table('inventories')->where('product_id', $this->dishes[1]->id)->update(['unit_cost' => 0]);
+        $this->at('2026-12-10 12:00');
+        $order = $this->sale();                                             // two dishes at 4, one without a cost
+        $this->assertSame(8.0, $this->costInBooks());
+
+        $page = $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()
+            ->assertSee('غير معروف، الكلفة ناقصة')->assertDontSee('غير مسجّلة بالدفاتر');
+        // The statement takes no coming day, so the link stops at today.
+        $page->assertSee(route('accounting.books.statements', ['from' => '2026-12-01', 'to' => '2026-12-10']));
+        $this->assertSame([8.0, 8.0], [(float) $page->viewData('summary')['cogs'], (float) $page->viewData('summary')['books']['cost']]);
+
+        // Correcting the order moves only the cost that is known, and cancelling it takes exactly that back.
+        $this->correct($order, 25, ['items' => [['id' => $order->items()->orderBy('id')->first()->id, 'quantity' => 1]], 'settle_via' => $this->cash->id.':0']);
+        $this->assertSame(4.0, $this->costInBooks());
+        $second = $this->sale();
+        $this->assertSame(12.0, $this->costInBooks());
+        $this->actingAs($this->cashier->fresh())->postJson(route('orders.cancel', $second), ['cancellation_reason' => 'غيّر رأيه', 'expected_refund' => 35,
+            'refund_confirmed' => 1, 'refund_via' => [$second->payments()->sole()->id => $this->cash->id.':0'], 'stock_disposition' => 'waste'])->assertOk();
+        $this->assertSame(4.0, $this->costInBooks());
+    }
+
+    #[Test]
+    public function a_known_cost_that_missed_the_books_is_posted_once_from_the_profit_page(): void
+    {
+        $this->at('2026-12-10 12:00');
+        $this->sale();
+        $this->sale();
+        $journals = DB::table('accounting_journals')->where('source_type', 'order_costs');
+        DB::table('accounting_journal_lines')->whereIn('accounting_journal_id', (clone $journals)->pluck('id'))->delete();
+        $journals->delete();                                                // as orders were left before
+        $this->at('2026-12-20 12:00');
+        $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()->assertSee('₪24.00 معروفة، لكنها غير مسجّلة بالدفاتر');
+
+        $viewer = $this->person('محاسب الأصناف');
+        $viewer->givePermissionTo(Permission::findOrCreate('costing.view', 'web'));
+        $this->actingAs($viewer)->post(route('costing.post-costs'), self::DECEMBER)->assertForbidden();
+        $this->assertSame(0.0, $this->costInBooks());
+
+        $this->actingAs($this->admin)->post(route('costing.post-costs'), self::DECEMBER)->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('costing.post-costs'), self::DECEMBER)->assertRedirect();
+        $this->assertSame(24.0, $this->costInBooks());
+        $this->assertSame(['2026-12-10'], DB::table('accounting_journals')->where('source_type', 'order_costs')->pluck('entry_date')->map(fn ($day) => substr($day, 0, 10))->unique()->values()->all());
+        $this->get(route('costing.profitability', self::DECEMBER))->assertOk()->assertDontSee('غير مسجّلة بالدفاتر')->assertSee('نفس رقم قائمة الدخل');
     }
 
     #[Test]

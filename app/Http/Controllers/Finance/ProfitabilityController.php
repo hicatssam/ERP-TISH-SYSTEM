@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Order;
 use App\Services\ActivityLogger;
 use App\Services\Finance\CostingService;
+use App\Services\Finance\GeneralLedgerIntegrationService;
 use App\Services\Finance\ProfitabilityService;
 use App\Support\BusinessTime;
 use Carbon\Carbon;
@@ -47,6 +48,7 @@ class ProfitabilityController extends Controller
 
         return view('finance.profitability.index', [
             'summary' => $summary,
+            'unpostedCost' => (float) $this->profitability->unpostedCosts($locationIds, $from->toDateString(), $to->toDateString())->sum(),
             'products' => $this->profitability->products($locationIds, $from, $to),
             'locationBreakdown' => $this->profitability->locations($locationIds, $from, $to),
             'expenseBreakdown' => $this->profitability->expensesByCategory($locationIds, $from, $to),
@@ -120,6 +122,33 @@ class ProfitabilityController extends Controller
             'success',
             "تم فحص {$ordersChecked} طلب، واسترجاع تكلفة {$done} سطر من حركات المخزون. بقي {$missing} سطر بلا تكلفة موثوقة."
         );
+    }
+
+    /** Bring the known cost of the period's sales into the books. */
+    public function postCosts(Request $request, GeneralLedgerIntegrationService $ledger): RedirectResponse
+    {
+        abort_unless($request->user()->can('costing.backfill'), 403);
+        $data = $request->validate([
+            'location_id' => ['nullable', 'integer', 'exists:locations,id'],
+            'date_from' => ['required', 'date_format:Y-m-d'],
+            'date_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+        ]);
+
+        $orders = $this->profitability->unpostedCosts($this->locationIds($request), $data['date_from'], $data['date_to'])->keys();
+        $amount = round($orders->sum(fn (int $id): float => $ledger->postMissingOrderCost($id, $request->user())), 2);
+
+        ActivityLogger::log(
+            userId: $request->user()->id,
+            action: 'costing.costs_posted',
+            module: 'costing',
+            recordType: 'orders',
+            recordId: null,
+            oldValues: null,
+            newValues: ['orders' => $orders->count(), 'amount' => $amount],
+            metadata: $data,
+        );
+
+        return back()->with('success', 'تم تسجيل كلفة ₪'.number_format($amount, 2)." لـ {$orders->count()} طلب بالدفاتر.");
     }
 
     private function locationIds(Request $request)

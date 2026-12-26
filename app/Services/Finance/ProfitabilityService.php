@@ -68,6 +68,14 @@ class ProfitabilityService
             ->whereRaw('NOT '.self::COSTED)->count('order_items.id');
     }
 
+    /** Known cost of what was sold in the period that the books do not hold. */
+    public function unpostedCosts(Collection|array $locationIds, string $from, string $to): Collection
+    {
+        return app(GeneralLedgerIntegrationService::class)->unpostedOrderCosts(
+            $this->costedItemsQuery($this->normalizeLocationIds($locationIds), $from, $to)->select('orders.id')
+        );
+    }
+
     public function summary(Collection|array $locationIds, CarbonInterface $from, CarbonInterface $to): array
     {
         $ids = $this->normalizeLocationIds($locationIds);

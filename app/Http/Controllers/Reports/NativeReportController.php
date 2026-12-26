@@ -146,7 +146,8 @@ class NativeReportController extends Controller
                 ]))];
 
             case 'statements':
-                $d = app(AccountingBooksController::class)->reportData($request)['report'];
+                $data = app(AccountingBooksController::class)->reportData($request);
+                $d = $data['report'];
                 return [
                     $this->section('ميزان المراجعة', ['الكود', 'الحساب', 'افتتاحي مدين', 'افتتاحي دائن', 'حركة مدين', 'حركة دائن', 'ختامي مدين', 'ختامي دائن'], collect($d['rows'])->map(fn ($r) => [
                         $r['account']->code, $r['account']->name,
@@ -162,7 +163,8 @@ class NativeReportController extends Controller
                         ->filter(fn ($r) => in_array($r['account']->type, ['revenue', 'expense'], true))
                         ->map(fn ($r) => [$r['account']->code . ' · ' . $r['account']->name, $r['account']->type,
                             ($r['account']->type === 'revenue' ? $r['period_credit'] - $r['period_debit'] : $r['period_debit'] - $r['period_credit']) / 100, $d['currency']->code])),
-                    $this->section('قائمة الدخل', ['الإيرادات', 'المصروفات', 'الصافي', 'العملة'], [[
+                    $this->section($data['linesWithoutCost'] > 0 ? 'قائمة الدخل (صافي الربح غير معروف، الكلفة ناقصة)' : 'قائمة الدخل',
+                        ['الإيرادات', 'المصروفات', $data['linesWithoutCost'] > 0 ? 'الفرق المسجّل بالدفاتر' : 'الصافي', 'العملة'], [[
                         $d['income']['revenue'] / 100, $d['income']['expenses'] / 100, $d['income']['net'] / 100, $d['currency']->code,
                     ]]),
                     $this->section('المركز المالي', ['الأصول', 'الالتزامات', 'حقوق الملكية', 'الأرباح المتراكمة', 'الالتزامات وحقوق الملكية', 'فرق التوازن', 'العملة'], [[

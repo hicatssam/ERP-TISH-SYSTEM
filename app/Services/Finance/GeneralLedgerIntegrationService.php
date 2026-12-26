@@ -338,14 +338,10 @@ class GeneralLedgerIntegrationService
             "عكس حركة صندوق #{$movement->id}", $actor);
     }
 
-    /** Post complete frozen inventory cost; never invent missing unit costs. */
+    /** Post the frozen cost of the dishes that have one; a dish without a cost adds nothing and is reported as missing. */
     public function orderCost(Order $order, User $actor): void
     {
-        $items = $order->items()->get();
-        if ($items->isEmpty() || $items->contains(fn ($item) => ! $item->cost_snapshotted_at)) {
-            return;
-        }
-        $cost = round((float) $items->sum('cost_total_snapshot'), 2);
+        $cost = $this->knownCost($order);
         if ($cost <= 0) {
             return;
         }
@@ -353,6 +349,59 @@ class GeneralLedgerIntegrationService
             \App\Support\BusinessTime::today(), $cost, '5000', '1200', "تكلفة طلب {$order->order_number}", $actor);
     }
 
+    private function knownCost(Order $order): float
+    {
+        return round((float) $order->items()->whereNotNull('cost_snapshotted_at')->sum('cost_total_snapshot'), 2);
+    }
+
+    /**
+     * Known cost of the given orders that never reached the books.
+     *
+     * @param \Illuminate\Database\Query\Builder|\Illuminate\Database\Eloquent\Builder|array<int> $orderIds
+     * @return \Illuminate\Support\Collection<int, float> order id => amount
+     */
+    public function unpostedOrderCosts($orderIds): \Illuminate\Support\Collection
+    {
+        if (! Schema::hasTable('accounting_journals')) {
+            return collect();
+        }
+        $posted = DB::table('accounting_journals as journal')
+            ->join('accounting_journal_lines as line', 'line.accounting_journal_id', '=', 'journal.id')
+            ->join('accounting_accounts as account', 'account.id', '=', 'line.accounting_account_id')
+            ->where('account.code', '5000')
+            ->where(fn ($q) => $q->whereIn('journal.source_type', ['order_costs', 'order_cost_cancellations', 'order_waste'])
+                ->orWhere('journal.source_type', 'like', 'order_cost_adjust_%'))
+            ->groupBy('journal.source_id')
+            ->selectRaw('journal.source_id as order_id, SUM(line.debit - line.credit) as amount');
+
+        return DB::table('order_items as item')
+            ->leftJoinSub($posted, 'posted', 'posted.order_id', '=', 'item.order_id')
+            ->whereIn('item.order_id', $orderIds)->whereNotNull('item.cost_snapshotted_at')
+            ->groupBy('item.order_id', 'posted.amount')
+            ->selectRaw('item.order_id, SUM(item.cost_total_snapshot) as known, COALESCE(posted.amount, 0) as posted')
+            ->get()->mapWithKeys(fn ($row): array => [(int) $row->order_id => round((float) $row->known - (float) $row->posted, 2)])
+            ->filter(fn (float $amount): bool => $amount >= 0.01);
+    }
+
+    /** Post what unpostedOrderCosts() finds for one order, in the month it was sold while that month is open. */
+    public function postMissingOrderCost(int $orderId, User $actor): float
+    {
+        return DB::transaction(function () use ($orderId, $actor): float {
+            $order = Order::query()->whereIn('status', ['confirmed', 'completed'])->lockForUpdate()->find($orderId);
+            $amount = $order ? (float) $this->unpostedOrderCosts([$orderId])->get($orderId, 0) : 0.0;
+            if ($amount <= 0 || ! $this->ready()) {
+                return 0.0;
+            }
+            $day = \App\Support\BusinessTime::localDate($order->confirmed_at ?? $order->created_at);
+            $open = FinancialPeriod::query()->whereDate('start_date', '<=', $day)->whereDate('end_date', '>=', $day)
+                ->where('status', 'open')->exists();
+            $this->post($this->hasJournal('order_costs', $orderId) ? 'order_cost_adjust_'.Str::uuid() : 'order_costs',
+                $orderId, (int) $order->location_id, $open ? $day : \App\Support\BusinessTime::today(),
+                $amount, '5000', '1200', "تكلفة طلب {$order->order_number}", $actor);
+
+            return $amount;
+        });
+    }
 
     // TISH-APPEND-V36
     public function appendPosCost(
@@ -400,11 +449,7 @@ class GeneralLedgerIntegrationService
         if (! $this->hasJournal('order_costs', $order->id)) {
             return;
         }
-        $items = $order->items()->get();
-        if ($items->isEmpty() || $items->contains(fn ($item) => ! $item->cost_snapshotted_at)) {
-            throw ValidationException::withMessages(['cost' => 'تكلفة أحد بنود الطلب المعدل غير معروفة.']);
-        }
-        $delta = round((float) $items->sum('cost_total_snapshot') - $previous, 2);
+        $delta = round($this->knownCost($order) - $previous, 2);
         if (abs($delta) < 0.005) {
             return;
         }

@@ -34,22 +34,23 @@
 </div></div>
 <div class="dashboard-row">
     <div class="card"><div class="card-header"><span class="card-title">قائمة الدخل · {{ $from }} إلى {{ $to }}</span></div><div class="card-body">
-        <div class="table-wrap"><table class="data-table"><tbody>
-            @foreach($report['rows'] as $row)@if($row['account']->type === 'revenue')<tr><td>{{ $row['account']->code }} · {{ $row['account']->name }}</td><td>{{ number_format(($row['period_credit'] - $row['period_debit']) / 100, 2) }}</td></tr>@endif @endforeach
-            <tr><th>مجموع الإيرادات</th><th>{{ number_format($report['income']['revenue'] / 100, 2) }}</th></tr>
-            @foreach($report['rows'] as $row)@if($row['account']->type === 'expense')<tr><td>{{ $row['account']->code }} · {{ $row['account']->name }}</td><td>{{ number_format(($row['period_debit'] - $row['period_credit']) / 100, 2) }}</td></tr>@endif @endforeach
-            <tr><th>مجموع المصروفات</th><th>{{ number_format($report['income']['expenses'] / 100, 2) }}</th></tr>
-            <tr><th>صافي نتيجة الفترة</th><th>{{ number_format($report['income']['net'] / 100, 2) }} {{ $report['currency']->code }}</th></tr>
+        <div class="table-wrap"><table class="data-table" style="display:table;width:100%;min-width:0"><tbody>
+            @foreach($report['rows'] as $row)@if($row['account']->type === 'revenue')<tr><td>{{ $row['account']->code }} · {{ $row['account']->name }}</td><td><span dir="ltr">{{ number_format(($row['period_credit'] - $row['period_debit']) / 100, 2) }}</span></td></tr>@endif @endforeach
+            <tr><th>مجموع الإيرادات</th><th><span dir="ltr">{{ number_format($report['income']['revenue'] / 100, 2) }}</span></th></tr>
+            @foreach($report['rows'] as $row)@if($row['account']->type === 'expense')<tr><td>{{ $row['account']->code }} · {{ $row['account']->name }}</td><td><span dir="ltr">{{ number_format(($row['period_debit'] - $row['period_credit']) / 100, 2) }}</span></td></tr>@endif @endforeach
+            <tr><th>مجموع المصروفات</th><th><span dir="ltr">{{ number_format($report['income']['expenses'] / 100, 2) }}</span></th></tr>
+            <tr><th>{{ $linesWithoutCost > 0 ? 'الفرق المسجّل بالدفاتر' : 'صافي نتيجة الفترة' }}</th><th><span dir="ltr">{{ number_format($report['income']['net'] / 100, 2) }} {{ $report['currency']->code }}</span></th></tr>
+            @if($linesWithoutCost > 0)<tr><th>صافي الربح</th><th>غير معروف، الكلفة ناقصة</th></tr>@endif
         </tbody></table></div>
-        @if($linesWithoutCost > 0)<p class="page-subheading" style="margin-top:.5rem">في {{ number_format($linesWithoutCost) }} سطر مبيعات بلا كلفة مسجّلة، فالربح الحقيقي أقل من هذا الرقم.</p>@endif
+        @if($linesWithoutCost > 0)<p class="page-subheading" style="margin-top:.5rem">في {{ number_format($linesWithoutCost) }} سطر مبيعات بلا كلفة مسجّلة، فالفرق المسجّل أعلى من الربح الحقيقي.</p>@endif
     </div></div>
-    <div class="card"><div class="card-header"><span class="card-title">المركز المالي · حتى {{ $to }}</span></div><div class="card-body"><div class="table-wrap"><table class="data-table"><tbody>
-        <tr><th>الأصول</th><th>{{ number_format($report['position']['assets'] / 100, 2) }}</th></tr>
-        <tr><td>الالتزامات</td><td>{{ number_format($report['position']['liabilities'] / 100, 2) }}</td></tr>
-        <tr><td>حقوق الملكية في الدفتر</td><td>{{ number_format($report['position']['equity'] / 100, 2) }}</td></tr>
-        <tr><td>الأرباح أو الخسائر التراكمية في الدفتر</td><td>{{ number_format($report['position']['cumulative_earnings'] / 100, 2) }}</td></tr>
-        <tr><th>الالتزامات وحقوق الملكية والنتيجة</th><th>{{ number_format($report['position']['liabilities_and_equity'] / 100, 2) }}</th></tr>
-        <tr><th>الفرق المحاسبي</th><th>{{ number_format($report['position']['difference'] / 100, 2) }}</th></tr>
+    <div class="card"><div class="card-header"><span class="card-title">المركز المالي · حتى {{ $to }}</span></div><div class="card-body"><div class="table-wrap"><table class="data-table" style="display:table;width:100%;min-width:0"><tbody>
+        <tr><th>الأصول</th><th><span dir="ltr">{{ number_format($report['position']['assets'] / 100, 2) }}</span></th></tr>
+        <tr><td>الالتزامات</td><td><span dir="ltr">{{ number_format($report['position']['liabilities'] / 100, 2) }}</span></td></tr>
+        <tr><td>حقوق الملكية في الدفتر</td><td><span dir="ltr">{{ number_format($report['position']['equity'] / 100, 2) }}</span></td></tr>
+        <tr><td>الأرباح أو الخسائر التراكمية في الدفتر</td><td><span dir="ltr">{{ number_format($report['position']['cumulative_earnings'] / 100, 2) }}</span></td></tr>
+        <tr><th>الالتزامات وحقوق الملكية والنتيجة</th><th><span dir="ltr">{{ number_format($report['position']['liabilities_and_equity'] / 100, 2) }}</span></th></tr>
+        <tr><th>الفرق المحاسبي</th><th><span dir="ltr">{{ number_format($report['position']['difference'] / 100, 2) }}</span></th></tr>
     </tbody></table></div></div></div>
 </div>
 @include('finance.accounting.partials.raw-material-ledger-summary')

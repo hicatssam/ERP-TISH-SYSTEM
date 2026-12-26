@@ -24,6 +24,10 @@ Route::middleware([
             ->middleware('can:costing.backfill')
             ->name('backfill');
 
+        Route::post('/profitability/post-costs', [ProfitabilityController::class, 'postCosts'])
+            ->middleware('can:costing.backfill')
+            ->name('post-costs');
+
         Route::get('/expenses', [ExpenseController::class, 'index'])
             ->middleware('can:expenses.view')
             ->name('expenses.index');

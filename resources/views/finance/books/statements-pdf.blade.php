@@ -64,10 +64,11 @@
                     @endif
                 @endforeach
                 <tr><th>مجموع المصروفات</th><th>{{ number_format($report['income']['expenses'] / 100, 2) }}</th></tr>
-                <tr><th>صافي نتيجة الفترة</th><th>{{ number_format($report['income']['net'] / 100, 2) }} {{ $report['currency']->code }}</th></tr>
+                <tr><th>{{ $linesWithoutCost > 0 ? 'الفرق المسجّل بالدفاتر' : 'صافي نتيجة الفترة' }}</th><th>{{ number_format($report['income']['net'] / 100, 2) }} {{ $report['currency']->code }}</th></tr>
+                @if($linesWithoutCost > 0)<tr><th>صافي الربح</th><th>غير معروف، الكلفة ناقصة</th></tr>@endif
             </tbody>
         </table>
-        @if($linesWithoutCost > 0)<p class="page-subheading" style="margin-top:.5rem">في {{ number_format($linesWithoutCost) }} سطر مبيعات بلا كلفة مسجّلة، فالربح الحقيقي أقل من هذا الرقم.</p>@endif
+        @if($linesWithoutCost > 0)<p class="page-subheading" style="margin-top:.5rem">في {{ number_format($linesWithoutCost) }} سطر مبيعات بلا كلفة مسجّلة، فالفرق المسجّل أعلى من الربح الحقيقي.</p>@endif
     </section>
 
     <section class="print-section">
