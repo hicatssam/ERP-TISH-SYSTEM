@@ -4,17 +4,23 @@ namespace App\Services\Restaurant;
 
 use App\Models\CashSession;
 use App\Models\EmployeeSelfAttendanceRequest;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\Invoice;
 use App\Models\Location;
 use App\Models\Order;
+use App\Models\PaymentMethod;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\AttendanceFeatureService;
 use App\Services\EmployeeSelfAttendanceService;
 use App\Services\Finance\CashSessionService;
+use App\Services\Finance\ExpenseWorkflowService;
+use App\Support\BusinessTime;
 use App\Support\CashSessionPermissions;
 use App\Support\PosInvoiceAccess;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -25,14 +31,17 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  */
 final class PosShiftService
 {
+    public const SPEND = 'restaurant_pos.drawer_expense';
+
     public function __construct(
         private readonly AttendanceFeatureService $features,
         private readonly EmployeeSelfAttendanceService $attendance,
         private readonly CashSessionService $cash,
+        private readonly ExpenseWorkflowService $expenses,
     ) {
     }
 
-    /** @return array{available: bool, working: bool, since: ?string, asks_opening: bool, asks_closing: bool} */
+    /** @return array{available: bool, working: bool, since: ?string, asks_opening: bool, asks_closing: bool, may_spend: bool, spent: float} */
     public function state(User $user): array
     {
         $employee = $user->employee;
@@ -47,7 +56,48 @@ final class PosShiftService
             'since' => $since?->copy()->timezone('Asia/Gaza')->format('Y-m-d H:i'),
             'asks_opening' => ! $session && $this->maySell($user, 'open_own'),
             'asks_closing' => $session !== null && $user->can('close', $session),
+            'may_spend' => $session !== null && $this->maySpend($user),
+            'spent' => $session ? round((float) Expense::query()->where('cash_session_id', $session->id)->takenFromDrawer()->sum('amount'), 2) : 0.0,
         ];
+    }
+
+    public function maySpend(User $user): bool
+    {
+        return $user->isAdmin() || $user->checkPermissionTo(self::SPEND, 'web') || $user->can('expenses.create');
+    }
+
+    /** What can be paid from a drawer: neither salaries nor setting the project up. */
+    public function spendingKinds(): Collection
+    {
+        return ExpenseCategory::query()->active()->whereNotIn('classification', ['setup', 'payroll'])
+            ->orderBy('sort_order')->orderBy('name')->get(['id', 'name']);
+    }
+
+    /** @return string what happened, for the cashier */
+    public function expense(User $user, Location $location, array $data): string
+    {
+        abort_unless($this->maySpend($user), 403, 'لا تمتلك صلاحية تسجيل مصروف من الدرج.');
+        $kind = $this->spendingKinds()->firstWhere('id', (int) $data['expense_category_id']);
+        $session = $this->cash->activeFor($user->employee);
+        $cash = PaymentMethod::query()->active()->where('type', 'cash')->orderBy('sort_order')->orderBy('id')->first();
+        if (! $kind || ! $cash) {
+            throw ValidationException::withMessages(['expense_category_id' => 'اختر نوع المصروف.']);
+        }
+        if (! $session) {
+            throw ValidationException::withMessages(['amount' => 'افتح ورديتك أولًا حتى ينخصم المصروف من درجك.']);
+        }
+        $expense = $this->expenses->record([
+            'location_id' => $location->id,
+            'expense_category_id' => $kind->id,
+            'payment_method_id' => $cash->id,
+            'cash_session_id' => $session->id,
+            'amount' => $data['amount'],
+            'expense_date' => BusinessTime::today(),
+            'description' => trim((string) ($data['description'] ?? '')) ?: $kind->name,
+            'request_key' => $data['request_key'],
+        ], $user);
+
+        return $expense->statusValue() === 'posted' ? 'تم تسجيل المصروف وخصمه من درجك.' : 'تم خصمه من درجك، ووصل المدير للموافقة.';
     }
 
     /** Unpaid invoices of the branch, whoever sold them. Sales on a customer's account are not waiting for a shift. */

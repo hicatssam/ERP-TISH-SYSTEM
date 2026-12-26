@@ -178,6 +178,8 @@ Route::middleware([
                 ->middleware('throttle:20,1,pos-shift')->name('pos.shift.start');
             Route::post('/pos/shift/end', [\App\Http\Controllers\Restaurant\PosShiftController::class, 'end'])
                 ->middleware('throttle:20,1,pos-shift')->name('pos.shift.end');
+            Route::post('/pos/shift/expense', [\App\Http\Controllers\Restaurant\PosShiftController::class, 'expense'])
+                ->middleware('throttle:20,1,pos-shift')->name('pos.shift.expense');
 
             Route::get('/pos/sale-status/{token}', [RestaurantPosController::class, 'saleStatus'])
                 ->whereUuid('token')->name('pos.sale-status');

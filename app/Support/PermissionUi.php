@@ -493,6 +493,7 @@ class PermissionUi
             'restaurant_pos.invoice.print' => 'طباعة فاتورة العميل',
             'restaurant_pos.invoice.correct' => 'تصحيح فاتورة مدفوعة (للمدير)',
             'restaurant_pos.invoice.combined_print' => 'طباعة الفاتورة والمطبخ معاً',
+            'restaurant_pos.drawer_expense' => 'تسجيل مصروف من الدرج (ينتظر موافقة المدير)',
             'restaurant_pos.receipts.search' => 'البحث عن الفواتير السابقة',
             'restaurant_pos.discount.percentage' => 'إضافة خصم بنسبة مئوية',
             'restaurant_pos.discount.fixed' => 'إضافة خصم بقيمة ثابتة',
@@ -574,7 +575,7 @@ class PermissionUi
                 'الطلبات والمسودات' => ['orders.create', 'orders.confirm', 'orders.complete', 'orders.recent', 'orders.details', 'drafts.view', 'drafts.update', 'drafts.remove_items', 'drafts.cancel', 'drafts.update_others', 'drafts.save_local', 'drafts.restore_local', 'drafts.delete_local', 'followup.view', 'qr.view'],
                 'المطبخ والطباعة' => ['kitchen.dispatch', 'kitchen.view_queued', 'kitchen.cancel_line', 'kitchen.serve', 'kitchen.print', 'invoice.print', 'invoice.correct', 'invoice.combined_print', 'receipts.search'],
                 'الخصومات' => ['discount.percentage', 'discount.fixed', 'discount.approve'],
-                'الدفع والتحصيل' => ['payments.cash', 'payments.electronic', 'payments.split', 'payments.partial', 'payments.pickup', 'payments.credit', 'transfers.collect', 'payments.approve', 'payments.reject', 'payments.proofs.view'],
+                'الدفع والتحصيل' => ['payments.cash', 'payments.electronic', 'payments.split', 'payments.partial', 'payments.pickup', 'payments.credit', 'transfers.collect', 'payments.approve', 'payments.reject', 'payments.proofs.view', 'drawer_expense'],
                 'الطاولات والعملاء والأصناف' => ['tables.account', 'tables.transfer', 'tables.transfer_occupied', 'customers.create', 'availability.manage'],
             ],
             'cake_orders' => [

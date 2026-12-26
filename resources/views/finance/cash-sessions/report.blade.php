@@ -25,6 +25,7 @@ button{padding:10px 22px;background:#861337;color:white;border:0;border-radius:6
 <tr><th>الرصيد الافتتاحي</th><td>{{ number_format((float)$session->opening_balance,2) }} ₪</td></tr>
 <tr><th>المقبوض نقدًا</th><td>{{ number_format((float)$session->cash_received,2) }} ₪</td></tr>
 <tr><th>المرتجعات النقدية</th><td>{{ number_format((float)$session->cash_refunds,2) }} ₪</td></tr>
+<tr><th>مصاريف من الدرج</th><td>{{ number_format((float)$session->cash_expenses,2) }} ₪</td></tr>
 <tr><th>الرصيد المتوقع</th><td>{{ number_format((float)$session->expected_cash,2) }} ₪</td></tr>
 <tr><th>الرصيد الفعلي</th><td>{{ number_format((float)$session->actual_cash,2) }} ₪</td></tr>
 <tr><th>العجز أو الزيادة</th><td>{{ number_format((float)$session->variance,2) }} ₪</td></tr>

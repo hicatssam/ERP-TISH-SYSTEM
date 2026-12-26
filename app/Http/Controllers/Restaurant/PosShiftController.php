@@ -48,10 +48,25 @@ final class PosShiftController extends Controller
             'messages' => $done['messages'],
             'closed' => $done['session'] ? [
                 'expected' => (float) $done['session']->expected_cash,
+                'expenses' => (float) $done['session']->cash_expenses,
                 'actual' => (float) $done['session']->actual_cash,
                 'variance' => (float) $done['session']->variance,
             ] : null,
         ]);
+    }
+
+    /** Money the cashier takes out of the drawer for something small; the manager agrees to it afterwards. */
+    public function expense(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'max:99999.99', 'decimal:0,2'],
+            'expense_category_id' => ['required', 'integer'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'request_key' => ['required', 'uuid'],
+        ], ['amount.*' => 'اكتب المبلغ.', 'expense_category_id.*' => 'اختر نوع المصروف.']);
+        $location = $this->location($request);
+
+        return $this->answer($request, $location, ['message' => $this->shifts->expense($request->user(), $location, $data)]);
     }
 
     private function location(Request $request): Location
