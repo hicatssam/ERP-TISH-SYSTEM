@@ -9,6 +9,7 @@ use App\Models\RestaurantTable;
 use App\Models\KitchenTicket;
 use App\Services\ModuleService;
 use App\Services\Restaurant\RestaurantContextService;
+use App\Support\BusinessTime;
 use Illuminate\Http\Request;
 
 class RestaurantDashboardController extends Controller
@@ -48,10 +49,11 @@ class RestaurantDashboardController extends Controller
                 ->count();
         }
 
+        [$dayStart, $dayEnd] = BusinessTime::dayBounds(BusinessTime::today());
         $todayOrders = Order::query()
             ->where('location_id', $location->id)
             ->whereNotNull('restaurant_service_type')
-            ->whereDate('created_at', today());
+            ->where('created_at', '>=', $dayStart)->where('created_at', '<', $dayEnd);
 
         $todayOrderCount = (clone $todayOrders)->count();
 

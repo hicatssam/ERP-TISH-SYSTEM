@@ -39,7 +39,7 @@
 
             <div class="form-group">
                 <label class="form-label">التاريخ</label>
-                <input type="date" name="date" class="form-input" value="{{ $date }}" max="{{ now()->toDateString() }}">
+                <input type="date" name="date" class="form-input" value="{{ $date }}" max="{{ \App\Support\BusinessTime::today() }}">
             </div>
 
             <button type="submit" class="btn btn-gold">عرض التقرير</button>

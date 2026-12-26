@@ -50,7 +50,7 @@ PROMPT;
             'previous_focus' => $previous['focus'] ?? null,
             'previous_question' => $previous['question'] ?? null,
             'allowed_intents' => $allowedIntents,
-            'today' => today()->toDateString(),
+            'today' => \App\Support\BusinessTime::today(),
         ], JSON_UNESCAPED_UNICODE);
         $schema = [
             'type' => 'object',

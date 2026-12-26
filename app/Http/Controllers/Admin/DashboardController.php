@@ -16,6 +16,8 @@ use App\Models\RestaurantTable;
 use App\Models\SpecialCakeOrder;
 use App\Models\StockRequest;
 use App\Services\ModuleService;
+use App\Support\BusinessTime;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +30,8 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         $now = now();
-        $today = $now->toDateString();
+        // The restaurant's day, as in the reports. The server's own day ends at another hour.
+        [$dayStart, $dayEnd] = BusinessTime::dayBounds(BusinessTime::today());
         $monthStart = $now->copy()->startOfMonth();
 
         /** @var ModuleService $modules */
@@ -162,7 +165,7 @@ class DashboardController extends Controller
         ) {
             $stats['orders_today'] = Order::query()
                 ->whereIn('location_id', $baseLocationIds->all())
-                ->whereDate('created_at', $today)
+                ->where('created_at', '>=', $dayStart)->where('created_at', '<', $dayEnd)
                 ->where('status', '!=', 'cancelled')
                 ->count();
         }
@@ -183,7 +186,7 @@ class DashboardController extends Controller
                 ->where('status', 'active');
 
             $stats['sales_today'] = (float) (clone $invoiceQuery)
-                ->whereDate('issued_at', $today)
+                ->where('issued_at', '>=', $dayStart)->where('issued_at', '<', $dayEnd)
                 ->sum('total_amount');
 
             $stats['net_sales_month'] = (float) (clone $invoiceQuery)
@@ -216,35 +219,24 @@ class DashboardController extends Controller
                 (float) $stats['net_sales_month'] - $refunds
             );
 
+            $firstDay = BusinessTime::now()->subDays(29);
+            // The database adds up the hours, and each hour belongs to one day of the restaurant.
             $dailyRevenue = (clone $invoiceQuery)
-                ->whereBetween(
-                    'issued_at',
-                    [
-                        $now->copy()->subDays(29)->startOfDay(),
-                        $now,
-                    ]
-                )
-                ->selectRaw(
-                    'DATE(issued_at) as rev_date, SUM(total_amount) as total'
-                )
-                ->groupBy('rev_date')
-                ->orderBy('rev_date')
+                ->where('issued_at', '>=', BusinessTime::dayBounds($firstDay->toDateString())[0])
+                ->where('issued_at', '<', $dayEnd)
+                ->selectRaw('SUBSTR(issued_at, 1, 13) as issued_hour, SUM(total_amount) as total')
+                ->groupBy('issued_hour')
+                ->toBase()
                 ->get()
-                ->keyBy('rev_date');
+                ->groupBy(fn (object $row): string => BusinessTime::localDate(
+                    CarbonImmutable::parse($row->issued_hour.':00', config('app.timezone'))
+                ))
+                ->map(fn (Collection $hours): float => round((float) $hours->sum('total'), 2));
 
-            for ($i = 29; $i >= 0; $i--) {
-                $date = $now->copy()->subDays($i);
-
-                $stats['revenue_labels'][] =
-                    $date->format('d/m');
-
-                $stats['revenue_data'][] =
-                    (float) (
-                        $dailyRevenue[
-                            $date->toDateString()
-                        ]->total
-                        ?? 0
-                    );
+            for ($i = 0; $i < 30; $i++) {
+                $date = $firstDay->addDays($i);
+                $stats['revenue_labels'][] = $date->format('d/m');
+                $stats['revenue_data'][] = $dailyRevenue[$date->toDateString()] ?? 0.0;
             }
 
             if ($user->isAdmin()) {
@@ -495,10 +487,8 @@ class DashboardController extends Controller
 
                 $stats['restaurant']['orders_today'] =
                     (clone $restaurantOrders)
-                        ->whereDate(
-                            'created_at',
-                            $today
-                        )
+                        ->where('created_at', '>=', $dayStart)
+                        ->where('created_at', '<', $dayEnd)
                         ->where(
                             'status',
                             '!=',
@@ -673,10 +663,8 @@ class DashboardController extends Controller
                             'status',
                             'completed'
                         )
-                        ->whereDate(
-                            'completed_at',
-                            $today
-                        )
+                        ->where('completed_at', '>=', $dayStart)
+                        ->where('completed_at', '<', $dayEnd)
                         ->count();
             }
         }

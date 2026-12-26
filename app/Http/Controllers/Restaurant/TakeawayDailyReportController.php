@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Restaurant;
 use App\Http\Controllers\Controller;
 use App\Models\RestaurantMenuItem;
 use App\Services\Restaurant\RestaurantContextService;
-use Carbon\CarbonImmutable;
+use App\Support\BusinessTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -30,15 +30,14 @@ class TakeawayDailyReportController extends Controller
 
         $locations = $this->context->selectableLocations($request->user());
 
-        $date = $request->input('date', now()->toDateString());
+        $date = $request->input('date', BusinessTime::today());
 
         validator(
             ['date' => $date],
-            ['date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today']]
+            ['date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessTime::today()]]
         )->validate();
 
-        $start = CarbonImmutable::parse($date)->startOfDay();
-        $end = $start->addDay();
+        [$start, $end] = BusinessTime::dayBounds($date);
 
         /*
          * Accounting rule:

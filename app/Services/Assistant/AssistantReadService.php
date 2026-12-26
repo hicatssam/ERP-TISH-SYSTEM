@@ -18,6 +18,7 @@ use App\Models\ShowroomCakeRequest;
 use App\Models\ShowroomSweetsRequest;
 use App\Models\SpecialCakeOrder;
 use App\Models\User;
+use App\Support\BusinessTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -176,7 +177,7 @@ class AssistantReadService
 
     private function cakeTopBranch(User $user): array
     {
-        [$from, $to] = $this->dates('week');
+        [$from, $to] = $this->moments('week');
         $rows = $this->cakes($user, false)->whereBetween('created_at', [$from, $to])
             ->selectRaw('origin_branch_id, COUNT(*) as requests_count')
             ->groupBy('origin_branch_id')->orderByDesc('requests_count')->limit($this->access->maxItems($user))->get();
@@ -238,7 +239,7 @@ class AssistantReadService
 
     private function orders(User $user, string $period): array
     {
-        [$from, $to] = $this->dates($period);
+        [$from, $to] = $this->moments($period);
         $query = Order::query()->whereIn('location_id', $this->locationIds($user)->all())
             ->whereBetween('created_at', [$from, $to]);
         $count = (clone $query)->count();
@@ -251,11 +252,11 @@ class AssistantReadService
     private function salesCompare(User $user): array
     {
         $ids = $this->locationIds($user, true)->all();
-        $total = fn (Carbon $date) => (float) Invoice::query()
+        $total = fn (string $period) => (float) Invoice::query()
             ->whereIn('location_id', $ids)->where('status', 'active')
-            ->whereDate('issued_at', $date->toDateString())->sum('total_amount');
-        $today = $total(today());
-        $yesterday = $total(today()->subDay());
+            ->whereBetween('issued_at', $this->moments($period))->sum('total_amount');
+        $today = $total('today');
+        $yesterday = $total('yesterday');
         $difference = $today - $yesterday;
 
         return $this->result('مبيعات اليوم من الفواتير النشطة: '.$this->money($today).'، أمس: '.$this->money($yesterday).'، الفرق: '.$this->money($difference).'.',
@@ -264,7 +265,7 @@ class AssistantReadService
 
     private function payments(User $user, string $period): array
     {
-        [$from, $to] = $this->dates($period);
+        [$from, $to] = $this->moments($period);
         $base = Payment::query()->whereIn('location_id', $this->locationIds($user, true)->all());
         $confirmed = (clone $base)->where('status', 'confirmed')
             ->whereBetween('paid_at', [$from, $to])->sum('amount');
@@ -277,7 +278,7 @@ class AssistantReadService
 
     private function invoices(User $user, string $period): array
     {
-        [$from, $to] = $this->dates($period);
+        [$from, $to] = $this->moments($period);
         $query = Invoice::query()->whereIn('location_id', $this->locationIds($user, true)->all())
             ->where('status', 'active')->whereBetween('issued_at', [$from, $to]);
         $count = (clone $query)->count();
@@ -292,7 +293,7 @@ class AssistantReadService
         $query = IncomingBankTransfer::query()->whereIn('location_id', $this->locationIds($user, true)->all());
         // A pending inbox is a current-state question; historical totals use the selected period.
         if ($period !== 'none') {
-            [$from, $to] = $this->dates($period);
+            [$from, $to] = $this->moments($period);
             $query->whereBetween('received_at', [$from, $to]);
         }
         $pending = (clone $query)->where('status', 'pending_verification');
@@ -484,9 +485,16 @@ class AssistantReadService
         );
     }
 
+    /** The same days as moments, for what is stored with its time. */
+    private function moments(string $period): array
+    {
+        return array_map(fn (Carbon $time) => BusinessTime::fromLocal($time->toDateTimeString()), $this->dates($period));
+    }
+
+    /** Days of the restaurant, for columns that hold a date only. */
     private function dates(string $period): array
     {
-        $day = today();
+        $day = Carbon::parse(BusinessTime::today());
         return match ($period) {
             'yesterday' => [$day->copy()->subDay()->startOfDay(), $day->copy()->subDay()->endOfDay()],
             'tomorrow' => [$day->copy()->addDay()->startOfDay(), $day->copy()->addDay()->endOfDay()],
