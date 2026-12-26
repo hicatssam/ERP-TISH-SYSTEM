@@ -56,6 +56,7 @@ a.iv-stat:hover,a.iv-stat:focus-visible{border-color:var(--iv-main)}
 .iv-tag.iv-warn{background:rgba(180,120,0,.13);color:var(--iv-warn)}.iv-tag.iv-bad{background:rgba(179,38,30,.1);color:var(--iv-bad)}
 .iv-empty{padding:42px 16px;text-align:center;color:var(--text-muted)}
 .iv-empty strong{display:block;margin-bottom:4px;color:var(--text);font-size:1.02rem}
+.iv-nodate{min-height:36px;padding:0 10px;border:1px dashed var(--border);border-radius:10px;background:none;color:var(--text-mid);font:inherit;font-size:.78rem;cursor:pointer;justify-self:start}
 .iv-more{position:relative}
 .iv-more summary{list-style:none;cursor:pointer}
 .iv-more summary::-webkit-details-marker{display:none}
@@ -73,9 +74,27 @@ a.iv-stat:hover,a.iv-stat:focus-visible{border-color:var(--iv-main)}
 @media print{.iv-nav,.iv-noprint,.sidebar,.topbar,.tish-mobile-nav{display:none!important}}
 </style>
 @endonce
+@if(\App\Services\Inventory\MaterialDatesService::allows($ivUser))
+<script>
+// Cups and bags have no expiry date: say so once, where the date is asked for.
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-dated]');
+    if (!button) return;
+    const dated = button.dataset.dated === '1';
+    if (!dated && !confirm(`«${button.dataset.name}» بلا تاريخ انتهاء؟ لن يُطلب تاريخها بعد الآن.`)) return;
+    button.disabled = true;
+    const data = await fetch(`{{ url('inventory/expiry/materials') }}/${button.dataset.id}`, {method: 'PUT', body: JSON.stringify({dated}),
+        headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': @json(csrf_token())}})
+        .then(async (response) => ({ok: response.ok, ...await response.json()})).catch(() => ({}));
+    button.disabled = false;
+    if (!data.ok) return alert(data.message || 'لا يوجد اتصال، ولم يتغير شيء. حاول مرة ثانية.');
+    document.dispatchEvent(new CustomEvent('tish:dated', {detail: {id: button.dataset.id, dated, message: data.message}}));
+});
+</script>
+@endif
 <nav class="iv-nav" aria-label="أقسام المخزون">
     @foreach($ivTabs as [$name, $label])
-        <a href="{{ route($name, $ivLocation) }}" @if(request()->routeIs($name)) aria-current="page" @endif>{{ $label }}</a>
+        <a href="{{ route($name, $ivLocation) }}" @if(request()->routeIs($name === 'inventory.expiry.index' ? 'inventory.expiry.*' : $name)) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
 <script>

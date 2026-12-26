@@ -281,7 +281,7 @@ class EmployeePurchaseService
     private function consumeStock(int $locationId, Product $product, float $quantity, int $itemId, User $actor): void
     {
         $batchQuery = InventoryBatch::query()->where('location_id', $locationId)->where('product_id', $product->id);
-        if ($product->tracks_batch || (clone $batchQuery)->exists()) {
+        if ($product->tracks_batch || (clone $batchQuery)->where('available_quantity', '!=', 0)->exists()) {
             $batches = $batchQuery->where('available_quantity', '>', 0)
                 ->where(fn ($q) => $q->whereNull('expiry_date')->orWhereDate('expiry_date', '>=', now()->toDateString()))
                 ->orderByRaw('CASE WHEN expiry_date IS NULL THEN 1 ELSE 0 END')

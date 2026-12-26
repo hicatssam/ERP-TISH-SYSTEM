@@ -7,6 +7,7 @@ use App\Enums\MovementReason;
 use App\Enums\PurchaseOrderStatus;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
+use App\Models\Inventory;
 use App\Models\InventoryBatch;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
@@ -14,6 +15,7 @@ use App\Models\SupplierProduct;
 use App\Models\SupplierProductPriceHistory;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\Finance\GeneralLedgerIntegrationService;
 use App\Services\Inventory\InventoryService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +28,7 @@ class GoodsReceiptService
         private readonly InventoryService $inventory,
         private readonly ProcurementNotifier $notifier,
         private readonly PurchaseUnitConverter $purchaseUnits,
+        private readonly GeneralLedgerIntegrationService $ledger,
     ) {
     }
 
@@ -169,6 +172,10 @@ class GoodsReceiptService
 
                 $baseUnitCost = (string) $receiptItem->base_unit_cost;
 
+                if ($accepted > 0) {
+                    $this->priceEarlierStock($receipt, $receiptItem, (float) $baseUnitCost, $actor);
+                }
+
                 $batch = $this->createBatchWhenRequired($receipt, $receiptItem, $baseUnitCost);
 
                 if ($accepted > 0) {
@@ -257,6 +264,22 @@ class GoodsReceiptService
                 'supplier', 'location', 'currency', 'receiver', 'poster',
             ]);
         });
+    }
+
+    /** What was counted without a price takes the price of its first purchase, or it would drag the average down. */
+    private function priceEarlierStock(GoodsReceipt $receipt, GoodsReceiptItem $item, float $cost, User $actor): void
+    {
+        $stock = Inventory::query()->where('location_id', $receipt->location_id)->where('product_id', $item->product_id)
+            ->lockForUpdate()->first();
+
+        if (! $stock || (float) $stock->quantity <= 0 || (float) $stock->unit_cost > 0 || $cost <= 0) {
+            return;
+        }
+
+        $this->inventory->setMissingUnitCost($receipt->location_id, $item->product_id, $cost, $actor->id);
+        $this->ledger->stockValueChange('goods_receipt_first_prices', $item->id, $receipt->location_id,
+            ['3000' => (float) $stock->quantity * $cost],
+            'أول سعر معروف: '.($item->product->name_ar ?: $item->product->name), $actor);
     }
 
     private function refreshPurchaseOrderStatus(PurchaseOrder $purchaseOrder): void

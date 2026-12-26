@@ -54,7 +54,12 @@
         <div><span>حد التنبيه</span><strong>{{ $row['minimum'] > 0 ? $fmt($row['minimum']).' '.$row['unit'] : 'غير محدد' }}</strong></div>
     </div>
 
-    @if(array_filter($can))
+    @if($can['dates'])
+        <p class="iv-row iv-muted" style="justify-content:space-between">{{ $tracksExpiry ? 'يُطلب تاريخ انتهائها عند الجرد والاستلام.' : 'لا يُطلب تاريخ انتهائها.' }}
+            <button type="button" class="iv-nodate" data-dated="{{ $tracksExpiry ? 0 : 1 }}" data-id="{{ $row['product_id'] }}" data-name="{{ $row['name'] }}">{{ $tracksExpiry ? 'بلا تاريخ انتهاء' : 'لها تاريخ انتهاء' }}</button></p>
+    @endif
+
+    @if($can['count'] || $can['write_off'] || $can['minimum'])
         <div class="iv-pick">
             @if($can['count'])<button type="button" data-show="count" aria-pressed="false">جرد</button>@endif
             @if($can['write_off'])<button type="button" data-show="off" aria-pressed="false">هدر / تلف</button>@endif
@@ -69,7 +74,7 @@
             <label>كم الموجود على الرف الآن؟ ({{ $row['unit'] }})
                 <input class="form-input" name="actual_quantity" type="number" min="0" step="{{ $step }}" inputmode="decimal" required></label>
             <strong data-difference aria-live="polite"></strong>
-            <label data-when-more="cost" hidden>تكلفة الوحدة ₪<input class="form-input" name="unit_cost" type="number" min="0" step="0.0001" inputmode="decimal" value="{{ $row['cost'] > 0 ? $row['cost'] : '' }}"></label>
+            <label data-when-more="cost" hidden>تكلفة الوحدة ₪ (اختياري)<input class="form-input" name="unit_cost" type="number" min="0" step="0.0001" inputmode="decimal" value="{{ $row['cost'] > 0 ? $row['cost'] : '' }}"></label>
             @if($tracksExpiry)<label data-when-more="expiry" hidden>تاريخ انتهاء الكمية الزائدة<input class="form-input" name="expiry_date" type="date" min="{{ now()->addDay()->toDateString() }}"></label>@endif
             <p class="iv-bad" role="alert" data-error></p>
             <button class="btn btn-gold" type="submit">حفظ الجرد</button>

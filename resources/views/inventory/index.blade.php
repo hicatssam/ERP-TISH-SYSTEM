@@ -274,6 +274,12 @@
         const button = event.target.closest('[data-show]');
         if (button) show(button.getAttribute('aria-pressed') === 'true' ? '' : button.dataset.show);
     });
+    document.addEventListener('tish:dated', async (event) => {
+        await open(itemUrl);
+        const done = sheet.querySelector('[data-done]');
+        done.textContent = event.detail.message;
+        done.hidden = false;
+    });
     // The cost and the expiry date matter only when the count adds stock.
     sheet.addEventListener('input', (event) => {
         const count = event.target.closest('[data-count]');

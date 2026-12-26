@@ -108,7 +108,8 @@
         <td data-label="الكمية"><input class="form-input" type="number" min="0" step="0.001" inputmode="decimal" data-field="quantity" aria-label="الكمية"><small data-unit></small></td>
         <td data-label="سعر الوحدة ₪"><input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" data-field="unit_price" aria-label="سعر الوحدة"></td>
         <td data-label="المجموع ₪"><input class="form-input" type="number" min="0" step="0.01" inputmode="decimal" data-total aria-label="المجموع"></td>
-        <td><label data-expiry hidden><small>تاريخ الانتهاء</small><input class="form-input" type="date" data-field="expiry_date"></label><button type="button" class="btn btn-ghost" data-remove>حذف</button></td>
+        <td><div data-expiry hidden><label><small>تاريخ الانتهاء</small><input class="form-input" type="date" data-field="expiry_date"></label>
+            @if(\App\Services\Inventory\MaterialDatesService::allows(auth()->user()))<button type="button" class="iv-nodate" data-dated="0">بلا تاريخ انتهاء</button>@endif</div><button type="button" class="btn btn-ghost" data-remove>حذف</button></td>
     </tr>
 </template>
 @endsection
@@ -143,6 +144,8 @@
             : known ? `آخر سعر من المورد ₪${known.price}` : product.cost > 0 ? `التكلفة الحالية ₪${product.cost}` : '';
         line.querySelector('[data-expiry]').hidden = !product?.expiry;
         field(line, 'expiry_date').required = !!product?.expiry;
+        const undated = line.querySelector('[data-dated]');
+        if (undated && product) Object.assign(undated.dataset, {id: product.id, name: product.name});
         if (setPrice && product && known && !field(line, 'unit_price').value) field(line, 'unit_price').value = known.price;
         // A quantity from the shopping list is in stock units until somebody types over it.
         if (line.dataset.need) field(line, 'quantity').value = String(Math.ceil(line.dataset.need / (known?.factor || 1) * 1000 - 1e-6) / 1000);
@@ -193,6 +196,13 @@
         if (event.key !== 'Enter') return;
         event.preventDefault();
         add().querySelector('[data-name]').focus();
+    });
+    document.addEventListener('tish:dated', (event) => {
+        byId.get(String(event.detail.id)).expiry = false;
+        [...$('qrLines').children].filter((line) => field(line, 'product_id').value === String(event.detail.id)).forEach((line) => {
+            field(line, 'expiry_date').value = '';
+            describe(line, false);
+        });
     });
     $('qrAdd').addEventListener('click', () => add().querySelector('[data-name]').focus());
 

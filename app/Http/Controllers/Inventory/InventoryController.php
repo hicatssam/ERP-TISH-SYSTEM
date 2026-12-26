@@ -12,6 +12,7 @@ use App\Models\LocationProduct;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\Inventory\MaterialDatesService;
 use App\Services\Inventory\StockEntryService;
 use App\Services\Inventory\TishCurrentStockService;
 use Illuminate\Http\JsonResponse;
@@ -112,6 +113,7 @@ class InventoryController extends Controller
                 'count' => $request->user()->can('inventory.count'),
                 'write_off' => $product->is_raw_material && $request->user()->can('adjust', Inventory::class) && $row['on_hand'] > 0,
                 'minimum' => $this->maySetMinimum($request->user()),
+                'dates' => $product->is_raw_material && MaterialDatesService::allows($request->user()),
             ],
         ]);
     }

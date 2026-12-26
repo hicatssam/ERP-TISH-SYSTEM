@@ -220,7 +220,6 @@ class StockEntryTest extends TestCase
         $can = $this->material('Can', ['unit' => 'piece']);
         $meal = $this->material('Meal', ['is_raw_material' => false]);
 
-        $this->save([$this->row($meat, 5)])->assertStatus(422)->assertJsonValidationErrors('items.0');
         $this->save([$this->row($can, 1.5, 3)])->assertStatus(422);
         $this->save([$this->row($meal, 5, 3)])->assertStatus(422);
         $this->save([$this->row($meat, -1, 3)])->assertStatus(422);

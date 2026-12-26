@@ -477,18 +477,29 @@ class RestaurantOrderInventoryService
 
         $product = Product::query()->findOrFail($consumption->stock_product_id);
         if ($product->tracks_batch || $product->tracks_expiry) {
-            $this->batchAllocations->restore(
-                locationId: (int) $order->location_id,
-                productId: (int) $consumption->stock_product_id,
-                quantity: $quantity,
-                userId: (int) $user->id,
-                referenceType: 'orders',
-                referenceId: (int) $order->id,
-                consumptionPrefix: "order:{$order->id}:consumption:{$consumption->id}:",
-                idempotencyKey: $key,
-                note: $this->movementNote($consumption, $action),
-            );
-            return;
+            $prefix = "order:{$order->id}:consumption:{$consumption->id}:";
+            $fromBatches = min($quantity, $this->batchAllocations->allocated(
+                (int) $order->location_id, (int) $consumption->stock_product_id, 'orders', (int) $order->id, $prefix, $key
+            ));
+            if ($fromBatches > 0) {
+                $this->batchAllocations->restore(
+                    locationId: (int) $order->location_id,
+                    productId: (int) $consumption->stock_product_id,
+                    quantity: $fromBatches,
+                    userId: (int) $user->id,
+                    referenceType: 'orders',
+                    referenceId: (int) $order->id,
+                    consumptionPrefix: $prefix,
+                    idempotencyKey: $key,
+                    note: $this->movementNote($consumption, $action),
+                );
+            }
+            // Sold before its dates were followed: it left no batch, so it goes back to the
+            // balance only, and the next count asks for its date.
+            $quantity = round($quantity - $fromBatches, 3);
+            if ($quantity <= 0.0005) {
+                return;
+            }
         }
 
         $this->inventoryService->increase(

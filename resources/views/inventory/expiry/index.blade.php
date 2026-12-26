@@ -83,6 +83,9 @@
                     <button class="btn btn-gold" type="submit">فحص الصلاحية والتنبيهات</button>
                 </form>
             @endcan
+            @if(\App\Services\Inventory\MaterialDatesService::allows(auth()->user()))
+                <a href="{{ route('inventory.expiry.materials') }}" class="btn btn-outline">أي مواد لها تاريخ انتهاء؟</a>
+            @endif
             <a href="{{ url('/inventory') }}" class="btn btn-outline">العودة للمخزون</a>
         </div>
     </div>

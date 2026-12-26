@@ -417,6 +417,10 @@ class InventoryService
             }
 
             $inventory->update(['unit_cost' => $this->decimal($unitCost, 4)]);
+            // Sales of a dated material take their cost from its batch.
+            InventoryBatch::query()->where('location_id', $locationId)->where('product_id', $productId)
+                ->where('available_quantity', '>', 0)->where('base_unit_cost', '<=', 0)
+                ->update(['unit_cost' => $this->decimal($unitCost, 4), 'base_unit_cost' => $this->decimal($unitCost, 4)]);
             ActivityLogger::log(
                 userId: $userId,
                 action: 'inventory.cost_added',

@@ -52,8 +52,11 @@ class StockEntryService
      * A followed material whose batches do not add up to its balance is put right by the
      * same count: afterwards both equal what is on the shelf.
      *
+     * A material may be counted without a price. It has no value until somebody writes one
+     * here or it is bought.
+     *
      * @param list<array{product_id:int, actual_quantity:float, seen_quantity:float, seen_pending:float, unit_cost?:?float, expiry_date?:?string}> $rows
-     * @return array{document_id:?int, changed:int, settled:int}
+     * @return array{document_id:?int, changed:int, settled:int, unpriced:int}
      *
      * @throws StockEntryChanged when something was sold or received after the page was read
      */
@@ -87,6 +90,7 @@ class StockEntryService
             $ledger = [];
             $changedCount = 0;
             $settledCount = 0;
+            $unpriced = 0;
 
             foreach ($rows as $index => $row) {
                 $product = $products->get((int) $row['product_id']);
@@ -97,6 +101,7 @@ class StockEntryService
                 $difference = round($target - $before, 3);
                 $cost = round((float) ($row['unit_cost'] ?? 0), 4) ?: $costBefore;
                 $settled = $this->completed($pending);
+                $unpriced += $target > 0 && $cost <= 0 ? 1 : 0;
 
                 $this->assertCountable($product, $target, $stock, $index);
                 $batches = $this->tracked($product) ? $this->batches($locationId, $product->id) : collect();
@@ -114,9 +119,6 @@ class StockEntryService
 
                 if ($this->same($difference, 0) && $settled === [] && ! $setsCost && ! $repair) {
                     continue;
-                }
-                if ($target > 0 && $difference > 0 && $cost <= 0) {
-                    $this->fail($index, $product, 'اكتب تكلفة الوحدة.');
                 }
 
                 $documentId ??= $this->document($locationId, $note, $actor);
@@ -167,7 +169,7 @@ class StockEntryService
                     ['location_id' => $locationId]);
             }
 
-            return ['document_id' => $documentId, 'changed' => $changedCount, 'settled' => $settledCount];
+            return ['document_id' => $documentId, 'changed' => $changedCount, 'settled' => $settledCount, 'unpriced' => $unpriced];
         });
     }
 

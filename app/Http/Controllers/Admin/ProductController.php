@@ -370,7 +370,16 @@ class ProductController extends Controller
             unset($data['image']);
         }
 
-        DB::transaction(function () use ($product, $data, $isAdmin, $locationIds) {
+        DB::transaction(function () use ($product, $data, $isAdmin, $locationIds, $user) {
+            // Its dated quantities are opened and closed with the switch, as on the stock pages.
+            $dates = app(\App\Services\Inventory\MaterialDatesService::class);
+            if ($data['tracks_expiry'] && ! $product->tracks_expiry) {
+                $dates->set([$product->id], [], $user);
+                $product->refresh();
+            } elseif (! $data['tracks_batch'] && ! $data['tracks_expiry']) {
+                $dates->set([], [$product->id], $user);
+                $product->refresh();
+            }
             $product->fill($data);
             if (blank($product->sku)) $product->sku = $this->codes->generateProductSku();
             if (blank($product->barcode)) $product->barcode = $this->codes->generateEan13();

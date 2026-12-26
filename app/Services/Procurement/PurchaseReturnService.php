@@ -174,7 +174,7 @@ class PurchaseReturnService
 
                 $this->assertReturnableQuantity($receiptItem, (float) $item->return_quantity, $return->id);
 
-                $batch = $item->inventoryBatch
+                $batch = $item->inventoryBatch && ($item->product->tracks_batch || $item->product->tracks_expiry)
                     ? InventoryBatch::query()->whereKey($item->inventory_batch_id)->lockForUpdate()->firstOrFail()
                     : null;
 
@@ -318,7 +318,7 @@ class PurchaseReturnService
     {
         $batchId = $row['inventory_batch_id'] ?? $receiptItem->batch?->id;
 
-        if (! $batchId) {
+        if (! $batchId || (! $receiptItem->product->tracks_batch && ! $receiptItem->product->tracks_expiry)) {
             return null;
         }
 

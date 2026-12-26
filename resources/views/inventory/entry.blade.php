@@ -18,6 +18,7 @@
 .is-edited .se-same{display:none}
 .se-diff{font-weight:700;white-space:nowrap}
 .se-diff.up{color:var(--iv-good)}.se-diff.down{color:var(--iv-bad)}
+.se-date{display:grid;gap:4px}
 .se-problem{color:var(--iv-bad);font-weight:600}
 .se-bar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 -4px 18px rgba(0,0,0,.08)}
 .se-bar .form-input{flex:1 1 200px;min-width:0}
@@ -36,9 +37,9 @@
   /* The cost is asked for only when the count adds stock or none was ever recorded. */
   .se-table td.se-cost{display:none}
   .se-table tr.needs-cost td.se-cost{display:grid;grid-column:1/-1;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
-  .se-table td.se-cost::before{content:'تكلفة الوحدة ₪';font-size:.82rem}
+  .se-table td.se-cost::before{content:'تكلفة الوحدة ₪ (اختياري)';font-size:.82rem}
   .se-table td.se-cost input{max-width:none}
-  .se-table td.se-cost label{grid-column:1/-1}
+  .se-table td.se-cost .se-date{grid-column:1/-1}
   .se-bar .form-input{flex-basis:100%}
   .se-bar .btn-gold{flex:1 1 auto}
 }
@@ -63,7 +64,7 @@
 <div class="iv-head">
     <div>
         <h1>الجرد وإدخال الكميات</h1>
-        <p class="iv-noprint">عدّ الموجود على الرف واكتبه. المادة التي تتركها فارغة لا تتغير.</p>
+        <p class="iv-noprint">عدّ الموجود على الرف واكتبه. المادة التي تتركها فارغة لا تتغير، والسعر اختياري.</p>
     </div>
     <div class="iv-row iv-noprint">
         @foreach($drafts as $draft)
@@ -71,6 +72,7 @@
                 فتح مسودة {{ \App\Support\TishDisplayTime::format($draft->updated_at, 'm/d H:i') }}
             </button>
         @endforeach
+        @if($canDate)<a class="btn btn-outline" href="{{ route('inventory.expiry.materials') }}">أي مواد لها تاريخ انتهاء؟</a>@endif
         <button type="button" class="btn btn-outline" onclick="window.print()">طباعة ورقة جرد</button>
     </div>
 </div>
@@ -102,7 +104,7 @@
 <div class="alert alert-error" id="seError" role="alert" hidden></div>
 
 <div class="iv-panel"><table class="iv-table se-table" id="seTable">
-    <thead><tr><th>المادة</th><th>في النظام</th><th>الموجود على الرف</th><th>الفرق</th><th>تكلفة الوحدة ₪</th></tr></thead>
+    <thead><tr><th>المادة</th><th>في النظام</th><th>الموجود على الرف</th><th>الفرق</th><th>تكلفة الوحدة ₪ (اختياري)</th></tr></thead>
     <tbody>
     @foreach($rows->groupBy('category') as $category => $items)
         <tr class="se-category"><th colspan="5">{{ $category }}</th></tr>
@@ -122,7 +124,10 @@
                 <td class="se-cost">
                     <input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" data-se-cost value="{{ $row['cost'] > 0 ? $row['cost'] : '' }}" aria-label="تكلفة وحدة {{ $row['name'] }}">
                     @if($row['expiry'])
-                        <label data-se-expiry hidden><small>{{ $row['repair'] ? 'تاريخ انتهاء الموجود' : 'انتهاء الكمية الزائدة' }}</small><input class="form-input" type="date" min="{{ now()->addDay()->toDateString() }}"></label>
+                        <div class="se-date" data-se-expiry hidden>
+                            <label><small>{{ $row['repair'] ? 'تاريخ انتهاء الموجود' : 'انتهاء الكمية الزائدة' }}</small><input class="form-input" type="date" min="{{ now()->addDay()->toDateString() }}"></label>
+                            @if($canDate)<button type="button" class="iv-nodate" data-dated="0" data-id="{{ $row['id'] }}" data-name="{{ $row['name'] }}">بلا تاريخ انتهاء</button>@endif
+                        </div>
                     @endif
                 </td>
             </tr>
@@ -245,12 +250,6 @@
         const chosen = rows.filter(edited);
         const button = $('seSave');
         rows.forEach((row) => problem(row, ''));
-        const missing = chosen.filter((row) => actual(row) > Number(row.dataset.quantity) && actual(row) > 0 && !(Number(part(row, 'cost').value) > 0));
-        if (missing.length) {
-            missing.forEach((row) => problem(row, 'اكتب تكلفة الوحدة'));
-            $('seSearch').value = ''; filter = 'all'; pressed(); apply();
-            return fail(`${missing.length} مادة تحتاج تكلفة الوحدة قبل الحفظ.`);
-        }
         fail('');
         button.disabled = true;
         button.textContent = 'جاري الحفظ…';
@@ -308,6 +307,13 @@
         summary();
     }
 
+    document.addEventListener('tish:dated', (event) => {
+        const row = byId.get(String(event.detail.id));
+        part(row, 'expiry')?.remove();
+        delete row.dataset.repair;
+        problem(row, '');
+        paint(row); remember();
+    });
     const chips = [...document.querySelectorAll('[data-se-filter]')];
     const pressed = () => chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.seFilter === filter)));
     chips.forEach((chip) => chip.addEventListener('click', () => { filter = chip.dataset.seFilter; pressed(); apply(); }));

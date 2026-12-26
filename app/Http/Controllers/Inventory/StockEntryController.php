@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\RestaurantMenuItem;
+use App\Services\Inventory\MaterialDatesService;
 use App\Services\Inventory\StockEntryChanged;
 use App\Services\Inventory\StockEntryService;
 use App\Services\Inventory\TishUsableStockService;
@@ -45,6 +46,7 @@ class StockEntryController extends Controller
         return view('inventory.entry', [
             'locations' => $locations,
             'location' => $location,
+            'canDate' => MaterialDatesService::allows($request->user()),
             'rows' => $products->map(function (Product $product) use ($balances, $costs, $dishes, $location): array {
                 $balance = $balances[$location->id.':'.$product->id];
 
@@ -103,6 +105,9 @@ class StockEntryController extends Controller
             ? 'الكميات مطابقة لما في النظام، ولم يتغير شيء.'
             : "تم تحديث {$result['changed']} مادة."
                 .($result['settled'] > 0 ? " وتمت تسوية {$result['settled']} من مبيعات الكاشير المعلّقة." : '');
+        if ($result['unpriced'] > 0) {
+            $message .= " {$result['unpriced']} مادة بلا سعر: لا تدخل في قيمة المخزون ولا تكلفة الأطباق حتى تكتب سعرها أو تستلمها من مورد.";
+        }
 
         return response()->json(['message' => $message] + $result);
     }

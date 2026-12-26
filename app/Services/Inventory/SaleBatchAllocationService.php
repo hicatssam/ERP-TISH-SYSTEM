@@ -60,29 +60,7 @@ class SaleBatchAllocationService
                     ->where('product_id', $productId)->firstOrFail();
             }
 
-            $movements = StockMovement::query()
-                ->where('location_id', $locationId)
-                ->where('product_id', $productId)
-                ->where('reference_type', $referenceType)
-                ->where('reference_id', $referenceId)
-                ->whereNotNull('inventory_batch_id')
-                ->where('idempotency_key', 'like', $consumptionPrefix.'%')
-                ->orderBy('id')->get();
-
-            $net = [];
-            foreach ($movements as $movement) {
-                $batchId = (int) $movement->inventory_batch_id;
-                $reason = $movement->reason instanceof MovementReason
-                    ? $movement->reason->value : (string) $movement->reason;
-                if (! in_array($reason, [
-                    MovementReason::OrderSale->value,
-                    MovementReason::OrderCancellation->value,
-                ], true)) {
-                    continue;
-                }
-                $sign = $reason === MovementReason::OrderSale->value ? 1 : -1;
-                $net[$batchId] = round(($net[$batchId] ?? 0) + $sign * (float) $movement->quantity, 3);
-            }
+            $net = $this->netByBatch($locationId, $productId, $referenceType, $referenceId, $consumptionPrefix);
             $available = round(array_sum(array_map(fn ($v) => max(0, $v), $net)), 3);
             if ($available + 0.0005 < $quantity) {
                 throw ValidationException::withMessages([
@@ -132,6 +110,50 @@ class SaleBatchAllocationService
             }
             return $inventory;
         });
+    }
+
+    /**
+     * How much of a sale came from batches and has not gone back yet. A return already
+     * made under $idempotencyKey is not counted, so asking twice gives the same answer.
+     */
+    public function allocated(
+        int $locationId, int $productId, string $referenceType, int $referenceId, string $consumptionPrefix, string $idempotencyKey
+    ): float {
+        $net = $this->netByBatch($locationId, $productId, $referenceType, $referenceId, $consumptionPrefix, $idempotencyKey);
+
+        return round(array_sum(array_map(fn (float $quantity): float => max(0, $quantity), $net)), 3);
+    }
+
+    /** @return array<int, float> batch => sold minus returned */
+    private function netByBatch(
+        int $locationId, int $productId, string $referenceType, int $referenceId, string $consumptionPrefix, ?string $exceptKey = null
+    ): array {
+        $net = [];
+        $movements = StockMovement::query()
+            ->where('location_id', $locationId)
+            ->where('product_id', $productId)
+            ->where('reference_type', $referenceType)
+            ->where('reference_id', $referenceId)
+            ->whereNotNull('inventory_batch_id')
+            ->where('idempotency_key', 'like', $consumptionPrefix.'%')
+            ->when($exceptKey, fn ($query) => $query->where('idempotency_key', 'not like', $exceptKey.':batch:%'))
+            ->orderBy('id')->get();
+
+        foreach ($movements as $movement) {
+            $batchId = (int) $movement->inventory_batch_id;
+            $reason = $movement->reason instanceof MovementReason
+                ? $movement->reason->value : (string) $movement->reason;
+            if (! in_array($reason, [
+                MovementReason::OrderSale->value,
+                MovementReason::OrderCancellation->value,
+            ], true)) {
+                continue;
+            }
+            $sign = $reason === MovementReason::OrderSale->value ? 1 : -1;
+            $net[$batchId] = round(($net[$batchId] ?? 0) + $sign * (float) $movement->quantity, 3);
+        }
+
+        return $net;
     }
 
     public function consume(
