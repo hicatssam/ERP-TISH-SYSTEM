@@ -291,8 +291,11 @@
         if (!count || !['actual_quantity', 'packs'].includes(event.target.name)) return;
         const difference = actual(count) - Number(count.dataset.quantity);
         const isTyped = typed(count);
-        count.querySelector('[data-difference]').textContent = !isTyped ? '' : Math.abs(difference) < 0.0005 ? 'مطابق للنظام'
-            : (difference > 0 ? 'زيادة ' : 'نقص ') + Math.round(Math.abs(difference) * 1000) / 1000;
+        // The balance it will become comes first: the difference alone was taken for the total.
+        const total = `${actual(count)} ${count.dataset.unit}`;
+        count.querySelector('[data-difference]').textContent = !isTyped ? '' : `المجموع ${total} — ` + (Math.abs(difference) < 0.0005 ? 'مطابق للنظام'
+            : `${difference > 0 ? 'زيادة' : 'نقص'} ${Math.round(Math.abs(difference) * 1000) / 1000} عن النظام`);
+        count.querySelector('[type=submit]').textContent = isTyped ? `حفظ الجرد: ${total}` : 'حفظ الجرد';
         count.querySelectorAll('[data-when-more]').forEach((box) => { box.hidden = !(isTyped && difference > 0.0005) && !(box.dataset.whenMore === 'cost' && isTyped && !Number(count.dataset.cost)); });
     });
     sheet.addEventListener('submit', async (event) => {

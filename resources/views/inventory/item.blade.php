@@ -72,11 +72,11 @@
 
     @if($can['count'])
         <form class="iv-pane" data-pane="count" data-count hidden method="POST" action="{{ route('inventory.entry.store') }}" data-confirm-bypass="1"
-              data-quantity="{{ $row['on_hand'] }}" data-pending="{{ $row['pending'] }}" data-cost="{{ $row['cost'] }}" data-pack="{{ $pack['size'] ?? 0 }}">
+              data-quantity="{{ $row['on_hand'] }}" data-pending="{{ $row['pending'] }}" data-cost="{{ $row['cost'] }}" data-pack="{{ $pack['size'] ?? 0 }}" data-unit="{{ $row['unit'] }}">
             <input type="hidden" name="location_id" value="{{ $location->id }}"><input type="hidden" name="product_id" value="{{ $row['product_id'] }}">
             @if($pack)<label>كم {{ $pack['name'] }} على الرف الآن؟ (فيها {{ $fmt($pack['size']) }} {{ $row['unit'] }})
                 <input class="form-input" name="packs" type="number" min="0" step="any" inputmode="decimal"></label>@endif
-            <label>{{ $pack ? 'والمفتوح خارجها' : 'كم الموجود على الرف الآن؟' }} ({{ $row['unit'] }})
+            <label>{{ $pack ? "وكم {$row['unit']} زيادة خارج ال{$pack['name']}؟ (إن وجد)" : "كم الموجود على الرف الآن؟ ({$row['unit']})" }}
                 <input class="form-input" name="actual_quantity" type="number" min="0" step="{{ $step }}" inputmode="decimal" @required(! $pack)></label>
             <strong data-difference aria-live="polite"></strong>
             <label data-when-more="cost" hidden>تكلفة الوحدة ₪ (اختياري)<input class="form-input" name="unit_cost" type="number" min="0" step="0.0001" inputmode="decimal" value="{{ $row['cost'] > 0 ? $row['cost'] : '' }}"></label>

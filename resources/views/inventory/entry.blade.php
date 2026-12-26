@@ -142,7 +142,8 @@
                 </td>
                 <td class="se-shelf"><div class="se-count"><label class="se-packs" data-se-packing hidden><input class="form-input" type="number" min="0" step="any" inputmode="decimal" data-se-packs aria-label="عدد عبوات {{ $row['name'] }}"> <span></span> +</label>
                     <input class="form-input" type="number" min="0" step="{{ $row['whole'] ? '1' : '0.001' }}" inputmode="decimal" data-se-actual aria-label="الموجود على الرف من {{ $row['name'] }}">
-                    @if($row['quantity'] > 0 && $row['pending'] <= 0)<button type="button" class="se-same" data-se-same>مطابق</button>@endif</div></td>
+                    @if($row['quantity'] > 0 && $row['pending'] <= 0)<button type="button" class="se-same" data-se-same>مطابق</button>@endif</div>
+                    <small data-se-total hidden></small></td>
                 <td class="se-change"><span class="se-diff" dir="ltr" data-se-diff></span></td>
                 <td class="se-cost">
                     <input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" data-se-cost value="{{ $row['cost'] > 0 ? $row['cost'] : '' }}" aria-label="تكلفة وحدة {{ $row['name'] }}">
@@ -224,6 +225,9 @@
         row.classList.toggle('is-edited', isEdited);
         label.textContent = !isEdited ? '' : Math.abs(difference) < 0.0005 ? 'مطابق' : (difference > 0 ? '+' : '') + show(difference);
         label.className = 'se-diff' + (difference > 0.0005 ? ' up' : difference < -0.0005 ? ' down' : '');
+        // Packages and loose pieces are two boxes: say what they add up to.
+        part(row, 'total').hidden = !isEdited || !packSize(row);
+        part(row, 'total').textContent = isEdited ? `المجموع ${show(actual(row))} ${row.dataset.unit}` : '';
         const expiry = part(row, 'expiry');
         // With batches to put right, a date is needed for whatever no dated batch covers.
         if (expiry) expiry.hidden = 'repair' in row.dataset
