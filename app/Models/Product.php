@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductType;
+use App\Support\StockUnit;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,7 @@ class Product extends Model
         'category_id', 'brand_id', 'name', 'name_ar', 'sku', 'barcode',
         'description', 'description_en', 'ingredients_ar', 'ingredients_en', 'image', 'prep_time_minutes', 'unit', 'unit_id', 'product_type',
         'base_selling_price', 'is_active', 'tracks_batch', 'tracks_expiry', 'is_raw_material',
+        'pack_unit', 'pack_size',
     ];
 
     protected function casts(): array
@@ -32,7 +34,16 @@ class Product extends Model
             'tracks_batch' => 'boolean',
             'tracks_expiry' => 'boolean',
             'is_raw_material' => 'boolean',
+            'pack_size' => 'float',
         ];
+    }
+
+    /** The package it lies on the shelf in. @return array{code:string, name:string, size:float}|null */
+    public function pack(): ?array
+    {
+        return $this->pack_unit && $this->pack_size > 0
+            ? ['code' => $this->pack_unit, 'name' => StockUnit::label($this->pack_unit), 'size' => (float) $this->pack_size]
+            : null;
     }
 
     /**

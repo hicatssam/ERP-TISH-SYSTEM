@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierProduct;
+use App\Models\Unit;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Support\BusinessTime;
@@ -127,9 +128,15 @@ class QuickReceiptService
         return $receipt;
     }
 
-    /** A first purchase from a supplier links the material to them; a known link keeps its unit. */
+    /**
+     * A first purchase from a supplier links the material to them; a known link keeps its unit
+     * unless the paper says another: loose («base»), or in the package it is counted in («pack»).
+     */
     private function link(Supplier $supplier, array $row, Currency $currency, int $index): void
     {
+        $unit = $row['unit'] ?? null;
+        $pack = $unit === 'pack' ? Product::query()->findOrFail($row['product_id'])->pack() : null;
+
         $link = SupplierProduct::query()->firstOrCreate(
             ['supplier_id' => $supplier->id, 'product_id' => $row['product_id']],
             ['purchase_price' => $row['unit_price'], 'currency_id' => $currency->id, 'minimum_order_quantity' => 1,
@@ -141,9 +148,24 @@ class QuickReceiptService
                 "items.{$index}.product_id" => 'هذه المادة مسعّرة لدى المورد بعملة أخرى. سجّلها من أوامر الشراء.',
             ]);
         }
-        if (! $link->is_active) {
-            $link->update(['is_active' => true]);
+        $known = (float) ($link->conversion_factor ?: 1);
+        $factor = $unit === 'base' ? 1.0 : ($pack['size'] ?? $known);
+        // Somebody changed the package after this page was opened: three cartons would mean another quantity.
+        if (($unit === 'pack' && ! $pack) || abs((float) ($row['factor'] ?? $factor) - $factor) > 0.0000005) {
+            throw ValidationException::withMessages([
+                "items.{$index}.unit" => 'تغيّرت عبوة هذه المادة بعد فتح الصفحة. حدّثها وتأكد من الكمية.',
+            ]);
         }
+        if (abs($known - $factor) > 0.0000005) {
+            $link->fill(['conversion_factor' => $factor, 'purchase_unit_id' => null]);
+        }
+        if ($pack && ! $link->purchase_unit_id) {
+            // The papers of this purchase name the package, not the piece.
+            $link->purchase_unit_id = Unit::query()->firstOrCreate(['code' => $pack['code']], [
+                'name' => ucfirst($pack['code']), 'name_ar' => $pack['name'], 'symbol' => $pack['name'], 'allow_decimal' => false, 'is_active' => true,
+            ])->id;
+        }
+        $link->fill(['is_active' => true])->save();
     }
 
     private function invoiceNumber(?string $number, GoodsReceipt $receipt): string

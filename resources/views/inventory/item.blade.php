@@ -41,6 +41,7 @@
 
     <div>
         <div class="iv-big {{ $row['available'] <= 0 ? 'iv-bad' : ($row['state'] === 'low' ? 'iv-warn' : 'iv-good') }}"><strong class="iv-num">{{ $fmt($row['available']) }}</strong> {{ $row['unit'] }}</div>
+        @if($inPacks = \App\Support\StockUnit::inPacks((float) $row['available'], $pack, $row['unit']))<p class="iv-muted">{{ $inPacks }}</p>@endif
         @if($aside || abs($row['on_hand'] - $row['available']) > 0.0005)
             <p class="iv-muted">في النظام <span class="iv-num">{{ $fmt($row['on_hand']) }}</span>@foreach($aside as $label => $quantity) · {{ $label }} <span class="iv-num">{{ $fmt($quantity) }}</span>@endforeach</p>
         @endif
@@ -54,7 +55,9 @@
         <div><span>حد التنبيه</span><strong>{{ $row['minimum'] > 0 ? $fmt($row['minimum']).' '.$row['unit'] : 'غير محدد' }}</strong></div>
     </div>
 
-    @if($can['dates'])
+    @if($can['set_up'])
+        <p class="iv-row iv-muted" style="justify-content:space-between">{{ $pack ? "ال{$pack['name']} فيها ".$fmt($pack['size'])." {$row['unit']}." : "تُعدّ بال{$row['unit']}." }}
+            <button type="button" class="iv-nodate" data-pack-edit data-id="{{ $row['product_id'] }}" data-name="{{ $row['name'] }}" data-unit="{{ $row['unit'] }}" data-code="{{ $pack['code'] ?? '' }}" data-size="{{ $pack['size'] ?? '' }}">{{ $pack ? 'تعديل العبوة' : 'عدّ بالكرتونة' }}</button></p>
         <p class="iv-row iv-muted" style="justify-content:space-between">{{ $tracksExpiry ? 'يُطلب تاريخ انتهائها عند الجرد والاستلام.' : 'لا يُطلب تاريخ انتهائها.' }}
             <button type="button" class="iv-nodate" data-dated="{{ $tracksExpiry ? 0 : 1 }}" data-id="{{ $row['product_id'] }}" data-name="{{ $row['name'] }}">{{ $tracksExpiry ? 'بلا تاريخ انتهاء' : 'لها تاريخ انتهاء' }}</button></p>
     @endif
@@ -69,10 +72,12 @@
 
     @if($can['count'])
         <form class="iv-pane" data-pane="count" data-count hidden method="POST" action="{{ route('inventory.entry.store') }}" data-confirm-bypass="1"
-              data-quantity="{{ $row['on_hand'] }}" data-pending="{{ $row['pending'] }}" data-cost="{{ $row['cost'] }}">
+              data-quantity="{{ $row['on_hand'] }}" data-pending="{{ $row['pending'] }}" data-cost="{{ $row['cost'] }}" data-pack="{{ $pack['size'] ?? 0 }}">
             <input type="hidden" name="location_id" value="{{ $location->id }}"><input type="hidden" name="product_id" value="{{ $row['product_id'] }}">
-            <label>كم الموجود على الرف الآن؟ ({{ $row['unit'] }})
-                <input class="form-input" name="actual_quantity" type="number" min="0" step="{{ $step }}" inputmode="decimal" required></label>
+            @if($pack)<label>كم {{ $pack['name'] }} على الرف الآن؟ (فيها {{ $fmt($pack['size']) }} {{ $row['unit'] }})
+                <input class="form-input" name="packs" type="number" min="0" step="any" inputmode="decimal"></label>@endif
+            <label>{{ $pack ? 'والمفتوح خارجها' : 'كم الموجود على الرف الآن؟' }} ({{ $row['unit'] }})
+                <input class="form-input" name="actual_quantity" type="number" min="0" step="{{ $step }}" inputmode="decimal" @required(! $pack)></label>
             <strong data-difference aria-live="polite"></strong>
             <label data-when-more="cost" hidden>تكلفة الوحدة ₪ (اختياري)<input class="form-input" name="unit_cost" type="number" min="0" step="0.0001" inputmode="decimal" value="{{ $row['cost'] > 0 ? $row['cost'] : '' }}"></label>
             @if($tracksExpiry)<label data-when-more="expiry" hidden>تاريخ انتهاء الكمية الزائدة<input class="form-input" name="expiry_date" type="date" min="{{ now()->addDay()->toDateString() }}"></label>@endif

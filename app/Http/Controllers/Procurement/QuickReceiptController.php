@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Models\User;
+use App\Services\Inventory\MaterialDatesService;
 use App\Services\Procurement\QuickReceiptService;
 use App\Support\StockUnit;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +52,7 @@ class QuickReceiptController extends Controller
                     'unit' => StockUnit::label($product->unit),
                     'cost' => (float) ($costs[$product->id] ?? 0),
                     'expiry' => (bool) $product->tracks_expiry,
+                    'pack' => $product->pack(),
                 ])->sortBy('name')->values(),
             // Price and package the supplier last used, keyed supplier => product.
             'links' => SupplierProduct::query()->with('purchaseUnit')->where('is_active', true)->get()
@@ -62,6 +64,7 @@ class QuickReceiptController extends Controller
                     ],
                 ])),
             'canAddSupplier' => $user->can('create', Supplier::class),
+            'canSetUp' => MaterialDatesService::allows($user) && $user->can('inventory.view'),
             'canPay' => $user->isAdmin() || $user->can('supplier_payments.create'),
             // Quantities picked on the shopping list, in stock units.
             'need' => collect((array) $request->query('need', []))->take(200)
@@ -88,6 +91,8 @@ class QuickReceiptController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:200'],
             'items.*.product_id' => ['required', 'integer', 'distinct',
                 Rule::exists('products', 'id')->where('is_active', true)->where('is_raw_material', true)->whereNull('deleted_at')],
+            'items.*.unit' => ['nullable', Rule::in(['base', 'pack', 'link'])],
+            'items.*.factor' => ['nullable', 'numeric', 'gt:0'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999', 'decimal:0,3'],
             'items.*.unit_price' => ['required', 'numeric', 'gt:0', 'max:999999', 'decimal:0,4'],
             'items.*.expiry_date' => ['nullable', 'date_format:Y-m-d', 'after:today'],

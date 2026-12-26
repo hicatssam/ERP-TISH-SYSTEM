@@ -274,21 +274,24 @@
         const button = event.target.closest('[data-show]');
         if (button) show(button.getAttribute('aria-pressed') === 'true' ? '' : button.dataset.show);
     });
-    document.addEventListener('tish:dated', async (event) => {
+    ['tish:dated', 'tish:pack'].forEach((name) => document.addEventListener(name, async (event) => {
         await open(itemUrl);
         const done = sheet.querySelector('[data-done]');
         done.textContent = event.detail.message;
         done.hidden = false;
-    });
+    }));
+    // Cartons and what is loose beside them, in the unit the system keeps.
+    const typed = (count) => count.elements.actual_quantity.value !== '' || !!count.elements.packs?.value;
+    const actual = (count) => Math.round((Number(count.elements.packs?.value || 0) * Number(count.dataset.pack) + Number(count.elements.actual_quantity.value)) * 1000) / 1000;
     // The cost and the expiry date matter only when the count adds stock.
     sheet.addEventListener('input', (event) => {
         const count = event.target.closest('[data-count]');
-        if (!count || event.target.name !== 'actual_quantity') return;
-        const difference = Number(event.target.value) - Number(count.dataset.quantity);
-        const typed = event.target.value !== '';
-        count.querySelector('[data-difference]').textContent = !typed ? '' : Math.abs(difference) < 0.0005 ? 'مطابق للنظام'
+        if (!count || !['actual_quantity', 'packs'].includes(event.target.name)) return;
+        const difference = actual(count) - Number(count.dataset.quantity);
+        const isTyped = typed(count);
+        count.querySelector('[data-difference]').textContent = !isTyped ? '' : Math.abs(difference) < 0.0005 ? 'مطابق للنظام'
             : (difference > 0 ? 'زيادة ' : 'نقص ') + Math.round(Math.abs(difference) * 1000) / 1000;
-        count.querySelectorAll('[data-when-more]').forEach((box) => { box.hidden = !(typed && difference > 0.0005) && !(box.dataset.whenMore === 'cost' && typed && !Number(count.dataset.cost)); });
+        count.querySelectorAll('[data-when-more]').forEach((box) => { box.hidden = !(isTyped && difference > 0.0005) && !(box.dataset.whenMore === 'cost' && isTyped && !Number(count.dataset.cost)); });
     });
     sheet.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -296,9 +299,10 @@
         const button = target.querySelector('[type=submit]');
         const error = target.querySelector('[data-error]');
         const values = Object.fromEntries(new FormData(target));
+        if (target.matches('[data-count]') && !typed(target)) { error.textContent = 'اكتب العدد الموجود.'; return; }
         const body = target.matches('[data-count]') ? {
             location_id: Number(values.location_id),
-            items: [{product_id: Number(values.product_id), actual_quantity: Number(values.actual_quantity), seen_quantity: Number(target.dataset.quantity),
+            items: [{product_id: Number(values.product_id), actual_quantity: actual(target), seen_quantity: Number(target.dataset.quantity),
                 seen_pending: Number(target.dataset.pending), unit_cost: values.unit_cost || null, expiry_date: values.expiry_date || null}],
         } : values;
         error.textContent = '';

@@ -105,6 +105,7 @@ class InventoryController extends Controller
             'row' => $row,
             'location' => $location,
             'tracksExpiry' => (bool) $product->tracks_expiry,
+            'pack' => $product->pack(),
             'batches' => InventoryBatch::query()->where('location_id', $location->id)->where('product_id', $product->id)
                 ->where('available_quantity', '>', 0)->orderByRaw('expiry_date IS NULL')->orderBy('expiry_date')->get(),
             'movements' => StockMovement::query()->with('creator')->where('location_id', $location->id)
@@ -113,7 +114,7 @@ class InventoryController extends Controller
                 'count' => $request->user()->can('inventory.count'),
                 'write_off' => $product->is_raw_material && $request->user()->can('adjust', Inventory::class) && $row['on_hand'] > 0,
                 'minimum' => $this->maySetMinimum($request->user()),
-                'dates' => $product->is_raw_material && MaterialDatesService::allows($request->user()),
+                'set_up' => $product->is_raw_material && MaterialDatesService::allows($request->user()),
             ],
         ]);
     }

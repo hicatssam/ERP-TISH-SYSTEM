@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class LocationProduct extends Model
 {
-    protected $fillable = ['location_id', 'product_id', 'is_available', 'local_selling_price', 'minimum_stock_level'];
+    protected $fillable = ['location_id', 'product_id', 'is_available', 'local_selling_price', 'minimum_stock_level', 'daily_count'];
 
     protected function casts(): array
     {
@@ -14,6 +14,7 @@ class LocationProduct extends Model
             'is_available'        => 'boolean',
             'local_selling_price' => 'decimal:2',
             'minimum_stock_level' => 'decimal:3',
+            'daily_count'         => 'boolean',
         ];
     }
 

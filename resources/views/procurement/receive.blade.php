@@ -11,6 +11,8 @@
 .qr-lines .qr-product{min-width:220px}
 .qr-lines td:not(.qr-product){min-width:110px}
 .qr-lines small{display:block;min-height:1.1em;opacity:.75}
+.qr-lines .form-select{width:100%;min-height:42px;margin-top:4px}
+.qr-lines [hidden]{display:none}
 .qr-end{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;margin-top:1rem}
 .qr-total{font-size:1.35rem;font-weight:800}
 .qr-pay{display:flex;flex-wrap:wrap;gap:.5rem}
@@ -105,11 +107,12 @@
 <template id="qrLine">
     <tr>
         <td class="qr-product"><input class="form-input" list="qrProducts" placeholder="اكتب اسم المادة" data-name aria-label="المادة"><input type="hidden" data-field="product_id"><small data-info></small></td>
-        <td data-label="الكمية"><input class="form-input" type="number" min="0" step="0.001" inputmode="decimal" data-field="quantity" aria-label="الكمية"><small data-unit></small></td>
-        <td data-label="سعر الوحدة ₪"><input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" data-field="unit_price" aria-label="سعر الوحدة"></td>
+        <td data-label="الكمية"><input class="form-input" type="number" min="0" step="0.001" inputmode="decimal" data-field="quantity" aria-label="الكمية"><select class="form-select" data-field="unit" aria-label="الوحدة" hidden></select><input type="hidden" data-field="factor"><small data-unit></small>
+            @if($canSetUp)<button type="button" class="iv-link" data-pack-edit hidden>بالكرتونة؟</button>@endif</td>
+        <td data-label="سعر الوحدة ₪"><input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" data-field="unit_price" aria-label="سعر الوحدة"><small data-each></small></td>
         <td data-label="المجموع ₪"><input class="form-input" type="number" min="0" step="0.01" inputmode="decimal" data-total aria-label="المجموع"></td>
         <td><div data-expiry hidden><label><small>تاريخ الانتهاء</small><input class="form-input" type="date" data-field="expiry_date"></label>
-            @if(\App\Services\Inventory\MaterialDatesService::allows(auth()->user()))<button type="button" class="iv-nodate" data-dated="0">بلا تاريخ انتهاء</button>@endif</div><button type="button" class="btn btn-ghost" data-remove>حذف</button></td>
+            @if($canSetUp)<button type="button" class="iv-nodate" data-dated="0">بلا تاريخ انتهاء</button>@endif</div><button type="button" class="btn btn-ghost" data-remove>حذف</button></td>
     </tr>
 </template>
 @endsection
@@ -134,26 +137,73 @@
         $('qrTotal').textContent = '₪' + sum.toFixed(2);
     }
 
-    // Quantities are in the package this supplier sells in, when one is known.
+    const show = (value, digits = 3) => String(Number(Number(value).toFixed(digits)));
+
+    // Loose, in the package it is counted in, or in the one this supplier sells.
+    function units(product, known) {
+        const all = [{key: 'base', factor: 1, name: product.unit}];
+        if (product.pack) all.push({key: 'pack', factor: product.pack.size, name: product.pack.name});
+        if (known && !all.some((unit) => unit.factor === known.factor)) all.push({key: 'link', factor: known.factor, name: known.unit || 'عبوة'});
+        return all;
+    }
+    const unit = (line) => {
+        const product = byId.get(field(line, 'product_id').value);
+        return product && units(product, link(line)).find((one) => one.key === field(line, 'unit').value);
+    };
+
+    // The choice follows what this supplier sold last time, until somebody chooses.
+    function choices(line, wanted) {
+        const product = byId.get(field(line, 'product_id').value);
+        const known = link(line);
+        const all = product ? units(product, known) : [];
+        const select = field(line, 'unit');
+        const usual = all.find((one) => one.factor === (known?.factor ?? 1))?.key;
+        select.replaceChildren(...all.map((one) => new Option(one.factor === 1 ? one.name : `${one.name} (${show(one.factor)} ${product.unit})`, one.key)));
+        select.value = all.some((one) => one.key === wanted) ? wanted : usual ?? '';
+        select.hidden = all.length < 2;
+        field(line, 'factor').value = unit(line)?.factor ?? '';
+    }
+
+    // What the quantity and the price mean in the stock unit.
+    function each(line) {
+        const product = byId.get(field(line, 'product_id').value);
+        const factor = unit(line)?.factor ?? 1;
+        const quantity = Number(field(line, 'quantity').value), price = Number(field(line, 'unit_price').value);
+        line.querySelector('small[data-unit]').textContent = !product ? '' : factor === 1 ? (field(line, 'unit').hidden ? product.unit : '')
+            : quantity > 0 ? `= ${show(quantity * factor)} ${product.unit}` : '';
+        line.querySelector('[data-each]').textContent = product && factor !== 1 && price > 0 ? `₪${show(price / factor, 4)} لل${product.unit}` : '';
+    }
+
     function describe(line, setPrice) {
         const product = byId.get(field(line, 'product_id').value);
         const known = link(line);
-        line.querySelector('[data-unit]').textContent = !product ? '' : known && known.factor !== 1
-            ? `${known.unit || 'عبوة'} = ${known.factor} ${product.unit}` : product.unit;
+        const factor = unit(line)?.factor ?? 1;
         line.querySelector('[data-info]').textContent = !product ? (line.querySelector('[data-name]').value ? 'اختر المادة من القائمة' : '')
-            : known ? `آخر سعر من المورد ₪${known.price}` : product.cost > 0 ? `التكلفة الحالية ₪${product.cost}` : '';
+            : known ? `آخر سعر من المورد ₪${show(known.price / known.factor * factor, 4)}` : product.cost > 0 ? `التكلفة الحالية ₪${show(product.cost * factor, 4)}` : '';
+        const pack = line.querySelector('[data-pack-edit]');
+        if (pack) pack.hidden = !product || !!product.pack;
+        if (pack && product) Object.assign(pack.dataset, {id: product.id, name: product.name, unit: product.unit});
         line.querySelector('[data-expiry]').hidden = !product?.expiry;
         field(line, 'expiry_date').required = !!product?.expiry;
         const undated = line.querySelector('[data-dated]');
         if (undated && product) Object.assign(undated.dataset, {id: product.id, name: product.name});
-        if (setPrice && product && known && !field(line, 'unit_price').value) field(line, 'unit_price').value = known.price;
+        // The supplier's last price, until somebody writes the one on the paper.
+        const price = field(line, 'unit_price');
+        if (setPrice && (!price.value || price.value === line.dataset.auto)) {
+            price.value = line.dataset.auto = product && known ? show(known.price / known.factor * factor, 4) : '';
+        }
         // A quantity from the shopping list is in stock units until somebody types over it.
-        if (line.dataset.need) field(line, 'quantity').value = String(Math.ceil(line.dataset.need / (known?.factor || 1) * 1000 - 1e-6) / 1000);
+        if (line.dataset.need) {
+            const step = unit(line)?.key === 'pack' ? 1 : 1000;   // nobody delivers half a carton
+            field(line, 'quantity').value = String(Math.ceil(line.dataset.need / factor * step - 1e-6) / step);
+        }
+        each(line);
     }
 
     function sum(line) {
         const value = Number(field(line, 'quantity').value) * Number(field(line, 'unit_price').value);
         line.querySelector('[data-total]').value = value ? value.toFixed(2) : '';
+        each(line);
         total();
     }
 
@@ -166,6 +216,7 @@
         next += 1;
         line.querySelector('[data-name]').value = byId.get(String(values.product_id ?? ''))?.name ?? '';
         $('qrLines').append(line);
+        choices(line, values.unit ?? (values.quantity && byId.get(String(values.product_id))?.pack ? 'pack' : undefined));
         describe(line, false);
         sum(line);
         return line;
@@ -173,14 +224,23 @@
 
     $('qrLines').addEventListener('input', (event) => {
         const line = event.target.closest('tr');
+        if (event.target.matches('[data-field=unit]')) {
+            // What was typed from the paper stays as typed; only the suggested price follows the unit.
+            field(line, 'factor').value = unit(line).factor;
+            describe(line, true);
+            sum(line);
+            return;
+        }
         delete line.dataset.need;
         if (event.target.matches('[data-name]')) {
             field(line, 'product_id').value = byName.get(event.target.value.trim())?.id ?? '';
+            choices(line);
             describe(line, true);
             sum(line);
         } else if (event.target.matches('[data-total]')) {
             const quantity = Number(field(line, 'quantity').value);
             if (quantity > 0) field(line, 'unit_price').value = String(Math.round(Number(event.target.value) / quantity * 10000) / 10000);
+            each(line);
             total();
         } else {
             sum(line);
@@ -204,11 +264,20 @@
             describe(line, false);
         });
     });
+    document.addEventListener('tish:pack', (event) => {
+        const product = byId.get(String(event.detail.id));
+        product.pack = event.detail.pack;
+        [...$('qrLines').children].filter((line) => field(line, 'product_id').value === String(product.id)).forEach((line) => {
+            choices(line, 'pack');
+            describe(line, true);
+            sum(line);
+        });
+    });
     $('qrAdd').addEventListener('click', () => add().querySelector('[data-name]').focus());
 
-    function supplier() {
+    function supplier(event) {
         document.querySelectorAll('[data-new-supplier]').forEach((box) => { box.hidden = $('qrSupplier').value !== ''; });
-        [...$('qrLines').children].forEach((line) => { describe(line, true); if (line.dataset.need) sum(line); });
+        [...$('qrLines').children].forEach((line) => { choices(line, event ? undefined : field(line, 'unit').value); describe(line, true); sum(line); });
     }
     $('qrSupplier').addEventListener('change', supplier);
     $('qrForm').addEventListener('submit', (event) => {

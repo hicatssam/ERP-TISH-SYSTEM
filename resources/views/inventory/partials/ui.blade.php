@@ -57,6 +57,12 @@ a.iv-stat:hover,a.iv-stat:focus-visible{border-color:var(--iv-main)}
 .iv-empty{padding:42px 16px;text-align:center;color:var(--text-muted)}
 .iv-empty strong{display:block;margin-bottom:4px;color:var(--text);font-size:1.02rem}
 .iv-nodate{min-height:36px;padding:0 10px;border:1px dashed var(--border);border-radius:10px;background:none;color:var(--text-mid);font:inherit;font-size:.78rem;cursor:pointer;justify-self:start}
+.iv-dialog{width:min(400px,calc(100vw - 32px));margin:auto;padding:18px;border:0;border-radius:16px;background:var(--surface);color:inherit;box-shadow:0 18px 60px rgba(0,0,0,.3)}
+.iv-dialog::backdrop{background:rgba(20,8,12,.5)}
+.iv-dialog h2{font-size:1.1rem;font-weight:800}
+.iv-dialog .form-select{width:auto;min-height:46px}.iv-dialog input{width:110px;min-height:46px}
+.iv-link{padding:4px 0;border:0;background:none;color:var(--text-muted);font:inherit;font-size:.76rem;cursor:pointer}
+.iv-link:hover,.iv-link:focus-visible{color:var(--iv-main,#8a1538);text-decoration:underline;text-underline-offset:3px}
 .iv-more{position:relative}
 .iv-more summary{list-style:none;cursor:pointer}
 .iv-more summary::-webkit-details-marker{display:none}
@@ -90,6 +96,50 @@ document.addEventListener('click', async (event) => {
     if (!data.ok) return alert(data.message || 'لا يوجد اتصال، ولم يتغير شيء. حاول مرة ثانية.');
     document.dispatchEvent(new CustomEvent('tish:dated', {detail: {id: button.dataset.id, dated, message: data.message}}));
 });
+</script>
+<dialog class="iv-dialog" id="ivPack" aria-labelledby="ivPackName"><form class="iv" method="dialog">
+    <h2 id="ivPackName"></h2>
+    <p class="iv-muted">كيف تكون على الرف؟ بعدها تعدّ العبوات، والنظام يحسب الكمية.</p>
+    <div class="iv-row"><select class="form-select" name="unit" aria-label="نوع العبوة">
+        @foreach(\App\Support\StockUnit::packs() as $code => $label)<option value="{{ $code }}">{{ $label }}</option>@endforeach
+    </select> فيها <input class="form-input" name="size" type="number" min="0" step="any" inputmode="decimal" aria-label="كم في العبوة"> <span data-unit></span></div>
+    <p class="iv-bad" role="alert" data-error></p>
+    <div class="iv-row"><button type="submit" class="btn btn-gold">حفظ</button><button type="button" class="btn btn-outline" data-loose>بلا عبوة</button>
+        <button type="button" class="btn btn-ghost" data-cancel>إلغاء</button></div>
+</form></dialog>
+<script>
+// Count and receive by the carton: a button with [data-pack-edit] opens this for its material.
+(() => {
+    const dialog = document.getElementById('ivPack'), form = dialog.querySelector('form'), error = form.querySelector('[data-error]');
+    let id;
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-pack-edit]');
+        if (!button) return;
+        id = button.dataset.id;
+        form.querySelector('h2').textContent = button.dataset.name;
+        form.querySelector('[data-unit]').textContent = button.dataset.unit;
+        form.querySelector('[data-loose]').hidden = !button.dataset.size;
+        form.elements.unit.value = button.dataset.code || 'carton';
+        form.elements.size.value = button.dataset.size || '';
+        error.textContent = '';
+        dialog.showModal();
+        form.elements.size.focus();
+    });
+    async function save(size) {
+        const data = await fetch(`{{ url('inventory/items') }}/${id}/pack`, {method: 'PUT', body: JSON.stringify({unit: form.elements.unit.value, size}),
+            headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': @json(csrf_token())}})
+            .then(async (response) => ({ok: response.ok, ...await response.json()})).catch(() => ({}));
+        if (!data.ok) { error.textContent = Object.values(data.errors || {})[0]?.[0] || data.message || 'لا يوجد اتصال، ولم يتغير شيء. حاول مرة ثانية.'; return; }
+        dialog.close();
+        document.dispatchEvent(new CustomEvent('tish:pack', {detail: {id, pack: data.pack, message: data.message}}));
+    }
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (form.elements.size.value) save(form.elements.size.value); else error.textContent = 'اكتب كم فيها.';
+    });
+    form.querySelector('[data-loose]').addEventListener('click', () => save(null));
+    form.querySelector('[data-cancel]').addEventListener('click', () => dialog.close());
+})();
 </script>
 @endif
 <nav class="iv-nav" aria-label="أقسام المخزون">

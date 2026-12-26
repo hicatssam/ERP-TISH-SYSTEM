@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PaymentCheckoutSettingsController;
 use App\Http\Controllers\Inventory\InventoryController;
+use App\Http\Controllers\Inventory\MaterialCountingController;
 use App\Http\Controllers\Inventory\MenuDeductionController;
 use App\Http\Controllers\Inventory\StockEntryController;
 use App\Http\Controllers\Inventory\StockMovementController;
@@ -318,6 +319,10 @@ Route::prefix('locations/{location}')
                 ->whereNumber('product')->name('inventory.item');
             Route::post('inventory/items/{product}/minimum', [InventoryController::class, 'minimum'])
                 ->whereNumber('product')->name('inventory.item.minimum');
+            Route::put('inventory/items/{product}/pack', [MaterialCountingController::class, 'pack'])
+                ->whereNumber('product')->name('inventory.item.pack');
+            Route::put('inventory/items/{product}/daily', [MaterialCountingController::class, 'daily'])
+                ->whereNumber('product')->name('inventory.item.daily');
 
             /*
              * مهم:

@@ -11,6 +11,7 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Finance\GeneralLedgerIntegrationService;
+use App\Support\StockUnit;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -55,8 +56,11 @@ class StockEntryService
      * A material may be counted without a price. It has no value until somebody writes one
      * here or it is bought.
      *
+     * What matches is written down too, so it is known when each material was last counted.
+     *
      * @param list<array{product_id:int, actual_quantity:float, seen_quantity:float, seen_pending:float, unit_cost?:?float, expiry_date?:?string}> $rows
-     * @return array{document_id:?int, changed:int, settled:int, unpriced:int}
+     * @return array{document_id:?int, changed:int, settled:int, unpriced:int,
+     *     differences:list<array{name:string, quantity:float, unit:string, value:float}>}
      *
      * @throws StockEntryChanged when something was sold or received after the page was read
      */
@@ -91,6 +95,7 @@ class StockEntryService
             $changedCount = 0;
             $settledCount = 0;
             $unpriced = 0;
+            $differences = [];
 
             foreach ($rows as $index => $row) {
                 $product = $products->get((int) $row['product_id']);
@@ -117,14 +122,15 @@ class StockEntryService
                 // A balance that never had a cost gets one even if its quantity is right.
                 $setsCost = $this->same($difference, 0) && $target > 0 && $costBefore <= 0 && $cost > 0;
 
+                $documentId ??= $this->document($locationId, $note, $actor);
+                $itemId = $this->line($documentId, $product->id, $before, $costBefore, $target, $cost, $pending, $actor,
+                    $repair ? $batches : null);
+
                 if ($this->same($difference, 0) && $settled === [] && ! $setsCost && ! $repair) {
                     continue;
                 }
 
-                $documentId ??= $this->document($locationId, $note, $actor);
                 $firstEntry = ! $this->everReceived($locationId, $product->id);
-                $itemId = $this->line($documentId, $product->id, $before, $costBefore, $target, $cost, $pending, $actor,
-                    $repair ? $batches : null);
                 $soldQuantity = $this->settle($documentId, $itemId, $settled, $actor);
                 $settledCount += count($settled);
 
@@ -156,6 +162,12 @@ class StockEntryService
                 $ledger[self::SOLD_GOODS] = ($ledger[self::SOLD_GOODS] ?? 0.0) - $sold;
                 $ledger[$account] = ($ledger[$account] ?? 0.0) + $valueChange + $sold;
                 $changedCount++;
+
+                $unexplained = $difference < 0 ? min(0.0, round($difference + $soldQuantity, 3)) : $difference;
+                if (! $firstEntry && ! $this->same($unexplained, 0)) {
+                    $differences[] = ['name' => $product->name_ar ?: $product->name, 'quantity' => $unexplained,
+                        'unit' => StockUnit::label($product->unit), 'value' => round($valueChange + $sold, 2)];
+                }
             }
 
             if ($documentId !== null) {
@@ -165,11 +177,12 @@ class StockEntryService
                 $this->ledger->stockValueChange('stock_entries', $documentId, $locationId, $ledger,
                     "إدخال وجرد المخزون #{$documentId}", $actor);
                 ActivityLogger::log($actor->id, 'stock_entry.recorded', 'inventory', 'inventory_reconciliations',
-                    $documentId, null, ['items' => $changedCount, 'settled_sales' => $settledCount],
+                    $documentId, null, ['counted' => $rows->count(), 'items' => $changedCount, 'settled_sales' => $settledCount],
                     ['location_id' => $locationId]);
             }
 
-            return ['document_id' => $documentId, 'changed' => $changedCount, 'settled' => $settledCount, 'unpriced' => $unpriced];
+            return ['document_id' => $documentId, 'changed' => $changedCount, 'settled' => $settledCount, 'unpriced' => $unpriced,
+                'differences' => $differences];
         });
     }
 

@@ -55,14 +55,14 @@
             @foreach($groups as $title => $group)
                 <tr class="sh-group"><th colspan="6">{{ $title }} ({{ $group->count() }})</th></tr>
                 @foreach($group as $row)
-                    <tr data-buy="{{ $row['product_id'] }}" data-name="{{ $row['name'] }}" data-unit="{{ $row['unit'] }}" data-cost="{{ $row['cost'] }}" @class(['is-off' => ! $known($row)])>
+                    <tr data-buy="{{ $row['product_id'] }}" data-name="{{ $row['name'] }}" data-unit="{{ $row['unit'] }}" data-cost="{{ $row['cost'] }}" data-pack="{{ $row['pack']['size'] ?? '' }}" data-pack-name="{{ $row['pack']['name'] ?? '' }}" @class(['is-off' => ! $known($row)])>
                         <td><input type="checkbox" @checked($known($row)) aria-label="شراء {{ $row['name'] }}"></td>
                         <td><span class="iv-item">
                             @if($row['image'])<img class="iv-pic iv-only-wide" src="{{ $row['image'] }}" alt="" loading="lazy">@endif
                             <span><strong>{{ $row['name'] }}</strong><small><span class="iv-only-phone">الباقي <span class="iv-num">{{ $fmt($row['available']) }}</span> {{ $row['unit'] }} · </span>{{ $row['cost'] > 0 ? '₪'.$fmt($row['cost']).' / '.$row['unit'] : 'بلا تكلفة مسجلة' }}</small></span></span></td>
                         <td class="iv-only-wide {{ $row['available'] <= 0 ? 'iv-bad' : 'iv-warn' }}"><strong class="iv-num">{{ $fmt($row['available']) }}</strong> {{ $row['unit'] }}</td>
                         <td class="iv-only-wide">{{ $row['days_left'] === null || $row['available'] <= 0 ? '—' : \App\Services\Inventory\TishCurrentStockService::daysLabel($row['days_left']) }}</td>
-                        <td><input class="form-input" type="number" min="0" step="{{ $row['whole'] ? '1' : '0.001' }}" inputmode="decimal" value="{{ $row['buy_quantity'] > 0 ? $fmt($row['buy_quantity']) : '' }}" aria-label="كمية {{ $row['name'] }}"> <small class="iv-only-wide">{{ $row['unit'] }}</small></td>
+                        <td><input class="form-input" type="number" min="0" step="{{ $row['whole'] ? '1' : '0.001' }}" inputmode="decimal" value="{{ $row['buy_quantity'] > 0 ? $fmt($row['buy_quantity']) : '' }}" aria-label="كمية {{ $row['name'] }}"> <small class="iv-only-wide">{{ $row['unit'] }}</small><small class="iv-muted" style="display:block" data-in-packs></small></td>
                         <td class="iv-only-wide iv-num" data-line-cost>—</td>
                     </tr>
                 @endforeach
@@ -98,14 +98,20 @@
     const box = (row) => row.querySelector('[type=checkbox]');
     const input = (row) => row.querySelector('[type=number]');
     const chosen = () => rows.filter((row) => box(row).checked);
+    // The supplier is asked for whole packages, when the quantity is one.
+    const packs = (row) => {
+        const count = Math.round(Number(input(row).value) / Number(row.dataset.pack) * 1e6) / 1e6;
+        return Number(row.dataset.pack) > 0 && count >= 1 && Number.isInteger(count) ? `${count} ${row.dataset.packName}` : '';
+    };
     const text = () => ['طلبية ' + new Date().toLocaleDateString('ar-EG-u-nu-latn', {day: 'numeric', month: 'long'}) + ' — ' + @json($location->name),
-        ...chosen().map((row) => `- ${row.dataset.name}${input(row).value ? ': ' + input(row).value + ' ' + row.dataset.unit : ''}`)].join('\n');
+        ...chosen().map((row) => `- ${row.dataset.name}${input(row).value ? ': ' + (packs(row) ? `${packs(row)} (${input(row).value} ${row.dataset.unit})` : input(row).value + ' ' + row.dataset.unit) : ''}`)].join('\n');
 
     function paint() {
         let total = 0, unpriced = 0;
         rows.forEach((row) => {
             const cost = Number(row.dataset.cost) * Number(input(row).value);
             row.classList.toggle('is-off', !box(row).checked);
+            row.querySelector('[data-in-packs]').textContent = packs(row);
             row.querySelector('[data-line-cost]').textContent = cost > 0 ? '₪' + cost.toFixed(2) : '—';
             if (box(row).checked) { total += cost; if (!(cost > 0)) unpriced++; }
         });

@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\RestaurantMenuItem;
+use App\Services\Inventory\DailyCountService;
 use App\Services\Inventory\MaterialDatesService;
 use App\Services\Inventory\StockEntryChanged;
 use App\Services\Inventory\StockEntryService;
 use App\Services\Inventory\TishUsableStockService;
+use App\Support\BusinessTime;
 use App\Support\StockUnit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +23,7 @@ use Illuminate\View\View;
 /** One page to write down what is on the shelf: first entry and later counts alike. */
 class StockEntryController extends Controller
 {
-    public function create(Request $request, TishUsableStockService $stock): View
+    public function create(Request $request, TishUsableStockService $stock, DailyCountService $daily): View
     {
         $locations = $this->locations($request);
         $location = $locations->firstWhere('id', $request->integer('location_id')) ?? $locations->first();
@@ -42,12 +44,14 @@ class StockEntryController extends Controller
         $dishes = RestaurantMenuItem::query()->where('location_id', $location->id)->where('is_active', true)
             ->where('inventory_mode', '!=', 'product')->pluck('product_id')->flip();
         $costs = DB::table('inventories')->where('location_id', $location->id)->pluck('unit_cost', 'product_id');
+        $everyDay = array_flip($daily->materials($location->id));
+        $countedToday = $daily->countedOn($location->id, BusinessTime::today());
 
         return view('inventory.entry', [
             'locations' => $locations,
             'location' => $location,
-            'canDate' => MaterialDatesService::allows($request->user()),
-            'rows' => $products->map(function (Product $product) use ($balances, $costs, $dishes, $location): array {
+            'canSetUp' => MaterialDatesService::allows($request->user()),
+            'rows' => $products->map(function (Product $product) use ($balances, $costs, $dishes, $location, $everyDay, $countedToday): array {
                 $balance = $balances[$location->id.':'.$product->id];
 
                 return [
@@ -57,6 +61,10 @@ class StockEntryController extends Controller
                     'category' => $product->category?->name_ar ?: $product->category?->name ?: 'بدون فئة',
                     'unit' => StockUnit::label($product->unit),
                     'whole' => $product->unit === 'piece',
+                    'raw' => $product->is_raw_material,
+                    'pack' => $product->pack(),
+                    'daily' => isset($everyDay[$product->id]),
+                    'counted' => isset($countedToday[$product->id]) ? Carbon::parse($countedToday[$product->id]) : null,
                     'quantity' => $balance['on_hand'],
                     'pending' => $balance['pending_pos_consumption'],
                     'cost' => (float) ($costs[$product->id] ?? 0),
@@ -104,12 +112,28 @@ class StockEntryController extends Controller
         $message = $result['changed'] === 0
             ? 'الكميات مطابقة لما في النظام، ولم يتغير شيء.'
             : "تم تحديث {$result['changed']} مادة."
-                .($result['settled'] > 0 ? " وتمت تسوية {$result['settled']} من مبيعات الكاشير المعلّقة." : '');
+                .($result['settled'] > 0 ? " وتمت تسوية {$result['settled']} من مبيعات الكاشير المعلّقة." : '')
+                .$this->differences($result['differences'], -1, 'ناقص').$this->differences($result['differences'], 1, 'زائد');
         if ($result['unpriced'] > 0) {
             $message .= " {$result['unpriced']} مادة بلا سعر: لا تدخل في قيمة المخزون ولا تكلفة الأطباق حتى تكتب سعرها أو تستلمها من مورد.";
         }
 
         return response()->json(['message' => $message] + $result);
+    }
+
+    /** What the count found missing or extra, the most expensive first: « ناقص بقيمة ₪24: لحم مفروم 0.6 كغ.» */
+    private function differences(array $differences, int $sign, string $word): string
+    {
+        $found = collect($differences)->filter(fn (array $row): bool => $row['quantity'] * $sign > 0)
+            ->sortByDesc(fn (array $row): float => abs($row['value']))->values();
+        if ($found->isEmpty()) {
+            return '';
+        }
+        $value = round(abs($found->sum('value')), 2);
+        $names = $found->take(3)->map(fn (array $row): string => $row['name'].' '.StockUnit::number(abs($row['quantity'])).' '.$row['unit'])->implode('، ');
+
+        return " {$word}".($value > 0 ? ' بقيمة ₪'.StockUnit::number($value) : '').": {$names}"
+            .($found->count() > 3 ? ' و'.($found->count() - 3).' غيرها' : '').'.';
     }
 
     /** @return Collection<int, Location> */

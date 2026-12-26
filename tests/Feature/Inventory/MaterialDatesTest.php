@@ -225,7 +225,7 @@ class MaterialDatesTest extends TestCase
         // A known price is an average of real purchases and is left alone.
         $this->receive($cups, 500, 0.4)->assertSessionHasNoErrors();
         $this->assertSame(0.25, (float) $this->balance($cups)->unit_cost);
-        $this->assertSame('', trim(str_replace('تم تحديث 1 مادة.', '', $this->shelf($cups, 1990)->assertOk()->json('message'))));
+        $this->assertStringNotContainsString('بلا سعر', $this->shelf($cups, 1990)->assertOk()->json('message'));
     }
 
     #[Test]

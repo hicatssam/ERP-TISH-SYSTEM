@@ -131,10 +131,13 @@ class StockEntryTest extends TestCase
         $this->assertSame(30.0, (float) $this->balance($meat)->unit_cost);
         $this->assertEquals(['1200' => 420.0, '3000' => -200.0, '6300' => -220.0], $this->accounts());
 
-        // The same count again changes nothing and makes no document.
+        // The same count again changes nothing. It is on record that the material was counted.
         $this->save([$this->row($meat, 14, 40)])->assertOk()->assertJson(['changed' => 0]);
         $this->assertSame(3, StockMovement::query()->count());
-        $this->assertSame(3, DB::table('inventory_reconciliations')->count());
+        $this->assertSame(3, AccountingJournal::query()->count());
+        $this->assertSame([10.0, 7.0, 14.0, 14.0], DB::table('inventory_reconciliation_items')->orderBy('id')
+            ->pluck('actual_quantity')->map(fn ($quantity): float => (float) $quantity)->all());
+        $this->assertSame(4, DB::table('inventory_reconciliations')->where('status', 'approved')->count());
     }
 
     #[Test]

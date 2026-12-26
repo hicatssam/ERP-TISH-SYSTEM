@@ -180,6 +180,7 @@ class TishCurrentStockService
                 || ($daysLeft !== null && $daysLeft <= self::BUY_WITHIN_DAYS)
             );
             $wanted = $buy ? max($minimum * 2, $daily * self::BUY_FOR_DAYS) - $available : 0;
+            $pack = $product?->pack();
 
             return [
                 'product_id'=>(int)$row->product_id,
@@ -217,8 +218,11 @@ class TishCurrentStockService
                 'days_left'=>$daysLeft,
                 'buy'=>$buy,
                 // Zero when nothing says how much is normal.
+                'pack'=>$pack,
                 'buy_quantity'=>$wanted <= 0 ? 0.0
-                    : ($row->unit === 'piece' || $wanted >= 10 ? ceil($wanted) : ceil($wanted * 10) / 10),
+                    // Nobody sells half a carton.
+                    : ($pack ? round(ceil(round($wanted / $pack['size'], 6)) * $pack['size'], 3)
+                    : ($row->unit === 'piece' || $wanted >= 10 ? ceil($wanted) : ceil($wanted * 10) / 10)),
             ];
         })->values();
     }
