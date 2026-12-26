@@ -2,7 +2,9 @@
 body.tish-paper.reference-home .shell{
   max-width:1060px;
 }
+/* The masthead reaches out exactly as far as the shell's gutter: 12px, and 11px on phones. */
 body.tish-paper.reference-home .reference-masthead{
+  margin-inline:-12px;padding-inline:12px;
   margin-bottom:0!important;padding-bottom:0!important;
 }
 body.tish-paper.reference-home .reference-masthead .tish-drive-firstfold{
@@ -134,6 +136,7 @@ body.tish-paper.reference-home .product h3{
 }
 @media(max-width:600px){
   body.tish-paper.reference-home .shell{width:calc(100% - 22px)!important}
+  body.tish-paper.reference-home .reference-masthead{margin-inline:-11px;padding-inline:11px}
   body.tish-paper.reference-home .reference-masthead .tish-drive-firstfold{
     width:100%;margin-bottom:12px!important;
   }

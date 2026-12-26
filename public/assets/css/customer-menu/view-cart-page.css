@@ -327,6 +327,8 @@ html body#tishCart .bottom-nav::before{content:none!important}
 html body#tishCart #pwaInstallBtn.tish-paper-pin-control:not([hidden]){left:10px!important;right:auto!important;bottom:calc(85px + env(safe-area-inset-bottom,0px))!important}
 @media(max-width:365px){
  body#tishCart .cart-reference-header{width:calc(100% - 16px);gap:3px;min-height:87px}
+ /* The dots start at the screen's edge: the header leaves only 8px here. */
+ body#tishCart .cart-reference-header::before{left:-8px}
  body#tishCart .cart-reference-actions{gap:2px;padding-inline-start:3px}
  body#tishCart .cart-reference-actions :is(.cm-language-switch,.cart-branch-link){padding-inline:5px!important;font-size:10px!important}
  body#tishCart .cart-reference-back{flex-basis:34px;width:34px}
