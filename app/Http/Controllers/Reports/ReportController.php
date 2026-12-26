@@ -30,6 +30,9 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ReportController extends Controller
 {
+    /** A sale to nobody in particular, by one name in every report. */
+    private const WALK_IN = 'بيع سريع';
+
     private ?string $reportCurrencySymbol = null;
 
     private function money(): MoneyReceivedService
@@ -505,6 +508,8 @@ class ReportController extends Controller
         return $type === 'cake-production'
             ? today('Asia/Gaza')->toDateString()
             : now('Asia/Gaza')
+                // Months are compared with one another, so a year of them.
+                ->when($type === 'monthly-sales', fn ($date) => $date->startOfYear())
                 ->startOfMonth()
                 ->toDateString();
     }
@@ -711,7 +716,7 @@ class ReportController extends Controller
                 break;
 
             case 'payments':
-                $columns = ['#', 'الفاتورة', 'الفرع', 'المبلغ', 'الطريقة', 'الحالة', 'التاريخ'];
+                $columns = ['#', 'الفاتورة', 'الفرع', 'المبلغ', 'الطريقة', 'الحالة', 'التاريخ', 'العميل'];
                 $query = $this->moneyReportQuery($locationIds, $utcStart, $end, false);
                 break;
 
@@ -823,7 +828,7 @@ class ReportController extends Controller
                 break;
 
             case 'cash-sessions':
-                $columns = ['الفرع', 'الموظف', 'الرصيد الافتتاحي', 'المستلم', 'الفعلي', 'الفرق', 'الحالة', 'التاريخ'];
+                $columns = ['الفرع', 'الموظف', 'الرصيد الافتتاحي', 'المستلم', 'الفعلي', 'الفرق', 'الحالة', 'التاريخ', 'المرتجع', 'المصروف', 'المفروض بالدرج', 'وقت الإغلاق'];
                 $query   = CashSession::with(['location', 'employee'])
                     ->whereIn('location_id', $locationIds)
                     ->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)
@@ -837,7 +842,7 @@ class ReportController extends Controller
                 break;
 
             case 'outstanding':
-                $columns = ['العميل', 'رقم الفاتورة', 'الإجمالي', 'المدفوع', 'المتبقي', 'تاريخ الفاتورة'];
+                $columns = ['العميل', 'رقم الفاتورة', 'الإجمالي', 'المدفوع', 'المتبقي', 'تاريخ الفاتورة', 'الهاتف', 'عمرها بالأيام'];
                 $query   = Invoice::with(['customer', 'location'])
                     ->whereIn('location_id', $locationIds)
                     ->where('status', 'active')
@@ -1320,16 +1325,16 @@ class ReportController extends Controller
     {
         return match ($type) {
             'orders' => [
-                '#' . $row->id,
-                $row->customer?->name ?? '—',
+                $row->order_number ?: '#' . $row->id,
+                $row->customer?->name ?? self::WALK_IN,
                 $row->location?->name ?? '—',
                 \App\Support\SmartNumber::format($row->total_amount ?? 0, 2),
                 $row->status?->label() ?? $row->status?->value ?? '—',
                 ArabicDate::date($row->created_at, false),
             ],
             'invoices' => [
-                '#' . $row->id,
-                $row->customer?->name ?? '—',
+                $row->invoice_number ?: '#' . $row->id,
+                $row->customer?->name ?? self::WALK_IN,
                 $row->location?->name ?? '—',
                 \App\Support\SmartNumber::format($row->total_amount ?? 0, 2),
                 \App\Support\SmartNumber::format($row->paid_amount ?? 0, 2),
@@ -1352,9 +1357,10 @@ class ReportController extends Controller
                     default => $this->paymentStatusLabel($row->status),
                 },
                 ArabicDate::date(CarbonImmutable::parse($row->moved_at, config('app.timezone')), false),
+                $row->customer_name ?? self::WALK_IN,
             ],
             'collections' => [
-                $row->customer_name ?? 'بيع سريع',
+                $row->customer_name ?? self::WALK_IN,
                 $this->moneyInvoice($row),
                 \App\Support\SmartNumber::format((float) $row->amount, 2),
                 $row->method_name ?? '—',
@@ -1396,13 +1402,13 @@ class ReportController extends Controller
                 \App\Support\SmartNumber::format($row->free_qty ?? 0, 3),
             ],
             'low-stock' => [
-                $row->product?->name ?? '—',
+                $row->product?->name_ar ?: ($row->product?->name ?? '—'),
                 $row->location?->name ?? '—',
                 \App\Support\SmartNumber::format((float) ($row->available_quantity ?? 0), 3, '.', ''),
                 $row->minimum_stock_level ?? '—',
             ],
             'stock-movements' => [
-                $row->product?->name ?? '—',
+                $row->product?->name_ar ?: ($row->product?->name ?? '—'),
                 $row->location?->name ?? '—',
                 $row->movement_type?->label() ?? $row->movement_type?->value ?? '—',
                 \App\Support\SmartNumber::format($row->quantity ?? 0, 3, '.', ''),
@@ -1420,23 +1426,32 @@ class ReportController extends Controller
                 $row->employee?->full_name ?? '—',
                 \App\Support\SmartNumber::format($row->opening_balance ?? 0, 2),
                 \App\Support\SmartNumber::format($row->cash_received ?? 0, 2),
-                \App\Support\SmartNumber::format($row->actual_cash ?? 0, 2),
-                \App\Support\SmartNumber::format($row->variance ?? 0, 2),
-                ($row->status?->value ?? $row->status) === 'open' ? 'مفتوح' : 'مغلق',
+                // An open drawer has not been counted yet: that is not zero.
+                ...(($row->status?->value ?? $row->status) === 'open' ? ['—', '—', 'مفتوح'] : [
+                    \App\Support\SmartNumber::format($row->actual_cash ?? 0, 2),
+                    \App\Support\SmartNumber::format($row->variance ?? 0, 2),
+                    'مغلق',
+                ]),
                 ArabicDate::date($row->created_at, false),
+                \App\Support\SmartNumber::format($row->cash_refunds ?? 0, 2),
+                \App\Support\SmartNumber::format($row->cash_expenses ?? 0, 2),
+                ($row->status?->value ?? $row->status) === 'open' ? '—' : \App\Support\SmartNumber::format($row->expected_cash ?? 0, 2),
+                $row->closed_at ? ArabicDate::dateTime($row->closed_at, false) : '—',
             ],
             'outstanding' => [
-                $row->customer?->name ?? '—',
-                '#' . $row->id,
+                $row->customer?->name ?? self::WALK_IN,
+                $row->invoice_number ?: '#' . $row->id,
                 \App\Support\SmartNumber::format($row->total_amount ?? 0, 2),
                 \App\Support\SmartNumber::format($row->paid_amount ?? 0, 2),
                 \App\Support\SmartNumber::format($row->remaining_amount ?? 0, 2),
                 ArabicDate::date($row->issued_at, false),
+                $row->customer?->phone ?: '—',
+                $row->issued_at ? (int) BusinessTime::local($row->issued_at)->startOfDay()->diffInDays(BusinessTime::now()->startOfDay()) : '—',
             ],
             'activity-logs' => [
                 $row->user?->username ?? '—',
-                $row->action,
-                $row->module . ' / ' . $row->record_type,
+                \App\Support\ActivityLabels::action($row->action),
+                \App\Support\ActivityLabels::record($row->module, $row->record_type, $row->record_id),
                 ArabicDate::dateTime($row->created_at, false),
             ],
             'cake-orders' => [
@@ -1460,7 +1475,7 @@ class ReportController extends Controller
                 (int) ($row->total_quantity ?? 0),
             ],
             'inventory' => [
-                $row->product?->name ?? '—',
+                $row->product?->name_ar ?: ($row->product?->name ?? '—'),
                 $row->location?->name ?? '—',
                 \App\Support\SmartNumber::format((float) ($row->quantity ?? 0), 3, '.', ''),
                 $row->minimum_stock_level ?? '—',

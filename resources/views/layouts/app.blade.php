@@ -1903,19 +1903,6 @@ document.addEventListener('DOMContentLoaded',function(){
 
 
 
-                     @if($purchasingModuleEnabled)
-            @can('procurement.exchange_rates.view')
-                <a href="{{ route('procurement.exchange-rates.index') }}"
-                    class="nav-item {{ request()->routeIs('procurement.exchange-rates.*') ? 'active' : '' }}">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9" />
-                        <line x1="12" y1="6" x2="12" y2="18" />
-                    </svg>
-                    <span>العملات وأسعار الصرف</span>
-                </a>
-            @endcan
-            @endif
 
                     @if($moduleEnabled('finance'))
 
@@ -1970,6 +1957,53 @@ document.addEventListener('DOMContentLoaded',function(){
                     @endcan
                     @endif
 
+                    @if($moduleEnabled('accounting'))
+                    @can('accounting.employee_accounts.view')
+                        <a href="{{ route('accounting.employee-purchases.index') }}" class="nav-item {{ request()->routeIs('accounting.employee-purchases.*') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5 18c1-2 7-2 8 0m2-8h4m-4 4h4"/></svg>
+                            <span>مشتريات الموظفين وأقساطهم</span>
+                        </a>
+                    @endcan
+                    @endif
+
+                </div>
+
+            @endcanany
+
+            @canany(['accounting.books.view', 'accounting.reports.view', 'financial.reports.view', 'financial.periods.view', 'procurement.exchange_rates.view'])
+                {{-- What the accountant opens, apart from what the restaurant opens every day. --}}
+                <div class="nav-section">
+                    <div class="nav-section-title">المحاسبة</div>
+
+                    @if($moduleEnabled('accounting'))
+                    @can('accounting.books.view')
+                        <a href="{{ route('accounting.books.vouchers') }}" class="nav-item {{ request()->routeIs('accounting.books.vouchers*') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h6"/></svg>
+                            <span>سندات القبض والصرف</span>
+                        </a>
+                        <a href="{{ route('accounting.books.journals') }}" class="nav-item {{ request()->routeIs('accounting.books.journals*') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg>
+                            <span>دفتر القيود المحاسبية</span>
+                        </a>
+                        <a href="{{ route('accounting.books.accounts') }}" class="nav-item {{ request()->routeIs('accounting.books.accounts*') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18M5 9h14M7 13h10M9 17h6"/></svg>
+                            <span>دليل الحسابات</span>
+                        </a>
+                    @endcan
+                    @can('accounting.reports.view')
+                        <a href="{{ route('accounting.books.statements') }}" class="nav-item {{ request()->routeIs('accounting.books.statements') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 16l4-5 3 2 5-7"/></svg>
+                            <span>ميزان المراجعة والقوائم</span>
+                        </a>
+                    @endcan
+                    @can('financial.reports.view')
+                        <a href="{{ route('accounting.ledger.index') }}" class="nav-item {{ request()->routeIs('accounting.ledger.*') ? 'active' : '' }}">
+                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg>
+                            <span>سجل الترحيلات</span>
+                        </a>
+                    @endcan
+                    @endif
+
                     @if($moduleEnabled('finance'))
 
                     @can('financial.periods.view')
@@ -1996,43 +2030,20 @@ document.addEventListener('DOMContentLoaded',function(){
 
                     @endif
 
-                    @if($moduleEnabled('accounting'))
-                    @can('accounting.books.view')
-                        <a href="{{ route('accounting.books.vouchers') }}" class="nav-item {{ request()->routeIs('accounting.books.vouchers*') ? 'active' : '' }}">
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h6"/></svg>
-                            <span>سندات القبض والصرف</span>
-                        </a>
-                        <a href="{{ route('accounting.books.journals') }}" class="nav-item {{ request()->routeIs('accounting.books.journals*') ? 'active' : '' }}">
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg>
-                            <span>دفتر القيود المحاسبية</span>
-                        </a>
-                        <a href="{{ route('accounting.books.accounts') }}" class="nav-item {{ request()->routeIs('accounting.books.accounts*') ? 'active' : '' }}">
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18M5 9h14M7 13h10M9 17h6"/></svg>
-                            <span>دليل الحسابات</span>
-                        </a>
-                    @endcan
-                    @can('accounting.reports.view')
-                        <a href="{{ route('accounting.books.statements') }}" class="nav-item {{ request()->routeIs('accounting.books.statements') ? 'active' : '' }}">
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 16l4-5 3 2 5-7"/></svg>
-                            <span>ميزان المراجعة والقوائم</span>
-                        </a>
-                    @endcan
-                    @can('accounting.employee_accounts.view')
-                        <a href="{{ route('accounting.employee-purchases.index') }}" class="nav-item {{ request()->routeIs('accounting.employee-purchases.*') ? 'active' : '' }}">
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5 18c1-2 7-2 8 0m2-8h4m-4 4h4"/></svg>
-                            <span>مشتريات الموظفين وأقساطهم</span>
-                        </a>
-                    @endcan
-                    @can('financial.reports.view')
-                        <a href="{{ route('accounting.ledger.index') }}" class="nav-item {{ request()->routeIs('accounting.ledger.*') ? 'active' : '' }}">
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg>
-                            <span>سجل الترحيلات</span>
-                        </a>
-                    @endcan
-                    @endif
-
+                     @if($purchasingModuleEnabled)
+            @can('procurement.exchange_rates.view')
+                <a href="{{ route('procurement.exchange-rates.index') }}"
+                    class="nav-item {{ request()->routeIs('procurement.exchange-rates.*') ? 'active' : '' }}">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9" />
+                        <line x1="12" y1="6" x2="12" y2="18" />
+                    </svg>
+                    <span>العملات وأسعار الصرف</span>
+                </a>
+            @endcan
+            @endif
                 </div>
-
             @endcanany
 
             @endif
@@ -2048,6 +2059,11 @@ document.addEventListener('DOMContentLoaded',function(){
                     <a href="{{ route('reports.day') }}" class="nav-item {{ request()->routeIs('reports.day') ? 'active' : '' }}">
                         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l3 2 5-4"/></svg>
                         <span>ملخص اليوم</span>
+                    </a>
+
+                    <a href="{{ route('reports.month') }}" class="nav-item {{ request()->routeIs('reports.month') ? 'active' : '' }}">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 18v-4M12 18v-6M16 18v-3"/></svg>
+                        <span>تقرير الشهر</span>
                     </a>
 
                     <a href="{{ route('reports.index') }}"
@@ -2075,21 +2091,6 @@ document.addEventListener('DOMContentLoaded',function(){
                             
                         @endif
                     @endcan
-
-
-                    @if($moduleEnabled('restaurant') && \Illuminate\Support\Facades\Route::has('restaurant.takeaway-report.index'))
-                        <a
-                            href="{{ route('restaurant.takeaway-report.index') }}"
-                            class="nav-item {{ request()->routeIs('restaurant.takeaway-report.*') ? 'active' : '' }}"
-                        >
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M3 6h18v12H3z" />
-                                <path d="M7 10h10M7 14h6" />
-                            </svg>
-                            <span>تقرير Take Away</span>
-                        </a>
-                    @endif
-
 
                     @if($moduleEnabled('bakery') && \Illuminate\Support\Facades\Route::has('reports.showroom-sweets-requests.index'))
                         
