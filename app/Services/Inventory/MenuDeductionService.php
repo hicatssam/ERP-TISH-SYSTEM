@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Product;
 use App\Models\Recipe;
 use App\Models\RestaurantMenuItem;
+use App\Services\Production\RecipeCostService;
 use App\Services\Restaurant\RestaurantOrderInventoryService;
 use App\Support\TishPosNegativeStock;
 use Illuminate\Support\Collection;
@@ -29,8 +30,43 @@ class MenuDeductionService
     public const AS_IS = 'as_is';
     public const FIX = 'fix';
 
-    public function __construct(private readonly RestaurantOrderInventoryService $engine)
+    public function __construct(private readonly RestaurantOrderInventoryService $engine, private readonly RecipeCostService $costs)
     {
+    }
+
+    /**
+     * What each row costs to make now beside what it sells for, one line for each size.
+     *
+     * @return Collection<int, array<string, mixed>> the rows, each with 'costs'
+     */
+    public function withCosts(Collection $rows, Location $location): Collection
+    {
+        $products = Product::query()->with(['locationProducts' => fn ($at) => $at->where('location_id', $location->id)])
+            ->whereIn('id', $rows->pluck('product_id'))->get()->keyBy('id');
+
+        return $rows->map(function (array $row) use ($products, $location): array {
+            $product = $products[$row['product_id']];
+            $price = (float) ($product->locationProducts->first()?->local_selling_price ?? $product->base_selling_price);
+            $made = array_map(function (array $one) use ($location, $price): array {
+                $estimate = $this->costs->estimate($one['recipe'], $location->id, 1);
+
+                return $this->costLine($one['variant']?->displayName(), (float) ($one['variant']?->selling_price ?? $price),
+                    (float) $estimate['unit_material_cost'], $estimate['missing_costs']);
+            }, $row['recipes']);
+            if ($row['state'] === self::AS_IS) {
+                $cost = $this->costs->currentUnitCost($row['product_id'], $location->id)['unit_cost'];
+                $made = [$this->costLine(null, $price, $cost, $cost > 0 ? [] : ['سعر شرائه'])];
+            }
+
+            return ['costs' => $made] + $row;
+        });
+    }
+
+    /** @return array{size:?string, price:float, cost:?float, share:?int, missing:array<int, string>} share: how much of the price the materials take */
+    private function costLine(?string $size, float $price, float $cost, array $missing): array
+    {
+        return ['size' => $size, 'price' => $price, 'cost' => $missing === [] ? round($cost, 2) : null,
+            'share' => $missing === [] && $price > 0 ? (int) round($cost / $price * 100) : null, 'missing' => $missing];
     }
 
     /** @return Collection<int, array<string, mixed>> those that need work first, the most sold on top */
@@ -72,14 +108,14 @@ class MenuDeductionService
 
     /**
      * @param Collection<int, Recipe> $recipes every recipe of the product, newest first, deleted ones included
-     * @return array{state:string, reason:?string, recipe_id:?int, can_switch:bool}
+     * @return array{state:string, reason:?string, recipe_id:?int, can_switch:bool, recipes:array<int, array{variant:mixed, recipe:Recipe}>}
      */
     private function inspect(RestaurantMenuItem $item, Collection $recipes): array
     {
         $product = $item->product;
         $mode = $item->inventory_mode ?: 'auto';
         $variants = $product->activeVariants->isEmpty() ? collect([null]) : $product->activeVariants;
-        $ready = null;
+        $ready = [];
 
         foreach ($variants as $variant) {
             $checked = $mode === 'product' ? 'auto' : $mode;
@@ -94,10 +130,10 @@ class MenuDeductionService
             if (! $recipe) {
                 return $this->answer(self::FIX, ($variant ? $variant->displayName().': ' : '').$reason, $recipeId);
             }
-            $ready ??= $recipe->id;
+            $ready[] = ['variant' => $variant, 'recipe' => $recipe];
         }
 
-        return $this->answer(self::READY, null, $ready);
+        return ['recipes' => $ready] + $this->answer(self::READY, null, $ready[0]['recipe']->id);
     }
 
     /** @return array{0:?Recipe, 1:?string, 2:?int} the recipe a sale would use, or why it would not */
@@ -145,9 +181,9 @@ class MenuDeductionService
         };
     }
 
-    /** @return array{state:string, reason:?string, recipe_id:?int, can_switch:bool} */
+    /** @return array{state:string, reason:?string, recipe_id:?int, can_switch:bool, recipes:array} */
     private function answer(string $state, ?string $reason = null, ?int $recipeId = null, bool $canSwitch = false): array
     {
-        return ['state' => $state, 'reason' => $reason, 'recipe_id' => $recipeId, 'can_switch' => $canSwitch];
+        return ['state' => $state, 'reason' => $reason, 'recipe_id' => $recipeId, 'can_switch' => $canSwitch, 'recipes' => []];
     }
 }

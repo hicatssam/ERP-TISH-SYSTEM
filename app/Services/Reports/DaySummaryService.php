@@ -249,10 +249,18 @@ class DaySummaryService
     {
         $counted = array_keys($this->counts->countedOn($locationId, $date));
         $asked = $this->counts->materials($locationId);
+
+        return ['done' => count(array_intersect($asked, $counted)), 'asked' => count($asked), 'counted' => count($counted),
+            'differences' => $this->countDifferences($locationId, $day)->values()];
+    }
+
+    /** What the counts of some days found missing or over. @return Collection<int, array{title:string, quantity:float, unit:string, amount:float}> keyed by product */
+    public function countDifferences(int $locationId, array $day): Collection
+    {
         $sold = $this->within(DB::table('inventory_reconciliation_deferred_settlements')->where('location_id', $locationId), 'counted_at', $day)
             ->groupBy('reconciliation_id', 'product_id')->selectRaw('reconciliation_id, product_id, SUM(settled_quantity) as quantity')->get()
             ->keyBy(fn (object $row): string => "{$row->reconciliation_id}:{$row->product_id}");
-        $differences = $this->within(StockMovement::query()->with(['product' => fn ($product) => $product->withTrashed()])->where('location_id', $locationId)
+        return $this->within(StockMovement::query()->with(['product' => fn ($product) => $product->withTrashed()])->where('location_id', $locationId)
             ->where('reason', MovementReason::StockCountAdjustment->value), 'created_at', $day)->get()->toBase()
             ->groupBy(fn (StockMovement $move): string => "{$move->reference_id}:{$move->product_id}")
             ->map(function (Collection $moves, string $count) use ($sold): array {
@@ -266,9 +274,7 @@ class DaySummaryService
             ->groupBy(fn (array $row): int => (int) $row['product']?->id)
             ->map(fn (Collection $rows): array => ['title' => $this->name($rows->first()['product']), 'quantity' => round($rows->sum('quantity'), 3),
                 'unit' => StockUnit::label($rows->first()['product']?->unit), 'amount' => round($rows->sum('amount'), 2)])
-            ->filter(fn (array $row): bool => $row['quantity'] != 0)->sortBy('amount')->values();
-
-        return ['done' => count(array_intersect($asked, $counted)), 'asked' => count($asked), 'counted' => count($counted), 'differences' => $differences];
+            ->filter(fn (array $row): bool => $row['quantity'] != 0)->sortBy('amount');
     }
 
     private function dearer(int $locationId, array $day): Collection

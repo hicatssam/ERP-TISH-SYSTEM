@@ -14,7 +14,9 @@
   .mn-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:11px 12px;border-bottom:1px solid var(--border)}
   .mn-table tr:last-child{border-bottom:0}
   .iv .mn-table td{padding:0;border:0}
-  .mn-table td:last-child{grid-column:1/-1}
+  .mn-table td:last-child,.mn-table .mn-cost{grid-column:1/-1}
+  .mn-table .mn-cost:empty{display:none}
+  .mn-table .mn-cost{order:1}.mn-table td:last-child{order:2}
   .mn-table td:last-child:empty{display:none}
   .mn-table .mn-act{justify-content:flex-start}
 }
@@ -41,7 +43,7 @@
 <div class="iv">
     <div class="iv-head">
         <div><h1>خصم المنيو من المخزون</h1>
-            <p>الصنف الذي لا وصفة له يُباع عادي، لكن خبزه ولحمه لا يُخصمان من المخزون.</p></div>
+            <p>الصنف الذي لا وصفة له يُباع عادي، لكن خبزه ولحمه لا يُخصمان من المخزون.@if($costs) الكلفة من الوصفة بأسعار اليوم، والنسبة هي حصة المواد من سعر البيع.@endif</p></div>
         @if($locations->count() > 1)
             <select class="form-select" style="width:auto" aria-label="الموقع" onchange="location.href='{{ route('inventory.menu') }}?location_id='+this.value">
                 @foreach($locations as $option)<option value="{{ $option->id }}" @selected($option->id === $location->id)>{{ $option->name }}</option>@endforeach
@@ -63,12 +65,18 @@
         <details class="iv-panel mn-group" @if($open || $fix->isEmpty()) open @endif>
             <summary>{{ $title }} <span class="iv-muted">({{ $rows->count() }})</span></summary>
             <table class="iv-table mn-table">
-                <thead><tr><th>الصنف</th><th>بيع آخر {{ $days }} يوماً</th><th></th></tr></thead>
+                <thead><tr><th>الصنف</th>@if($costs)<th>كلفته وسعره</th>@endif<th>بيع آخر {{ $days }} يوماً</th><th></th></tr></thead>
                 <tbody>
                 @foreach($rows as $row)
                     <tr data-menu="{{ $row['product_id'] }}">
                         <td><strong>{{ $row['name'] }}</strong>
                             @if($row['reason'])<div class="iv-muted">{{ $row['reason'] }}</div>@endif</td>
+                        @if($costs)<td class="mn-cost">@foreach($row['costs'] as $line)
+                            <div>@if($line['size']){{ $line['size'] }}: @endif
+                                @if($line['cost'] === null)<span class="iv-warn">كلفته ناقصة</span> <span class="iv-muted">بلا سعر: {{ implode('، ', array_slice($line['missing'], 0, 3)) }}{{ count($line['missing']) > 3 ? '…' : '' }}</span>
+                                @else<span class="iv-num">₪{{ $fmt($line['cost']) }}</span> من <span class="iv-num">₪{{ $fmt($line['price']) }}</span>
+                                    @if($line['share'] !== null)<b class="iv-num {{ $line['share'] > 40 ? 'iv-bad' : ($line['share'] > 33 ? 'iv-warn' : 'iv-good') }}">{{ $line['share'] }}%</b>@endif
+                                @endif</div>@endforeach</td>@endif
                         <td><span class="iv-num">{{ $fmt($row['sold']) }}</span>
                             @if($row['missed'] > 0)<div class="iv-muted iv-warn">منها <span class="iv-num">{{ $fmt($row['missed']) }}</span> بلا خصم</div>@endif</td>
                         <td><div class="mn-act">

@@ -8,7 +8,10 @@ use App\Models\RestaurantMenuItem;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Inventory\MenuDeductionService;
+use App\Services\Inventory\RecipeUsageService;
 use App\Services\ModuleService;
+use App\Services\Reports\DaySummaryService;
+use App\Support\BusinessTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -31,12 +34,34 @@ class MenuDeductionController extends Controller
         $location = $locations->firstWhere('id', $request->integer('location_id')) ?? $locations->first();
         abort_unless($location, 403);
 
+        $rows = $menu->rows($location);
+        $costs = $request->user()->isAdmin() || $request->user()->can('recipes.cost.view');
+
         return view('inventory.menu', [
+            'costs' => $costs,
             'locations' => $locations,
             'location' => $location,
-            'groups' => $menu->rows($location)->groupBy('state'),
+            'groups' => ($costs ? $menu->withCosts($rows, $location) : $rows)->groupBy('state'),
             'days' => MenuDeductionService::DAYS,
         ]);
+    }
+
+    /** What the sales of some days should have used, beside what the stock really lost. */
+    public function usage(Request $request, RecipeUsageService $usage, DaySummaryService $days): View
+    {
+        abort_unless(self::allows($request->user()), 404);
+        $data = $request->validate(['date_from' => ['nullable', 'date_format:Y-m-d'], 'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from']]);
+        $locations = $this->locations($request);
+        $location = $locations->firstWhere('id', $request->integer('location_id')) ?? $locations->first();
+        abort_unless($location, 403);
+        $from = $data['date_from'] ?? BusinessTime::now()->startOfMonth()->toDateString();
+        $to = $data['date_to'] ?? max($from, BusinessTime::today());
+        $counted = $days->countDifferences($location->id, [BusinessTime::dayBounds($from)[0], BusinessTime::dayBounds($to)[1]]);
+
+        return view('inventory.usage', [
+            'locations' => $locations, 'location' => $location, 'from' => $from, 'to' => $to, 'counted' => $counted,
+            'costs' => $request->user()->isAdmin() || $request->user()->can('recipes.cost.view'),
+        ] + $usage->forPeriod($location->id, $from, $to));
     }
 
     /** Sold as bought, like a bottle of water, or made from a recipe. */

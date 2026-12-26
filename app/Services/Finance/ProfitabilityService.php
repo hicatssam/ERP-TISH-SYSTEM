@@ -395,6 +395,12 @@ class ProfitabilityService
             ->value('value');
     }
 
+    /** Every line sold in the period: confirmed, invoiced, and not cancelled. */
+    public function soldLines(Collection|array $locationIds, string $from, string $to)
+    {
+        return $this->costedItemsQuery($this->normalizeLocationIds($locationIds), $from, $to);
+    }
+
     private function costedItemsQuery(array $ids, string $from, string $to)
     {
         return OrderItem::query()

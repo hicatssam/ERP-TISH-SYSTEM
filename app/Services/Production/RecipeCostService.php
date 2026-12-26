@@ -6,7 +6,6 @@ use App\Models\Inventory;
 use App\Models\InventoryBatch;
 use App\Models\Recipe;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class RecipeCostService
 {
@@ -58,6 +57,7 @@ class RecipeCostService
         $factor =
             $outputQuantity / $yield;
 
+        $costs = $this->currentUnitCosts($recipe->items->pluck('ingredient_product_id')->map(fn ($id): int => (int) $id)->unique()->values()->all(), $locationId);
         $lines = [];
         $total = 0.0;
         $missing = [];
@@ -69,10 +69,7 @@ class RecipeCostService
                 );
 
             $costInfo =
-                $this->currentUnitCost(
-                    (int) $item->ingredient_product_id,
-                    $locationId
-                );
+                $costs[(int) $item->ingredient_product_id];
 
             $lineTotal =
                 round(
@@ -180,123 +177,32 @@ class RecipeCostService
         ];
     }
 
-    public function currentUnitCost(
-        int $productId,
-        int $locationId
-    ): array {
-        $inventory =
-            Inventory::query()
-                ->where(
-                    'location_id',
-                    $locationId
-                )
-                ->where(
-                    'product_id',
-                    $productId
-                )
-                ->first();
+    public function currentUnitCost(int $productId, int $locationId): array
+    {
+        return $this->currentUnitCosts([$productId], $locationId)[$productId];
+    }
 
-        if (
-            $inventory
-            && (float) $inventory->unit_cost > 0
-        ) {
-            return [
-                'unit_cost' =>
-                    (float)
-                    $inventory->unit_cost,
+    /**
+     * The branch's average, else its latest batch, else the latest price a supplier gave.
+     *
+     * @param array<int, int> $productIds
+     * @return array<int, array{unit_cost: float, source: string}>
+     */
+    public function currentUnitCosts(array $productIds, int $locationId): array
+    {
+        $costs = Inventory::query()->where('location_id', $locationId)->whereIn('product_id', $productIds)->where('unit_cost', '>', 0)
+            ->pluck('unit_cost', 'product_id')->map(fn ($cost): array => ['unit_cost' => (float) $cost, 'source' => 'inventory_weighted_average'])->all();
 
-                'source' =>
-                    'inventory_weighted_average',
-            ];
+        if ($left = array_diff($productIds, array_keys($costs))) {
+            $costs += InventoryBatch::query()->where('location_id', $locationId)->whereIn('product_id', $left)->where('base_unit_cost', '>', 0)
+                ->orderBy('id')->pluck('base_unit_cost', 'product_id')->map(fn ($cost): array => ['unit_cost' => (float) $cost, 'source' => 'latest_inventory_batch'])->all();
+        }
+        if ($left = array_diff($productIds, array_keys($costs))) {
+            $costs += DB::table('supplier_product_price_histories as h')->join('supplier_products as sp', 'sp.id', '=', 'h.supplier_product_id')
+                ->whereIn('sp.product_id', $left)->where('h.base_purchase_price', '>', 0)->orderBy('h.effective_at')->orderBy('h.id')
+                ->pluck('h.base_purchase_price', 'sp.product_id')->map(fn ($cost): array => ['unit_cost' => (float) $cost, 'source' => 'latest_purchase_cost'])->all();
         }
 
-        if (
-            Schema::hasTable(
-                'inventory_batches'
-            )
-        ) {
-            $batchCost =
-                InventoryBatch::query()
-                    ->where(
-                        'location_id',
-                        $locationId
-                    )
-                    ->where(
-                        'product_id',
-                        $productId
-                    )
-                    ->where(
-                        'base_unit_cost',
-                        '>',
-                        0
-                    )
-                    ->latest('id')
-                    ->value(
-                        'base_unit_cost'
-                    );
-
-            if ((float) $batchCost > 0) {
-                return [
-                    'unit_cost' =>
-                        (float) $batchCost,
-
-                    'source' =>
-                        'latest_inventory_batch',
-                ];
-            }
-        }
-
-        if (
-            Schema::hasTable(
-                'supplier_product_price_histories'
-            )
-            && Schema::hasTable(
-                'supplier_products'
-            )
-        ) {
-            $purchaseCost =
-                DB::table(
-                    'supplier_product_price_histories as h'
-                )
-                    ->join(
-                        'supplier_products as sp',
-                        'sp.id',
-                        '=',
-                        'h.supplier_product_id'
-                    )
-                    ->where(
-                        'sp.product_id',
-                        $productId
-                    )
-                    ->where(
-                        'h.base_purchase_price',
-                        '>',
-                        0
-                    )
-                    ->orderByDesc(
-                        'h.effective_at'
-                    )
-                    ->orderByDesc(
-                        'h.id'
-                    )
-                    ->value(
-                        'h.base_purchase_price'
-                    );
-
-            if ((float) $purchaseCost > 0) {
-                return [
-                    'unit_cost' =>
-                        (float) $purchaseCost,
-
-                    'source' =>
-                        'latest_purchase_cost',
-                ];
-            }
-        }
-
-        return [
-            'unit_cost' => 0.0,
-            'source' => 'missing',
-        ];
+        return $costs + array_fill_keys($productIds, ['unit_cost' => 0.0, 'source' => 'missing']);
     }
 }

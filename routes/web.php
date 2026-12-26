@@ -313,6 +313,7 @@ Route::prefix('locations/{location}')
 
             Route::get('inventory/shopping', [InventoryController::class, 'shopping'])->name('inventory.shopping');
             Route::get('inventory/menu', [MenuDeductionController::class, 'index'])->name('inventory.menu');
+            Route::get('inventory/usage', [MenuDeductionController::class, 'usage'])->name('inventory.usage');
             Route::patch('inventory/menu/{menuItem}', [MenuDeductionController::class, 'update'])
                 ->whereNumber('menuItem')->name('inventory.menu.update');
             Route::get('inventory/items/{product}', [InventoryController::class, 'item'])
