@@ -48,31 +48,10 @@ class RecipeItem extends Model
         return round($base + $waste, 3);
     }
 
+    /** What a sale takes from the stock: the planned quantity of the recipe page, waste included, not rounded to its three digits. */
     public function effectiveQuantity(float $batchFactor = 1.0): float
-{
-    $batchFactor = max(0.0, $batchFactor);
-
-    $netQuantity =
-        max(0.0, (float) $this->quantity)
-        * $batchFactor;
-
-    $wastePercent = min(
-        max(
-            (float) ($this->waste_percent ?? 0),
-            0.0
-        ),
-        99.9999
-    );
-
-    if ($wastePercent <= 0) {
-        return round($netQuantity, 6);
+    {
+        return round(max(0.0, (float) $this->quantity) * max(0.0, $batchFactor)
+            * (1 + max(0.0, (float) $this->expected_waste_percent) / 100), 6);
     }
-
-    $wasteRate = $wastePercent / 100;
-
-    return round(
-        $netQuantity / (1 - $wasteRate),
-        6
-    );
-}
 }

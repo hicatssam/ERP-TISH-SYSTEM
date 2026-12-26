@@ -608,8 +608,14 @@ class RestaurantOrderInventoryService
     }
 
     /**
+     * What the lines of an order would take from the stock by today's recipes. Nothing is written.
+     *
      * @return array<int, array<string, mixed>>
      */
+    public function planFor(Order $order): array
+    {
+        return $this->buildPlan($order, true);
+    }
 
     // TISH-GLOBAL-SALES-V38.2
 
@@ -844,7 +850,7 @@ class RestaurantOrderInventoryService
                         'order_quantity' => $orderQty,
                         'recipe_yield_quantity' => $yield,
                         'quantity_per_yield' => (float) $recipeItem->quantity,
-                        'waste_percent' => (float) $recipeItem->waste_percent,
+                        'waste_percent' => (float) $recipeItem->expected_waste_percent,
                         'consumed_quantity' => $consumed,
                     ];
                 }
