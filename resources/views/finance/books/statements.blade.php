@@ -19,7 +19,7 @@
 <div class="card" style="margin-bottom:1rem"><div class="card-header"><span class="card-title">نطاق التقرير</span></div><div class="card-body"><form method="GET" action="{{ route('accounting.books.statements') }}" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:end">
     @if($locations->count() > 1)<label>الفرع<select name="location_id" class="form-input"><option value="">جميع الفروع</option>@foreach($locations as $location)<option value="{{ $location->id }}" @selected($locationId === $location->id)>{{ $location->name }}</option>@endforeach</select></label>@endif
     <label>من<input type="date" name="from" value="{{ $from }}" class="form-input" required></label>
-    <label>إلى<input type="date" name="to" value="{{ $to }}" class="form-input" max="{{ today()->toDateString() }}" required></label>
+    <label>إلى<input type="date" name="to" value="{{ $to }}" class="form-input" max="{{ \App\Support\BusinessTime::today() }}" required></label>
     <button class="btn btn-primary">عرض</button>
 </form><p class="page-subheading" style="margin-top:.75rem">الرصيد الافتتاحي = القيود قبل {{ $from }}. الحركة = قيود الفترة. الرصيد الختامي = كل القيود حتى {{ $to }}.</p>
 <p class="page-subheading"><strong>حدود التقرير:</strong> ترتبط العمليات الجديدة المدعومة من المبيعات والتحصيلات ومشتريات الموظفين والمصروفات بهذا الدفتر عند توفر فترة مالية وعملة أساس. يوجد {{ $report['unlinked_operations'] }} حركة تشغيلية سابقة أو غير مرحّلة حتى تاريخ التقرير. معاملات الرواتب والموردين والمخزون والأرصدة الافتتاحية لا تظهر تلقائيًا بعد؛ لا تعتمد هذه القوائم كمركز مالي كامل للشركة.</p>

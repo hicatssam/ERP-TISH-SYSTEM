@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\SalesLedgerEntry;
 use App\Models\User;
+use App\Support\BusinessTime;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -131,7 +132,7 @@ class FinancialPostingService
 
         app(AccountingBookService::class)->postSourceEntry(
             $sourceType, (int) $invoice->id, (int) $invoice->location_id,
-            $invoice->issued_at->toDateString(),
+            BusinessTime::localDate($invoice->issued_at),
             "تسوية دفعات مقدمة للفاتورة {$invoice->invoice_number}",
             [
                 ['account_id' => $accounts['2400'], 'debit' => $amount, 'credit' => 0],
@@ -246,6 +247,9 @@ class FinancialPostingService
             ]);
         }
 
+        // One day for the entry, its journal and its month: the day at the restaurant.
+        $date = $date instanceof CarbonInterface ? BusinessTime::localDate($date) : $date;
+
         DB::transaction(function () use (
             $date, $key, $type, $amount, $locationId, $actorId, $referenceType,
             $referenceId, $invoiceId, $orderId, $specialCakeOrderId, $description, $currencyCode
@@ -260,7 +264,7 @@ class FinancialPostingService
                 [
                     'location_id' => $locationId,
                     'financial_period_id' => $periodId,
-                    'entry_date' => $date instanceof CarbonInterface ? $date->toDateString() : $date,
+                    'entry_date' => $date,
                     'entry_type' => $type,
                     'amount' => round($amount, 2),
                     'reference_type' => $referenceType,

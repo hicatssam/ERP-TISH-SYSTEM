@@ -13,6 +13,7 @@ use App\Services\Finance\AccountingBookService;
 use App\Services\Finance\AccountingPdfService;
 use App\Services\Finance\AccountingReportService;
 use App\Services\Inventory\BranchRawMaterialReportService;
+use App\Support\BusinessTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -91,7 +92,7 @@ class AccountingBooksController extends Controller
             'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
             'treasury_account_id' => ['required', 'integer', 'exists:accounting_accounts,id'],
             'counter_account_id' => ['required', 'integer', 'exists:accounting_accounts,id'],
-            'voucher_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'voucher_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessTime::today()],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.99', 'decimal:0,2'],
             'party_name' => ['required', 'string', 'max:160'],
             'external_reference' => ['required', 'string', 'min:3', 'max:120'],
@@ -202,7 +203,7 @@ class AccountingBooksController extends Controller
         $data = $request->validate([
             'request_key' => ['required', 'uuid'],
             'location_id' => ['required', 'integer', 'exists:locations,id'],
-            'entry_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'entry_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessTime::today()],
             'description' => ['required', 'string', 'min:5', 'max:500'],
             'lines' => ['required', 'array', 'min:2', 'max:30'],
             'lines.*.account_id' => ['required', 'integer', 'exists:accounting_accounts,id'],
@@ -280,12 +281,12 @@ class AccountingBooksController extends Controller
         $data = $request->validate([
             'location_id' => ['nullable', 'integer', 'exists:locations,id'],
             'from' => ['nullable', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:today'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:'.BusinessTime::today()],
         ]);
 
         $locationId = $this->locationId($request, $data['location_id'] ?? null);
-        $from = $data['from'] ?? now()->startOfMonth()->toDateString();
-        $to = $data['to'] ?? now()->toDateString();
+        $from = $data['from'] ?? BusinessTime::now()->startOfMonth()->toDateString();
+        $to = $data['to'] ?? BusinessTime::today();
 
         $wasteRows = \Illuminate\Support\Facades\DB::table('order_inventory_consumptions as consumption')
             ->join('products as product', 'product.id', '=', 'consumption.stock_product_id')

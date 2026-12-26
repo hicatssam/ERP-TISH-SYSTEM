@@ -23,7 +23,7 @@ class StoreExpenseRequest extends FormRequest
             'payment_method_id' => ['nullable', 'integer', Rule::exists('payment_methods', 'id')],
             'location_id' => ['nullable', 'integer', 'exists:locations,id'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.99'],
-            'expense_date' => ['required', 'date', 'before_or_equal:today'],
+            'expense_date' => ['required', 'date', 'before_or_equal:'.\App\Support\BusinessTime::today()],
             'payee' => ['nullable', 'string', 'max:180'],
             'reference_number' => ['nullable', 'string', 'max:120'],
             'description' => ['required', 'string', 'max:3000'],

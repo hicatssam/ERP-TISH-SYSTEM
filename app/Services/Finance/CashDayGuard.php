@@ -44,12 +44,16 @@ class CashDayGuard
         // computing and saving the day's snapshot.
         Location::query()->whereKey($locationId)->lockForUpdate()->firstOrFail();
 
-        if (DailyCashReconciliation::query()
+        $closed = DailyCashReconciliation::query()
             ->where('location_id', $locationId)
             ->whereDate('business_date', '>=', $date)
-            ->exists()) {
+            ->latest('business_date')->first();
+        if ($closed) {
+            $today = \App\Support\BusinessTime::today();
             throw ValidationException::withMessages([
-                'cash' => 'الصندوق لهذا اليوم أو يوم لاحق مقفل؛ لا يمكن ترحيل حركة نقدية تغيّر رصيدًا مقفلًا.',
+                'cash' => $date === $today && $closed->business_date->toDateString() === $today
+                    ? 'صندوق اليوم مقفل، فالدفع النقدي متوقف حتى منتصف الليل. المدير يعيد فتحه من صفحة «مطابقة خزينة الفرع».'
+                    : 'الصندوق لهذا اليوم أو يوم لاحق مقفل؛ لا يمكن ترحيل حركة نقدية تغيّر رصيدًا مقفلًا.',
             ]);
         }
     }

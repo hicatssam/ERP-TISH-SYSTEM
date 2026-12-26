@@ -9,6 +9,7 @@ use App\Models\SalesLedgerEntry;
 use App\Services\Finance\AccountingPdfService;
 use Carbon\CarbonImmutable;
 use App\Services\Inventory\BranchRawMaterialReportService;
+use App\Support\BusinessTime;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -58,8 +59,8 @@ class AccountingLedgerController extends Controller
             $locationId = $primaryId;
         }
 
-        $from = $filters['date_from'] ?? now()->startOfMonth()->toDateString();
-        $to = $filters['date_to'] ?? now()->toDateString();
+        $from = $filters['date_from'] ?? BusinessTime::now()->startOfMonth()->toDateString();
+        $to = $filters['date_to'] ?? BusinessTime::today();
         $endExclusive = CarbonImmutable::parse($to)->addDay()->toDateString();
         $locationIds = $locationId ? collect([$locationId]) : Location::query()->pluck('id');
 

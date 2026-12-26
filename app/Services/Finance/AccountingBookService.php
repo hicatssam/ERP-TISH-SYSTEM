@@ -12,6 +12,7 @@ use App\Models\PaymentMethod;
 use App\Models\SalesLedgerEntry;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Support\BusinessTime;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -108,7 +109,7 @@ class AccountingBookService
                 throw ValidationException::withMessages(['voucher' => 'إثبات الدفع مفقود.']);
             }
             if ($treasury->subtype === 'cash') {
-                if ($locked->voucher_date->toDateString() !== now()->toDateString()) {
+                if ($locked->voucher_date->toDateString() !== BusinessTime::today()) {
                     throw ValidationException::withMessages(['voucher' => 'السند النقدي يجب أن يُرحّل بتاريخ اليوم فقط.']);
                 }
                 $this->assertCashOpen($locked->location_id);
@@ -247,7 +248,7 @@ class AccountingBookService
                 throw ValidationException::withMessages(['voucher' => 'لا يمكن عكس سند غير مرحّل أو معكوس مسبقًا.']);
             }
             if ($locked->treasuryAccount->subtype === 'cash') {
-                if ($locked->posted_at?->toDateString() !== now()->toDateString()) {
+                if (! $locked->posted_at || BusinessTime::localDate($locked->posted_at) !== BusinessTime::today()) {
                     throw ValidationException::withMessages(['voucher' => 'عكس السند النقدي مسموح في يوم ترحيله قبل إقفال الصندوق فقط.']);
                 }
                 $this->assertCashOpen($locked->location_id);
@@ -290,7 +291,7 @@ class AccountingBookService
             'debit' => $line->credit, 'credit' => $line->debit,
             'memo' => mb_substr('عكس: '.($line->memo ?? ''), 0, 255),
         ])->all();
-        $reversal = $this->postJournal($original->location_id, now()->toDateString(), 'reversal',
+        $reversal = $this->postJournal($original->location_id, BusinessTime::today(), 'reversal',
             "عكس القيد {$original->number}: {$reason}", $lines, $actor,
             'accounting_journal_reversals', $original->id, $original->id);
         ActivityLogger::log($actor->id, 'accounting.journal_reversed', 'accounting', 'accounting_journals',
@@ -389,7 +390,7 @@ class AccountingBookService
     private function assertCashOpen(int $locationId): void
     {
         if (DailyCashReconciliation::query()->where('location_id', $locationId)
-            ->whereDate('business_date', '>=', now()->toDateString())->exists()) {
+            ->whereDate('business_date', '>=', BusinessTime::today())->exists()) {
             throw ValidationException::withMessages(['voucher' => 'الصندوق مقفل؛ لا يمكن تغيير النقد اليوم.']);
         }
     }

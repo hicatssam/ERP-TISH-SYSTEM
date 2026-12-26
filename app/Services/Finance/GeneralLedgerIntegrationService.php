@@ -99,7 +99,7 @@ class GeneralLedgerIntegrationService
         $this->books->postSourceEntry(
             $reversal ? 'supplier_invoice_cancellations' : 'supplier_invoices',
             $invoice->id, (int) $invoice->location_id,
-            $reversal ? now()->toDateString() : $invoice->invoice_date->toDateString(),
+            $reversal ? \App\Support\BusinessTime::today() : $invoice->invoice_date->toDateString(),
             ($reversal ? 'عكس ' : '')."فاتورة مورد {$invoice->invoice_number}",
             $lines, $actor
         );
@@ -200,7 +200,7 @@ class GeneralLedgerIntegrationService
         );
         $baseAmount = round((float) $item->net_salary * (float) $rate, 2);
         $this->post('payroll_item_accruals', $item->id, (int) $locationId,
-            $period->end_date, $baseAmount, '6100', '2100',
+            $period->end_date->toDateString(), $baseAmount, '6100', '2100',
             "استحقاق راتب الموظف #{$item->employee_id} للفترة {$period->code}", $actor);
     }
 
@@ -519,7 +519,7 @@ class GeneralLedgerIntegrationService
                 'accounting' => 'يلزم تفعيل الحسابات المحاسبية المرتبطة بهذه الحركة قبل ترحيلها.',
             ]);
         }
-        $dateValue = $date instanceof CarbonInterface ? $date->toDateString() : substr((string) $date, 0, 10);
+        $dateValue = $date instanceof CarbonInterface ? \App\Support\BusinessTime::localDate($date) : substr($date, 0, 10);
         $this->books->postSourceEntry($source, $sourceId, $locationId, $dateValue,
             $description, [
                 ['account_id' => $accounts[$debitCode]->id, 'debit' => $amount, 'credit' => 0],

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Finance;
 
 use App\Http\Controllers\Controller;
 use App\Models\BranchCashMovement;
+use App\Models\CashSession;
 use App\Models\Currency;
 use App\Models\DailyCashReconciliation;
 use App\Models\Expense;
@@ -160,6 +161,7 @@ class DailyCashReconciliationController extends Controller
 
         $closed = DB::transaction(function () use ($request, $data): DailyCashReconciliation {
             Location::query()->whereKey($data['location_id'])->lockForUpdate()->firstOrFail();
+            $this->assertNobodySelling((int) $data['location_id'], $data['date']);
             $this->assertDayEditable((int) $data['location_id'], $data['date']);
             $prior = DailyCashReconciliation::query()->where('location_id', $data['location_id'])
                 ->where('business_date', '<', $data['date'])->latest('business_date')->first();
@@ -202,6 +204,51 @@ class DailyCashReconciliationController extends Controller
 
         return redirect()->route('daily-cash.index', ['location_id' => $data['location_id'], 'date' => $data['date']])
             ->with('success', 'تم حفظ مطابقة خزينة الفرع وإقفال اليوم.');
+    }
+
+    /** Today was closed too early: selling goes on, and the day is counted again at its end. */
+    public function reopen(Request $request, DailyCashReconciliation $reconciliation): RedirectResponse
+    {
+        $this->permit($request, 'financial.cash.close');
+        $this->assertLocation($request, (int) $reconciliation->location_id);
+        $date = $reconciliation->business_date->toDateString();
+
+        $old = DB::transaction(function () use ($reconciliation, $date): array {
+            Location::query()->whereKey($reconciliation->location_id)->lockForUpdate()->firstOrFail();
+            $locked = DailyCashReconciliation::query()->lockForUpdate()->findOrFail($reconciliation->id);
+            if ($date !== \App\Support\BusinessTime::today()) {
+                throw ValidationException::withMessages(['date' => 'إعادة الفتح ممكنة ليوم اليوم فقط. صحّح الأيام السابقة بحركة موثقة في يوم لاحق.']);
+            }
+            $old = $locked->attributesToArray();
+            $locked->delete();
+
+            return $old;
+        });
+        // The figures that were counted stay in the log.
+        ActivityLogger::log(
+            userId: $request->user()->id, action: 'branch_cash.day_reopened', module: 'finance',
+            recordType: 'daily_cash_reconciliations', recordId: $reconciliation->id,
+            oldValues: $old, newValues: null,
+        );
+
+        return redirect()->route('daily-cash.index', ['location_id' => $reconciliation->location_id, 'date' => $date])
+            ->with('success', 'رجع صندوق اليوم مفتوحًا، والبيع النقدي شغّال.');
+    }
+
+    /** Closing today stops cash sales until midnight, so it waits for the cashiers to finish. */
+    private function assertNobodySelling(int $locationId, string $date): void
+    {
+        if ($date !== \App\Support\BusinessTime::today()) {
+            return;
+        }
+        $open = CashSession::query()->with('employee')->where('location_id', $locationId)
+            ->where('status', \App\Enums\CashSessionStatus::Open->value)->get();
+        if ($open->isNotEmpty()) {
+            $names = $open->map(fn (CashSession $session) => $session->employee?->full_name)->filter()->unique()->implode('، ');
+            throw ValidationException::withMessages([
+                'date' => 'في وردية كاشير مفتوحة'.($names !== '' ? " ({$names})" : '').'. أغلق الوردية أولًا، لأن إقفال اليوم يوقف البيع النقدي حتى منتصف الليل.',
+            ]);
+        }
     }
 
     private function assertDayEditable(int $locationId, string $date): void

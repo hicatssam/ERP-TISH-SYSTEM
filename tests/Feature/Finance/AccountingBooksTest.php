@@ -48,7 +48,8 @@ class AccountingBooksTest extends TestCase
             'invoice_number' => 'GL-NO-PERIOD', 'invoice_type' => 'regular_order',
             'order_type' => 'order', 'order_id' => 98710, 'location_id' => $branch->id,
             'status' => 'active', 'subtotal' => 64, 'total_amount' => 64,
-            'issued_by' => $user->id, 'issued_at' => now(),
+            // Only the month we are in opens by itself; September was never opened.
+            'issued_by' => $user->id, 'issued_at' => now()->subDays(5),
         ]);
 
         try {
@@ -67,12 +68,12 @@ class AccountingBooksTest extends TestCase
         $this->travelTo(now()->setDate(2026, 11, 23)->setTime(15, 0));
         [$branch, $user] = $this->branchUser($this->allPermissions());
         $this->baseCurrency();
-        $this->openPeriod($user); // October exists, but November must still be blocked.
+        $this->openPeriod($user); // October exists, but September must still be blocked.
         $invoice = Invoice::query()->create([
             'invoice_number' => 'GL-WRONG-PERIOD', 'invoice_type' => 'regular_order',
             'order_type' => 'order', 'order_id' => 98711, 'location_id' => $branch->id,
             'status' => 'active', 'subtotal' => 64, 'total_amount' => 64,
-            'issued_by' => $user->id, 'issued_at' => now(),
+            'issued_by' => $user->id, 'issued_at' => now()->setDate(2026, 9, 15),
         ]);
 
         try {

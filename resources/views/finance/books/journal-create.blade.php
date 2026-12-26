@@ -8,7 +8,7 @@
     <div class="card-header"><span class="card-title">بيانات القيد</span></div><div class="card-body">
         <div class="form-grid">
             <div class="form-group"><label class="form-label">الفرع *</label><select name="location_id" class="form-input" required><option value="">اختر الفرع</option>@foreach($locations as $location)<option value="{{ $location->id }}" @selected((int) old('location_id', $locationId) === $location->id)>{{ $location->name }}</option>@endforeach</select></div>
-            <div class="form-group"><label class="form-label">التاريخ *</label><input type="date" name="entry_date" class="form-input" value="{{ old('entry_date', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required></div>
+            <div class="form-group"><label class="form-label">التاريخ *</label><input type="date" name="entry_date" class="form-input" value="{{ old('entry_date', \App\Support\BusinessTime::today()) }}" max="{{ \App\Support\BusinessTime::today() }}" required></div>
         </div>
         <div class="form-group"><label class="form-label">سبب التسوية *</label><input name="description" class="form-input" value="{{ old('description') }}" minlength="5" maxlength="500" required></div>
         <div class="table-wrap"><table class="data-table"><thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th><th>شرح السطر</th><th></th></tr></thead><tbody id="journalLines"></tbody></table></div>

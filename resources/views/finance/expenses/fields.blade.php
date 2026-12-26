@@ -12,7 +12,7 @@
         @foreach($categories as $category)<option value="{{ $category->id }}" @selected((int)old('expense_category_id',$expense->expense_category_id) === (int)$category->id)>{{ $category->name }}</option>@endforeach
     </select></div>
     <div class="form-group"><label class="form-label">القيمة ₪ *</label><input class="form-input" type="number" step="0.01" min="0.01" name="amount" required value="{{ old('amount',$expense->amount) }}"></div>
-    <div class="form-group"><label class="form-label">تاريخ المصروف *</label><input class="form-input" type="date" name="expense_date" max="{{ now()->toDateString() }}" required value="{{ old('expense_date',$expense->expense_date?->toDateString() ?? now()->toDateString()) }}"></div>
+    <div class="form-group"><label class="form-label">تاريخ المصروف *</label><input class="form-input" type="date" name="expense_date" max="{{ \App\Support\BusinessTime::today() }}" required value="{{ old('expense_date',$expense->expense_date?->toDateString() ?? \App\Support\BusinessTime::today()) }}"></div>
     <div class="form-group"><label class="form-label">طريقة الدفع *</label><select class="form-input" name="payment_method_id" required>
         <option value="">غير محددة — لا تدخل مطابقة الصندوق</option>
         @foreach($paymentMethods as $method)<option value="{{ $method->id }}" @selected((int)old('payment_method_id',$expense->payment_method_id) === (int)$method->id)>{{ $method->name_ar ?: $method->name }}</option>@endforeach

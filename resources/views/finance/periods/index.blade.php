@@ -16,7 +16,7 @@
     <div>
         <h1 class="page-heading">الفترات المالية</h1>
         <p class="page-subheading">
-            فتح الفترات ومتابعة حالتها من نفس الصفحة.
+            الشهر الحالي ينفتح تلقائيًا مع أول حركة مالية فيه، ويُغلق بعد نهايته.
         </p>
     </div>
     @can('financial.periods.open')<button type="button" class="btn btn-gold" data-open-dialog="period-create-dialog">فتح فترة مالية</button>@endcan
@@ -52,7 +52,7 @@
 @endif
 
 @can('financial.periods.open')
-    <x-action-dialog id="period-create-dialog" title="فتح فترة مالية جديدة" description="أدخل السنة والشهر والرصيد الافتتاحي بعد مراجعته.">
+    <x-action-dialog id="period-create-dialog" title="فتح فترة مالية جديدة" description="اختر السنة والشهر. الرصيد الافتتاحي اختياري: إذا تركته فارغًا يُؤخذ من رصيد الشهر السابق عند الإغلاق.">
             <form
                 action="{{ route('financial-periods.store') }}"
                 method="POST"
@@ -150,7 +150,8 @@
                             name="opening_balance"
                             id="opening_balance"
                             class="form-input @error('opening_balance') is-invalid @enderror"
-                            value="{{ old('opening_balance', 0) }}"
+                            value="{{ old('opening_balance') }}"
+                            placeholder="يُؤخذ من الدفاتر"
                             min="0"
                             step="0.01"
                         >
@@ -322,7 +323,7 @@
                                 </a>
 
                                 @if($isOpen)
-                                    @can('financial.periods.close')
+                                    @if($p->hasEnded()) @can('financial.periods.close')
                                         <form
                                             action="{{
                                                 route(
@@ -349,7 +350,7 @@
                                                 إغلاق
                                             </button>
                                         </form>
-                                    @endcan
+                                    @endcan @endif
                                 @else
                                     @can('financial.periods.open')
                                         <form

@@ -213,7 +213,7 @@ class ExpenseWorkflowService
                     $locked->expense_date->toDateString()
                 );
             }
-            $period = $this->periods->openForDate($locked->expense_date, true);
+            $period = $this->periods->openForDate($locked->expense_date->toDateString(), true);
             $key = 'expense:' . $locked->id . ':post';
 
             $entry = SalesLedgerEntry::query()->firstOrCreate(
@@ -273,7 +273,7 @@ class ExpenseWorkflowService
                 [
                     'location_id' => $locked->location_id,
                     'financial_period_id' => $period->id,
-                    'entry_date' => now()->toDateString(),
+                    'entry_date' => \App\Support\BusinessTime::today(),
                     'entry_type' => LedgerEntryType::ExpenseReversal,
                     'amount' => $locked->amount,
                     'reference_type' => 'expenses',

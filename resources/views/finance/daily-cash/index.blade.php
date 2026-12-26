@@ -43,6 +43,12 @@
 @if($closed)
     <div class="alert alert-banner alert-banner-success" style="margin-bottom:1rem">تم إقفال هذا اليوم بواسطة {{ $closed->closedBy?->display_name ?? 'مستخدم' }} في {{ $closed->closed_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('Y-m-d H:i') }}. الأرقام المعروضة أدناه نسخة الإقفال المحفوظة.</div>
     @if($closed->note)<p style="margin-bottom:1rem">ملاحظة الإقفال: {{ $closed->note }}</p>@endif
+    @if($canClose && $date === \App\Support\BusinessTime::today())
+        <form method="POST" action="{{ route('daily-cash.reopen', $closed) }}" style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-bottom:1rem">@csrf
+            <button class="btn btn-outline">إعادة فتح اليوم</button>
+            <span style="color:var(--text-muted)">الدفع النقدي متوقف حتى منتصف الليل. إذا رجع البيع، أعد فتح اليوم وعدّ الصندوق مرة ثانية آخر الدوام.</span>
+        </form>
+    @endif
 @elseif($hasLaterClose || $needsMissingDays)
     <div class="alert alert-banner alert-banner-warning" style="margin-bottom:1rem">لا يمكن إقفال هذا اليوم قبل ترتيب تسلسل الأيام. {{ $needsMissingDays ? 'أغلق الأيام التي بين '. $prior->business_date->toDateString() .' وهذا اليوم أولًا.' : 'يوجد يوم لاحق مقفل بالفعل.' }}</div>
 @endif
@@ -105,6 +111,7 @@
         <button class="btn btn-gold" @disabled($needsMissingDays || $live['unclassified_expenses'] || $live['foreign_cash_supplier_payments'] || $live['unclassified_cash_payroll'] || $live['foreign_cash_payroll'])>حفظ وإقفال اليوم</button>
     </form>
     <p id="cashPreview" style="margin-top:.75rem"></p>
+    @if($date === \App\Support\BusinessTime::today())<p style="margin-top:.75rem"><strong>أقفل اليوم بعد آخر بيع فقط: بعد الإقفال يتوقف الدفع النقدي حتى منتصف الليل.</strong></p>@endif
     <p style="margin-top:.75rem;color:var(--text-muted)">الإقفال يحفظ نسخة ثابتة من الأرقام، ويرحّل النقد الفعلي لافتتاح اليوم التالي. أي تصحيح بعده يتطلب حركة موثقة في يوم لاحق.</p>
 </x-action-dialog>
 @endif

@@ -311,7 +311,7 @@ class EmployeePurchaseService
     private function assertCashDayOpen(int $locationId): void
     {
         if (DailyCashReconciliation::query()->where('location_id', $locationId)
-            ->where('business_date', '>=', now()->toDateString())->exists()) {
+            ->where('business_date', '>=', \App\Support\BusinessTime::today())->exists()) {
             throw ValidationException::withMessages(['receipt' => 'خزينة اليوم مقفلة؛ سجّل الدفعة في يوم عمل مفتوح.']);
         }
     }

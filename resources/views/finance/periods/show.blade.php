@@ -60,7 +60,7 @@
         </a>
 
         @if($isOpen)
-            @can('financial.periods.close')
+            @if($financialPeriod->hasEnded()) @can('financial.periods.close')
                 <form
                     action="{{
                         route(
@@ -84,7 +84,7 @@
                         إغلاق الفترة
                     </button>
                 </form>
-            @endcan
+            @endcan @endif
         @else
             @can('financial.periods.open')
                 <form
@@ -252,7 +252,7 @@
                             ?? $financialPeriod
                                 ->openedBy
                                 ?->name
-                            ?? '—'
+                            ?? 'النظام'
                         }}
                     </strong>
                 </div>

@@ -379,7 +379,9 @@ class PayrollSettlementService
         $period = FinancialPeriod::query()
             ->whereDate('start_date', '<=', \App\Support\BusinessTime::localDate($date))
             ->whereDate('end_date', '>=', \App\Support\BusinessTime::localDate($date))
-            ->first();
+            ->first()
+            ?? app(\App\Services\Finance\FinancialPeriodResolver::class)
+                ->openCurrentMonth(\App\Support\BusinessTime::localDate($date));
 
         if (! $period) {
             throw ValidationException::withMessages([

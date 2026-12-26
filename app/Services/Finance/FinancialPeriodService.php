@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Support\BusinessTime;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -286,6 +287,12 @@ class FinancialPeriodService
                 }
 
                 $ledgerOpening = round((float) $rows->sum('opening_balance'), 2);
+                // A month that follows another starts with what the books carried over;
+                // only an amount somebody typed has to be proven.
+                if ((float) $locked->opening_balance === 0.0 && FinancialPeriod::query()
+                    ->whereDate('end_date', '<', $locked->start_date->toDateString())->exists()) {
+                    $locked->opening_balance = $ledgerOpening;
+                }
                 if (abs($ledgerOpening - (float) $locked->opening_balance) > 0.005) {
                     throw ValidationException::withMessages([
                         'opening_balance' => 'رصيد افتتاح الفترة لا يطابق أرصدة الخزينة في دفتر الأستاذ؛ سجّل تسوية افتتاحية موثقة أولًا.',
@@ -413,13 +420,7 @@ class FinancialPeriodService
     private function calculateSummaryRows(
         FinancialPeriod $period
     ): Collection {
-        $start = Carbon::parse(
-            $period->start_date
-        )->startOfDay();
-
-        $end = Carbon::parse(
-            $period->end_date
-        )->endOfDay();
+        [$start, $end] = $this->bounds($period);
 
         $locations = Location::query()
             ->where('is_active', true)
@@ -441,10 +442,8 @@ class FinancialPeriodService
                             $location->id
                         )
                         ->where('status', 'active')
-                        ->whereBetween(
-                            'issued_at',
-                            [$start, $end]
-                        );
+                        ->where('issued_at', '>=', $start)
+                        ->where('issued_at', '<', $end);
 
                     $grossSales = round(
                         (float)
@@ -470,13 +469,13 @@ class FinancialPeriodService
                     $orderCollections = (float) DB::table('payments')
                         ->where('location_id', $location->id)
                         ->whereIn('status', ['confirmed', 'corrected', 'refunded'])
-                        ->whereBetween('paid_at', [$start, $end])
+                        ->where('paid_at', '>=', $start)->where('paid_at', '<', $end)
                         ->sum('amount');
 
                     $customerCollections = (float) DB::table('customer_payments')
                         ->where('location_id', $location->id)
                         ->where('status', 'confirmed')
-                        ->whereBetween('paid_at', [$start, $end])
+                        ->where('paid_at', '>=', $start)->where('paid_at', '<', $end)
                         ->sum('amount');
 
                     $confirmedCollections = round($orderCollections + $customerCollections, 2);
@@ -502,10 +501,8 @@ class FinancialPeriodService
                                 '!=',
                                 'cancelled'
                             )
-                            ->whereBetween(
-                                'created_at',
-                                [$start, $end]
-                            )
+                            ->where('created_at', '>=', $start)
+                            ->where('created_at', '<', $end)
                             ->count();
 
                     /*
@@ -525,10 +522,8 @@ class FinancialPeriodService
                                 'payments.location_id',
                                 $location->id
                             )
-                            ->whereBetween(
-                                'refunds.processed_at',
-                                [$start, $end]
-                            )
+                            ->where('refunds.processed_at', '>=', $start)
+                            ->where('refunds.processed_at', '<', $end)
                             ->sum('refunds.amount'),
                         2
                     );
@@ -546,10 +541,10 @@ class FinancialPeriodService
                             : 0.0;
 
                     $branchOpening = $this->treasuryBalance(
-                        (int) $location->id, $start->toDateString(), true
+                        (int) $location->id, $period->start_date->toDateString(), true
                     );
                     $branchClosing = $this->treasuryBalance(
-                        (int) $location->id, $end->toDateString(), false
+                        (int) $location->id, $period->end_date->toDateString(), false
                     );
 
                     return (object) [
@@ -593,10 +588,19 @@ class FinancialPeriodService
             ->join('accounting_accounts as account', 'account.id', '=', 'line.accounting_account_id')
             ->where('journal.location_id', $locationId)
             ->whereIn('account.code', ['1000', '1010'])
-            ->where('journal.entry_date', $before ? '<' : '<=', $boundary);
+            ->where('journal.entry_date', '<', $before ? $boundary : BusinessTime::nextDate($boundary));
 
         return round((float) ($query->selectRaw('COALESCE(SUM(line.debit - line.credit), 0) as total')
             ->value('total') ?? 0), 2);
+    }
+
+    /** From the first midnight of the month to the first one after it, at the restaurant. */
+    private function bounds(FinancialPeriod $period): array
+    {
+        return [
+            BusinessTime::dayBounds($period->start_date->toDateString())[0],
+            BusinessTime::dayBounds($period->end_date->toDateString())[1],
+        ];
     }
 
     private function periodExpenseNet(FinancialPeriod $period): float
@@ -629,13 +633,7 @@ class FinancialPeriodService
             return;
         }
 
-        $start = Carbon::parse(
-            $period->start_date
-        )->startOfDay();
-
-        $end = Carbon::parse(
-            $period->end_date
-        )->endOfDay();
+        [$start, $end] = $this->bounds($period);
 
         $openSessions = DB::table('cash_sessions')
             ->leftJoin(
@@ -650,7 +648,7 @@ class FinancialPeriodService
             )
             ->where(
                 'cash_sessions.opened_at',
-                '<=',
+                '<',
                 $end
             )
             ->where(function ($query) use ($start) {

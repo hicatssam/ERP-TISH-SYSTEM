@@ -915,6 +915,7 @@ Route::post(
         Route::post('financial/daily-cash/movements', [DailyCashReconciliationController::class, 'storeMovement'])->name('daily-cash.movements.store');
         Route::post('financial/daily-cash/movements/{movement}/void', [DailyCashReconciliationController::class, 'voidMovement'])->name('daily-cash.movements.void');
         Route::post('financial/daily-cash/close', [DailyCashReconciliationController::class, 'close'])->name('daily-cash.close');
+        Route::post('financial/daily-cash/{reconciliation}/reopen', [DailyCashReconciliationController::class, 'reopen'])->name('daily-cash.reopen');
         Route::post('financial/daily-cash/expenses/{expense}/classify', [ExpenseController::class, 'classifyPaymentMethod'])->name('daily-cash.expenses.classify');
 
         // ─── Invoices ──────────────────────────────────────────────────────

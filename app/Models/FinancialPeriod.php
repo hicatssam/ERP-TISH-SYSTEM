@@ -47,4 +47,10 @@ class FinancialPeriod extends Model
     }
 
     public function isOpen(): bool { return $this->status === FinancialPeriodStatus::Open; }
+
+    /** Whether its last day at the restaurant is over. */
+    public function hasEnded(): bool
+    {
+        return $this->end_date->toDateString() < \App\Support\BusinessTime::today();
+    }
 }
