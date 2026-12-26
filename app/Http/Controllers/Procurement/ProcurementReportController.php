@@ -11,6 +11,7 @@ use App\Models\PurchaseReturn;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Services\Procurement\SupplierBalanceService;
+use App\Support\BusinessTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -31,8 +32,8 @@ class ProcurementReportController extends Controller
     public function reportData(Request $request): array
     {
         $request->merge([
-            'from' => $request->input('from') ?: now()->startOfMonth()->toDateString(),
-            'to' => $request->input('to') ?: today()->toDateString(),
+            'from' => $request->input('from') ?: BusinessTime::now()->startOfMonth()->toDateString(),
+            'to' => $request->input('to') ?: BusinessTime::today(),
         ]);
         $request->validate([
             'from' => ['required', 'date_format:Y-m-d'],
@@ -49,15 +50,14 @@ class ProcurementReportController extends Controller
             $locationIds = collect([$locationId]);
         }
 
-        $from = $request->date('from')?->startOfDay() ?? now()->startOfMonth();
-        $to = $request->date('to')?->endOfDay() ?? now()->endOfDay();
+        [$from, $to] = [$request->string('from')->toString(), $request->string('to')->toString()];
 
         $receiptByLocation = GoodsReceiptItem::query()
             ->join('goods_receipts', 'goods_receipts.id', '=', 'goods_receipt_items.goods_receipt_id')
             ->join('locations', 'locations.id', '=', 'goods_receipts.location_id')
             ->whereIn('goods_receipts.location_id', $locationIds)
             ->where('goods_receipts.status', 'posted')
-            ->whereBetween('goods_receipts.received_at', [$from, $to])
+            ->tap(fn ($query) => BusinessTime::betweenDays($query, 'goods_receipts.received_at', $from, $to))
             ->groupBy('locations.id', 'locations.name')
             ->select(
                 'locations.name',
@@ -71,7 +71,7 @@ class ProcurementReportController extends Controller
             ->join('suppliers', 'suppliers.id', '=', 'supplier_invoices.supplier_id')
             ->whereIn('supplier_invoices.location_id', $locationIds)
             ->where('supplier_invoices.status', '!=', 'cancelled')
-            ->whereBetween('supplier_invoices.invoice_date', [$from->toDateString(), $to->toDateString()])
+            ->whereBetween('supplier_invoices.invoice_date', [$from, $to])
             ->groupBy('suppliers.id', 'suppliers.name')
             ->select(
                 'suppliers.name',
@@ -85,7 +85,7 @@ class ProcurementReportController extends Controller
             ->with(['supplier', 'location', 'currency'])
             ->whereIn('location_id', $locationIds)
             ->where('status', PurchaseReturnStatus::Posted->value)
-            ->whereBetween('returned_at', [$from, $to])
+            ->tap(fn ($query) => BusinessTime::betweenDays($query, 'returned_at', $from, $to))
             ->latest('returned_at')
             ->get();
 

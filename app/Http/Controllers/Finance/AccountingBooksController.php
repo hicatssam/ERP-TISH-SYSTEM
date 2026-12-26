@@ -12,6 +12,7 @@ use App\Models\PaymentMethod;
 use App\Services\Finance\AccountingBookService;
 use App\Services\Finance\AccountingPdfService;
 use App\Services\Finance\AccountingReportService;
+use App\Services\Finance\ProfitabilityService;
 use App\Services\Inventory\BranchRawMaterialReportService;
 use App\Support\BusinessTime;
 use Illuminate\Http\RedirectResponse;
@@ -293,8 +294,8 @@ class AccountingBooksController extends Controller
             ->join('locations as location', 'location.id', '=', 'consumption.location_id')
             ->whereIn('consumption.location_id', $this->locationIds($locationId))
             ->whereNotNull('consumption.wasted_at')->whereNull('consumption.restored_at')
-            ->where('consumption.wasted_at', '>=', $from.' 00:00:00')
-            ->where('consumption.wasted_at', '<', \Illuminate\Support\Carbon::parse($to)->addDay()->toDateTimeString())
+            ->where('consumption.wasted_at', '>=', BusinessTime::dayBounds($from)[0])
+            ->where('consumption.wasted_at', '<', BusinessTime::dayBounds($to)[1])
             ->groupBy('consumption.location_id', 'location.name', 'consumption.stock_product_id', 'product.name_ar', 'product.name')
             ->select('consumption.location_id', 'location.name as branch', 'consumption.stock_product_id', 'product.name_ar', 'product.name')
             ->selectRaw('SUM(consumption.consumed_quantity) as quantity, SUM(consumption.total_cost_snapshot) as cost, COUNT(DISTINCT consumption.order_id) as order_count')
@@ -304,6 +305,7 @@ class AccountingBooksController extends Controller
         return [
             'wasteRows' => $wasteRows,
             'report' => $this->reports->report($this->locationIds($locationId), $from, $to),
+            'linesWithoutCost' => app(ProfitabilityService::class)->linesWithoutCost($this->locationIds($locationId), $from, $to),
             'rawStockSummary' => app(BranchRawMaterialReportService::class)->forPeriod($this->locationIds($locationId), $from, $to),
             'locations' => $this->locations($request),
             'locationId' => $locationId,

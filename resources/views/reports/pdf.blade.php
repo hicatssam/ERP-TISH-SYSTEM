@@ -20,7 +20,7 @@
         'product-sales' => [2],
         'cash-sessions' => [2, 3, 4, 5],
         'outstanding' => [2, 3, 4],
-        'payment-method-sales' => [2],
+        'payment-method-sales' => [2, 3, 4],
         'sales-channel-sales' => [2, 3, 4, 5, 6, 7],
         default => [],
     };
@@ -302,7 +302,7 @@
                                         {!! nl2br(e($txt)) !!}
                                     </td>
                                 @else
-                                    <td>{{ $tishDisplayMoney($value, $loop->index) }}</td>
+                                    <td @if(str_starts_with((string) $value, '-')) dir="ltr" @endif>{{ $tishDisplayMoney($value, $loop->index) }}</td>
                                 @endif
                             @endforeach
                         </tr>

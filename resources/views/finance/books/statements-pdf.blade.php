@@ -67,6 +67,7 @@
                 <tr><th>صافي نتيجة الفترة</th><th>{{ number_format($report['income']['net'] / 100, 2) }} {{ $report['currency']->code }}</th></tr>
             </tbody>
         </table>
+        @if($linesWithoutCost > 0)<p class="page-subheading" style="margin-top:.5rem">في {{ number_format($linesWithoutCost) }} سطر مبيعات بلا كلفة مسجّلة، فالربح الحقيقي أقل من هذا الرقم.</p>@endif
     </section>
 
     <section class="print-section">

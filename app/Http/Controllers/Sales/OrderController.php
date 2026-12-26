@@ -16,6 +16,7 @@ use App\Services\ActivityLogger;
 use App\Services\Orders\OrderService;
 use App\Services\Orders\PaidOrderCancellationService;
 use App\Services\Restaurant\RestaurantTableService;
+use App\Support\BusinessTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -140,21 +141,7 @@ class OrderController extends Controller
             );
         }
 
-        if ($request->filled('date_from')) {
-            $query->whereDate(
-                'created_at',
-                '>=',
-                $request->date('date_from')
-            );
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate(
-                'created_at',
-                '<=',
-                $request->date('date_to')
-            );
-        }
+        BusinessTime::betweenDays($query, 'created_at', $request->date('date_from')?->toDateString(), $request->date('date_to')?->toDateString());
 
         $orders = $query
             ->latest()

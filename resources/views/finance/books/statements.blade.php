@@ -41,6 +41,7 @@
             <tr><th>مجموع المصروفات</th><th>{{ number_format($report['income']['expenses'] / 100, 2) }}</th></tr>
             <tr><th>صافي نتيجة الفترة</th><th>{{ number_format($report['income']['net'] / 100, 2) }} {{ $report['currency']->code }}</th></tr>
         </tbody></table></div>
+        @if($linesWithoutCost > 0)<p class="page-subheading" style="margin-top:.5rem">في {{ number_format($linesWithoutCost) }} سطر مبيعات بلا كلفة مسجّلة، فالربح الحقيقي أقل من هذا الرقم.</p>@endif
     </div></div>
     <div class="card"><div class="card-header"><span class="card-title">المركز المالي · حتى {{ $to }}</span></div><div class="card-body"><div class="table-wrap"><table class="data-table"><tbody>
         <tr><th>الأصول</th><th>{{ number_format($report['position']['assets'] / 100, 2) }}</th></tr>

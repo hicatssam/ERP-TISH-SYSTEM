@@ -5,16 +5,69 @@ namespace App\Services\Finance;
 use App\Enums\ExpenseCategoryType;
 use App\Enums\LedgerEntryType;
 use App\Enums\OrderType;
+use App\Models\EmployeePurchase;
 use App\Models\Invoice;
 use App\Models\Location;
 use App\Models\OrderItem;
 use App\Models\SalesLedgerEntry;
+use App\Support\BusinessTime;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ProfitabilityService
 {
+    private const COSTED = "( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )";
+
+    public function __construct(private readonly AccountingReportService $books)
+    {
+    }
+
+    /**
+     * The profit of the income statement, so there is one figure for it: sales and other income, less the
+     * cost of what was sold, expenses, salaries, waste and count differences. Null while the books cannot be added up.
+     *
+     * @return array{lines: Collection<int, array{code:string, name:string, amount:float}>, revenue:float, cost:float, other:float, net:float, missing:int, gap:float}|null
+     */
+    public function books(Collection|array $locationIds, string $from, string $to): ?array
+    {
+        try {
+            $report = $this->books->report($this->normalizeLocationIds($locationIds), $from, $to);
+        } catch (ValidationException) {
+            return null;
+        }
+        $lines = collect($report['rows'])->filter(fn (array $row): bool => in_array($row['account']->type, ['revenue', 'expense'], true))
+            ->map(fn (array $row): array => ['code' => (string) $row['account']->code, 'name' => $row['account']->name,
+                // Added to the profit when positive, taken off it when negative.
+                'amount' => ($row['period_credit'] - $row['period_debit']) / 100])
+            ->filter(fn (array $line): bool => $line['amount'] != 0)->values();
+        $cost = -(float) $lines->where('code', '5000')->sum('amount');
+
+        return ['lines' => $lines, 'revenue' => $report['income']['revenue'] / 100, 'cost' => $cost,
+            'other' => round($report['income']['expenses'] / 100 - $cost, 2),
+            'net' => $report['income']['net'] / 100, 'missing' => $report['unlinked_operations'],
+            'gap' => round($this->soldInPeriod($this->normalizeLocationIds($locationIds), $from, $to) - (float) $lines->where('code', '4000')->sum('amount'), 2)];
+    }
+
+    /** What the sales account should hold: the invoices, and what employees took on their accounts. */
+    private function soldInPeriod(array $ids, string $from, string $to): float
+    {
+        $invoices = Invoice::query()->whereIn('location_id', $ids)->where('status', 'active');
+        BusinessTime::betweenDays($invoices, 'issued_at', $from, $to);
+        $employees = EmployeePurchase::query()->whereIn('location_id', $ids);
+        BusinessTime::betweenDays($employees, 'purchased_at', $from, $to);
+
+        return (float) $invoices->sum('total_amount') + (float) $employees->sum('total_amount');
+    }
+
+    /** Dishes sold without a full cost: the profit is less than it looks. */
+    public function linesWithoutCost(Collection|array $locationIds, string $from, string $to): int
+    {
+        return $this->costedItemsQuery($this->normalizeLocationIds($locationIds), $from, $to)
+            ->whereRaw('NOT '.self::COSTED)->count('order_items.id');
+    }
+
     public function summary(Collection|array $locationIds, CarbonInterface $from, CarbonInterface $to): array
     {
         $ids = $this->normalizeLocationIds($locationIds);
@@ -47,19 +100,19 @@ class ProfitabilityService
         $costQuery = $this->costedItemsQuery($ids, $fromDate, $toDate);
 
         $costedNetSales = (float) (clone $costQuery)
-            ->whereRaw("( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
+            ->whereRaw(self::COSTED)
             ->sum(DB::raw('COALESCE(order_items.net_revenue_snapshot, order_items.line_total)'));
 
         $cogs = (float) (clone $costQuery)
-            ->whereRaw("( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
+            ->whereRaw(self::COSTED)
             ->sum('order_items.cost_total_snapshot');
 
         $missingCostItems = (int) (clone $costQuery)
-            ->whereRaw("NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
+            ->whereRaw('NOT '.self::COSTED)
             ->count('order_items.id');
 
         $missingCostRevenue = (float) (clone $costQuery)
-            ->whereRaw("NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
+            ->whereRaw('NOT '.self::COSTED)
             ->sum(DB::raw('COALESCE(order_items.net_revenue_snapshot, order_items.line_total)'));
 
 
@@ -77,11 +130,11 @@ class ProfitabilityService
             });
 
         $hospitalityCost = (float) (clone $hospitalityQuery)
-            ->whereRaw("( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
+            ->whereRaw(self::COSTED)
             ->sum('order_items.cost_total_snapshot');
 
         $hospitalityMissing = (int) (clone $hospitalityQuery)
-            ->whereRaw("NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = 'pos_deferred' AND deferred.restored_at IS NULL ) )")
+            ->whereRaw('NOT '.self::COSTED)
             ->count('order_items.id');
 
         $hospitalityOrders = (clone $costQuery)
@@ -139,8 +192,8 @@ class ProfitabilityService
 
         
         // TISH-FIN-WASTE-V1
-        $start = \App\Support\BusinessTime::dayBounds($fromDate)[0];
-        $end = \App\Support\BusinessTime::dayBounds($toDate)[1];
+        $start = BusinessTime::dayBounds($fromDate)[0];
+        $end = BusinessTime::dayBounds($toDate)[1];
 
         $wasteQuery = DB::table('order_inventory_consumptions')
             ->whereIn('location_id', $ids)
@@ -180,15 +233,7 @@ class ProfitabilityService
                 / $totalCostItems
             : 100.0;
 
-        $expenses = $this->netExpenses($ids, $fromDate, $toDate);
         $knownGrossProfit = $costedNetSales - $cogs;
-
-        /*
-         * This number is intentionally called partial/estimated whenever any
-         * sales line lacks cost or an invoice type has no COGS implementation.
-         * It remains useful operationally, but is never presented as final P&L.
-         */
-        $operatingProfit = $totalNetSales - $cogs - $expenses;
 
         $coverage = $costableNetSales > 0
             ? min(100, max(0, ($costedNetSales / $costableNetSales) * 100))
@@ -221,9 +266,7 @@ class ProfitabilityService
 
             'gross_profit_costed' => $knownGrossProfit,
             'gross_margin_costed' => $costedNetSales > 0 ? ($knownGrossProfit / $costedNetSales) * 100 : 0,
-            'operating_expenses' => $expenses,
-            'operating_profit' => $operatingProfit,
-            'operating_margin' => $totalNetSales > 0 ? ($operatingProfit / $totalNetSales) * 100 : 0,
+            'books' => $this->books($ids, $fromDate, $toDate),
             'missing_cost_items' => $missingCostItems,
             'missing_cost_revenue' => $missingCostRevenue,
             'cost_coverage_percent' => $coverage,
@@ -248,10 +291,10 @@ class ProfitabilityService
             ])
             ->selectRaw('SUM(order_items.quantity) AS qty')
             ->selectRaw('SUM(COALESCE(order_items.net_revenue_snapshot, order_items.line_total)) AS revenue')
-            ->selectRaw('SUM(CASE WHEN ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = \'pos_deferred\' AND deferred.restored_at IS NULL ) ) THEN COALESCE(order_items.net_revenue_snapshot, order_items.line_total) ELSE 0 END) AS costed_revenue')
-            ->selectRaw('SUM(CASE WHEN ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = \'pos_deferred\' AND deferred.restored_at IS NULL ) ) THEN COALESCE(order_items.cost_total_snapshot, 0) ELSE 0 END) AS cogs')
-            ->selectRaw('SUM(CASE WHEN NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = \'pos_deferred\' AND deferred.restored_at IS NULL ) ) THEN COALESCE(order_items.net_revenue_snapshot, order_items.line_total) ELSE 0 END) AS missing_cost_revenue')
-            ->selectRaw('SUM(CASE WHEN NOT ( order_items.cost_snapshotted_at IS NOT NULL AND order_items.cost_total_snapshot IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM order_inventory_consumptions AS deferred WHERE deferred.order_item_id = order_items.id AND deferred.inventory_mode = \'pos_deferred\' AND deferred.restored_at IS NULL ) ) THEN 1 ELSE 0 END) AS missing_cost_items')
+            ->selectRaw('SUM(CASE WHEN '.self::COSTED.' THEN COALESCE(order_items.net_revenue_snapshot, order_items.line_total) ELSE 0 END) AS costed_revenue')
+            ->selectRaw('SUM(CASE WHEN '.self::COSTED.' THEN COALESCE(order_items.cost_total_snapshot, 0) ELSE 0 END) AS cogs')
+            ->selectRaw('SUM(CASE WHEN NOT '.self::COSTED.' THEN COALESCE(order_items.net_revenue_snapshot, order_items.line_total) ELSE 0 END) AS missing_cost_revenue')
+            ->selectRaw('SUM(CASE WHEN NOT '.self::COSTED.' THEN 1 ELSE 0 END) AS missing_cost_items')
             ->groupBy('order_items.product_id', 'order_items.product_name')
             ->orderByDesc('revenue')
             ->limit(200)
@@ -336,8 +379,8 @@ class ProfitabilityService
         return (float) Invoice::query()
             ->whereIn('location_id', $ids)
             ->where('status', 'active')
-            ->where('issued_at', '>=', \App\Support\BusinessTime::dayBounds($from)[0])
-            ->where('issued_at', '<', \App\Support\BusinessTime::dayBounds($to)[1])
+            ->where('issued_at', '>=', BusinessTime::dayBounds($from)[0])
+            ->where('issued_at', '<', BusinessTime::dayBounds($to)[1])
             ->when($orderType !== null, fn ($query) => $query->where('order_type', $orderType))
             ->selectRaw('COALESCE(SUM(subtotal - discount_amount), 0) AS value')
             ->value('value');
@@ -350,8 +393,8 @@ class ProfitabilityService
             ->whereNull('orders.deleted_at')
             ->whereIn('orders.location_id', $ids)
             ->whereIn('orders.status', ['confirmed', 'completed'])
-            ->where(DB::raw('COALESCE(orders.confirmed_at, orders.created_at)'), '>=', \App\Support\BusinessTime::dayBounds($from)[0])
-            ->where(DB::raw('COALESCE(orders.confirmed_at, orders.created_at)'), '<', \App\Support\BusinessTime::dayBounds($to)[1])
+            ->where(DB::raw('COALESCE(orders.confirmed_at, orders.created_at)'), '>=', BusinessTime::dayBounds($from)[0])
+            ->where(DB::raw('COALESCE(orders.confirmed_at, orders.created_at)'), '<', BusinessTime::dayBounds($to)[1])
             ->whereExists(function ($query): void {
                 $query->selectRaw('1')
                     ->from('invoices')
@@ -360,25 +403,6 @@ class ProfitabilityService
                     ->where('invoices.status', 'active')
                     ->whereNull('invoices.deleted_at');
             });
-    }
-
-    private function netExpenses(array $ids, string $from, string $to): float
-    {
-        $posted = (float) SalesLedgerEntry::query()
-            ->whereIn('location_id', $ids)
-            ->where('entry_type', LedgerEntryType::Expense->value)
-            ->whereDate('entry_date', '>=', $from)
-            ->whereDate('entry_date', '<=', $to)
-            ->sum('amount');
-
-        $reversed = (float) SalesLedgerEntry::query()
-            ->whereIn('location_id', $ids)
-            ->where('entry_type', LedgerEntryType::ExpenseReversal->value)
-            ->whereDate('entry_date', '>=', $from)
-            ->whereDate('entry_date', '<=', $to)
-            ->sum('amount');
-
-        return $posted - $reversed;
     }
 
     private function normalizeLocationIds(Collection|array $locationIds): array
@@ -416,9 +440,7 @@ class ProfitabilityService
 
             'gross_profit_costed' => 0,
             'gross_margin_costed' => 0,
-            'operating_expenses' => 0,
-            'operating_profit' => 0,
-            'operating_margin' => 0,
+            'books' => null,
             'missing_cost_items' => 0,
             'missing_cost_revenue' => 0,
             'cost_coverage_percent' => 100,

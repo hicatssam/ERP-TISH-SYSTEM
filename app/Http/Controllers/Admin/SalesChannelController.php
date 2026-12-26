@@ -10,6 +10,8 @@ use App\Models\Order;
 use App\Models\SalesChannel;
 use App\Models\User;
 use App\Notifications\SalesChannelChanged;
+use App\Support\BusinessTime;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -89,12 +91,13 @@ class SalesChannelController extends Controller
             'net_revenue' => (float) (clone $baseOrders)->sum('channel_net_revenue'),
         ];
 
+        $firstMonth = BusinessTime::now()->startOfMonth()->subMonths(11)->utc();
         $monthlySales = (clone $baseOrders)
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as period")
+            ->selectRaw(BusinessTime::localSql('created_at', $firstMonth, now(), 'month').' as period')
             ->selectRaw('COUNT(*) as orders_count')
             ->selectRaw('COALESCE(SUM(subtotal), 0) as gross_sales')
             ->selectRaw('COALESCE(SUM(channel_net_revenue), 0) as net_revenue')
-            ->where('created_at', '>=', now()->subMonths(11)->startOfMonth())
+            ->where('created_at', '>=', $firstMonth)
             ->groupBy('period')
             ->orderBy('period')
             ->get();
@@ -226,20 +229,17 @@ class SalesChannelController extends Controller
         ]);
 
         $groupBy = $filters['group_by'] ?? 'monthly';
-        $sqlite = DB::connection()->getDriverName() === 'sqlite';
-        $periodExpression = match ($groupBy) {
-            'daily' => "DATE(orders.created_at)",
-            'yearly' => ($sqlite ? "strftime('%Y', orders.created_at)" : "DATE_FORMAT(orders.created_at, '%Y')"),
-            default => ($sqlite ? "strftime('%Y-%m', orders.created_at)" : "DATE_FORMAT(orders.created_at, '%Y-%m')"),
-        };
+        $firstOrder = filled($filters['date_from'] ?? null) ? BusinessTime::dayBounds($filters['date_from'])[0]
+            : CarbonImmutable::parse(Order::withTrashed()->min('created_at') ?? 'now');
+        $periodExpression = BusinessTime::localSql('orders.created_at', $firstOrder, now()->addDay(),
+            ['daily' => 'day', 'yearly' => 'year'][$groupBy] ?? 'month');
 
         $query = Order::query()
             ->join('sales_channels', 'sales_channels.id', '=', 'orders.sales_channel_id')
             ->whereIn('orders.status', ['confirmed', 'completed'])
             ->when(! $request->user()->isAdmin() && ! $request->user()->can('financial.global.view'),
                 fn ($q) => $q->where('orders.location_id', $request->user()->primaryLocation()?->id ?? 0))
-            ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('orders.created_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn ($q, $date) => $q->whereDate('orders.created_at', '<=', $date))
+            ->tap(fn ($q) => BusinessTime::betweenDays($q, 'orders.created_at', $filters['date_from'] ?? null, $filters['date_to'] ?? null))
             ->when($filters['sales_channel_id'] ?? null, fn ($q, $id) => $q->where('orders.sales_channel_id', $id))
             ->select([
                 'sales_channels.id as sales_channel_id',

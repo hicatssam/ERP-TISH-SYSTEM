@@ -8,12 +8,11 @@ use App\Models\CashSession;
 use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\PaymentMethod;
 use App\Models\PosHospitalityEvent;
 use App\Models\Product;
-use App\Models\Refund;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\Finance\MoneyReceivedService;
 use App\Services\Inventory\DailyCountService;
 use App\Services\Inventory\TishCurrentStockService;
 use App\Services\Procurement\PurchasePriceService;
@@ -35,6 +34,7 @@ class DaySummaryService
         private readonly DailyCountService $counts,
         private readonly PurchasePriceService $prices,
         private readonly TishCurrentStockService $stock,
+        private readonly MoneyReceivedService $money,
     ) {
     }
 
@@ -61,8 +61,7 @@ class DaySummaryService
             'sales' => $sales,
             'change' => $before > 0 && $sales['invoices'] > 0 ? (int) round(($sales['total'] - $before) / $before * 100) : null,
             'money' => $this->money($locationId, $day),
-            'returned' => round((float) $this->within(Refund::query()->returnedToCustomer()
-                ->whereHas('payment', fn ($payment) => $payment->where('location_id', $locationId)), 'processed_at', $day)->sum('amount'), 2),
+            'returned' => $this->money->totals([$locationId], ...$day)['returned'],
             'shifts' => $this->shifts($locationId, $day),
             'counts' => $this->counts($locationId, $date, $day),
             'dearer' => $this->dearer($locationId, $day),
@@ -141,38 +140,15 @@ class DaySummaryService
     }
 
     /**
-     * What stayed in by each way of paying, refunds taken off. Cash is worked out as on the daily cash page.
+     * What stayed in by each way of paying, refunds taken off.
      *
      * @return Collection<int, array{name:string, amount:float}>
      */
     private function money(int $locationId, array $day): Collection
     {
-        $payments = fn () => DB::table('payments as p')->where('p.location_id', $locationId)
-            ->whereIn('p.status', ['confirmed', 'corrected', 'refunded']);
-        $corrections = fn () => $payments()->join('payment_corrections as c', 'c.original_payment_id', '=', 'p.id');
-        $change = 'c.corrected_amount - c.original_amount';
-        $net = [];
-        foreach ([
-            [1, $payments(), 'p.paid_at', 'p.payment_method_id', 'p.amount'],
-            // A corrected amount replaces the old one in place; the difference belongs to the day it was corrected.
-            [-1, $corrections(), 'p.paid_at', 'p.payment_method_id', $change],
-            [1, $corrections(), 'c.created_at', 'p.payment_method_id', $change],
-            [1, DB::table('customer_payments as a')->where('a.location_id', $locationId)->where('a.status', 'confirmed'),
-                'a.paid_at', 'a.payment_method_id', 'a.amount'],
-            [-1, DB::table('refunds as r')->join('payments as p', 'p.id', '=', 'r.payment_id')->where('p.location_id', $locationId),
-                'r.processed_at', 'r.payment_method_id', 'r.amount'],
-        ] as [$sign, $query, $time, $method, $amount]) {
-            foreach ($this->within($query, $time, $day)->groupBy($method)->selectRaw("{$method} as method, SUM({$amount}) as amount")->get() as $row) {
-                $net[(int) $row->method] = ($net[(int) $row->method] ?? 0.0) + $sign * (float) $row->amount;
-            }
-        }
-        // A method that is no longer offered still took this money.
-        $names = PaymentMethod::withTrashed()->whereIn('id', array_keys($net))->get()
-            ->mapWithKeys(fn (PaymentMethod $method): array => [$method->id => $method->name_ar ?: $method->name]);
-
-        return collect($net)->map(fn (float $amount, int $id): array => [
-            'name' => $names[$id] ?? 'غير محدد', 'amount' => round($amount, 2),
-        ])->filter(fn (array $row): bool => $row['amount'] != 0)->sortByDesc('amount')->values();
+        return $this->money->byMethod([$locationId], ...$day)->get()->map(fn (object $row): array => [
+            'name' => $row->payment_method_name, 'amount' => round((float) $row->total_collected, 2),
+        ])->filter(fn (array $row): bool => $row['amount'] != 0)->values();
     }
 
     /** @return array{0: Collection, 1: Collection} discounts, and what was given for free */

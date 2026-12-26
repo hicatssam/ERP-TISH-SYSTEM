@@ -9,13 +9,13 @@ use App\Models\Invoice;
 use App\Models\KitchenTicket;
 use App\Models\Location;
 use App\Models\Order;
-use App\Models\Payment;
 use App\Models\ProductionOrder;
 use App\Models\Recipe;
 use App\Models\RestaurantTable;
 use App\Models\SpecialCakeOrder;
 use App\Models\StockRequest;
 use App\Notifications\DaySummaryNotification;
+use App\Services\Finance\MoneyReceivedService;
 use App\Services\ModuleService;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
@@ -33,7 +33,7 @@ class DashboardController extends Controller
         $now = now();
         // The restaurant's day, as in the reports. The server's own day ends at another hour.
         [$dayStart, $dayEnd] = BusinessTime::dayBounds(BusinessTime::today());
-        $monthStart = $now->copy()->startOfMonth();
+        $monthStart = BusinessTime::monthStart();
 
         /** @var ModuleService $modules */
         $modules = app(ModuleService::class);
@@ -58,6 +58,7 @@ class DashboardController extends Controller
         $baseLocationIds = $baseLocationIds
             ->map(fn ($id) => (int) $id)
             ->values();
+        $money = fn (): array => app(MoneyReceivedService::class)->totals($baseLocationIds, $monthStart, $dayEnd);
 
         $allActiveLocationIds = null;
 
@@ -98,11 +99,7 @@ class DashboardController extends Controller
             'outstanding_month' => 0,
             'invoices_month' => 0,
 
-            /*
-             * هذا ليس "صافي ربح" محاسبي.
-             * هو المبيعات بعد خصم المرتجعات فقط.
-             */
-            'net_sales_after_refunds' => 0,
+            'net_collections_month' => 0,
             'cash_balance' => 0,
 
             'factory_production' => 0,
@@ -209,20 +206,9 @@ class DashboardController extends Controller
                 ->whereBetween('issued_at', [$monthStart, $now])
                 ->count();
 
-            // Refunds belong to the original payment's location and use the
-            // processing date, matching the financial dashboard.
-            $refunds = Schema::hasTable('refunds')
-                ? (float) DB::table('refunds')
-                    ->whereIn('payment_id', fn ($query) => $query->select('id')
-                        ->from('payments')->whereIn('location_id', $baseLocationIds->all()))
-                    ->whereBetween('processed_at', [$monthStart, $now])
-                    ->sum('amount')
-                : 0.0;
-
-            $stats['net_sales_after_refunds'] = max(
-                0,
-                (float) $stats['net_sales_month'] - $refunds
-            );
+            // A sale that was cancelled or reduced already left the sales of the month, so a
+            // refund is taken off the money received and never off the sales again.
+            $stats['net_collections_month'] = $money()['net'];
 
             $firstDay = BusinessTime::now()->subDays(29);
             // The database adds up the hours, and each hour belongs to one day of the restaurant.
@@ -282,19 +268,7 @@ class DashboardController extends Controller
             && $user->can('payments.record')
             && $baseLocationIds->isNotEmpty()
         ) {
-            $orderCollections = (float) Payment::query()
-                ->whereIn('location_id', $baseLocationIds->all())
-                ->whereIn('status', ['confirmed', 'corrected', 'refunded'])
-                ->whereBetween('paid_at', [$monthStart, $now])
-                ->sum('amount');
-            $customerCollections = Schema::hasTable('customer_payments')
-                ? (float) DB::table('customer_payments')
-                    ->whereIn('location_id', $baseLocationIds->all())
-                    ->where('status', 'confirmed')
-                    ->whereBetween('paid_at', [$monthStart, $now])
-                    ->sum('amount')
-                : 0.0;
-            $stats['collections_month'] = round($orderCollections + $customerCollections, 2);
+            $stats['collections_month'] = $money()['received'];
         }
 
         if (

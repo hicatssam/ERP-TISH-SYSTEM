@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\BusinessTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Carbon\Carbon;
@@ -128,7 +129,7 @@ class ReportSchedule extends Model
      */
     public function resolveDateRange(): array
     {
-        $now = Carbon::now();
+        $now = Carbon::instance(BusinessTime::now());
 
         [$from, $to] = match ($this->date_range) {
             'today'        => [$now->copy()->startOfDay(), $now->copy()->endOfDay()],

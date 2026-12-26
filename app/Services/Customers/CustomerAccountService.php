@@ -12,6 +12,7 @@ use App\Models\PaymentMethod;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Invoices\InvoiceService;
+use App\Support\BusinessTime;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -130,11 +131,11 @@ class CustomerAccountService
         );
 
         $dateFrom = ! empty($filters['date_from'])
-            ? Carbon::parse($filters['date_from'])->startOfDay()
+            ? BusinessTime::dayBounds(Carbon::parse($filters['date_from'])->toDateString())[0]
             : null;
 
         $dateTo = ! empty($filters['date_to'])
-            ? Carbon::parse($filters['date_to'])->endOfDay()
+            ? BusinessTime::dayBounds(Carbon::parse($filters['date_to'])->toDateString())[1]
             : null;
 
         $allRows = $this->financialRows($customer, $locationId);
@@ -152,7 +153,7 @@ class CustomerAccountService
                     return false;
                 }
 
-                if ($dateTo && $row['date']->gt($dateTo)) {
+                if ($dateTo && $row['date']->gte($dateTo)) {
                     return false;
                 }
 

@@ -8,6 +8,7 @@ use App\Models\PurchaseReturn;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
+use App\Support\BusinessTime;
 use Illuminate\Support\Collection;
 
 class SupplierBalanceService
@@ -132,12 +133,11 @@ class SupplierBalanceService
             ->where('currency_id', $currencyId)
             ->when($locationIds !== null, fn ($query) => $query->whereIn('location_id', $locationIds))
             ->where('status', PurchaseReturnStatus::Posted->value)
-            ->when($from, fn ($query) => $query->whereDate('returned_at', '>=', $from))
-            ->when($to, fn ($query) => $query->whereDate('returned_at', '<=', $to))
+            ->tap(fn ($query) => BusinessTime::betweenDays($query, 'returned_at', $from, $to))
             ->get()
             ->map(fn (PurchaseReturn $return) => [
                 'date' => $return->returned_at,
-                'sort_date' => $return->returned_at?->toDateString(),
+                'sort_date' => $return->returned_at ? BusinessTime::localDate($return->returned_at) : null,
                 'reference' => $return->return_number,
                 'description' => 'مرتجع للمورد',
                 'debit' => 0.0,
@@ -175,7 +175,7 @@ class SupplierBalanceService
             ->where('currency_id', $currencyId)
             ->when($locationIds !== null, fn ($query) => $query->whereIn('location_id', $locationIds))
             ->where('status', PurchaseReturnStatus::Posted->value)
-            ->whereDate('returned_at', '<', $from)
+            ->where('returned_at', '<', BusinessTime::dayBounds($from)[0])
             ->sum('grand_total');
         $payments = (float) SupplierPayment::query()
             ->where('supplier_id', $supplier->id)

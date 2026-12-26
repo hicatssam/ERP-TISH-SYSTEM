@@ -640,7 +640,8 @@
             <tr>
 
                 @foreach($rowFormatter($row) as $value)
-                    <td>{{ $value }}</td>
+                    {{-- The minus sign stays before the number --}}
+                    <td @if(str_starts_with((string) $value, '-')) dir="ltr" style="text-align:right" @endif>{{ $value }}</td>
                 @endforeach
 
             </tr>

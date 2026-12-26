@@ -20,7 +20,7 @@
         'product-sales' => [2],
         'cash-sessions' => [2, 3, 4, 5],
         'outstanding' => [2, 3, 4],
-        'payment-method-sales' => [2],
+        'payment-method-sales' => [2, 3, 4],
         'sales-channel-sales' => [2, 3, 4, 5, 6, 7],
         default => [],
     };
@@ -471,7 +471,7 @@
                     @foreach($formattedRows as $row)
                         <tr>
                             @foreach($row as $value)
-                                <td style="text-align:center">
+                                <td style="text-align:center" @if(str_starts_with((string) $value, '-')) dir="ltr" @endif>
                                     {{ $tishDisplayMoney($value, $loop->index) }}
                                 </td>
                             @endforeach

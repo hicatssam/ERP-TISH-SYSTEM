@@ -13,6 +13,7 @@ use App\Services\Finance\FinancialPostingService;
 use App\Services\PrintThemeService;
 use App\Notifications\InvoiceCancelledNotification;
 use App\Services\Notifications\NotificationDispatcher;
+use App\Support\BusinessTime;
 use BackedEnum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,13 +45,8 @@ class InvoiceController extends Controller
             $query->where('invoice_type', $request->string('invoice_type')->toString());
         }
 
-        if ($request->filled('date_from')) {
-            $query->whereDate('issued_at', '>=', $request->date_from);
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate('issued_at', '<=', $request->date_to);
-        }
+        $request->validate(['date_from' => ['nullable', 'date'], 'date_to' => ['nullable', 'date']]);
+        BusinessTime::betweenDays($query, 'issued_at', $request->date('date_from')?->toDateString(), $request->date('date_to')?->toDateString());
 
         if ($request->filled('search')) {
             $search = trim($request->string('search')->toString());

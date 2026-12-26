@@ -10,6 +10,7 @@ use App\Models\Inventory;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseReturn;
 use App\Models\SupplierInvoice;
+use App\Support\BusinessTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -24,7 +25,7 @@ class ProcurementDashboardController extends Controller
         abort_unless($user->isAdmin() || $user->can('dashboard.procurement'), 403);
 
         $locationIds = $this->permittedLocationIds($user);
-        $from = now()->startOfMonth();
+        $from = BusinessTime::monthStart();
         $to = now();
 
         $openOrders = PurchaseOrder::query()

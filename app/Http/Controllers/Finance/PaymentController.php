@@ -21,6 +21,7 @@ use App\Services\Invoices\InvoiceService;
 use App\Services\Payments\PaymentService;
 use App\Services\Finance\FinancialPostingService;
 use App\Services\Finance\CashDayGuard;
+use App\Support\BusinessTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -113,21 +114,8 @@ class PaymentController extends Controller
             $query->where('order_id', $request->integer('order_id'));
         }
 
-        if ($request->filled('date_from')) {
-            $query->whereDate(
-                'paid_at',
-                '>=',
-                $request->date_from
-            );
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate(
-                'paid_at',
-                '<=',
-                $request->date_to
-            );
-        }
+        $request->validate(['date_from' => ['nullable', 'date'], 'date_to' => ['nullable', 'date']]);
+        BusinessTime::betweenDays($query, 'paid_at', $request->date('date_from')?->toDateString(), $request->date('date_to')?->toDateString());
 
         $payments = $query
             ->latest('paid_at')
@@ -242,21 +230,7 @@ class PaymentController extends Controller
             );
         }
 
-        if ($request->filled('date_from')) {
-            $query->whereDate(
-                'paid_at',
-                '>=',
-                $request->date('date_from')
-            );
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate(
-                'paid_at',
-                '<=',
-                $request->date('date_to')
-            );
-        }
+        BusinessTime::betweenDays($query, 'paid_at', $request->date('date_from')?->toDateString(), $request->date('date_to')?->toDateString());
 
         $search = trim(
             $request->string('search')->toString()

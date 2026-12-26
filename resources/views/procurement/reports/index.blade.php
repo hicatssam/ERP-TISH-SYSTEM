@@ -11,9 +11,9 @@
         <div class="card-body">
             <form method="GET" style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:end">
                 <div class="form-group"><label class="form-label">من</label><input class="form-input" type="date"
-                        name="from" value="{{ $from->format('Y-m-d') }}"></div>
+                        name="from" value="{{ $from }}"></div>
                 <div class="form-group"><label class="form-label">إلى</label><input class="form-input" type="date"
-                        name="to" value="{{ $to->format('Y-m-d') }}"></div>
+                        name="to" value="{{ $to }}"></div>
                 <div class="form-group"><label class="form-label">الموقع</label><select class="form-input"
                         name="location_id">
                         <option value="">كل المواقع المسموحة</option>

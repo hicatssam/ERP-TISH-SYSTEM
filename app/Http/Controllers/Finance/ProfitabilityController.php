@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Services\ActivityLogger;
 use App\Services\Finance\CostingService;
 use App\Services\Finance\ProfitabilityService;
+use App\Support\BusinessTime;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,13 +32,21 @@ class ProfitabilityController extends Controller
             'location_id' => ['nullable', 'integer', 'exists:locations,id'],
         ]);
 
-        $from = Carbon::parse($request->input('date_from', \App\Support\BusinessTime::now()->startOfMonth()->toDateString()), \App\Support\BusinessTime::timezone())->startOfDay();
-        $to = Carbon::parse($request->input('date_to', \App\Support\BusinessTime::today()), \App\Support\BusinessTime::timezone())->endOfDay();
+        $from = Carbon::parse($request->input('date_from', BusinessTime::now()->startOfMonth()->toDateString()), BusinessTime::timezone())->startOfDay();
+        $to = Carbon::parse($request->input('date_to', BusinessTime::today()), BusinessTime::timezone())->endOfDay();
 
         $locationIds = $this->locationIds($request);
 
+        $summary = $this->profitability->summary($locationIds, $from, $to);
+        // What salaries cost is for whoever reads the books; the profit is the same for both.
+        if ($summary['books'] && ! $user->can('accounting.reports.view') && ! $user->can('financial.reports.view')) {
+            [$expenses, $rest] = $summary['books']['lines']->partition(fn (array $line): bool => in_array($line['code'], ['6000', '6100'], true));
+            $summary['books']['lines'] = $expenses->isEmpty() ? $rest->values()
+                : $rest->push(['code' => '6000', 'name' => 'مصروفات ورواتب', 'amount' => (float) $expenses->sum('amount')])->values();
+        }
+
         return view('finance.profitability.index', [
-            'summary' => $this->profitability->summary($locationIds, $from, $to),
+            'summary' => $summary,
             'products' => $this->profitability->products($locationIds, $from, $to),
             'locationBreakdown' => $this->profitability->locations($locationIds, $from, $to),
             'expenseBreakdown' => $this->profitability->expensesByCategory($locationIds, $from, $to),
@@ -73,13 +82,7 @@ class ProfitabilityController extends Controller
             $query->where('location_id', $request->integer('location_id'));
         }
 
-        if (! empty($data['date_from'])) {
-            $query->whereDate(DB::raw('COALESCE(confirmed_at, created_at)'), '>=', $data['date_from']);
-        }
-
-        if (! empty($data['date_to'])) {
-            $query->whereDate(DB::raw('COALESCE(confirmed_at, created_at)'), '<=', $data['date_to']);
-        }
+        BusinessTime::betweenDays($query, DB::raw('COALESCE(confirmed_at, created_at)'), $data['date_from'] ?? null, $data['date_to'] ?? null);
 
         $done = 0;
         $missing = 0;

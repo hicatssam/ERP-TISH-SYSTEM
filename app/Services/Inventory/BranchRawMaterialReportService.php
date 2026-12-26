@@ -4,7 +4,7 @@ namespace App\Services\Inventory;
 
 use App\Models\StockRequest;
 use App\Models\StockTransfer;
-use Carbon\CarbonImmutable;
+use App\Support\BusinessTime;
 use Illuminate\Support\Collection;
 
 /**
@@ -22,7 +22,7 @@ class BranchRawMaterialReportService
         $requests = StockRequest::query()
             ->with(['items.product.unitDefinition'])
             ->where('branch_location_id', $branchId)
-            ->whereDate('created_at', $date)
+            ->tap(fn ($query) => BusinessTime::betweenDays($query, 'created_at', $date, $date))
             ->orderBy('created_at')
             ->get();
 
@@ -59,9 +59,6 @@ class BranchRawMaterialReportService
 
     private function transfers(array $branchIds, string $from, string $to, string $column, bool $includeSource = false): Collection
     {
-        $start = CarbonImmutable::parse($from)->startOfDay();
-        $end = CarbonImmutable::parse($to)->endOfDay();
-
         return StockTransfer::query()
             ->with(['stockRequest', 'fromLocation', 'toLocation',
                 'items.product.unitDefinition'])
@@ -71,7 +68,7 @@ class BranchRawMaterialReportService
                     $query->orWhereIn('from_location_id', $branchIds);
                 }
             })
-            ->whereBetween($column, [$start, $end])
+            ->tap(fn ($query) => BusinessTime::betweenDays($query, $column, $from, $to))
             ->whereHas('items.product', fn ($query) =>
                 $query->where('is_raw_material', true))
             ->orderBy($column)

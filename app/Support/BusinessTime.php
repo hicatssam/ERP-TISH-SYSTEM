@@ -4,6 +4,12 @@ namespace App\Support;
 
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use DateTimeZone;
+use Illuminate\Contracts\Database\Query\Expression;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 final class BusinessTime
 {
@@ -33,6 +39,43 @@ final class BusinessTime
             $local->utc(),
             $local->addDay()->utc(),
         ];
+    }
+
+    /** Keeps what happened on the restaurant's days from one date to another; either may be left out. */
+    public static function betweenDays(Builder|EloquentBuilder|Relation $query, string|Expression $column, ?string $from, ?string $to): void
+    {
+        if (filled($from)) {
+            $query->where($column, '>=', self::dayBounds($from)[0]);
+        }
+        if (filled($to)) {
+            $query->where($column, '<', self::dayBounds($to)[1]);
+        }
+    }
+
+    /**
+     * The restaurant's day, month or year of a stored moment, for grouping in the database.
+     * The two dates bound the clock changes that can fall inside the data.
+     */
+    public static function localSql(string $column, DateTimeInterface $from, DateTimeInterface $to, string $period = 'day'): string
+    {
+        $zone = new DateTimeZone(self::timezone());
+        $seconds = (string) $zone->getOffset($from);
+        $cases = '';
+        foreach (array_reverse(array_slice($zone->getTransitions($from->getTimestamp(), $to->getTimestamp()) ?: [], 1)) as $change) {
+            $cases .= " WHEN {$column} >= '".gmdate('Y-m-d H:i:s', $change['ts'])."' THEN {$change['offset']}";
+        }
+        $seconds = $cases === '' ? $seconds : "(CASE{$cases} ELSE {$seconds} END)";
+        $format = ['day' => '%Y-%m-%d', 'month' => '%Y-%m', 'year' => '%Y'][$period];
+
+        return DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('{$format}', datetime({$column}, printf('%+d seconds', {$seconds})))"
+            : "DATE_FORMAT(TIMESTAMPADD(SECOND, {$seconds}, {$column}), '{$format}')";
+    }
+
+    /** When the restaurant's month began. */
+    public static function monthStart(): CarbonImmutable
+    {
+        return self::now()->startOfMonth()->utc();
     }
 
     public static function nextDate(string $date): string

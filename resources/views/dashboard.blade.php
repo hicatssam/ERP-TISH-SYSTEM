@@ -683,11 +683,11 @@
                 <div class="stat-info">
 
                     <div class="stat-value">
-                        ₪ {{ number_format($stats['net_sales_after_refunds'] ?? 0, 0) }}
+                        ₪ {{ number_format($stats['net_collections_month'] ?? 0, 0) }}
                     </div>
 
                     <div class="stat-label">
-                        صافي المبيعات بعد المرتجعات
+                        المقبوض هذا الشهر بعد المرتجعات
                     </div>
 
                 </div>

@@ -9,13 +9,18 @@ use App\Models\EmployeePurchaseReceipt;
 use App\Models\Invoice;
 use App\Models\Location;
 use App\Models\Payment;
-use App\Models\Refund;
+use App\Services\Finance\MoneyReceivedService;
+use App\Support\BusinessTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class FinancialDashboardController extends Controller
 {
+    public function __construct(private readonly MoneyReceivedService $money)
+    {
+    }
+
     public function index(Request $request): View
     {
         $request->validate([
@@ -67,8 +72,8 @@ class FinancialDashboardController extends Controller
 
     private function buildFinancialData($locationIds): array
     {
-        $monthStart = now()->startOfMonth();
-        $now = now();
+        $monthStart = BusinessTime::monthStart();
+        $now = BusinessTime::dayBounds(BusinessTime::today())[1];
         $invoices = Invoice::query()->whereIn('location_id', $locationIds)
             ->where('status', 'active')->whereBetween('issued_at', [$monthStart, $now]);
         $grossSales = (float) (clone $invoices)->sum('subtotal');
@@ -77,14 +82,9 @@ class FinancialDashboardController extends Controller
         $netSales = (float) (clone $invoices)->sum('total_amount');
         $invoiceCount = (clone $invoices)->count();
 
-        // Corrected/refunded payments remain original collections; the refund is a separate flow.
-        $orderCollections = (float) Payment::query()->whereIn('location_id', $locationIds)
-            ->whereIn('status', ['confirmed', 'corrected', 'refunded'])
-            ->whereBetween('paid_at', [$monthStart, $now])->sum('amount');
-        $customerCollections = (float) DB::table('customer_payments')
-            ->whereIn('location_id', $locationIds)->where('status', 'confirmed')
-            ->whereBetween('paid_at', [$monthStart, $now])->sum('amount');
-        $collections = round($orderCollections + $customerCollections, 2);
+        // Counted on the day the money moved, as in the reports and the day summary.
+        ['received' => $collections, 'returned' => $refunds, 'net' => $netCollections]
+            = $this->money->totals($locationIds, $monthStart, $now);
 
         $pendingOrder = (float) Payment::query()->whereIn('location_id', $locationIds)
             ->where('status', 'pending_verification')
@@ -93,12 +93,6 @@ class FinancialDashboardController extends Controller
             ->whereIn('location_id', $locationIds)->where('status', 'pending_verification')
             ->whereBetween('paid_at', [$monthStart, $now])->sum('amount');
         $pendingVerification = round($pendingOrder + $pendingCustomer, 2);
-
-        $refunds = (float) Refund::query()
-            ->whereIn('payment_id', fn ($query) => $query->select('id')->from('payments')
-                ->whereIn('location_id', $locationIds))
-            ->whereBetween('processed_at', [$monthStart, $now])->sum('amount');
-        $netCollections = round($collections - $refunds, 2);
 
         // Employee product accounts are their own receivables, separate from
         // customer invoices and from salary/advance balances.

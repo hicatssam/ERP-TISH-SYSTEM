@@ -157,7 +157,8 @@ class AccountingOverviewTest extends TestCase
             ->assertViewHas('stats', fn (array $stats): bool =>
                 (float) $stats['net_sales_month'] === 100.0
                 && (float) $stats['collections_month'] === 130.0
-                && (float) $stats['net_sales_after_refunds'] === 88.0);
+                // The 12 went back out of the money received; the sale itself is still 100.
+                && (float) $stats['net_collections_month'] === 118.0);
     }
 
     public function test_finance_views_enforce_branch_and_separate_ledger_permission(): void

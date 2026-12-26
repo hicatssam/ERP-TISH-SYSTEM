@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Inventory;
 
 use App\Http\Controllers\Controller;
+use App\Support\BusinessTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +32,7 @@ class OpeningStockController extends Controller
             ->leftJoin('inventory_batches as ib', 'ib.id', '=', 'sm.inventory_batch_id')
             ->where('sm.reason', 'opening_stock')
             ->when($locationId > 0, fn ($query) => $query->where('sm.location_id', $locationId))
-            ->when($dateFrom !== '', fn ($query) => $query->whereDate('sm.created_at', '>=', $dateFrom))
-            ->when($dateTo !== '', fn ($query) => $query->whereDate('sm.created_at', '<=', $dateTo))
+            ->tap(fn ($query) => BusinessTime::betweenDays($query, 'sm.created_at', $dateFrom, $dateTo))
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($sub) use ($q) {
                     $sub->where('p.name', 'like', "%{$q}%")

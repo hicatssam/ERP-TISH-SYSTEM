@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Services\Finance\LedgerReconciliationAuditService;
+use App\Support\BusinessTime;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -39,8 +40,8 @@ class FinancialAuditController extends Controller
             $locationId = $active->count() === 1 ? (int) $active->first() : null;
         }
 
-        $from = $filters['date_from'] ?? now()->startOfMonth()->toDateString();
-        $to = $filters['date_to'] ?? now()->toDateString();
+        $from = $filters['date_from'] ?? BusinessTime::now()->startOfMonth()->toDateString();
+        $to = $filters['date_to'] ?? BusinessTime::today();
 
         return view('finance.audit.index', [
             'report' => $locationId ? $this->audit->report($from, $to, $locationId, 200) : null,

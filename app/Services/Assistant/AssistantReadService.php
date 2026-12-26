@@ -18,6 +18,7 @@ use App\Models\ShowroomCakeRequest;
 use App\Models\ShowroomSweetsRequest;
 use App\Models\SpecialCakeOrder;
 use App\Models\User;
+use App\Services\Finance\MoneyReceivedService;
 use App\Support\BusinessTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -266,13 +267,12 @@ class AssistantReadService
     private function payments(User $user, string $period): array
     {
         [$from, $to] = $this->moments($period);
-        $base = Payment::query()->whereIn('location_id', $this->locationIds($user, true)->all());
-        $confirmed = (clone $base)->where('status', 'confirmed')
-            ->whereBetween('paid_at', [$from, $to])->sum('amount');
-        $pending = (clone $base)->where('status', 'pending_verification')
+        $locations = $this->locationIds($user, true)->all();
+        $confirmed = app(MoneyReceivedService::class)->totals($locations, $from, $to)['net'];
+        $pending = Payment::query()->whereIn('location_id', $locations)->where('status', 'pending_verification')
             ->whereBetween('created_at', [$from, $to])->count();
 
-        return $this->result('التحصيلات المؤكدة '.$this->periodLabel($period).': '.$this->money((float) $confirmed).'؛ دفعات تنتظر التحقق: '.$pending.'.',
+        return $this->result('المقبوض بعد المرتجعات '.$this->periodLabel($period).': '.$this->money($confirmed).'؛ دفعات تنتظر التحقق: '.$pending.'.',
             [$this->item('فتح المدفوعات', route('payments.index'))]);
     }
 

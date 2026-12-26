@@ -5,7 +5,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-heading">الربحية والتكلفة</h1>
-        <p class="page-subheading">صافي المبيعات، تكلفة البضاعة المباعة، المصروفات، وجودة بيانات الربحية.</p>
+        <p class="page-subheading">ربح الفترة ومن وين إجا، وربح كل صنف.</p>
     </div>
     <div class="page-header-actions">
         @can('expenses.view')
@@ -55,26 +55,50 @@
     </div>
 @endif
 
-@if(!$summary['is_profit_reliable'])
-    <div class="alert alert-info" style="margin-bottom:1rem">
-        الربح التشغيلي أدناه <strong>تقديري/جزئي</strong> إلى أن تصبح تغطية التكلفة ونطاق المبيعات مكتملين.
+@php $books = $summary['books']; @endphp
+@if($books === null)
+    <div class="alert alert-warning" style="margin-bottom:1rem">الربح غير متاح: اضبط العملة الأساسية، أو راجع القيود المسجّلة بعملة سابقة.</div>
+@elseif($books['missing'] > 0)
+    <div class="alert alert-warning" style="margin-bottom:1rem">
+        {{ number_format($books['missing']) }} عملية لم تدخل الدفاتر حتى الآن، فالربح أدناه لا يشملها.
+        @can('financial.reports.view')<a href="{{ route('financial.audit.index', ['date_from' => $from, 'date_to' => $to]) }}">عرضها</a>@endcan
+    </div>
+@endif
+@if($books && abs($books['gap']) >= 0.01)
+    <div class="alert alert-warning" style="margin-bottom:1rem">
+        مبيعات الفواتير {{ $books['gap'] > 0 ? 'أكثر' : 'أقل' }} من المبيعات المسجّلة بالدفاتر بـ ₪{{ number_format(abs($books['gap']),2) }}، والربح محسوب من الدفاتر.
+        السبب مبيعات لم تُسجّل فيها، أو فواتير أُلغيت أو تعدّلت بعد نهاية فترتها.
     </div>
 @endif
 
-<div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1rem">
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">صافي المبيعات</div><div class="stat-value">₪{{ number_format($summary['net_sales'],2) }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">COGS الموثوق</div><div class="stat-value">₪{{ number_format($summary['cogs'],2) }}</div><div class="stat-label">تغطية {{ number_format($summary['cost_coverage_percent'],1) }}%</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">الربح الإجمالي المعروف</div><div class="stat-value">₪{{ number_format($summary['gross_profit_costed'],2) }}</div><div class="stat-label">هامش {{ number_format($summary['gross_margin_costed'],1) }}%</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">{{ $summary['is_profit_reliable'] ? 'الربح التشغيلي' : 'الربح التشغيلي التقديري' }}</div><div class="stat-value">₪@if($summary['is_profit_reliable']){{ number_format($summary['operating_profit'],2) }}@else غير متاح @endif</div><div class="stat-label">هامش @if($summary['is_profit_reliable']){{ number_format($summary['operating_margin'],1) }}%@else غير متاح @endif</div></div></div>
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:1rem">
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">المبيعات</div><div class="stat-value">₪{{ number_format($summary['net_sales'],2) }}</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">كلفة الأصناف المباعة</div><div class="stat-value">₪{{ number_format($summary['cogs'],2) }}</div><div class="stat-label">الكلفة معروفة لـ {{ number_format($summary['cost_coverage_percent'],1) }}% من المبيعات</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">ربح الأصناف قبل المصروفات</div><div class="stat-value">₪{{ number_format($summary['gross_profit_costed'],2) }}</div><div class="stat-label">هامش {{ number_format($summary['gross_margin_costed'],1) }}%</div></div></div>
+    @if($books)
+        <div class="stat-card"><div class="stat-info">
+            <div class="stat-label">{{ $books['net'] < 0 ? 'الخسارة' : 'صافي الربح' }}{{ $summary['is_profit_reliable'] && abs($books['gap']) < 0.01 ? '' : ' (تقديري)' }}</div>
+            <div class="stat-value">₪{{ number_format(abs($books['net']),2) }}</div>
+            <div class="stat-label">{{ $summary['is_profit_reliable'] ? 'نفس رقم قائمة الدخل' : 'في أصناف مباعة بلا كلفة' }}</div>
+        </div></div>
+    @endif
 </div>
 
-<div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1rem">
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">مبيعات قابلة لحساب COGS</div><div class="stat-value">₪{{ number_format($summary['costable_net_sales'],2) }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">إيراد بتكلفة موثوقة</div><div class="stat-value">₪{{ number_format($summary['costed_net_sales'],2) }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">مصروفات تشغيلية مرحّلة</div><div class="stat-value">₪{{ number_format($summary['operating_expenses'],2) }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">مبيعات خارج نطاق COGS</div><div class="stat-value">₪{{ number_format($summary['excluded_sales_revenue'],2) }}</div></div></div>
-</div>
-
+@if($books)
+    <div class="card" style="margin-bottom:1rem">
+        <div class="card-header"><span class="card-title">كيف انحسب صافي الربح</span>
+            @can('accounting.reports.view')<a class="btn btn-ghost btn-sm" href="{{ route('accounting.books.statements', array_filter(['location_id' => $locationId, 'from' => $from, 'to' => $to])) }}">قائمة الدخل</a>@endcan
+        </div>
+        <div class="table-wrap" style="border:0;border-radius:0">
+            <table class="data-table" style="display:table;width:100%;min-width:0"><tbody>
+                @foreach($books['lines'] as $line)
+                    <tr><td>{{ $line['code'] === '6300' ? 'الهدر وفرق الجرد' : $line['name'] }}</td><td dir="ltr" style="text-align:left">{{ $line['amount'] < 0 ? '−' : '+' }} {{ number_format(abs($line['amount']),2) }}</td></tr>
+                @endforeach
+                <tr><th>{{ $books['net'] < 0 ? 'الخسارة' : 'صافي الربح' }}</th><th dir="ltr" style="text-align:left">₪{{ number_format(abs($books['net']),2) }}</th></tr>
+            </tbody></table>
+        </div>
+    </div>
+@endif
 
 {{-- TISH-FIN-HOSPITALITY-UI-V2 --}}
 <div class="card" style="margin-bottom:1rem">
@@ -256,8 +280,7 @@
         <p style="color:var(--text-muted);margin-top:12px">
             الهدر المعروض حسب تاريخ تسجيل الهدر.
             الإلغاءات حسب تاريخ إنشاء الطلب.
-            مؤشرات الهدر تحليلية ولا تعدل القيود المحاسبية
-            أو تخصم من الربح مرة أخرى.
+            الهدر مخصوم من صافي الربح ضمن المصروفات، ولا يُخصم مرة ثانية.
         </p>
 
     </div>
@@ -269,17 +292,16 @@
     <div class="card-header"><span class="card-title">الربحية حسب الموقع</span></div>
     <div class="table-wrap" style="border:0;border-radius:0">
         <table class="data-table">
-            <thead><tr><th>الموقع</th><th>صافي المبيعات</th><th>COGS</th><th>المصروفات</th><th>الربح التشغيلي</th><th>تغطية التكلفة</th><th>الموثوقية</th></tr></thead>
+            <thead><tr><th>الموقع</th><th>المبيعات</th><th>كلفة الأصناف</th><th>المصروفات والرواتب والهدر</th><th>صافي الربح</th><th>الكلفة المعروفة</th></tr></thead>
             <tbody>
             @foreach($locationBreakdown as $row)
                 <tr>
                     <td>{{ $row->location_name }}</td>
                     <td>₪{{ number_format((float)$row->net_sales,2) }}</td>
                     <td>₪{{ number_format((float)$row->cogs,2) }}</td>
-                    <td>₪{{ number_format((float)$row->operating_expenses,2) }}</td>
-                    <td>₪@if($row->is_profit_reliable){{ number_format((float)$row->operating_profit,2) }}@else غير متاح @endif</td>
+                    <td>{{ $row->books ? '₪'.number_format($row->books['other'],2) : '—' }}</td>
+                    <td dir="ltr">{{ $row->books ? '₪'.number_format($row->books['net'],2) : '—' }}{{ $row->is_profit_reliable ? '' : ' (تقديري)' }}</td>
                     <td>{{ number_format((float)$row->cost_coverage_percent,1) }}%</td>
-                    <td>{{ $row->is_profit_reliable ? 'مكتملة' : 'جزئية' }}</td>
                 </tr>
             @endforeach
             </tbody>
