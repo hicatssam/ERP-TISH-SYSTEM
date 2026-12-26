@@ -3,6 +3,7 @@
 namespace App\Services\Inventory;
 
 use App\Models\Product;
+use App\Services\Procurement\PurchasePriceService;
 use App\Support\PublicImageUrl;
 use App\Support\StockUnit;
 use Illuminate\Support\Collection;
@@ -14,7 +15,8 @@ class TishCurrentStockService
 {
     public function __construct(
         private readonly TishUsableStockService $stock,
-        private readonly StockUsageService $usage
+        private readonly StockUsageService $usage,
+        private readonly PurchasePriceService $prices
     ) {}
 
     /** Materials that will last this many days or less belong on the shopping list. */
@@ -112,9 +114,10 @@ class TishCurrentStockService
 
         $usage = $this->usage->daily($locationId);
         $stocks = $this->stock->inspectMany($rows, $locationId);
+        $risen = $this->prices->risen($productId ? [$productId] : null);
 
         return $rows->map(function($row) use(
-            $products,$usage,$stocks
+            $products,$usage,$stocks,$risen
         ){
 
             $product = $products->get(
@@ -211,6 +214,7 @@ class TishCurrentStockService
                 'batch_mismatch'=>(bool)$stock['batch_mismatch'],
                 'cost'=>$cost,
                 'minimum'=>$minimum,
+                'rise'=>$risen[$row->product_id] ?? null,
                 'value'=>round($onHand*$cost,2),
                 'state'=>$state,
                 'pending'=>(float)$stock['pending_pos_consumption'],
@@ -312,7 +316,7 @@ class TishCurrentStockService
             $state,[
                 'all','available','out','low',
                 'expired','undated','mismatch','missing',
-                'negative','unknown_cost','buy'
+                'negative','unknown_cost','buy','dearer'
             ],true
         )) {
             $state='all';
@@ -377,6 +381,8 @@ class TishCurrentStockService
 
             'buy'=>$scoped->where('buy',true)->count(),
 
+            'dearer'=>$scoped->whereNotNull('rise')->count(),
+
             'negative'=>$scoped
                 ->where('on_hand','<',0)->count(),
 
@@ -396,6 +402,8 @@ class TishCurrentStockService
                     'negative'=>$row['on_hand']<0,
 
                     'buy'=>$row['buy'],
+
+                    'dearer'=>$row['rise'] !== null,
 
                     'unknown_cost'=>
                         $row['on_hand']>0 &&

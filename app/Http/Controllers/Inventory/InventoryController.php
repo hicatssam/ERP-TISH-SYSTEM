@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Inventory\MaterialDatesService;
 use App\Services\Inventory\StockEntryService;
 use App\Services\Inventory\TishCurrentStockService;
+use App\Services\Procurement\PurchasePriceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -95,7 +96,7 @@ class InventoryController extends Controller
     }
 
     /** Everything about one material: what is left, how long it lasts and what happened to it. */
-    public function item(Request $request, Product $product, TishCurrentStockService $stock): View
+    public function item(Request $request, Product $product, TishCurrentStockService $stock, PurchasePriceService $prices): View
     {
         $location = $this->chosenLocation($request);
         $row = $stock->items($location->id, false, $product->id)->first();
@@ -106,6 +107,7 @@ class InventoryController extends Controller
             'location' => $location,
             'tracksExpiry' => (bool) $product->tracks_expiry,
             'pack' => $product->pack(),
+            'prices' => $prices->purchases([$product->id])->first()?->take(5) ?? collect(),
             'batches' => InventoryBatch::query()->where('location_id', $location->id)->where('product_id', $product->id)
                 ->where('available_quantity', '>', 0)->orderByRaw('expiry_date IS NULL')->orderBy('expiry_date')->get(),
             'movements' => StockMovement::query()->with('creator')->where('location_id', $location->id)

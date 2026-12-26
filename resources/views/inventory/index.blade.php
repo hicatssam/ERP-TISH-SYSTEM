@@ -15,6 +15,7 @@
 .iv-open{all:unset;cursor:pointer;display:block;min-width:0}
 .iv-open:focus-visible{outline:2px solid var(--iv-main);outline-offset:4px;border-radius:6px}
 .iv-stock td:last-child{text-align:end;white-space:nowrap}
+.iv-item .iv-rise{display:block;color:var(--iv-bad)}
 .iv-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .iv-sheet{position:fixed;inset:0 auto 0 0;width:min(470px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--surface);color:inherit;box-shadow:12px 0 44px rgba(0,0,0,.24)}
 .iv-sheet::backdrop{background:rgba(20,8,12,.5)}
@@ -45,7 +46,7 @@
     $chips = [
         'all' => ['الكل', $summary['total']], 'buy' => ['يحتاج شراء', $summary['buy']], 'out' => ['نفد', $summary['out']],
         'low' => ['قارب على النفاد', $summary['low']], 'available' => ['متوفر', $summary['available']],
-        'unknown_cost' => ['بلا تكلفة', $summary['unknown_cost']], 'negative' => ['بالسالب', $summary['negative']],
+        'dearer' => ['غلي سعرها', $summary['dearer']], 'unknown_cost' => ['بلا تكلفة', $summary['unknown_cost']], 'negative' => ['بالسالب', $summary['negative']],
         'expired' => ['منتهي الصلاحية', $summary['expired']], 'undated' => ['بلا تاريخ صلاحية', $summary['undated']],
         'mismatch' => ['الدفعات لا تطابق', $summary['mismatch']], 'missing' => ['لم يدخل بعد', $summary['missing']],
     ];
@@ -163,7 +164,8 @@
                         <td>
                             <button type="button" class="iv-open"><span class="iv-item">
                                 @if($row['image'])<img class="iv-pic" src="{{ $row['image'] }}" alt="" loading="lazy" decoding="async">@else<span class="iv-pic" aria-hidden="true">{{ mb_substr($row['name'], 0, 1) }}</span>@endif
-                                <span><strong>{{ $row['name'] }}</strong><small>{{ $row['category'] }}{{ $row['active'] ? '' : ' · متوقفة' }}</small></span>
+                                <span><strong>{{ $row['name'] }}</strong><small>{{ $row['category'] }}{{ $row['active'] ? '' : ' · متوقفة' }}</small>
+                                    @if($row['rise'])<small class="iv-rise">{{ \App\Services\Procurement\PurchasePriceService::describe($row['rise'], $row['unit']) }}</small>@endif</span>
                             </span></button>
                         </td>
                         @if($showAllLocations)<td class="iv-only-wide">{{ $row['location'] }}</td>@endif

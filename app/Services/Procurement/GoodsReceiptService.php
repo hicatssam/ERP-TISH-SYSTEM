@@ -29,6 +29,7 @@ class GoodsReceiptService
         private readonly ProcurementNotifier $notifier,
         private readonly PurchaseUnitConverter $purchaseUnits,
         private readonly GeneralLedgerIntegrationService $ledger,
+        private readonly PurchasePriceService $prices,
     ) {
     }
 
@@ -257,6 +258,7 @@ class GoodsReceiptService
                         'rejected_quantity' => $rejectedTotal,
                     ],
                 );
+                $this->prices->announce($receipt);
             });
 
             return $receipt->fresh([

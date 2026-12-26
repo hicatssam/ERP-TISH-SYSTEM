@@ -123,6 +123,19 @@
             </ul></section>
     @endif
 
+    @if($prices->isNotEmpty())
+        <section><h3 class="iv-muted">أسعار الشراء</h3>
+            <ul class="iv-log">
+                @foreach($prices as $index => $purchase)
+                    @php $percent = isset($prices[$index + 1]) ? \App\Services\Procurement\PurchasePriceService::percent($prices[$index + 1]['price'], $purchase['price']) : 0.0; @endphp
+                    <li><span>{{ $purchase['supplier'] }}</span>
+                        <strong class="iv-num">₪{{ \App\Services\Procurement\PurchasePriceService::money($purchase['price']) }}</strong>
+                        <small>{{ $purchase['day'] }}{{ $purchase['package'] ? " · {$purchase['package']} ₪".$fmt($purchase['paid']) : '' }}</small>
+                        <small class="{{ $percent > 0 ? 'iv-bad' : 'iv-good' }}">@if(abs($percent) >= 0.1)<span class="iv-num">{{ $percent > 0 ? '+' : '' }}{{ $percent }}%</span>@endif</small></li>
+                @endforeach
+            </ul></section>
+    @endif
+
     <section><h3 class="iv-muted">آخر الحركات</h3>
         @if($movements->isEmpty())<p class="iv-muted">لا توجد حركات بعد.</p>@else
             <ul class="iv-log">

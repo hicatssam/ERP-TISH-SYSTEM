@@ -13,6 +13,8 @@
 .qr-lines small{display:block;min-height:1.1em;opacity:.75}
 .qr-lines .form-select{width:100%;min-height:42px;margin-top:4px}
 .qr-lines [hidden]{display:none}
+.qr-lines small[data-rise]{opacity:1;font-weight:700}
+.qr-lines .iv-bad{color:#b3261e}.qr-lines .iv-good{color:#1f7a4d}
 .qr-end{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;margin-top:1rem}
 .qr-total{font-size:1.35rem;font-weight:800}
 .qr-pay{display:flex;flex-wrap:wrap;gap:.5rem}
@@ -109,7 +111,7 @@
         <td class="qr-product"><input class="form-input" list="qrProducts" placeholder="اكتب اسم المادة" data-name aria-label="المادة"><input type="hidden" data-field="product_id"><small data-info></small></td>
         <td data-label="الكمية"><input class="form-input" type="number" min="0" step="0.001" inputmode="decimal" data-field="quantity" aria-label="الكمية"><select class="form-select" data-field="unit" aria-label="الوحدة" hidden></select><input type="hidden" data-field="factor"><small data-unit></small>
             @if($canSetUp)<button type="button" class="iv-link" data-pack-edit hidden>بالكرتونة؟</button>@endif</td>
-        <td data-label="سعر الوحدة ₪"><input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" data-field="unit_price" aria-label="سعر الوحدة"><small data-each></small></td>
+        <td data-label="سعر الوحدة ₪"><input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" data-field="unit_price" aria-label="سعر الوحدة"><small data-each></small><small data-rise role="status" hidden></small></td>
         <td data-label="المجموع ₪"><input class="form-input" type="number" min="0" step="0.01" inputmode="decimal" data-total aria-label="المجموع"></td>
         <td><div data-expiry hidden><label><small>تاريخ الانتهاء</small><input class="form-input" type="date" data-field="expiry_date"></label>
             @if($canSetUp)<button type="button" class="iv-nodate" data-dated="0">بلا تاريخ انتهاء</button>@endif</div><button type="button" class="btn btn-ghost" data-remove>حذف</button></td>
@@ -172,6 +174,20 @@
         line.querySelector('small[data-unit]').textContent = !product ? '' : factor === 1 ? (field(line, 'unit').hidden ? product.unit : '')
             : quantity > 0 ? `= ${show(quantity * factor)} ${product.unit}` : '';
         line.querySelector('[data-each]').textContent = product && factor !== 1 && price > 0 ? `₪${show(price / factor, 4)} لل${product.unit}` : '';
+        compare(line, product, price / factor, factor);
+    }
+
+    // Against the last purchase from anyone. A price many times away is a wrong unit more often than a dear supplier.
+    function compare(line, product, price, factor) {
+        const box = line.querySelector('[data-rise]');
+        const last = product?.last;
+        const percent = last && price > 0 ? Math.round((price - last.price) / last.price * 1000) / 10 : 0;
+        const wrong = last && price > 0 && (price > last.price * 3 || price < last.price / 3);
+        box.hidden = !wrong && Math.abs(percent) < {{ \App\Services\Procurement\PurchasePriceService::RISE_PERCENT }};
+        box.className = wrong || percent > 0 ? 'iv-bad' : 'iv-good';
+        box.textContent = box.hidden ? '' : wrong ? `بعيد عن آخر شراء ₪${show(last.price * factor, 4)}. تأكد من السعر والوحدة`
+            : `${percent > 0 ? 'أغلى' : 'أرخص'} ${Math.abs(percent)}%، آخر شراء ₪${show(last.price * factor, 4)}`;
+        box.title = last ? `${last.supplier}، ${last.day}` : '';
     }
 
     function describe(line, setPrice) {

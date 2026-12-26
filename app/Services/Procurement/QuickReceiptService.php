@@ -33,6 +33,7 @@ class QuickReceiptService
         private readonly SupplierPaymentService $payments,
         private readonly SupplierService $suppliers,
         private readonly ProcurementNotifier $notifier,
+        private readonly PurchasePriceService $prices,
     ) {
     }
 
@@ -53,6 +54,7 @@ class QuickReceiptService
             permissions: ['goods_receipts.view', 'purchase_orders.view', 'inventory.view'],
             extra: ['reference_type' => 'goods_receipts', 'reference_id' => $receipt->id],
         );
+        $this->prices->announce($receipt);
 
         return $receipt;
     }

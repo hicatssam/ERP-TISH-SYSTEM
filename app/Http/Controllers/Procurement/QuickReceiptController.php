@@ -9,6 +9,7 @@ use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Models\User;
 use App\Services\Inventory\MaterialDatesService;
+use App\Services\Procurement\PurchasePriceService;
 use App\Services\Procurement\QuickReceiptService;
 use App\Support\StockUnit;
 use Illuminate\Http\RedirectResponse;
@@ -35,12 +36,13 @@ class QuickReceiptController extends Controller
             || collect(self::PERMISSIONS)->every(fn (string $permission): bool => $user->can($permission));
     }
 
-    public function create(Request $request): View
+    public function create(Request $request, PurchasePriceService $prices): View
     {
         $user = $request->user();
         abort_unless(self::allows($user), 403);
         $costs = DB::table('inventories')->whereIn('location_id', $this->permittedLocationIds($user))
             ->where('unit_cost', '>', 0)->orderBy('location_id')->pluck('unit_cost', 'product_id');
+        $purchases = $prices->purchases();
 
         return view('procurement.receive', [
             'locations' => $this->permittedLocations($user),
@@ -53,6 +55,10 @@ class QuickReceiptController extends Controller
                     'cost' => (float) ($costs[$product->id] ?? 0),
                     'expiry' => (bool) $product->tracks_expiry,
                     'pack' => $product->pack(),
+                    // The last price paid to anyone, in the stock unit.
+                    'last' => isset($purchases[$product->id]) ? ['price' => $purchases[$product->id][0]['price'],
+                        'supplier' => $purchases[$product->id][0]['supplier'],
+                        'day' => $purchases[$product->id][0]['day']] : null,
                 ])->sortBy('name')->values(),
             // Price and package the supplier last used, keyed supplier => product.
             'links' => SupplierProduct::query()->with('purchaseUnit')->where('is_active', true)->get()
@@ -74,7 +80,7 @@ class QuickReceiptController extends Controller
         ]);
     }
 
-    public function store(Request $request, QuickReceiptService $service): RedirectResponse
+    public function store(Request $request, QuickReceiptService $service, PurchasePriceService $prices): RedirectResponse
     {
         $user = $request->user();
         abort_unless(self::allows($user), 403);
@@ -120,6 +126,7 @@ class QuickReceiptController extends Controller
 
         return redirect()->route('procurement.receive')->with('success',
             "دخلت البضاعة إلى المخزون. السند {$receipt->receipt_number}"
-            .(($data['paid_cash'] ?? false) ? '، ومدفوعة نقداً.' : '، والمبلغ على حساب المورد.'));
+            .(($data['paid_cash'] ?? false) ? '، ومدفوعة نقداً.' : '، والمبلغ على حساب المورد.')
+            .rtrim(' '.$prices->sentences($receipt)->implode(' ')));
     }
 }
