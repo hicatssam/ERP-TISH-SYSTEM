@@ -114,6 +114,12 @@ window.CustomerMenu = (function () {
         if (!p || !p.available || p.liveVisible === false) return mealEnglish ? 'Currently unavailable' : 'غير متوفر حالياً';
         return mealUnavailable(p) ? mealLabel(p) : (mealEnglish ? 'Available' : 'متوفر');
     }
+    /** Why an item cannot be ordered right now, in the customer's words. Empty when it can. */
+    function blockedReason(p) {
+        const label = stateLabel(p);
+        if (!p || !p.available || p.liveVisible === false || mealState(p) === 'disabled') return label;
+        return mealUnavailable(p) ? (mealEnglish ? 'Not available now · ' : 'غير متاح الآن · ') + label : '';
+    }
     const stateRank = p => !p.available || p.liveVisible === false ? 2 : mealUnavailable(p) ? 1 : 0;
     /** The server's order, kept right while the page stays open. */
     const sortByState = rows => rows.slice().sort((a, b) => stateRank(a) - stateRank(b));
@@ -1092,6 +1098,8 @@ window.CustomerMenu = (function () {
         addMealBundle: addMealBundle,
         PRODUCTS, LOCATION_CODE, mealUnavailable, mealLabel, mealToast, stateLabel, sortByState,
         expiredMealRows: () => cartRows().filter(row => mealUnavailable(product(row.product_id))),
+        blockedReason,
+        blockedRows: () => cartRows().filter(row => blockedReason(product(row.product_id))),
         esc, money, product, image, toast, addedToast,
         cartRows, cartCount, cartTotal, addToCart, addMealToCart, changeCart, removeFromCart, clearCart,
         isFavorite, toggleFavorite, favorites: () => favorites.slice(),

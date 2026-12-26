@@ -24,6 +24,7 @@ html body.tish-cart-v5069 #cartItems :is(.tc69-thumb,.tc69-mod-art) img{display:
 html body.tish-cart-v5069 #cartItems .tc69-copy{min-width:0;text-align:start;display:flex;flex-direction:column;gap:4px}
 html body.tish-cart-v5069 #cartItems .tc69-name{font-size:15px;line-height:1.3;color:var(--tc69-ink);font-weight:900;white-space:normal;overflow-wrap:anywhere;margin:0}
 html body.tish-cart-v5069 #cartItems .tc69-unit,html body.tish-cart-v5069 #cartItems .tc69-variant{color:#795e40;font-size:11px;line-height:1.4}
+html body.tish-cart-v5069 #cartItems .tc69-blocked{margin:0;color:var(--tc69-red);font-size:13px;font-weight:800;line-height:1.45}
 html body.tish-cart-v5069 #cartItems .tc69-qty{display:flex;align-items:center;gap:8px;margin-top:2px}
 html body.tish-cart-v5069 #cartItems .tc69-qty b{font-size:15px;font-weight:900;min-width:20px;text-align:center;color:var(--tc69-ink)}
 html body.tish-cart-v5069 #cartItems .cart-row :is(button[data-inc],button[data-dec],button[data-remove]){
@@ -68,6 +69,7 @@ html body.tish-cart-v5069 .tc69-dock .cart-total{border-top:1px solid #d5ba9466!
 html body.tish-cart-v5069 .tc69-dock #cartTotal{display:inline-block!important;font-size:24px!important;color:var(--tc69-red)!important;font-weight:900!important;white-space:nowrap!important}
 html body.tish-cart-v5069 .tc69-dock #checkoutStart{display:block!important;position:static!important;width:100%!important;max-width:none!important;min-height:44px!important;padding:8px 12px!important;margin:0!important;border:0!important;border-radius:6px!important;background:#ad190f!important;color:#fff1d9!important;font-size:15px!important;font-weight:900!important;box-shadow:none!important;transform:none!important}
 html body.tish-cart-v5069 .tc69-dock #checkoutStart:disabled{opacity:.55!important}
+html body.tish-cart-v5069 .tc69-dock .tc69-reason{margin:0;color:var(--tc69-red);font-size:13px;font-weight:700;line-height:1.5;text-align:start;overflow-wrap:break-word}
 html body.tish-cart-v5069 .tc69-dock .cart-note{font-size:9px!important;line-height:1.3!important;margin:0!important;padding:0!important;color:#795e40!important}
 @media(min-width:760px){html body.tish-cart-v5069 #cartItems .tc69-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}html body.tish-cart-v5069 #cartItems .tc69-group-title{grid-column:1/-1}html body.tish-cart-v5069 .tc69-dock{max-width:560px;left:50%;transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){html body.tish-cart-v5069 *{scroll-behavior:auto!important}}

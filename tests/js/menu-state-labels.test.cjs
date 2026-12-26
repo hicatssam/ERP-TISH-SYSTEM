@@ -10,7 +10,7 @@ const source = engine.slice(engine.indexOf('    function mealState(p)'), engine.
 
 function api(mealEnglish, now, windows) {
   const context = { mealEnglish, mealNow: () => now, mealStatus: { windows } };
-  vm.runInNewContext(source + ';this.api={stateLabel,sortByState,mealTime};', context);
+  vm.runInNewContext(source + ';this.api={stateLabel,blockedReason,sortByState,mealTime};', context);
   return context.api;
 }
 const lunch = { enabled: true, start: '12:00', starts_ms: 100, ends_ms: 200, next_start_day_ar: 'السبت', next_start_day_en: 'Saturday' };
@@ -27,6 +27,15 @@ test('sold out and orderable items have their own wording', () => {
   assert.equal(api(true, 50, { lunch }).stateLabel(item({ available: false })), 'Currently unavailable');
   assert.equal(api(false, 150, { lunch }).stateLabel(item()), 'متوفر');
   assert.equal(api(false, 50, { lunch: { ...lunch, enabled: false } }).stateLabel(item()), 'غير متوفر حالياً');
+});
+test('the reason an item cannot be ordered is empty when it can', () => {
+  const why = (now, product = item(), english = false, windows = { lunch }) => api(english, now, windows).blockedReason(product);
+  assert.equal(why(150), '');
+  assert.equal(why(50, item({ mealPeriod: null })), '');
+  assert.equal(why(50), 'غير متاح الآن · متاح من 12:00 ظهراً');
+  assert.equal(why(250, item(), true), 'Not available now · Available Saturday from 12:00 PM');
+  for (const gone of [item({ available: false }), item({ liveVisible: false }), null]) assert.equal(why(150, gone), 'غير متوفر حالياً');
+  assert.equal(why(50, item(), false, { lunch: { ...lunch, enabled: false } }), 'غير متوفر حالياً');
 });
 test('times of day read naturally', () => {
   const { mealTime } = api(false, 0, {});

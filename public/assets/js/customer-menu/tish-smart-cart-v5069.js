@@ -130,8 +130,8 @@ function isolateCard(card){
 }
 
 function decorate(card,x){
- const p=CM.product?.(x.product_id),q=num(x.quantity),mods=Array.isArray(x.modifiers)?x.modifiers:[],extra=mods.reduce((s,m)=>s+num(m.price_delta)*num(m.quantity),0),base=num(x.price)-extra;
- const signature=JSON.stringify([x.key,q,x.price,x.name,mods]);
+ const p=CM.product?.(x.product_id),blocked=CM.blockedReason(p),q=num(x.quantity),mods=Array.isArray(x.modifiers)?x.modifiers:[],extra=mods.reduce((s,m)=>s+num(m.price_delta)*num(m.quantity),0),base=num(x.price)-extra;
+ const signature=JSON.stringify([x.key,q,x.price,x.name,mods,blocked]);
  if(card.dataset.tc69Signature===signature&&card.querySelector('.tc69-head'))return;
  const oldActions=card.querySelector('.row-actions'),inc=card.querySelector('[data-inc]'),dec=card.querySelector('[data-dec]'),rm=card.querySelector('[data-remove],[data-tish-cart-remove]');
  if(!inc||!dec||!rm)throw Error('Cart controls unavailable for '+x.key);
@@ -140,6 +140,7 @@ function decorate(card,x){
  const head=make('div','tc69-head'),thumb=make('div','tc69-thumb');img(thumb,x.image,x.original_image,x.name);
  const copy=make('div','tc69-copy'),name=make('h3','tc69-name',p?.name||x.name);
  copy.append(name);if(x.variant_name)copy.append(make('small','tc69-variant',x.variant_name));
+ if(blocked)copy.append(make('p','tc69-blocked',blocked));
  const unit=make('div','tc69-unit');const amount=make('b','tc74-money',money(base));amount.dir='ltr';const unitLabel=make('span','tc76-unit-label',tr('سعر القطعة:','Unit price:'));unit.append(unitLabel,amount);copy.append(unit);
  const controls=make('div','tc69-qty');
  inc.setAttribute('aria-label',tr('زيادة كمية ','Increase quantity ')+x.name);dec.setAttribute('aria-label',tr('إنقاص كمية ','Decrease quantity ')+x.name);
@@ -159,6 +160,14 @@ function decorate(card,x){
  const footer=make('div','tc69-footer');footer.append(make('span','',tr('إجمالي الصنف','Item total')));const value=make('strong','tc69-subtotal',money(num(x.price)*q));value.dir='ltr';footer.append(value);
  card.replaceChildren(head,content,footer);card.dataset.tc69Signature=signature;card.dataset.tc69Kind=kind(p);
 }
+// The button is grey while an item cannot be ordered: name the item and say what to do.
+function blockedNote(names){
+ if(!names.length)return '';
+ return names.length===1
+  ?tr('الصنف «'+names[0]+'» غير متاح الآن. احذفه من السلة لتكمل الطلب.','“'+names[0]+'” is not available right now. Remove it from your basket to continue.')
+  :tr('غير متاح الآن: '+names.join('، ')+'. احذفها من السلة لتكمل الطلب.','Not available right now: '+names.join(', ')+'. Remove them from your basket to continue.');
+}
+const reason=make('p','tc69-reason');reason.id='tc69Reason';reason.setAttribute('role','status');reason.hidden=true;
 const dock=make('div','tc69-dock'),details=make('details','tc69-summary'),label=make('summary','',tr('تفاصيل ملخص الطلب','Order breakdown')),breakdown=make('div','tc69-breakdown');
 details.append(label,breakdown);
 const note=summary.querySelector('.cart-note');
@@ -168,7 +177,7 @@ if(!totalRow||!countRow)return;
 details.insertBefore(countRow,breakdown);dock.append(details,totalRow);
 if(window.matchMedia('(min-width:960px)').matches)details.open=true;
 if(note)dock.append(note);
-dock.append(checkout);summary.after(dock);
+dock.append(reason,checkout);summary.after(dock);
 summary.hidden=true;summary.setAttribute('aria-hidden','true');
 checkout.textContent=tr('متابعة الطلب','Continue to checkout');
 function measure(){
@@ -201,6 +210,10 @@ function paint(){
  const next=num(CM.cartTotal());total.textContent=money(next);
  count.textContent=String(rows.reduce((s,x)=>s+num(x.quantity),0));
  dock.hidden=!rows.length;if(!rows.length)checkout.disabled=true;
+ const why=blockedNote([...new Set(CM.blockedRows().map(x=>CM.product?.(x.product_id)?.name||x.name))]);
+ if(reason.textContent!==why)reason.textContent=why;
+ reason.hidden=!why;if(note)note.hidden=!!why;
+ if(why)checkout.setAttribute('aria-describedby',reason.id);else checkout.removeAttribute('aria-describedby');
  if(last!==null&&next!==last&&!reduce()){priceAnim?.cancel();priceAnim=total.animate?.([{transform:'translateY(0) scale(1)'},{transform:'translateY(-7px) scale(1.13)'},{transform:'translateY(2px) scale(.97)'},{transform:'translateY(0) scale(1)'}],{duration:440,easing:'ease-out'});}
  last=next;measure();
 }
@@ -208,7 +221,7 @@ let failed=false;
 function restore(e){
  if(failed)return;failed=true;console.error('TISH cart visual fallback',e);
  observer?.disconnect();ro?.disconnect();document.body.classList.remove('tish-cart-v5069');
- summary.hidden=false;summary.removeAttribute('aria-hidden');summary.append(countRow,totalRow);if(note)summary.append(note);summary.after(checkout);dock.remove();
+ summary.hidden=false;summary.removeAttribute('aria-hidden');summary.append(countRow,totalRow);if(note){note.hidden=false;summary.append(note);}summary.after(checkout);dock.remove();
  if(typeof window.renderCart==='function')window.renderCart();
 }
 function watch(){if(!failed)observer.observe(root,{childList:true,subtree:true});}

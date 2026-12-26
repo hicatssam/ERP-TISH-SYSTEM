@@ -14,6 +14,7 @@ const CM = window.CustomerMenu;
                 ? x.modifiers.map(m => `${m.name}${m.quantity > 1 ? ' ×' + m.quantity : ''}`).join('، ')
                 : '';
             const subtitle = [x.variant_name, modifierLine].filter(Boolean).join(' — ');
+            const blocked = CM.blockedReason(CM.product(x.product_id));
             return `
           <article class="cart-row" aria-label="صنف في سلة الطلب">
             <span class="tish-cart-row-index" aria-hidden="true"></span>
@@ -21,7 +22,7 @@ const CM = window.CustomerMenu;
             <div class="row-copy">
               <strong>${CM.esc(x.name.split(' - ')[0])}</strong>
               ${subtitle ? `<span style="display:block;font-size:.74rem;color:var(--muted)">${CM.esc(subtitle)}</span>` : ''}
-              ${CM.mealUnavailable(CM.product(x.product_id)) ? '<span style="display:block;color:#a91f17;font-weight:800">الوجبة خارج وقت الطلب — احذف الصنف للمتابعة</span>' : ''}
+              ${blocked ? `<span style="display:block;color:#a91f17;font-weight:800">${CM.esc(blocked)}</span>` : ''}
               <small class="tish-cart-line-price">${CM.money(x.price * x.quantity)}</small>
             </div>
             <div class="row-actions">
@@ -44,7 +45,7 @@ const CM = window.CustomerMenu;
     document.getElementById('cartItemsHeading').hidden = !rows.length;
     document.getElementById('itemCount').textContent = rows.reduce((s, r) => s + Number(r.quantity), 0);
     document.getElementById('cartTotal').textContent = CM.money(CM.cartTotal());
-    document.getElementById('checkoutStart').disabled = !rows.length || CM.expiredMealRows().length > 0;
+    document.getElementById('checkoutStart').disabled = !rows.length || CM.blockedRows().length > 0;
 }
 
 document.addEventListener('click', e => {
@@ -54,15 +55,18 @@ document.addEventListener('click', e => {
 });
 
 document.getElementById('checkoutStart').addEventListener('click', () => {
-    if (!CM.cartRows().length || CM.expiredMealRows().length) return;
+    if (!CM.cartRows().length || CM.blockedRows().length) return;
     window.location.href = window.TishMenuData.cart.checkoutUrl;
 });
 
 renderCart();
+// A meal time that starts or ends while the page is open changes the basket at once.
+const blockedNow = () => CM.blockedRows().map(row => row.key + CM.blockedReason(CM.product(row.product_id))).join('|');
+let blockedShown = blockedNow();
 setInterval(() => {
-    const expired = CM.expiredMealRows().map(row => row.key).join('|');
-    if (expired !== window.tishCartMealExpiry) {
-        window.tishCartMealExpiry = expired;
+    const blocked = blockedNow();
+    if (blocked !== blockedShown) {
+        blockedShown = blocked;
         renderCart();
     }
 }, 1000);

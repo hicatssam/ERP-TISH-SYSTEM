@@ -62,7 +62,7 @@
 
 
 @include('customer-menu.partials.cart-ingredients-v5069')
-<script defer src="{{ asset('assets/js/customer-menu/tish-smart-cart-v5069.js') }}?v=5077"></script>
+<script defer src="{{ asset('assets/js/customer-menu/tish-smart-cart-v5069.js') }}?v=5078"></script>
 <script id="tish-cart-responsive-v5079">
 (()=>{
  function init(){
