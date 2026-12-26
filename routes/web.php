@@ -1008,6 +1008,8 @@ Route::post(
         Route::middleware('can:reports.view')->group(function () {
             Route::get('reports', [ReportController::class, 'index'])
                 ->name('reports.index');
+            Route::get('reports/day', \App\Http\Controllers\Reports\DaySummaryController::class)
+                ->name('reports.day');
             Route::get('reports/{type}', [ReportController::class, 'show'])
                 ->name('reports.show');
             Route::get('reports/{type}/count', [ReportController::class, 'count'])

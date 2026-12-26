@@ -449,6 +449,14 @@
 
 </div>
 
+@if($stats['day_summary'] ?? null)
+    <a class="card" href="{{ $stats['day_summary']->data['url'] }}" style="display:block;margin-bottom:16px;padding:14px 18px;color:inherit;text-decoration:none">
+        <strong style="display:block">{{ $stats['day_summary']->data['title'] }}</strong>
+        <span style="color:var(--text-mid);font-size:.9rem;line-height:1.8">{{ $stats['day_summary']->data['message'] }}</span>
+        <span style="color:var(--theme-primary,#8a1538);font-weight:700;font-size:.85rem;white-space:nowrap">عرض اليوم كاملاً</span>
+    </a>
+@endif
+
 
 {{-- اختصارات اللوحة بصلاحيات الوحدات الفعلية --}}
 @include('admin.dashboard.partials.quick-access')
@@ -591,7 +599,7 @@
 
         @can('financial.dashboard.view')
 
-            <div class="stat-card stat-green">
+            <a class="stat-card stat-green" style="color:inherit;text-decoration:none" href="{{ auth()->user()->can('reports.view') && $moduleEnabled('reports') ? route('reports.day') : route('financial.dashboard') }}">
 
                 <div class="stat-info">
 
@@ -605,7 +613,7 @@
 
                 </div>
 
-            </div>
+            </a>
 
 
             <div class="stat-card stat-green">

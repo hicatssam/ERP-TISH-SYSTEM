@@ -38,6 +38,9 @@ enum MovementReason: string
     case TransferIn = 'transfer_in';
     case StockRequestReceipt = 'stock_request_receipt';
 
+    /** Stock that left without being sold, the old and the current reasons. */
+    public const WASTED = [self::Waste, self::Damaged, self::Damage, self::Expired, self::InternalUse];
+
     public function label(): string
     {
         return match ($this) {

@@ -38,6 +38,11 @@ return Application::configure(basePath: dirname(__DIR__))
             ->dailyAt('04:30')
             ->withoutOverlapping(60);
 
+        // How the day went, soon after the restaurant's midnight. Each day is sent once.
+        $schedule->command('reports:day-summary')
+            ->hourlyAt(10)
+            ->withoutOverlapping(30);
+
         // Run the registered expiry command once per day. Keeping the schedule
         // here gives Laravel 12 one canonical scheduling source.
         $schedule->command('inventory:check-expiry')

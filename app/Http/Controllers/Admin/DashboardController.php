@@ -15,6 +15,7 @@ use App\Models\Recipe;
 use App\Models\RestaurantTable;
 use App\Models\SpecialCakeOrder;
 use App\Models\StockRequest;
+use App\Notifications\DaySummaryNotification;
 use App\Services\ModuleService;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
@@ -115,6 +116,10 @@ class DashboardController extends Controller
                 ? \App\Support\NotificationVisibility::query($user->notifications())->latest()->limit(5)->get()
                 : collect(),
             'payment_breakdown' => [],
+            // How the last day went, until its page has been opened.
+            'day_summary' => $modules->isEnabled('reports') && $user->can('reports.view')
+                ? $user->unreadNotifications()->where('type', DaySummaryNotification::class)->latest()->first()
+                : null,
 
             /*
              * Restaurant / Kitchen / KDS

@@ -2026,6 +2026,11 @@ document.addEventListener('DOMContentLoaded',function(){
 
                     <div class="nav-section-title">التحليلات والتقارير</div>
 
+                    <a href="{{ route('reports.day') }}" class="nav-item {{ request()->routeIs('reports.day') ? 'active' : '' }}">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l3 2 5-4"/></svg>
+                        <span>ملخص اليوم</span>
+                    </a>
+
                     <a href="{{ route('reports.index') }}"
 
                         class="nav-item {{ request()->routeIs('reports.index') || request()->routeIs('reports.show') || request()->routeIs('reports.export.*') ? 'active' : '' }}">

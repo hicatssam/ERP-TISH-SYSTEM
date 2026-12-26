@@ -19,7 +19,7 @@ class StockMovementController extends Controller
     private const GROUPS = [
         'sale' => ['بيع', [MovementReason::Order, MovementReason::OrderSale]],
         'receipt' => ['استلام', [MovementReason::PurchaseReceipt, MovementReason::StockReceived, MovementReason::StockRequestReceipt]],
-        'waste' => ['هدر وتلف', [MovementReason::Waste, MovementReason::Damaged, MovementReason::Damage, MovementReason::Expired, MovementReason::InternalUse]],
+        'waste' => ['هدر وتلف', MovementReason::WASTED],
         'count' => ['جرد وتعديل', [MovementReason::StockCountAdjustment, MovementReason::OpeningStock, MovementReason::ManualAdjustment,
             MovementReason::AdjustmentIn, MovementReason::AdjustmentOut, MovementReason::Correction]],
         'back' => ['إلغاء ومردود', [MovementReason::OrderCancellation, MovementReason::SaleReturn, MovementReason::Return, MovementReason::PurchaseReturn]],
