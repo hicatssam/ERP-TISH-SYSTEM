@@ -13,10 +13,13 @@ use App\Models\Recipe;
 use App\Models\RestaurantMenuItem;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\Production\RecipeCostService;
 use App\Services\Production\RecipeService;
 use App\Services\Restaurant\RestaurantOrderInventoryService;
+use App\Support\StockUnit;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /** The recipe of a dish in one step: written, in use, and proven not to stop a sale. */
@@ -25,6 +28,7 @@ class DishRecipeService
     public function __construct(
         private readonly RecipeService $recipes,
         private readonly RestaurantOrderInventoryService $engine,
+        private readonly RecipeCostService $costs,
     ) {
     }
 
@@ -98,25 +102,55 @@ class DishRecipeService
     }
 
     /**
-     * The dishes whose recipe can be copied, one that left the menu too: what replaced it is made much the same.
+     * The dishes, or the prepared materials, whose recipe can be copied, one that left the menu too: what replaced it is made much the same.
      *
      * @return Collection<int, array{id:int, name:string, items:array<int, array{id:int, quantity:float, waste:float}>}>
      */
-    public function toCopy(RestaurantMenuItem $except): Collection
+    public function toCopy(int $productId, int $locationId, bool $prepared = false): Collection
     {
-        $names = RestaurantMenuItem::query()->with('product')->where('location_id', $except->location_id)->get()->keyBy('product_id');
+        $names = RestaurantMenuItem::query()->with('product')->where('location_id', $locationId)->get()->keyBy('product_id');
 
-        return Recipe::query()->with(['items', 'product'])->approved()->active()->has('items')->where('yield_quantity', '>', 0)->where('product_id', '!=', $except->product_id)
-            ->whereHas('product', fn ($query) => $query->where('is_raw_material', false))->orderBy('product_variant_id')->get()->unique('product_id')
+        return Recipe::query()->with(['items', 'product'])->approved()->active()->has('items')->where('yield_quantity', '>', 0)->where('product_id', '!=', $productId)
+            ->whereHas('product', fn ($query) => $query->where('is_raw_material', $prepared))->orderBy('product_variant_id')->get()->unique('product_id')
             ->map(fn (Recipe $recipe): array => ['id' => $recipe->id, 'items' => self::items($recipe),
                 'name' => $names->get($recipe->product_id)?->displayName() ?? ($recipe->product->name_ar ?: $recipe->product->name)])
             ->sortBy('name')->values();
     }
 
-    /** @return array<int, array{id:int, quantity:float, waste:float}> for one dish, whatever the recipe was written for */
-    public static function items(?Recipe $recipe): array
+    /** The materials a recipe may hold, with what each costs if that may be seen. */
+    public function materials(int $exceptId, int $locationId, Collection $used, bool $sees): Collection
     {
-        $yield = max(0.001, (float) $recipe?->yield_quantity);
+        $materials = Product::query()->where('id', '!=', $exceptId)->where(fn ($query) => $query->whereIn('id', $used)
+            ->orWhere(fn ($query) => $query->where('is_active', true)->where('is_raw_material', true)))->orderByRaw('COALESCE(name_ar, name)')->get();
+        $prices = $sees ? $this->costs->currentUnitCosts($materials->pluck('id')->all(), $locationId) : [];
+
+        return $materials->map(fn (Product $material): array => ['id' => $material->id, 'name' => $material->name_ar ?: $material->name,
+            'code' => strtolower((string) $material->unit), 'unit' => StockUnit::label($material->unit), 'cost' => $prices[$material->id]['unit_cost'] ?? 0,
+            'stopped' => ! $material->is_active])->values();
+    }
+
+    /** @return array<string, mixed> the rules of the lines of the form, a dish's or a prepared material's */
+    public static function rules(): array
+    {
+        return [
+            'items' => ['required', 'array', 'min:1', 'max:60'],
+            'items.*.ingredient_product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->where('is_active', true)->whereNull('deleted_at')],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:9999'],
+            'items.*.expected_waste_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function messages(): array
+    {
+        return ['items.required' => 'أضف مادة واحدة على الأقل.', 'items.*.quantity.*' => 'اكتب كمية كل مادة.',
+            'items.*.ingredient_product_id.distinct' => 'في مادة مكررة. خلّيها سطر واحد.', 'items.*.ingredient_product_id.*' => 'في الوصفة مادة موقوفة. احذفها أو فعّلها.'];
+    }
+
+    /** @return array<int, array{id:int, quantity:float, waste:float}> for one dish, whatever the recipe was written for */
+    public static function items(?Recipe $recipe, bool $batch = false): array
+    {
+        $yield = $batch ? 1 : max(0.001, (float) $recipe?->yield_quantity);
 
         return $recipe ? $recipe->items->map(fn ($item): array => ['id' => (int) $item->ingredient_product_id,
             'quantity' => round((float) $item->quantity / $yield, 3), 'waste' => (float) $item->expected_waste_percent])->values()->all() : [];

@@ -24,6 +24,9 @@ use Throwable;
 
 class ProductionOrderService
 {
+    /** One step in the kitchen is one piece of news, not four. */
+    private bool $quiet = false;
+
     public function __construct(
         private readonly InventoryService $inventory,
         private readonly ReservedProductionBatchService $batchConsumption,
@@ -145,6 +148,27 @@ class ProductionOrderService
 
             return $this->fresh($order);
         });
+    }
+
+    /**
+     * A sauce or a dough the kitchen has just made: every step of the order at once, or none of them.
+     * Whoever calls this must hold the permission of each step.
+     */
+    public function make(Recipe $recipe, int $locationId, float $quantity, User $user): ProductionOrder
+    {
+        $this->quiet = true;
+
+        try {
+            return DB::transaction(function () use ($recipe, $locationId, $quantity, $user): ProductionOrder {
+                $order = $this->create(['recipe_id' => $recipe->id, 'location_id' => $locationId, 'planned_output_quantity' => $quantity, 'notes' => 'تحضير بخطوة واحدة'], $user);
+                $order = $this->submitCompletion($this->start($this->release($order, $user), $user), ['actual_output_quantity' => $quantity], $user);
+
+                return $order->statusValue() === ProductionOrderStatus::AwaitingQuality->value
+                    ? $this->approveQuality($order, ['notes' => 'تحضير بخطوة واحدة'], $user) : $order;
+            });
+        } finally {
+            $this->quiet = false;
+        }
     }
 
     public function release(ProductionOrder $order, User $user): ProductionOrder
@@ -607,7 +631,10 @@ class ProductionOrderService
     private function postFinishedOutput(ProductionOrder $order, User $user): void
     {
         $output = (float) $order->actual_output_quantity;
-        $unitCost = (float) $order->actual_unit_cost;
+        // Without the price of one of its materials the cost is only a part: what the product cost before stays.
+        $unitCost = $order->items()->where('actual_quantity', '>', 0)->where('actual_unit_cost', '<=', 0)->exists()
+            ? (float) Inventory::query()->where('location_id', $order->location_id)->where('product_id', $order->product_id)->value('unit_cost')
+            : (float) $order->actual_unit_cost;
 
         if ($output <= 0) {
             throw ValidationException::withMessages([
@@ -688,6 +715,10 @@ class ProductionOrderService
         string $message,
         bool $includeCreator = false
     ): void {
+        if ($this->quiet) {
+            return;
+        }
+
         try {
             $permissions = match ($event) {
                 'released' => ['production.view', 'production.start'],

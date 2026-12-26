@@ -144,11 +144,15 @@ class InventoryController extends Controller
     public function shopping(Request $request, TishCurrentStockService $stock): View
     {
         $location = $this->chosenLocation($request);
+        // What the kitchen makes itself is not bought.
+        $made = PreparedMaterialController::allows($request->user()) ? PreparedMaterialController::recipes()->pluck('product_id')->all() : [];
+        $rows = $stock->shoppingList($location->id);
 
         return view('inventory.shopping', [
             'location' => $location,
             'locations' => $this->locations($request->user()),
-            'rows' => $stock->shoppingList($location->id),
+            'rows' => $rows->whereNotIn('product_id', $made)->values(),
+            'toMake' => $rows->whereIn('product_id', $made)->values(),
         ]);
     }
 

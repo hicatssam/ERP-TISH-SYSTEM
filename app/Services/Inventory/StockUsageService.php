@@ -2,9 +2,10 @@
 
 namespace App\Services\Inventory;
 
+use App\Enums\MovementReason;
 use Illuminate\Support\Facades\DB;
 
-/** How fast each material is used, from what the sold orders really consumed. */
+/** How fast each material is used, from what the sold orders and the kitchen's own preparations really consumed. */
 class StockUsageService
 {
     public const WINDOW_DAYS = 14;
@@ -27,13 +28,19 @@ class StockUsageService
             ->groupBy('location_id', 'stock_product_id')
             ->selectRaw('location_id, stock_product_id, SUM(consumed_quantity) as used, MIN(created_at) as first_at')
             ->get();
+        $made = DB::table('stock_movements')->where('reason', MovementReason::ProductionConsumption->value)
+            ->where('created_at', '>=', now()->subDays(self::WINDOW_DAYS))
+            ->when($locationId, fn ($query) => $query->where('location_id', $locationId))
+            ->groupBy('location_id', 'product_id')
+            ->selectRaw('location_id, product_id as stock_product_id, SUM(quantity) as used, MIN(created_at) as first_at')
+            ->get();
+        $rows = $rows->concat($made);
         $days = $rows->groupBy('location_id')->map(
             fn ($branch): float => min(self::WINDOW_DAYS, now()->parse($branch->min('first_at'))->diffInDays(now(), true))
         );
 
         return $rows->filter(fn ($row): bool => $days[$row->location_id] >= self::MINIMUM_DAYS && $row->used > 0)
-            ->mapWithKeys(fn ($row): array => [
-                $row->location_id.':'.$row->stock_product_id => (float) $row->used / $days[$row->location_id],
-            ])->all();
+            ->groupBy(fn ($row): string => $row->location_id.':'.$row->stock_product_id)
+            ->map(fn ($uses): float => $uses->map(fn ($row): float => (float) $row->used)->sum() / $days[$uses[0]->location_id])->all();
     }
 }

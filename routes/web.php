@@ -18,6 +18,7 @@ use App\Http\Controllers\Inventory\DishRecipeController;
 use App\Http\Controllers\Inventory\InventoryController;
 use App\Http\Controllers\Inventory\MaterialCountingController;
 use App\Http\Controllers\Inventory\MenuDeductionController;
+use App\Http\Controllers\Inventory\PreparedMaterialController;
 use App\Http\Controllers\Inventory\StockEntryController;
 use App\Http\Controllers\Inventory\StockMovementController;
 use App\Http\Controllers\Inventory\StockCountController;
@@ -315,6 +316,10 @@ Route::prefix('locations/{location}')
             Route::get('inventory/shopping', [InventoryController::class, 'shopping'])->name('inventory.shopping');
             Route::get('inventory/menu', [MenuDeductionController::class, 'index'])->name('inventory.menu');
             Route::get('inventory/usage', [MenuDeductionController::class, 'usage'])->name('inventory.usage');
+            Route::get('inventory/prepared', [PreparedMaterialController::class, 'index'])->name('inventory.prepared');
+            Route::post('inventory/prepared', [PreparedMaterialController::class, 'store'])->name('inventory.prepared.store');
+            Route::get('inventory/prepared/{product}/recipe', [PreparedMaterialController::class, 'edit'])->whereNumber('product')->name('inventory.prepared.recipe');
+            Route::put('inventory/prepared/{product}/recipe', [PreparedMaterialController::class, 'update'])->whereNumber('product')->name('inventory.prepared.recipe.save');
             Route::get('inventory/menu/{menuItem}/recipe', [DishRecipeController::class, 'edit'])->whereNumber('menuItem')->name('inventory.menu.recipe');
             Route::put('inventory/menu/{menuItem}/recipe', [DishRecipeController::class, 'update'])->whereNumber('menuItem')->name('inventory.menu.recipe.save');
             Route::patch('inventory/menu/{menuItem}', [MenuDeductionController::class, 'update'])

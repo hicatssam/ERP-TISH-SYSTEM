@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'وصفة '.$dish->displayName())
-@section('page-title', 'وصفة صنف')
+@section('title', $dish ? 'وصفة '.$dish->displayName() : 'خلطة '.($product->name_ar ?: $product->name))
+@section('page-title', $dish ? 'وصفة صنف' : 'خلطة مادة')
 
 @push('styles')
 <style>
@@ -22,43 +22,45 @@
 @endpush
 
 @section('content')
-@include('inventory.partials.ui', ['ivLocationId' => $dish->location_id])
+@include('inventory.partials.ui', ['ivLocationId' => $dish?->location_id ?? $location->id])
 <div class="iv dr">
-    <div class="iv-head"><div><h1>{{ $dish->displayName() }}</h1><p>مواد صنف واحد. أول ما تحفظ، كل بيعة بتخصمها من المخزون.</p></div>
-        <a class="btn btn-ghost" href="{{ route('inventory.menu', ['location_id' => $dish->location_id]) }}">كل الأصناف</a></div>
+    <div class="iv-head"><div><h1>{{ $dish?->displayName() ?? ($product->name_ar ?: $product->name) }}</h1><p>{{ $dish ? 'مواد صنف واحد. أول ما تحفظ، كل بيعة بتخصمها من المخزون.' : 'مواد خلطة كاملة، وكم بتطلع. بعدها كل تحضير بخطوة واحدة.' }}</p></div>
+        <a class="btn btn-ghost" href="{{ $dish ? route('inventory.menu', ['location_id' => $dish->location_id]) : route('inventory.prepared', ['location_id' => $location->id]) }}">{{ $dish ? 'كل الأصناف' : 'كل التحضيرات' }}</a></div>
 
     @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
 
-    @if($product->activeVariants->isNotEmpty())
+    @if($dish && $product->activeVariants->isNotEmpty())
         <nav class="iv-chips" aria-label="الحجم">
             <a class="iv-chip" href="{{ route('inventory.menu.recipe', $dish) }}" @if(! $size) aria-current="page" @endif>كل الأحجام</a>
             @foreach($product->activeVariants as $variant)<a class="iv-chip" href="{{ route('inventory.menu.recipe', [$dish, 'size' => $variant->id]) }}" @if($size?->id === $variant->id) aria-current="page" @endif>{{ $variant->displayName() }}</a>@endforeach
         </nav>
     @endif
 
-    <form method="POST" action="{{ route('inventory.menu.recipe.save', $dish) }}" class="iv-panel" style="overflow:visible" data-confirm-bypass="1" id="dishRecipe">
+    <form method="POST" action="{{ $dish ? route('inventory.menu.recipe.save', $dish) : route('inventory.prepared.recipe.save', $product) }}" class="iv-panel" style="overflow:visible" data-confirm-bypass="1" id="dishRecipe">
         @csrf @method('PUT')
-        <input type="hidden" name="size" value="{{ $size?->id }}">
+        @if($dish)<input type="hidden" name="size" value="{{ $size?->id }}">
+        @else<input type="hidden" name="location_id" value="{{ $location->id }}">
+        <label class="iv-row" style="padding:14px;border-bottom:1px solid var(--border)"><strong>الخلطة بتطلع</strong><input class="form-input" style="width:120px;min-height:46px" type="number" name="yield" min="0.001" step="any" inputmode="decimal" required value="{{ old('yield', $yield) }}"><span>{{ $unit }}</span></label>@endif
         <div class="iv-row" style="padding:14px;border-bottom:1px solid var(--border)">
             <div class="dr-pick" style="flex:2 1 240px"><input class="form-input" type="search" id="drSearch" placeholder="ابحث عن مادة وأضفها" autocomplete="off" aria-label="أضف مادة" style="min-height:46px"><div class="dr-list" hidden></div></div>
             @if($copies->isNotEmpty())
-            <select class="form-select" id="drCopy" aria-label="انسخ من صنف ثاني" style="flex:1 1 180px;min-height:46px"><option value="">انسخ من صنف ثاني</option>
+            <select class="form-select" id="drCopy" aria-label="انسخ من صنف ثاني" style="flex:1 1 180px;min-height:46px"><option value="">{{ $dish ? 'انسخ من صنف ثاني' : 'انسخ من خلطة ثانية' }}</option>
                 @foreach($copies as $copy)<option value="{{ $copy['id'] }}">{{ $copy['name'] }}</option>@endforeach
             </select>
             @endif
         </div>
         <div class="dr-row dr-heads" aria-hidden="true"><span>المادة</span><span>الكمية</span><span>الوحدة</span><span>هدر %</span><span>{{ $sees ? 'الكلفة' : '' }}</span><span></span></div>
         <div id="drRows"></div>
-        <p class="iv-empty" id="drNone">أضف الخبز واللحم والصوص والعلبة، كل شي بيطلع مع الصنف.</p>
+        <p class="iv-empty" id="drNone">{{ $dish ? 'أضف الخبز واللحم والصوص والعلبة، كل شي بيطلع مع الصنف.' : 'أضف كل مواد الخلطة.' }}</p>
         <div class="dr-foot">
             <div aria-live="polite">@if($sees)<strong class="iv-num" id="drCost"></strong> <span class="iv-muted" id="drShare"></span>@endif</div>
-            <div class="iv-row"><button class="btn btn-outline" name="next" value="0">حفظ</button><button class="btn btn-gold" name="next" value="1">حفظ والصنف التالي</button></div>
+            <div class="iv-row"><button class="btn {{ $dish ? 'btn-outline' : 'btn-gold' }}" name="next" value="0">حفظ</button>@if($dish)<button class="btn btn-gold" name="next" value="1">حفظ والصنف التالي</button>@endif</div>
         </div>
     </form>
 </div>
 <script>
 (() => {
-    const materials = new Map(@json($materials).map((one) => [one.id, one])), copies = @json($copies), price = @json($price), sees = @json($sees);
+    const materials = new Map(@json($materials).map((one) => [one.id, one])), copies = @json($copies), price = @json($price), batch = @json(! $dish), sees = @json($sees);
     // Kitchens weigh in grams while the stock is in kilos.
     const small = {kg: ['غرام', 1000], liter: ['مل', 1000]};
     const form = document.getElementById('dishRecipe'), rows = document.getElementById('drRows'), search = document.getElementById('drSearch'), list = form.querySelector('.dr-list');
@@ -81,14 +83,16 @@
         });
         if (!sees) return;
         document.getElementById('drCost').textContent = rows.children.length ? '₪' + round(sum, 2) : '';
-        document.getElementById('drShare').textContent = !rows.children.length ? '' : missing.length ? `ناقص سعر: ${missing.slice(0, 3).join('، ')}` : price > 0 ? `${Math.round(sum / price * 100)}% من سعر البيع ₪${round(price, 2)}` : '';
+        document.getElementById('drShare').textContent = !rows.children.length ? '' : missing.length ? `ناقص سعر: ${missing.slice(0, 3).join('، ')}` : price > 0 ? `${Math.round(sum / price * 100)}% من سعر البيع ₪${round(price, 2)}` : Number(form.elements.yield?.value) > 0 ? `₪${round(sum / Number(form.elements.yield.value), 2)} لكل ${@json($unit ?? '')}` : '';
     };
     const add = (id, quantity = null, waste = 0) => {
         const material = materials.get(Number(id));
         if (!material) return;
         const there = rows.querySelector(`[data-id="${material.id}"]`);
         if (there) return there.querySelector('[data-qty]').focus();
+        // A dish is weighed in grams, a whole mix in kilos.
         const row = document.createElement('div'), factor = small[material.code] ? small[material.code][1] : 1;
+        const shown = (quantity === null ? !batch : quantity < 1) ? factor : 1;
         row.className = 'dr-row';
         row.dataset.id = material.id;
         row.innerHTML = `<b></b><input class="form-input" type="number" min="0" step="any" inputmode="decimal" data-qty required aria-label="الكمية"><select class="form-select" data-unit aria-label="الوحدة"></select>
@@ -98,7 +102,8 @@
         const unit = row.querySelector('[data-unit]');
         if (factor !== 1) unit.add(new Option(small[material.code][0], factor));
         unit.add(new Option(material.unit, 1));
-        row.querySelector('[data-qty]').value = quantity === null ? '' : round(quantity * factor, 3);
+        unit.value = shown;
+        row.querySelector('[data-qty]').value = quantity === null ? '' : round(quantity * shown, 3);
         row.querySelector('[data-waste]').value = waste || '';
         const key = `items[${material.id}]`;
         row.querySelector('[data-id]').name = `${key}[ingredient_product_id]`;
@@ -136,6 +141,7 @@
         copy.items.forEach((item) => add(item.id, item.quantity, item.waste));
         changed = true;
     });
+    form.elements.yield?.addEventListener('input', () => { changed = true; total(); });
     rows.addEventListener('input', () => { changed = true; total(); });
     rows.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); search.focus(); } });
     form.addEventListener('submit', (event) => { if (!rows.children.length) { event.preventDefault(); search.focus(); return; } total(); changed = false; });

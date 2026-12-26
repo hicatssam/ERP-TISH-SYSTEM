@@ -7,6 +7,7 @@
         ['inventory.shopping', 'قائمة الشراء', $ivUser->can('inventory.view')],
         ['procurement.receive', 'استلام بضاعة', \App\Http\Controllers\Procurement\QuickReceiptController::allows($ivUser)],
         ['inventory.entry', 'الجرد', $ivUser->can('inventory.count')],
+        ['inventory.prepared', 'التحضير', \App\Http\Controllers\Inventory\PreparedMaterialController::allows($ivUser)],
         ['inventory.menu', 'خصم المنيو وكلفته', \App\Http\Controllers\Inventory\MenuDeductionController::allows($ivUser)],
         ['inventory.usage', 'استهلاك المواد', \App\Http\Controllers\Inventory\MenuDeductionController::allows($ivUser)],
         ['inventory.movements', 'الحركات', $ivUser->can('inventory.view')],
@@ -78,7 +79,7 @@ document.addEventListener('click', async (event) => {
 @endif
 <nav class="iv-nav" aria-label="أقسام المخزون">
     @foreach($ivTabs as [$name, $label])
-        <a href="{{ route($name, $ivLocation) }}" @if(request()->routeIs($name === 'inventory.expiry.index' ? 'inventory.expiry.*' : $name)) aria-current="page" @endif>{{ $label }}</a>
+        <a href="{{ route($name, $ivLocation) }}" @if(request()->routeIs(['inventory.expiry.index' => 'inventory.expiry.*', 'inventory.menu' => 'inventory.menu*', 'inventory.prepared' => 'inventory.prepared*'][$name] ?? $name)) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
 <script>

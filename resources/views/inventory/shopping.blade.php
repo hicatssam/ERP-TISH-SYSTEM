@@ -45,6 +45,8 @@
         @endif
     </div>
 
+    @if($toMake->isNotEmpty())<div class="iv-panel" style="padding:14px">للتحضير عندكم، مش للشراء: <strong>{{ $toMake->map(fn ($row) => $row['name'].' (باقي '.$fmt($row['available']).' '.$row['unit'].')')->implode('، ') }}</strong> <a class="iv-noprint" href="{{ route('inventory.prepared', ['location_id' => $location->id]) }}">افتح التحضير</a></div>@endif
+
     <div class="iv-panel">
         @if($rows->isEmpty())
             <div class="iv-empty"><strong>لا يوجد شيء للشراء الآن</strong>لتصلك المواد هنا قبل أن تنفد، افتح أي مادة من صفحة المخزون واكتب «حد التنبيه».</div>
