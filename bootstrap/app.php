@@ -63,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
             'location.scope'   => \App\Http\Middleware\CheckLocationScope::class,
+            'background'       => \App\Http\Middleware\KeepFlashForNextPage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

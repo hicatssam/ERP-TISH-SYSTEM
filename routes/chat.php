@@ -23,7 +23,7 @@ Route::middleware([
         Route::get(
             '/unread-count',
             [ChatController::class, 'unreadCount']
-        )->name('unread-count');
+        )->middleware('background')->name('unread-count');
 
         Route::get(
             '/users',
