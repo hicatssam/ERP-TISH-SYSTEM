@@ -162,6 +162,24 @@ final class TishLinkedProductsV5087
         }
         return ['managed'=>array_keys($managed),'active'=>$active];
     }
+    /**
+     * Items the manager took off a meal, or took off every meal: a section
+     * offered with the meal leaves them out.
+     *
+     * @param array<int, int> $parentIds
+     * @return array<int, array<int, int>> meal id => item ids
+     */
+    public static function withheld(array $parentIds): array {
+        if(!self::ready())return [];
+        $rows=DB::table(self::TABLE)->whereIn('state',['active','disabled','archived'])
+            ->get(['source_product_id','parent_product_id','state'])->groupBy('source_product_id');
+        $out=[];
+        foreach($parentIds as $parentId)foreach($rows as $sourceId=>$links){
+            $here=$links->firstWhere('parent_product_id',$parentId);
+            if($here?$here->state!=='active':!$links->contains('state','active'))$out[(int)$parentId][]=(int)$sourceId;
+        }
+        return $out;
+    }
     public static function store(Request $request) {
         self::authorize($request->user());
         if(!self::ready())self::fail('جدول ربط المنتجات غير جاهز.');

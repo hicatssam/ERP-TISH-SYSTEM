@@ -153,28 +153,23 @@
   <section class="tish-complete-meal" aria-labelledby="tishCompleteTitle">
    <div class="tish-addons-heading">
     <span class="tish-addons-eyebrow"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'MAKE IT A MEAL' : 'كمّل وجبتك' }}</span>
-    <h2 id="tishCompleteTitle">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Complete your order' : 'خلّي وجبتك كاملة!' }}</h2>
-    <p>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Choose appetizers or drinks.' : 'اختار المقبلات والمشروبات حسب ذوقك.' }}</p>
+    <h2 id="tishCompleteTitle">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Complete your order' : 'كمّل طلبك!' }}</h2>
+    <p>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Goes well with it.' : 'أصناف بتلبق مع اختيارك.' }}</p>
    </div>
    <?php foreach ($addOnGroups as $addOnGroup): ?>
     <?php
-     $addOnLabels = [
-      'fries' => ['ar' => 'المقبلات', 'en' => 'Appetizers', 'icon' => 'fa-box-open'],
-      'drinks' => ['ar' => 'المشروبات', 'en' => 'Drinks', 'icon' => 'fa-glass-water'],
-      'sauces' => ['ar' => 'صوصات وتغميسات', 'en' => 'Sauces & dips', 'icon' => 'fa-bottle-droplet'],
-     ];
-     $addOnGroupLabel = $addOnLabels[$addOnGroup['type']];
-     $addOnTitle = \App\Support\CustomerMenuLanguage::isEnglish() ? $addOnGroupLabel['en'] : $addOnGroupLabel['ar'];
+     $addOnIcon = ['fries' => 'fa-box-open', 'drinks' => 'fa-glass-water', 'sauces' => 'fa-bottle-droplet'][$addOnGroup['type']];
+     $addOnTitle = $addOnGroup['title'];
     ?>
     <div class="tish-addon-group" data-addon-group="{{ $addOnGroup['type'] }}">
      <div class="tish-addon-group-title">
       <div class="tish-addon-category-label">
-       <span class="tish-addon-category-icon"><i class="fa-solid {{ $addOnGroupLabel['icon'] }}" aria-hidden="true"></i></span>
+       <span class="tish-addon-category-icon"><i class="fa-solid {{ $addOnIcon }}" aria-hidden="true"></i></span>
        <h3>{{ $addOnTitle }}</h3>
       </div>
       
      </div>
-     <div class="tish-addons-grid" id="tish-addon-{{ $addOnGroup['type'] }}">
+     <div class="tish-addons-grid" id="tish-addon-{{ $addOnGroup['section'] }}">
       <?php foreach ($addOnGroup['items'] as $addOnIndex => $addOn): ?>
        <article class="tish-addon-card" >
         <a class="tish-addon-photo" href="{{ route('customer-menu.product.show', [$location->code, $addOn['product_id']]) }}" aria-label="{{ $addOn['name'] }}">
@@ -1526,7 +1521,7 @@ paintFav();
 </script>
 <!-- TISH-STICKY-PREVIEW-V498 END -->
 
-<script defer src="{{ asset('assets/js/customer-menu/tish-smart-meal-v5050.js') }}?v=5055"></script>
+<script defer src="{{ asset('assets/js/customer-menu/tish-smart-meal-v5050.js') }}?v=5056"></script>
 
 @include('customer-menu.partials.track-paper-support', ['tishSupportPlacement' => 'floating'])
 </body>

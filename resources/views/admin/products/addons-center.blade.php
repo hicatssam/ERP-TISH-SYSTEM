@@ -8,6 +8,8 @@
 <div class="ac" dir="rtl">
 <div class="page-actions"><div class="page-actions-title">إدارة الإضافات</div></div>
 
+@include('admin.products.partials.menu-sections')
+
 {{-- TISH-CENTRAL-ADDON-CREATE-V5085 --}}
 @php
     $create5085=\App\Http\Controllers\Admin\TishCentralAddonLinksController::createPanelV5085();

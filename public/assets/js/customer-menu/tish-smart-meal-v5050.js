@@ -14,26 +14,19 @@ const boot=()=>{
  const modById=id=>(modifierGroups||[]).flatMap(g=>g.modifiers||[]).find(m=>String(m.id)===String(id));
  const unavailable=(row,m)=>row.matches('[disabled],[aria-disabled="true"],[data-available="0"],[data-available="false"],.disabled,.unavailable,.sold-out,.is-unavailable,.modifier-unavailable,.out-of-stock,.tish-stock-unavailable-v112')||m?.available===false||m?.available===0||m?.available==='0'||m?.is_available===false||m?.is_available===0;
  const oldSection=document.querySelector('.tish-complete-meal');
- const chosen=new Map(), sideEntries=new Map(), sourceEntries=new Map(), categoryKinds=new Map();
- const categoryName=p=>typeof p.category_name==='string'?p.category_name:(p.category_name?.name||'');
- const classify=p=>{const s=categoryName(p).toLowerCase();if(/مشروب|عصير|عصائر|drink|beverage|juice|smoothie/.test(s))return 'drinks';if(/مقبلات|بطاطا|بطاطس|appeti[sz]er|side dish|sides|fries|صوص|sauce|dip/.test(s))return 'sides';return null;};
+ const chosen=new Map(), sideEntries=new Map();
  const detailUrl=id=>{const u=new URL(location.href);if(!/\/product\/\d+\/?$/.test(u.pathname))return '';u.pathname=u.pathname.replace(/\/product\/\d+\/?$/,'/product/'+encodeURIComponent(id));u.hash='';return u.href;};
- oldSection?.querySelectorAll('[data-addon-group]').forEach(group=>{
-   const kind=group.dataset.addonGroup==='drinks'?'drinks':'sides';
+ // The server lists the sections the manager offers with this item; nothing is added here.
+ const sideSections=[];
+ oldSection?.querySelectorAll('[data-addon-group]').forEach((group,index)=>{
+   sideSections.push({kind:index,title:group.querySelector('h3')?.textContent.trim()||tr('كمّل طلبك','Complete your order')});
    group.querySelectorAll('.tish-addon-card').forEach(card=>{
-     const b=card.querySelector('[data-addon-id]'), a=card.querySelector('.tish-addon-photo'), url=a?.getAttribute('href')||'';
-     const id=b?.dataset.addonId||url.match(/\/product\/(\d+)(?:[/?#]|$)/)?.[1];
+     const url=card.querySelector('.tish-addon-photo')?.getAttribute('href')||'';
+     const id=card.querySelector('[data-addon-id]')?.dataset.addonId||url.match(/\/product\/(\d+)(?:[/?#]|$)/)?.[1];
      const p=id&&CM.product(id);if(!p||String(p.id)===String(PRODUCT_ID))return;
-     sourceEntries.set(String(p.id),{p,kind,url:safeUrl(url)});
-     const key=String(p.category||'');if(key&&key!=='uncategorized'){if(categoryKinds.has(key)&&categoryKinds.get(key)!==kind)categoryKinds.set(key,null);else if(!categoryKinds.has(key))categoryKinds.set(key,kind);}
+     const complex=!!(p.isVariantProduct||p.requiresChoices||(p.modifierGroups||[]).some(g=>g.required||Number(g.min)>0||(g.modifiers||[]).some(m=>m.is_default)));
+     sideEntries.set(String(p.id),{p,kind:index,complex,url:safeUrl(url)||detailUrl(p.id)});
    });
- });
- (CM.PRODUCTS||[]).forEach(p=>{
-   const id=String(p.id);if(id===String(PRODUCT_ID))return;
-   const known=sourceEntries.get(id), kind=known?.kind||classify(p)||categoryKinds.get(String(p.category||''));
-   if(!kind)return;
-   const complex=!!(p.isVariantProduct||p.requiresChoices||(p.modifierGroups||[]).some(g=>g.required||Number(g.min)>0||(g.modifiers||[]).some(m=>m.is_default)));
-   sideEntries.set(id,{p,kind,complex,url:known?.url||detailUrl(id)});
  });
  const oldIngredients=document.querySelector('.tish-ingredients-simple');
  if(oldIngredients&&oldIngredients.parentElement?.tagName!=='DETAILS'){
@@ -69,10 +62,10 @@ const boot=()=>{
    markOrigin(source);if(n)chosen.set(id,n);else chosen.delete(id);
    pulse(source);sync(true);
  }
- for(const kind of ['drinks','sides']){
+ for(const {kind,title} of sideSections){
    const list=[...sideEntries.values()].filter(x=>x.kind===kind).sort((a,b)=>Number(!!b.p.available)-Number(!!a.p.available));
    if(!list.length)continue;
-   const section=create('section','ts-section'), head=header(kind==='drinks'?tr('كمّل وجبتك','Complete your meal'):tr('المقبلات','Sides'));
+   const section=create('section','ts-section'), head=header(title);
    const rail=create('div','ts-rail');rail.setAttribute('aria-label',head.firstChild.textContent);rail.tabIndex=0;
    head.append(scrollArrows(rail));section.append(head,rail);sections.append(section);
    for(const entry of list){

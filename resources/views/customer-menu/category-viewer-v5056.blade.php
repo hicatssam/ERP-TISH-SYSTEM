@@ -114,11 +114,12 @@ font-style="italic" text-anchor="middle">TISH</text>
 @include('customer-menu.partials.bottom-nav', ['activeNav'=>'menu','showStickyCart'=>false])
 @include('customer-menu.partials.pwa-install')
 @include('customer-menu.partials.cart-engine')
-<script type="application/json" id="tvData">{!! json_encode(['current'=>$tvCurrent,'ids'=>$tvIds,'ingredients'=>$tvIngredients,'descriptions'=>$tvDescriptions,'english'=>$tvEnglish],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE) !!}</script>
+<script type="application/json" id="tvData">{!! json_encode(['current'=>$tvCurrent,'ids'=>$tvIds,'ingredients'=>$tvIngredients,'descriptions'=>$tvDescriptions,'english'=>$tvEnglish,
+    'sections'=>(object)collect($suggestions ?? [])->only($tvIds->all())->all(),'withheld'=>(object)\App\Support\TishLinkedProductsV5087::withheld($tvIds->all())],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE) !!}</script>
 {{-- TISH-LINKED-PRODUCTS-V5087 --}}
 <script type="application/json" id="tishLinkedProducts5087">{!! json_encode(\App\Support\TishLinkedProductsV5087::menu((int)$location->id),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
 @include('customer-menu.partials.menu-back')
-<script defer src="{{ asset('assets/js/customer-menu/tish-category-v5056.js') }}?v=510548"></script>
+<script defer src="{{ asset('assets/js/customer-menu/tish-category-v5056.js') }}?v=510549"></script>
 
 <?php
 /* TISH-PRODUCT-NOTICE-V50990 */

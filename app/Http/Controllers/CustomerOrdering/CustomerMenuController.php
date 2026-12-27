@@ -5,6 +5,7 @@ namespace App\Http\Controllers\CustomerOrdering;
 use App\Http\Controllers\Concerns\ResolvesCustomerMenuBranding;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CustomerOrdering\StoreCustomerMenuOrderRequest;
+use App\Models\Category;
 use App\Models\Employee;
 use App\Models\Location;
 use App\Models\Order;
@@ -14,6 +15,8 @@ use App\Models\LocationPaymentAccount;
 use App\Models\SystemSetting;
 use App\Services\ModuleService;
 use App\Support\CustomerMenuLanguage;
+use App\Support\MenuSuggestions;
+use App\Support\TishLinkedProductsV5087;
 use App\Services\Restaurant\CustomerOrderingService;
 use App\Services\Restaurant\CustomerOrderStatusService;
 use Illuminate\Http\JsonResponse;
@@ -202,81 +205,33 @@ class CustomerMenuController extends Controller
 
         abort_unless($item !== null, 404);
 
-        // Curated by type from this branch's published, available products only.
-        // Keep all matching entries for the inline "discover more" action.
-        $addOnPatterns = [
-            'fries' => '/(?:بطاط|فرايز|شيبس|fries|chips|wedges)/iu',
-            'drinks' => '/(?:مشروب|مشروبات|كولا|عصير|مياه|ماء|موهيتو|ميلك.?شيك|drink|beverage|cola|soda|water|juice|shake|mojito)/iu',
-            'sauces' => '/(?:صوص|صلص|تغميس|sauce|dip|dressing)/iu',
-        ];
-        $addOnGroups = collect($addOnPatterns)->map(function (string $pattern, string $type) use ($menuItems, $item): array {
+        // The sections the manager offers with this item, from this branch's available products only.
+        $suggestions = MenuSuggestions::forItems($menuItems);
+        $hidden = TishLinkedProductsV5087::withheld([(int) $item['product_id']])[(int) $item['product_id']] ?? [];
+        $kinds = Category::query()->whereKey($suggestions[(int) $item['product_id']] ?? [])->get()
+            ->mapWithKeys(fn (Category $category): array => [(int) $category->id => MenuSuggestions::kind($category)]);
+        $addOnGroups = collect($suggestions[(int) $item['product_id']] ?? [])->map(function (int $section) use ($menuItems, $item, $hidden, $kinds): array {
             $items = $menuItems
-                ->filter(fn (array $row): bool => (int) $row['product_id'] !== (int) $item['product_id']
+                ->filter(fn (array $row): bool => (int) ($row['category_id'] ?? 0) === $section
+                    && (int) $row['product_id'] !== (int) $item['product_id']
                     && ($row['available'] ?? false) && !($row['meal_closed'] ?? false)
-                    && preg_match($pattern, (string) ($row['category'] ?? '').' '.(string) ($row['name'] ?? '')) === 1)
-                ->values();
+                    && !in_array((int) $row['product_id'], $hidden, true))
+                ->unique('product_id')->values();
 
-            return ['type' => $type, 'items' => $items];
+            return [
+                'section' => $section, 'title' => (string) ($items->first()['category'] ?? ''), 'items' => $items,
+                'type' => match ($kinds[$section] ?? 'meal') {
+                    'hot', 'cold', 'treat' => 'drinks', 'sauce' => 'sauces', default => 'fries',
+                },
+            ];
         })->filter(fn (array $group): bool => $group['items']->isNotEmpty())->values();
-
-
-        
-        // TISH-EXACT-EXTRAS-V5035
-
-        $tishExtraCategories = [
-            'fries' => [5],
-            'drinks' => [7],
-        ];
-
-        $addOnGroups = collect($tishExtraCategories)
-            ->map(function ($categoryIds, $type)
-                use ($menuItems, $item): array {
-
-                $items = $menuItems
-                    ->filter(function ($row)
-                        use ($categoryIds, $item, $type) {
-
-                        $id = (int) $row['product_id'];
-
-                        if (
-                            $id === (int) $item['product_id']
-                            || !($row['available'] ?? false)
-                            || ($row['meal_closed'] ?? false)
-                        ) {
-                            return false;
-                        }
-
-                        // Hide the duplicate standalone fries
-                        // card from the meal builder only.
-
-                        if ($type === 'fries' && $id === 200) {
-                            return false;
-                        }
-
-                        return in_array(
-                            (int) ($row['category_id'] ?? 0),
-                            $categoryIds,
-                            true
-                        );
-                    })
-                    ->unique('product_id')
-                    ->values();
-
-                return [
-                    'type' => $type,
-                    'items' => $items,
-                ];
-            })
-            ->filter(fn ($group) =>
-                $group['items']->isNotEmpty()
-            )
-            ->values();
 
         return view('customer-menu.product', [
             'location' => $location,
             'product' => $item,
             'menuItems' => $menuItems,
             'addOnGroups' => $addOnGroups,
+            'suggestions' => $suggestions,
             'relatedItems' => $menuItems
                 ->where('category_id', $item['category_id'])
                 ->reject(fn (array $row) => $row['product_id'] === $item['product_id'])

@@ -161,7 +161,6 @@ const start=()=>{
    });
  }
 
- const sideCatalog=CM.PRODUCTS.filter(p=>sideKind(p));
  const photo=(p,s)=>variant(p,s)?.cutout_image||variant(p,s)?.image||p.cutoutImage||p.image||'';
  // The copy the menu cards already downloaded; enough for every thumbnail.
  const smallPhoto=p=>p?.cutoutImage||p?.imageSmall||p?.image||'';
@@ -1233,15 +1232,11 @@ $('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).f
      // Existing standalone sides only; never introduce new catalog items.
      return row.kind==='side'&&sauceCategory(categoryText(row.p));
    };
-   const additions=[],sauces=[],sides=[],drinks=[],seen=new Set();
+   const additions=[],sauces=[],sections=[],seen=new Set();
    for(const [key,title,rows] of buckets){
      const rest=[];
      for(const row of rows){
        if(isSauce(row,title)){
-         // TISH-EXPLICIT-SAUCES-V50902
-         // Generic catalog sides are not administrator-selected sauce add-ons.
-         // Only the explicit linked-product bucket and existing meal modifiers qualify.
-         if(row.kind==='side'&&key!=='linked-products-v5087')continue;
          // Keep real modifier and standalone product identities distinct.
          const ident=row.kind+':'+String(row.key);
          if(!seen.has(ident)){seen.add(ident);sauces.push(row);}
@@ -1249,21 +1244,25 @@ $('tvTags').replaceChildren(...String(text).split(/[,،;\n]/).map(x=>x.trim()).f
      }
      if(!rest.length)continue;
      const bucket=[key,title,rest];
-     if(key==='drinks')drinks.push(bucket);
-     else if(key==='sides')sides.push(bucket);
+     if(key.startsWith('section-'))sections.push(bucket);
      else additions.push(bucket);
    }
    /* TISH-DIRECT-ADDONS-V510543 */
-   return [...additions,...(sauces.length?[['tish-sauces-v5077',tr('الصوصات','Sauces'),sauces]]:[]),...sides,...drinks];
+   return [...additions,...(sauces.length?[['tish-sauces-v5077',tr('الصوصات','Sauces'),sauces]]:[]),...sections];
  }
 
  function sections(){const root=$('tvSections'),p=current(),s=state();root.replaceChildren();const buckets=[];
    for(const g of groups(p,s)){const rows=(g.modifiers||[]).map(m=>{const layer=m.configuration?.tish_builder_layer||m.builder_layer||{};const fries=/فرايز|fries|بطاطا/i.test(m.name||'')?CM.product(200):null;return{key:id(m.id),name:m.name,price:Number(m.price_delta||0),src:m.cutout_image||m.image_url||m.image||layer.image||layer.image_url||smallPhoto(fries),fallback:fries?.image||m.image,kind:'mod',g,m};});if(rows.length)buckets.push(['m'+g.id,g.name||tr('إضافات على مزاجك','Customize'),rows]);}
    const linked=linkedRowsV5087(p,modList(p,s).map(x=>x.m),CM.PRODUCTS,linked5087);
-   const managed=new Set((linked5087.managed||[]).map(String));
    const linkedRows=linked.map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:smallPhoto(a),fallback:a.image,kind:'side',p:a}));
    if(linkedRows.length)buckets.push(['linked-products-v5087',tr('منتجات مرتبطة بالوجبة','Pair with your meal'),linkedRows]);
-   for(const kind of ['sides','drinks']){const rows=sideCatalog.filter(a=>id(a.id)!==id(p.id)&&!managed.has(String(a.id))&&sideKind(a)===kind).map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:smallPhoto(a),fallback:a.image,kind:'side',p:a}));if(rows.length)buckets.push([kind,kind==='drinks'?tr('المشروبات','Drinks'):tr('المقبلات','Sides'),rows]);}
+   // Only the sections the manager offers with this item, in that order.
+   const shownAlready=new Set(linkedRows.map(x=>x.key)),withheld=new Set((data.withheld?.[id(p.id)]||[]).map(String));
+   for(const section of data.sections?.[id(p.id)]||[]){
+     const rows=CM.PRODUCTS.filter(a=>id(a.category)===id(section)&&id(a.id)!==id(p.id)&&!withheld.has(id(a.id))&&!shownAlready.has(id(a.id)))
+       .map(a=>({key:id(a.id),name:a.name,price:Number(a.price),src:smallPhoto(a),fallback:a.image,kind:'side',p:a}));
+     if(rows.length)buckets.push(['section-'+section,category(rows[0].p),rows]);
+   }
    for(const [key,title,rows] of tvSauceBucketsV5077(buckets,tr)){const section=mk('section','tv-section'),head=mk('div','tv-heading'),rail=mk('div','tv-rail');head.append(mk('h2','',title),mk('small','',tr('اسحب للمزيد ↔','Swipe ↔')));rail.tabIndex=0;rail.setAttribute('aria-label',title);rows.sort((a,b)=>Number(b.kind==='mod'?mAvailable(b.m):pAvailable(b.p))-Number(a.kind==='mod'?mAvailable(a.m):pAvailable(a.p)));for(const a of rows)rail.append(card(a));section.append(head,rail);root.append(section);rail.scrollLeft=s.scroll.get(key)||0;rail.addEventListener('scroll',()=>s.scroll.set(key,rail.scrollLeft),{passive:true});}
  }
  function controls(){const s=state();for(const node of $('tvSections').querySelectorAll('.tv-card')){const o=cardData.get(node),a=o.desc,isMod=a.kind==='mod',q=(isMod?s.mods:s.sides).get(a.key)||0,available=isMod?mAvailable(a.m):pAvailable(a.p),max=isMod?maxM(a.m):50,needs=!isMod&&complex(a.p);node.classList.toggle('selected',q>0);

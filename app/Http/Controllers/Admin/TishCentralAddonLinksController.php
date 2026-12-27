@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Modifier;
 use App\Models\ModifierGroup;
+use App\Support\MenuSuggestions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -441,11 +442,34 @@ final class TishCentralAddonLinksController extends Controller
             ? Modifier::query()->findOrFail($old->configuration['tish_replaced_by']) : $old;
     }
 
+    /** Which menu sections are offered under the items of each section, and the items that differ. */
+    private function saveMenuSections(Request $request)
+    {
+        $data = $request->validate([
+            'sections' => ['present', 'array'], 'sections.*' => ['array'], 'sections.*.*' => ['nullable', 'integer', 'exists:categories,id'],
+            'own' => ['nullable', 'array'], 'own.*' => ['integer'],
+            'items' => ['nullable', 'array'], 'items.*' => ['array'], 'items.*.*' => ['nullable', 'integer', 'exists:categories,id'],
+        ]);
+        $ids = static fn (mixed $list): array => array_values(array_unique(array_map('intval', array_filter((array) $list))));
+        $onMenu = MenuSuggestions::menuProductIds()->flip();
+        $categories = $products = [];
+        // Every row sends an empty value, so a section with nothing ticked is saved as "nothing".
+        foreach ($data['sections'] as $category => $chosen) $categories[(int) $category] = $ids($chosen);
+        foreach ($data['own'] ?? [] as $product) {
+            if ($onMenu->has((int) $product)) $products[(int) $product] = $ids($data['items'][$product] ?? []);
+        }
+        $known = \App\Models\Category::query()->whereKey(array_keys($categories))->pluck('id')->flip();
+        MenuSuggestions::save(['categories' => array_intersect_key($categories, $known->all()) + MenuSuggestions::rules()['categories'], 'products' => $products]);
+
+        return redirect()->to(route('products.addons.index').'#menu-sections')->with('menu_sections_status', 'تم الحفظ. صار المنيو يعرض هذه الأقسام مع الأصناف.');
+    }
+
     public function store(Request $request)
     {
         self::authorizeActor($request->user());
         // TISH-LINKED-PRODUCTS-V5087
         if ($request->input('operation')==='linked_product_save') return \App\Support\TishLinkedProductsV5087::store($request);
+        if ($request->input('operation')==='menu_sections_save') return $this->saveMenuSections($request);
         if ($request->input('operation')==='create_family') return $this->createFamilyV5085($request);
         if (in_array($request->input('operation'),['card_disable','card_enable','card_delete','card_edit'],true)) {
             return $this->mainCardActionV5079($request);
