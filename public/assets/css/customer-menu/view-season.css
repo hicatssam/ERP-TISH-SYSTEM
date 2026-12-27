@@ -69,9 +69,9 @@ body:not(:has(.bottom-nav))>.season-drift{display:none}
 body:not(:has(.bottom-nav)) .season-foot{bottom:0}
 body:has(>.season--christmas) .tish-circle-card::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:url('../../tish-paper/season/cap.svg?v=1') center/100% 100% no-repeat}
 
-/* The picture of the new year. Its paper is darker than the page's, so it melts into the page on every side. */
-html body.tish-paper.reference-home:has(>.season) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background:url('../../tish-paper/season/garland-christmas.svg?v=1') center 13px/188px 36px repeat-x,linear-gradient(#efc9a0 72%,#efc9a000)!important}
-html body.tish-paper.reference-home:has(>.season--new_year) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background-image:url('../../tish-paper/season/garland-new_year.svg?v=1'),linear-gradient(#efc9a0 72%,#efc9a000)!important}
+/* The picture of the new year is drawn on the page's own beige (#f1e3cc). Behind it only the page's smaller garland is covered. */
+html body.tish-paper.reference-home:has(>.season) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background:url('../../tish-paper/season/garland-christmas.svg?v=1') center 13px/188px 36px repeat-x,linear-gradient(#f1e3cc 60px,#f1e3cc00 120px)!important}
+html body.tish-paper.reference-home:has(>.season--new_year) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background-image:url('../../tish-paper/season/garland-new_year.svg?v=1'),linear-gradient(#f1e3cc 60px,#f1e3cc00 120px)!important}
 /* The shade kept for an uploaded picture would only dull this one. */
 html body.tish-paper.reference-home:has(>.season--new_year) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold:has(.season-scene--year)::after{content:none!important;display:none!important}
 .season-scene.season-scene--year{height:262px;margin-top:-6px;background:none}
@@ -82,8 +82,6 @@ html body.tish-paper.reference-home:has(>.season--new_year) .reference-masthead 
 .season--lights~* .season-year::before,.season--lights~* .season-year::after{content:'';position:absolute;left:74.4%;top:14%;width:76px;height:76px;margin:-38px;background:radial-gradient(closest-side,#fff8d8 6%,#ffe08acc 22%,#ffd05a00);animation:season-glow 1.7s ease-in-out infinite alternate}
 .season--lights~* .season-year::after{left:31.6%;top:84%;animation-delay:-1.7s}
 @media(min-width:760px){
- html body.tish-paper.reference-home:has(>.season) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background-image:url('../../tish-paper/season/garland-christmas.svg?v=1'),radial-gradient(46% 50% at 50% 50%,#efc9a0 45%,#efc9a000)!important}
- html body.tish-paper.reference-home:has(>.season--new_year) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background-image:url('../../tish-paper/season/garland-new_year.svg?v=1'),radial-gradient(46% 50% at 50% 50%,#efc9a0 45%,#efc9a000)!important}
  .season-scene.season-scene--year{height:306px;margin-top:-24px}
  .season-year{width:600px;height:300px;margin-left:-300px}
  .season-year img{-webkit-mask:linear-gradient(transparent,#000 12%,#000 94%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(transparent,#000 12%,#000 94%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-composite:intersect}
