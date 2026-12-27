@@ -29,6 +29,7 @@
                 <label>جملة الترحيب بالإنجليزي<input name="en" required maxlength="50" dir="ltr" value="{{ $value('en') }}"></label>
             </div>
             <label class="sn-check"><input type="checkbox" name="falling" value="1" @checked($mine ? old('falling') : $season['falling'])> {{ $key === 'christmas' ? 'ثلج خفيف' : 'قصاصات احتفال' }} عند فتح الصفحة (بيوقف لحاله، وما بيظهر بصفحة الدفع)</label>
+            <label class="sn-check"><input type="checkbox" name="lights" value="1" @checked($mine ? old('lights') : $season['lights'])> أضواء بتطفي وتشتغل حوالين بطاقات الأصناف</label>
             <div class="sn-actions">
                 <button class="sn-btn" name="on" value="1">{{ $season['on'] ? 'حفظ' : 'تشغيل بهذه التواريخ' }}</button>
                 @if($season['on'])<button class="sn-btn sn-btn--light" name="on" value="0">إيقاف والرجوع للأصلي</button>@endif

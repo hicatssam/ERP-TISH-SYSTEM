@@ -31,13 +31,13 @@ final class MenuSeasonController extends Controller
         $data = $request->validate([
             'look' => ['required', Rule::in(array_keys(MenuSeason::LOOKS))], 'on' => ['required', 'boolean'],
             'from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'ar' => ['required', 'string', 'max:50'], 'en' => ['required', 'string', 'max:50'], 'falling' => ['nullable', 'boolean'],
+            'ar' => ['required', 'string', 'max:50'], 'en' => ['required', 'string', 'max:50'], 'falling' => ['nullable', 'boolean'], 'lights' => ['nullable', 'boolean'],
         ], ['to.after_or_equal' => 'آخر يوم لازم يكون بعد أول يوم.']);
         // A look left on by mistake would never bring the menu back.
         if (strtotime($data['to']) - strtotime($data['from']) > 60 * 86400) {
             return back()->withInput()->withErrors(['to' => 'المدة أطول من 60 يوم. اختر آخر يوم أقرب.']);
         }
-        $season = ['on' => (bool) $data['on'], 'falling' => (bool) ($data['falling'] ?? false)] + $data;
+        $season = ['on' => (bool) $data['on'], 'falling' => (bool) ($data['falling'] ?? false), 'lights' => (bool) ($data['lights'] ?? false)] + $data;
         unset($season['look']);
         MenuSeason::save($data['look'], $season);
         $label = MenuSeason::LOOKS[$data['look']]['label'];

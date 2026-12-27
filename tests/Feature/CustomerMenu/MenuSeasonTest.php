@@ -34,7 +34,7 @@ class MenuSeasonTest extends TestCase
         auth()->logout();
         $this->flushSession();
         $html = $this->get(route($page, $this->branch->code))->assertOk()->getContent();
-        $look = preg_match('/class="season season--(\w+)"/', $html, $found) ? $found[1] : null;
+        $look = preg_match('/class="season season--(\w+)[ "]/', $html, $found) ? $found[1] : null;
         $this->assertSame($look !== null, str_contains($html, 'bundle-season'));
 
         return $look;
@@ -63,7 +63,10 @@ class MenuSeasonTest extends TestCase
         }
         $this->get(route('customer-menu.products', $this->branch->code))->assertSee('season-fall', false);
         $this->get(route('customer-menu.checkout', $this->branch->code))->assertDontSee('season-fall', false);
-        $this->get(route('customer-menu.show', $this->branch->code))->assertSee('كل عام وأنتم بخير');
+        $this->get(route('customer-menu.show', $this->branch->code))->assertSee('كل عام وأنتم بخير')->assertDontSee('season--lights', false);
+        $this->save('christmas', '2026-12-20', '2027-01-07', ['lights' => '1']);
+        $this->assertSame('christmas', $this->seen());
+        $this->get(route('customer-menu.show', $this->branch->code))->assertSee('season--lights', false);
     }
 
     public function test_the_new_year_wins_inside_christmas_and_christmas_returns_after_it(): void

@@ -28,7 +28,7 @@ final class MenuSeason
         return CarbonImmutable::now((string) SystemSetting::get('timezone', 'Asia/Gaza') ?: 'Asia/Gaza');
     }
 
-    /** @return array<string, array{on: bool, from: string, to: string, falling: bool, ar: string, en: string}> */
+    /** @return array<string, array{on: bool, from: string, to: string, falling: bool, lights: bool, ar: string, en: string}> */
     public static function all(): array
     {
         $saved = json_decode((string) SystemSetting::get(self::KEY, ''), true) ?: [];
@@ -37,7 +37,7 @@ final class MenuSeason
 
         return collect(self::LOOKS)->map(fn (array $look, string $key): array => ($saved[$key] ?? []) + [
             'on' => false, 'from' => $year.'-'.$look['from'], 'to' => ($year + 1).'-'.$look['to'],
-            'falling' => true, 'ar' => $look['ar'], 'en' => $look['en'],
+            'falling' => true, 'lights' => true, 'ar' => $look['ar'], 'en' => $look['en'],
         ])->all();
     }
 
@@ -86,7 +86,7 @@ final class MenuSeason
         $year = $ends->month === 1 ? $ends->year : $ends->year + 1;
 
         return [
-            'look' => $look, 'falling' => (bool) $season['falling'], 'preview' => $trying !== null,
+            'look' => $look, 'falling' => (bool) $season['falling'], 'lights' => (bool) $season['lights'], 'preview' => $trying !== null,
             'message' => CustomerMenuLanguage::isEnglish() ? $season['en'] : $season['ar'],
             // Midnight of the new year this season leads to.
             'year' => $year,
