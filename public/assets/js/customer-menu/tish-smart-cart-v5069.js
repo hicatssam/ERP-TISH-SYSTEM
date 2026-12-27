@@ -63,6 +63,8 @@ function bindRemoveV5077(btn,key){
  };
 }
 
+// The round buttons are torn paper discs, like the rest of the menu.
+const paperDisc=name=>'url(/assets/tish-paper/light-1/'+name+'.webp) center/100% 100% no-repeat';
 function isolateCard(card){
  const set=(node,values)=>{if(node)for(const [k,v] of Object.entries(values))node.style.setProperty(k,v,'important');};
  card.classList.add('tc70-card','tc71-card');
@@ -81,17 +83,17 @@ function isolateCard(card){
  set(qty,{display:'flex','flex-direction':'row','justify-content':'flex-start','align-items':'center',width:'auto','align-self':'flex-start',background:'none',border:'0','box-shadow':'none',padding:'0',margin:'3px 0 0',gap:'7px'});
 
  const controls=card.querySelector('.tc69-qty');
- for(const [attr,label,background,color] of [['data-inc','+','#ad190f','#fff7e7'],['data-dec','−','#dfc7a1','#ad190f']]){
+ for(const [attr,label,background,color] of [['data-inc','+',paperDisc('disc-red'),'#fff7e7'],['data-dec','−',paperDisc('product-disc'),'#ad190f']]){
    const btn=controls?.querySelector('['+attr+']');if(!btn)continue;
    btn.classList.add('tc72-quantity-button');btn.textContent=label;
-   set(btn,{display:'inline-flex','align-items':'center','justify-content':'center',position:'relative',inset:'auto',width:'40px',height:'40px','min-width':'40px','min-height':'40px','max-width':'40px','max-height':'40px',flex:'0 0 40px',padding:'0',margin:'0',background:background,color:color,border:'0','border-radius':'50%','box-shadow':'none','font-size':'23px','font-weight':'900','line-height':'1','text-indent':'0','text-shadow':'none',opacity:'1',visibility:'visible',overflow:'visible','clip-path':'none',mask:'none',transform:'none'});
+   set(btn,{display:'inline-flex','align-items':'center','justify-content':'center',position:'relative',inset:'auto',width:'40px',height:'40px','min-width':'40px','min-height':'40px','max-width':'40px','max-height':'40px',flex:'0 0 40px',padding:'0',margin:'0',background:background,color:color,border:'0','border-radius':'0','box-shadow':'none','font-size':'23px','font-weight':'900','line-height':'1','text-indent':'0','text-shadow':'none',opacity:'1',visibility:'visible',overflow:'visible','clip-path':'none',mask:'none',transform:'none'});
  }
  set(controls?.querySelector('b'),{display:'inline-flex','align-items':'center','justify-content':'center',width:'23px','min-width':'23px',height:'40px',flex:'0 0 23px',background:'none',border:'0','font-size':'17px','font-weight':'900',color:'#40291b',margin:'0',padding:'0'});
 
 
  const deleteIcon=rm.querySelector('i');
  rm.classList.add('tc74-remove');
- set(rm,{position:'absolute',top:'0',left:en?'auto':'0',right:en?'0':'auto',bottom:'auto',width:'44px',height:'44px','min-width':'44px','min-height':'44px','max-width':'44px','max-height':'44px',display:'inline-flex','align-items':'center','justify-content':'center',background:'#ad190f',color:'#fff4df','border-radius':'50%',border:'0','box-shadow':'none',padding:'0',margin:'0','clip-path':'none',mask:'none',transform:'none',opacity:'1',visibility:'visible','z-index':'5'});
+ set(rm,{position:'absolute',top:'0',left:en?'auto':'0',right:en?'0':'auto',bottom:'auto',width:'44px',height:'44px','min-width':'44px','min-height':'44px','max-width':'44px','max-height':'44px',display:'inline-flex','align-items':'center','justify-content':'center',background:paperDisc('disc-red'),color:'#fff4df','border-radius':'0',border:'0','box-shadow':'none',padding:'0',margin:'0','clip-path':'none',mask:'none',transform:'none',opacity:'1',visibility:'visible','z-index':'5'});
  if(deleteIcon)set(deleteIcon,{color:'#fff4df','font-size':'19px','line-height':'1',margin:'0',padding:'0',opacity:'1',visibility:'visible'});
  set(head,{'grid-template-columns':size+' minmax(0,1fr) 44px'});
  const unit=card.querySelector('.tc69-unit');

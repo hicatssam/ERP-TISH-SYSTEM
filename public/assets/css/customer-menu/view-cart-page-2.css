@@ -150,9 +150,7 @@ html body.tish-cart-v5069 #cartItems#cartItems .tc69-mod-price{
  text-align:end!important;
 }
 html body.tish-cart-v5069 #cartItems#cartItems .tc74-remove{
- background-image:url('/assets/tish-paper/light-1/product-disc.webp')!important;
- background-size:100% 100%!important;background-repeat:no-repeat!important;
- background-position:center!important;background-blend-mode:multiply!important;
+ background:url('/assets/tish-paper/light-1/disc-red.webp') center/100% 100% no-repeat!important;border-radius:0!important;
 }
 html body.tish-cart-v5069 #cartItems#cartItems .tc74-remove:focus-visible{
  outline:2px solid #40291b!important;outline-offset:3px!important;

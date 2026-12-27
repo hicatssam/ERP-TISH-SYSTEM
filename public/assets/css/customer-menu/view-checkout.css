@@ -574,7 +574,7 @@ label.tish-proof-pill-v282:focus-within{
 
 /* TISH-CHECKOUT-COMPACT-V1 */
 .tish-notes-collapse{border:1px dashed rgba(118,96,82,.35);border-radius:12px;padding:8px 12px;background:rgba(255,255,255,.35)}
-.tish-notes-toggle{cursor:pointer;font-weight:700;font-size:.88rem;color:#5a2321;list-style:none}
+.tish-notes-toggle{display:inline-flex;align-items:center;min-height:44px;padding:4px 20px;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;cursor:pointer;font-weight:700;font-size:.88rem;color:#a4211e;list-style:none}
 .tish-notes-toggle::-webkit-details-marker{display:none}
 #checkoutForm .payment-methods{gap:8px}
 #checkoutForm #paymentAccountDetails{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.45)}

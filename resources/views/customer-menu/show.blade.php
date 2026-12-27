@@ -303,6 +303,7 @@
     </div>
     <button class="reference-see-all" type="button" data-show-all>عرض الكل <i class="fa-solid fa-chevron-left"></i></button>
    </div>
+   @php($ring = trim(view('customer-menu.partials.season-string', ['ring' => true])->render()))
    <div class="categories tish-round-reference" id="categories">
     <button class="cat active" type="button" data-cat="all">
      <span class="cat-visual">
@@ -312,7 +313,7 @@
 <img class="tish-all-icon tish-all-icon-red"
      src="{{ asset('assets/tish-paper/light-1/all-red-v291279.webp') }}"
      alt="" loading="eager" decoding="async">
-</span>
+{!! $ring !!}</span>
      <b>الكل</b>
     </button>
     @foreach($homeCategories as $category)
@@ -322,7 +323,7 @@
 @include('customer-menu.partials.category-icon', [
     'category' => $category
 ])
-</span>
+{!! $ring !!}</span>
       <b>{{ $category['name'] }}</b>
      </button>
     @endforeach

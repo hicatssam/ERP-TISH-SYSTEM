@@ -51,7 +51,7 @@ body.tish-category-viewer .menu-area{padding-bottom:calc(var(--tv-nav) + var(--t
 .tv-controls b{font-size:12px;min-width:10px;text-align:center}
 .tv-card-status{font-size:9px;color:var(--tv-muted);text-align:center}
 .tv-card button:disabled,.tv-qty button:disabled,#tvBuy:disabled{opacity:.45;cursor:not-allowed}
-.tv-standard{display:block;font-size:11px;text-align:center;color:var(--tv-muted);margin:12px 0}
+.tv-standard{display:flex;align-items:center;justify-content:center;width:max-content;min-height:44px;margin:12px auto;padding:4px 22px;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;color:var(--tv-red);font-size:13px;font-weight:700;text-decoration:none}
 #tvCheckout{position:fixed;z-index:1001;bottom:var(--tv-nav);left:0;right:0;max-width:480px;margin:0 auto;background:#f7e8d1;border-top:1px solid #d2b58c;box-shadow:0 -4px 14px #3d21151a;padding:8px 12px;border-radius:12px 12px 0 0}
 .tv-price-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:10px}
 .tv-price-box{position:relative;display:flex;flex-direction:column;align-items:flex-start}

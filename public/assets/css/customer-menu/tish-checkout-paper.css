@@ -202,10 +202,14 @@ body.tish-paper.tish-checkout-page .checkout-receipt .order-summary {
 }
 .tish-checkout-page .tish-field-error::before {content:"! ";}
 .tish-checkout-page .checkout-edit-cart {
-  display:inline-block;
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:4px 20px;
+  background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
   color:var(--tish-paper-red);
   font-weight:800;
-  text-decoration:underline;
+  text-decoration:none;
 }
 .tish-checkout-page .checkout-receipt .cart-row {
   grid-template-columns:44px minmax(0,1fr) auto;

@@ -31,10 +31,10 @@
 }
 #tvpEnable:disabled{opacity:.6}
 #tvpManage{
-    border:0;background:transparent;
-    color:inherit;text-decoration:underline;
-    font:inherit;font-size:12px;cursor:pointer;
-    padding:12px;display:block;margin:auto
+    border:0;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
+    color:#a91f17;
+    font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    min-height:44px;padding:6px 22px;display:block;margin:auto
 }
 #tvpMessage{font-size:12px}
 @media print{#tvpDialog,#tvpManage{display:none!important}}

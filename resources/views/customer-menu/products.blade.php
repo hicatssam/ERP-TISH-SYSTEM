@@ -59,19 +59,20 @@
 
 
 
+  @php($ring = trim(view('customer-menu.partials.season-string', ['ring' => true])->render()))
   <div class="categories tish-round-reference" id="categories">
    <button class="cat {{ $initialCategory === 'all' || $initialCategory === '' ? 'active' : '' }}" type="button" data-cat="all"><span class="cat-visual">
 @include('customer-menu.partials.category-icon', [
     'category' => ['icon_key' => 'tish-all']
 ])
-</span><b>الكل</b></button>
+{!! $ring !!}</span><b>الكل</b></button>
    @foreach(($categories ?? []) as $category)
     <button class="cat {{ (string) $initialCategory === (string) $category['id'] ? 'active' : '' }}" type="button" data-cat="{{ $category['id'] }}">
      <span class="cat-visual">
 @include('customer-menu.partials.category-icon', [
     'category' => $category
 ])
-</span>
+{!! $ring !!}</span>
      <b>{{ $category['name'] }}</b>
     </button>
    @endforeach
