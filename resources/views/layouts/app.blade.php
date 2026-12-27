@@ -1516,7 +1516,8 @@ document.addEventListener('DOMContentLoaded',function(){
 
                     @can('restaurant_menu.view')
 
-                        @if(\Illuminate\Support\Facades\Route::has('restaurant.menu.banners.index'))
+                        {{-- Whoever manages settings has every menu banner under «إعلانات المنيو الإلكتروني». --}}
+                        @if(\Illuminate\Support\Facades\Route::has('restaurant.menu.banners.index') && ! auth()->user()->can('settings.manage'))
 
                             <a href="{{ route('restaurant.menu.banners.index') }}"
                                class="nav-item {{ request()->routeIs('restaurant.menu.banners.*') ? 'active' : '' }}">

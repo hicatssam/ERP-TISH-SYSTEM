@@ -205,6 +205,57 @@
   @endif
 
 
+  {{-- The manager's banners come before the sections: under them, few customers scrolled far enough to see one. --}}
+  @if(($theme['show_hero'] ?? true) && ($banners->isNotEmpty() || $coverImage))
+  <div id="homePromotion" class="tish-paper-banner-frame">
+   <section class="reference-hero tish-paper-top-ads" aria-label="إعلانات المنيو">
+   @if($banners->isNotEmpty())
+    <div class="banner-track" id="bannerTrack">
+     @foreach($banners as $banner)
+      @if($banner['link_url'])
+       <a href="{{ $banner['link_url'] }}" class="banner-slide {{ ($banner['artwork_only'] ?? false) ? 'banner-artwork-only' : '' }}" @if($loop->first) data-banner-active @else inert @endif
+          @unless(str_starts_with($banner['link_url'], '#')) target="_blank" rel="noopener" @endunless>
+      @else
+       <article class="banner-slide {{ ($banner['artwork_only'] ?? false) ? 'banner-artwork-only' : '' }}" @if($loop->first) data-banner-active @else inert @endif>
+      @endif
+        {{-- Only the first banner opens with the page. The others are fetched once it has opened. --}}
+        <img {{ $loop->first ? '' : 'data-' }}src="{{ $banner['image'] }}" @if($banner['image_srcset']) sizes="(max-width:760px) 60vw, 900px" {{ $loop->first ? '' : 'data-' }}srcset="{{ $banner['image_srcset'] }}" @endif alt="{{ $banner['title'] ?: 'إعلان من ' . $branding['name'] }}" loading="lazy" decoding="async" fetchpriority="low">
+        @if(!($banner['artwork_only'] ?? false) && ($banner['title'] || $banner['subtitle'] || $banner['badge_text'] || $banner['cta_text']))
+        <div class="banner-copy">
+         @if($banner['badge_text'])<span class="tag">{{ $banner['badge_text'] }}</span>@endif
+         @if($banner['title'])<h2>{{ $banner['title'] }}</h2>@endif
+         @if($banner['subtitle'])<p>{{ $banner['subtitle'] }}</p>@endif
+         @if($banner['cta_text'])<span class="banner-cta">{{ $banner['cta_text'] }} <i class="fa-solid fa-arrow-left"></i></span>@endif
+        </div>
+        @endif
+      @if($banner['link_url'])
+       </a>
+      @else
+       </article>
+      @endif
+     @endforeach
+    </div>
+    @if($banners->count() > 1)
+     <div class="banner-dots" id="bannerDots">
+      @foreach($banners as $index => $banner)
+       <button type="button" class="{{ $index === 0 ? 'active' : '' }}" data-banner-dot="{{ $index }}" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Slide ' . ($index + 1) : 'العرض ' . ($index + 1) }}"></button>
+      @endforeach
+     </div>
+    @endif
+   @else
+    <article class="reference-hero-fallback tish-paper-cover-banner" @if($coverImage) style="background-image:linear-gradient(90deg,rgba(8,4,5,.12),rgba(8,4,5,.78)),url('{{ $coverImage }}')" @endif>
+     <div class="banner-copy">
+      <span class="tag">اختيارات اليوم</span>
+      <h2>{{ $branding['tagline'] ?: 'مذاق استثنائي' }}</h2>
+      <p>اختار صنفك المفضل واطلبه مباشرة من المنيو.</p>
+      <span class="banner-cta" data-scroll-menu>اطلب الآن <i class="fa-solid fa-arrow-left"></i></span>
+     </div>
+    </article>
+   @endif
+  </section>
+  </div>
+  @endif
+
   @include('customer-menu.partials.meal-schedules')
 
   @if($showCategories)
@@ -247,57 +298,6 @@
     @endforeach
    </div>
   </section>
-  @endif
-
-
-  @if(($theme['show_hero'] ?? true) && ($banners->isNotEmpty() || $coverImage))
-  <div id="homePromotion" class="tish-paper-banner-frame">
-   <section class="reference-hero tish-paper-top-ads" aria-label="إعلانات المنيو">
-   @if($banners->isNotEmpty())
-    <div class="banner-track" id="bannerTrack">
-     @foreach($banners as $banner)
-      @if($banner['link_url'])
-       <a href="{{ $banner['link_url'] }}" class="banner-slide {{ ($banner['artwork_only'] ?? false) ? 'banner-artwork-only' : '' }}" @if($loop->first) data-banner-active @else inert @endif
-          @unless(str_starts_with($banner['link_url'], '#')) target="_blank" rel="noopener" @endunless>
-      @else
-       <article class="banner-slide {{ ($banner['artwork_only'] ?? false) ? 'banner-artwork-only' : '' }}" @if($loop->first) data-banner-active @else inert @endif>
-      @endif
-        {{-- The banners start below a phone's first screen. The others are fetched once the page has opened. --}}
-        <img {{ $loop->first ? '' : 'data-' }}src="{{ $banner['image'] }}" @if($banner['image_srcset']) sizes="(max-width:760px) 60vw, 900px" {{ $loop->first ? '' : 'data-' }}srcset="{{ $banner['image_srcset'] }}" @endif alt="{{ $banner['title'] ?: 'إعلان من ' . $branding['name'] }}" loading="lazy" decoding="async" fetchpriority="low">
-        @if(!($banner['artwork_only'] ?? false) && ($banner['title'] || $banner['subtitle'] || $banner['badge_text'] || $banner['cta_text']))
-        <div class="banner-copy">
-         @if($banner['badge_text'])<span class="tag">{{ $banner['badge_text'] }}</span>@endif
-         @if($banner['title'])<h2>{{ $banner['title'] }}</h2>@endif
-         @if($banner['subtitle'])<p>{{ $banner['subtitle'] }}</p>@endif
-         @if($banner['cta_text'])<span class="banner-cta">{{ $banner['cta_text'] }} <i class="fa-solid fa-arrow-left"></i></span>@endif
-        </div>
-        @endif
-      @if($banner['link_url'])
-       </a>
-      @else
-       </article>
-      @endif
-     @endforeach
-    </div>
-    @if($banners->count() > 1)
-     <div class="banner-dots" id="bannerDots">
-      @foreach($banners as $index => $banner)
-       <button type="button" class="{{ $index === 0 ? 'active' : '' }}" data-banner-dot="{{ $index }}" aria-label="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Slide ' . ($index + 1) : 'العرض ' . ($index + 1) }}"></button>
-      @endforeach
-     </div>
-    @endif
-   @else
-    <article class="reference-hero-fallback tish-paper-cover-banner" @if($coverImage) style="background-image:linear-gradient(90deg,rgba(8,4,5,.12),rgba(8,4,5,.78)),url('{{ $coverImage }}')" @endif>
-     <div class="banner-copy">
-      <span class="tag">اختيارات اليوم</span>
-      <h2>{{ $branding['tagline'] ?: 'مذاق استثنائي' }}</h2>
-      <p>اختار صنفك المفضل واطلبه مباشرة من المنيو.</p>
-      <span class="banner-cta" data-scroll-menu>اطلب الآن <i class="fa-solid fa-arrow-left"></i></span>
-     </div>
-    </article>
-   @endif
-  </section>
-  </div>
   @endif
   </div>{{-- /reference-masthead --}}
 

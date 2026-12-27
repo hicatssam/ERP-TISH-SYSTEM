@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Banner;
 use App\Models\Location;
+use App\Models\MenuBanner;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ class BannerController extends Controller
         return view('admin.banners.index', [
             'banners' => $banners,
             'locations' => $locations,
+            'otherBanners' => MenuBanner::query()->where('is_active', true)->count(),
             'heroEnabled' => (bool) SystemSetting::get('customer_menu_show_hero', true),
         ]);
     }

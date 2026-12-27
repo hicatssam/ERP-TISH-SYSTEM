@@ -32,6 +32,10 @@
 </div>
 @endunless
 
+@if($otherBanners)
+<p class="alert alert-info" style="margin-bottom:1rem">في كمان {{ $otherBanners }} إعلان مفعّل من الشاشة القديمة، <a href="{{ route('restaurant.menu.banners.index') }}" style="text-decoration:underline">افتحها من هون</a>.</p>
+@endif
+
 @if(session('success'))
     <div class="alert alert-success" style="margin-bottom:1rem">
         {{ session('success') }}

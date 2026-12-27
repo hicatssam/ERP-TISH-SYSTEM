@@ -497,12 +497,15 @@
         @endcan
     </div>
 
+    @can('settings.manage')
+        <p class="alert alert-info">إعلانات المنيو صارت كلها بشاشة وحدة: <a href="{{ route('banners.index') }}" style="text-decoration:underline">إعلانات المنيو الإلكتروني</a>. الإعلانات المفعّلة هون بتضل ظاهرة للزبون كمان.</p>
+    @endcan
     <div class="menu-banner-list">
         @forelse($banners as $banner)
             <div class="card menu-banner-item">
                 <div class="menu-banner-image">
                     <img
-                        src="{{ asset('storage/' . ltrim($banner->image, '/')) }}"
+                        src="{{ \App\Support\PublicImageUrl::url($banner->image) }}"
                         alt="{{ $banner->title ?: 'بانر المنيو' }}"
                     >
                 </div>
