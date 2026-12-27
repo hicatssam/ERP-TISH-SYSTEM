@@ -199,15 +199,20 @@ document.addEventListener('DOMContentLoaded', function () {
      <i class="fa-regular fa-heart" aria-hidden="true"></i><span class="badge" id="favBadgeTop">0</span>
     </a>
    </nav>
+   @if((($season = \App\Support\MenuSeason::current(request()))['look'] ?? null) === 'christmas')
+   {{-- The season's own picture instead of the uploaded one, which is not even downloaded. --}}
+   <span class="season-scene" role="img" aria-label="{{ $branding['name'] }}"><span class="season-medal"></span></span>
+   @else
    <img class="tish-drive-hero-art"
         src="{{ !empty($theme['header_image']) ? $theme['header_image'] : asset('assets/tish-paper/brand/tish-drive-hero-clean.svg') }}"
         alt="{{ $branding['name'] }} — Hear it. Feel it."
         @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 60vw, 760px" @endif
         width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};@if(($theme['header_position'] ?? 'center') === 'center')--tish-upload-position-phone:center 20%;@endif" decoding="async">
+   @endif
    {{-- Preserve admin-editable brand identity for assistive technologies and
         customer header customization, while the supplied art is visual. --}}
    <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>
-   @if($season = \App\Support\MenuSeason::current(request()))<span class="season-corner season-corner--{{ $season['look'] }}" aria-hidden="true"></span>@endif
+   @if(($season['look'] ?? null) === 'new_year')<span class="season-corner season-corner--new_year" aria-hidden="true"></span>@endif
 
   </div>
   @if($season)

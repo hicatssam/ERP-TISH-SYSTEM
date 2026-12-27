@@ -10,10 +10,14 @@
 .season--christmas .season-garland::after{content:'';position:absolute;inset:0;background:url('../../tish-paper/season/glow-christmas.svg?v=1') center top/146px 28px repeat-x;animation:season-glow 2.6s ease-in-out infinite alternate}
 @keyframes season-glow{from{opacity:.25}to{opacity:1}}
 
+/* The layer is as long as the page, not as the screen. */
+body.tish-paper:has(>.season){position:relative;min-height:100vh}
+
 /* Room for the garland above the header's name and buttons. */
 body.tish-paper:has(>.season):not(.reference-home) .app{padding-top:26px!important}
 html body.tish-paper.reference-home:has(>.season) .reference-masthead .tish-drive-hero-actions{padding-top:39px!important}
 body.tish-paper-track:has(>.season){padding-top:44px!important}
+body.cm-my-orders:not(#a#b):has(>.season){padding-top:26px!important}
 
 /* Two passes and it is over: a decoration, not something to read through. */
 .season-fall{position:fixed;inset:0;z-index:40;overflow:hidden}
@@ -29,9 +33,26 @@ body:has(>.season--christmas) .cm-unified-header-brand{position:relative;overflo
 body:has(>.season--christmas) .cm-unified-header-brand::after{content:'';position:absolute;top:-13px;inset-inline-start:-7px;width:40px;height:33px;transform:rotate(-14deg);background:url('../../tish-paper/season/hat.svg?v=1') center/contain no-repeat;pointer-events:none}
 [dir=rtl] body:has(>.season--christmas) .cm-unified-header-brand::after{transform:scaleX(-1) rotate(-14deg)}
 
+/* Christmas: a snowy village instead of the home picture, the logo inside a wreath,
+   and icy paper under every page with the same village where the page ends. */
+/* :not(#a#b) only outweighs the paper that some pages paint for themselves. */
+html:not(#a#b):has(>body>.season--christmas),
+body.tish-paper:not(#a#b):has(>.season--christmas){background:#e9f1f5!important}
+body.tish-paper:not(#a#b):has(>.season--christmas)>.app::after{background:none!important}
+.season--christmas .season-pattern{opacity:1}
+.season-scene{display:block;position:relative;height:246px;margin-top:-26px;background:url('../../tish-paper/season/scene-christmas.svg?v=1') center bottom/cover no-repeat}
+.season-medal{position:absolute;left:50%;bottom:10px;width:206px;height:214px;margin-left:-103px;background:url('../../tish-paper/season/medal-christmas.svg?v=1') center/contain no-repeat;filter:drop-shadow(0 5px 6px #24465a59)}
+html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold{background:linear-gradient(#a9cfe0,#b7d6e4)!important}
+html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold::after{display:none!important}
+.season-foot{position:absolute;left:0;right:0;bottom:62px;height:150px;background:url('../../tish-paper/season/foot-christmas.svg?v=1') center bottom/480px 150px repeat-x}
+.season-foot::after{content:'';position:absolute;top:100%;left:0;right:0;height:70px;background:#fff}
+.season-drift{position:fixed;z-index:49;left:0;right:0;max-width:980px;margin:0 auto;bottom:calc(74px + env(safe-area-inset-bottom,0px));height:26px;pointer-events:none;background:url('../../tish-paper/season/drift.svg?v=1') center bottom/240px 26px repeat-x}
+body:not(:has(.bottom-nav))>.season-drift{display:none}
+body:not(:has(.bottom-nav)) .season-foot{bottom:0}
+body:has(>.season--christmas) .tish-circle-card::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:url('../../tish-paper/season/cap.svg?v=1') center/100% 100% no-repeat}
+
 /* A corner of the home picture. */
 .season-corner{position:absolute;bottom:-6px;left:-6px;z-index:4;width:112px;height:82px;pointer-events:none;background:center/contain no-repeat;filter:drop-shadow(0 3px 2px #41231f55)}
-.season-corner--christmas{background-image:url('../../tish-paper/season/sprig.svg?v=1')}
 .season-corner--new_year{left:8px;bottom:8px;width:74px;height:74px;background-image:url('../../tish-paper/season/burst.svg?v=1')}
 
 /* The dish photos carry their own red, so the season shows as a torn rim around them: every second one. */
@@ -43,8 +64,8 @@ body.tish-paper:has(>.season--new_year) .tish-circle-card:nth-child(even) .tish-
    One layer does both: it is mirrored while it is dark, so nothing grows past the card. */
 body:has(>.season--lights) .tish-circle-card::before,
 body:has(>.season--lights) .tish-circle-card::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:center/100% 100% no-repeat}
-body:has(>.season--christmas) .tish-circle-card::before{background-image:url('../../tish-paper/season/lights-christmas.svg?v=1')}
-body:has(>.season--new_year) .tish-circle-card::before{background-image:url('../../tish-paper/season/lights-new_year.svg?v=1')}
+body:has(>.season--christmas.season--lights) .tish-circle-card::before{background-image:url('../../tish-paper/season/cap.svg?v=1'),url('../../tish-paper/season/lights-christmas.svg?v=1')}
+body:has(>.season--new_year.season--lights) .tish-circle-card::before{background-image:url('../../tish-paper/season/lights-new_year.svg?v=1')}
 body:has(>.season--lights) .tish-circle-card::after{background-image:url('../../tish-paper/season/lights-on.svg?v=1');animation:season-lights 5s ease-in-out infinite}
 body:has(>.season--lights) .tish-circle-card:nth-child(3n+2)::after{animation-delay:-1.7s}
 body:has(>.season--lights) .tish-circle-card:nth-child(3n)::after{animation-delay:-3.3s}
@@ -62,4 +83,4 @@ body:has(>.season--lights) .tish-circle-card:nth-child(3n)::after{animation-dela
  .season--christmas .season-garland::after{animation:none;opacity:.7}
  body:has(>.season--lights) .tish-circle-card::after{animation:none}
 }
-@media print{.season,.season-preview{display:none}}
+@media print{.season,.season-drift,.season-preview{display:none}}
