@@ -1045,6 +1045,9 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                                     </option>
                                 @endforeach
                             </select>
+                            @can('customers.update')
+                                <button type="button" id="rbCustomerEdit" class="rb-btn rb-btn-light rb-customer-edit" hidden>تعديل بيانات العميل</button>
+                            @endcan
                         </div>
 
                         <div class="rb-field" id="rbGuestCountGroup" data-checkout-detail>
@@ -4747,6 +4750,8 @@ body.rb-pos-mode {
 /* POS customer quick-add, scoped to the existing checkout modal */
 .rb-customer-field-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
 .rb-customer-field-head label{margin:0}
+.rb-customer-edit{display:block;width:100%;min-height:42px;margin-top:7px;font-size:.85rem}
+.rb-customer-edit[hidden]{display:none!important}
 .rb-quick-customer-button{font-size:.8rem;min-height:36px;padding:6px 12px;flex:0 0 auto}
 .rb-modal.rb-quick-customer-visible{z-index:10060}
 .rb-quick-customer-dialog{width:min(760px,96vw);max-height:90dvh;overflow-y:auto}.rb-quick-customer-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.rb-quick-customer-dialog [hidden]{display:none!important}.rb-quick-wide{grid-column:1/-1}.rb-quick-credit-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rb-quick-branch-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rb-quick-branch-options label{display:flex;gap:6px;align-items:center}@media(max-width:600px){.rb-quick-customer-fields,.rb-quick-credit-fields,.rb-quick-branch-options{grid-template-columns:1fr}.rb-quick-wide{grid-column:1}}
@@ -4920,6 +4925,7 @@ body.rb-pos-mode {
 #rbUnifiedEditBanner[hidden] {display:none}
 .tish-order-details label {display:grid;gap:4px;margin-bottom:10px;font-size:13px;font-weight:700}
 .tish-order-details [hidden] {display:none!important}
+.tish-order-customer-edit {width:100%;min-height:42px;margin-bottom:10px;border:1px solid #86b89b;border-radius:8px;background:#fff;color:#166534;font:inherit;font-weight:800;cursor:pointer}
 .tish-order-details fieldset {margin:0;padding:0;border:0}
 .tish-order-details :is(input,select) {width:100%;min-height:42px;box-sizing:border-box;padding:6px 10px;border:1px solid #86b89b;border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:16px}
 #rbUnifiedEditBanner > div {display:flex;align-items:center;gap:6px}
@@ -6685,6 +6691,7 @@ document.addEventListener('DOMContentLoaded', () => {
     @else
     const quickCustomerUrl = null;
     @endcan
+    const customerDetailsUrl = @json(auth()->user()->can('customers.update') ? route('restaurant.pos.customers.details', ['customer' => '__ID__']) : null);
     const channelRules = @json($channelDiscountRules);
     const categories = @json($catalogFacets['categories']);
     const brands = @json($catalogFacets['brands']);
@@ -7033,6 +7040,105 @@ document.addEventListener('DOMContentLoaded', () => {
         quickCustomerModal.classList.remove('rb-quick-customer-visible');
         customerSelect.focus();
     }
+
+    /** Corrects a registered customer's name, phones and address, in the cashier's own window. */
+    async function editCustomerDetails(id, saved = () => {}) {
+        if (!customerDetailsUrl || !Number(id)) return;
+        const url = customerDetailsUrl.replace('__ID__', Number(id));
+        const send = async (options = {}) => {
+            const response = await fetch(url, {
+                credentials: 'same-origin',
+                ...options,
+                headers: {
+                    Accept: 'application/json', 'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value
+                }
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw Error(Object.values(data.errors || {}).flat()[0] || data.message || 'تعذر الحفظ. حاول مرة ثانية.');
+            return data.customer;
+        };
+        const words = error => error instanceof TypeError ? 'انقطع الاتصال. حاول مرة ثانية.' : error.message;
+
+        const dialog = document.createElement('dialog');
+        dialog.className = 'tish-pos-ask tish-order-details';
+        dialog.dir = 'rtl';
+        dialog.setAttribute('aria-label', 'تعديل بيانات العميل');
+        dialog.innerHTML = `
+            <form>
+                <h3>تعديل بيانات العميل</h3>
+                <fieldset disabled>
+                    <label>الاسم *<input name="name" maxlength="150" required autocomplete="off"></label>
+                    <label>رقم الجوال<input name="phone" type="tel" dir="ltr" maxlength="20" autocomplete="off"></label>
+                    <label>هاتف بديل<input name="secondary_phone" type="tel" dir="ltr" maxlength="20" autocomplete="off"></label>
+                    <label>العنوان<input name="address" maxlength="500" autocomplete="off"></label>
+                </fieldset>
+                <p role="alert">جارٍ تحميل البيانات...</p>
+                <div class="tish-pos-ask-actions">
+                    <button type="submit" disabled>حفظ</button>
+                    <button type="button" data-back>رجوع</button>
+                </div>
+            </form>`;
+        const editor = dialog.querySelector('form');
+        const box = dialog.querySelector('fieldset');
+        const save = dialog.querySelector('[type=submit]');
+        const note = dialog.querySelector('[role=alert]');
+        const names = ['name', 'phone', 'secondary_phone', 'address'];
+        const say = (text, bad = false) => { note.textContent = text; note.classList.toggle('is-error', bad); };
+        const lock = busy => { box.disabled = busy; save.disabled = busy; };
+        let saving = false;
+
+        dialog.querySelector('[data-back]').addEventListener('click', () => { if (!saving) dialog.close(); });
+        dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
+        dialog.addEventListener('close', () => dialog.remove());
+        editor.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (saving) return;
+            const values = Object.fromEntries(names.map(name => [name, editor.elements[name].value.trim() || null]));
+            if (!values.name) { say('اكتب اسم العميل.', true); return; }
+
+            saving = true;
+            lock(true);
+            say('جارٍ الحفظ...');
+            try {
+                const customer = await send({ method: 'PATCH', body: JSON.stringify(values) });
+                const label = customer.name + (customer.phone ? ' — ' + customer.phone : '');
+                const option = [...customerSelect.options].find(item => Number(item.value) === Number(customer.id));
+                if (option) option.textContent = label;
+                if (unifiedEditState && Number(unifiedEditState.snapshot.customer_id) === Number(customer.id)) {
+                    unifiedEditState.snapshot.customer_name = customer.name;
+                    unifiedEditBanner();
+                }
+                saving = false;
+                dialog.close();
+                saved(label);
+                statusMessage('تم حفظ بيانات العميل.', 'success');
+            } catch (error) {
+                saving = false;
+                lock(false);
+                say(words(error), true);
+            }
+        });
+
+        document.body.append(dialog);
+        dialog.showModal();
+        try {
+            const customer = await send();
+            for (const name of names) editor.elements[name].value = customer[name] || '';
+            say('');
+            lock(false);
+            editor.elements.name.focus();
+        } catch (error) {
+            say(words(error), true);
+        }
+    }
+
+    const customerEdit = document.getElementById('rbCustomerEdit');
+    const syncCustomerEdit = () => { if (customerEdit) customerEdit.hidden = !customerSelect.value; };
+    customerEdit?.addEventListener('click', () => editCustomerDetails(customerSelect.value));
+    customerSelect.addEventListener('change', syncCustomerEdit);
+    // The payment window and the customer window are one; it may open with a restored customer.
+    new MutationObserver(syncCustomerEdit).observe(document.getElementById('rbCheckoutModal'), {attributes: true, attributeFilter: ['hidden']});
 
     const newOrderBtn = document.getElementById('rbNewOrderBtn');
     const newOrderConfirm = document.getElementById('rbNewOrderConfirm');
@@ -7663,6 +7769,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <input type="search" name="search" placeholder="ابحث بالاسم أو رقم الجوال" autocomplete="off">
                     <select name="customer_id"></select>
                 </label>
+                <button type="button" class="tish-order-customer-edit" data-edit-customer hidden>تعديل بيانات العميل</button>
                 <fieldset ${mayDiscount ? '' : 'hidden'}>
                     <label>نوع الخصم<select name="discount_type">
                         <option value="none">بدون خصم</option>
@@ -7687,6 +7794,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const sync = () => {
             const none = fields.discount_type.value === 'none';
             fields.discount_value.closest('label').hidden = none;
+            dialog.querySelector('[data-edit-customer]').hidden = !customerDetailsUrl || !fields.customer_id.value;
             dialog.querySelector('[data-reason]').hidden = none || !changed();
         };
         const listCustomers = () => {
@@ -7709,7 +7817,12 @@ document.addEventListener('DOMContentLoaded', () => {
         fields.notes.value = saved.notes || '';
         sync();
 
-        fields.search.addEventListener('input', listCustomers);
+        fields.search.addEventListener('input', () => { listCustomers(); sync(); });
+        fields.customer_id.addEventListener('change', sync);
+        dialog.querySelector('[data-edit-customer]').addEventListener('click', () => {
+            const chosen = fields.customer_id.selectedOptions[0];
+            editCustomerDetails(chosen.value, label => { chosen.textContent = label; });
+        });
         fields.discount_type.addEventListener('change', sync);
         fields.discount_value.addEventListener('input', sync);
         dialog.querySelector('[data-back]').addEventListener('click', () => dialog.close());

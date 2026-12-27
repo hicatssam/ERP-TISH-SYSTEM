@@ -273,6 +273,14 @@ Route::middleware([
                 ->name('pos.customers.quick-store')
                 ->middleware('can:customers.create');
 
+            Route::controller(\App\Http\Controllers\Restaurant\PosCustomerDetailsController::class)
+                ->prefix('/pos/customers/{customer}')->whereNumber('customer')->name('pos.customers.')
+                ->middleware('can:customers.update')
+                ->group(function (): void {
+                    Route::get('/details', 'show')->name('details');
+                    Route::patch('/details', 'update')->name('details.update');
+                });
+
             Route::get('/pos/tables/{restaurantTable}/account', [RestaurantPosController::class, 'tableAccount'])
                 ->name('pos.tables.account');
 
