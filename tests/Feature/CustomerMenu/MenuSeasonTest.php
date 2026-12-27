@@ -71,6 +71,25 @@ class MenuSeasonTest extends TestCase
         $this->get(route('customer-menu.products', $this->branch->code))->assertSee('season-string--ring', false);
     }
 
+    public function test_without_a_greeting_the_menu_keeps_its_own_title(): void
+    {
+        $home = fn (string $query = ''): string => $this->get(route('customer-menu.show', $this->branch->code).$query)->assertOk()->getContent();
+        $title = function (string $page): string {
+            preg_match('~reference-home-copy[^>]*>\s*<h1>(.*?)</h1>~s', $page, $found);
+
+            return trim($found[1] ?? '');
+        };
+        $own = $title($home());
+        $this->assertNotSame('', $own);
+
+        $this->save('christmas', '2026-12-20', '2027-01-07', ['ar' => '', 'en' => ''])->assertSessionHasNoErrors();
+        $this->assertSame('christmas', $this->seen());
+        $this->assertSame($own, $title($home()));
+
+        $this->save('christmas', '2026-12-20', '2027-01-07', ['en' => ''])->assertSessionHasNoErrors();
+        $this->assertSame('كل عام وأنتم بخير', $title($home()));
+    }
+
     public function test_the_new_year_wins_inside_christmas_and_christmas_returns_after_it(): void
     {
         $this->save('christmas', '2026-12-20', '2027-01-07');

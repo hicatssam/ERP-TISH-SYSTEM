@@ -182,7 +182,7 @@
   </div>
   @if($season)
   <div class="reference-home-copy season-greeting" data-install-slot>
-   <h1>{{ $season['message'] }}</h1>
+   <h1>{{ $season['message'] ?: ($homeTitle ?: (($branding['name'] ?? '') ?: config('app.name'))) }}</h1>
    @if($season['look'] === 'new_year')
    <p data-season-midnight="{{ $season['midnight'] }}" data-season-left="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'to '.$season['year'] : 'باقي على '.$season['year'] }}" data-season-after="{{ $season['year'] }} ✨">{{ $season['year'] }} ✨</p>
    @else

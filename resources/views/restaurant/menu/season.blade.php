@@ -28,8 +28,8 @@
             <div class="sn-fields">
                 <label>أول يوم<input type="date" name="from" required value="{{ $value('from') }}"></label>
                 <label>آخر يوم<input type="date" name="to" required value="{{ $value('to') }}"></label>
-                <label>جملة الترحيب<input name="ar" required maxlength="50" value="{{ $value('ar') }}"></label>
-                <label>جملة الترحيب بالإنجليزي<input name="en" required maxlength="50" dir="ltr" value="{{ $value('en') }}"></label>
+                <label>جملة الترحيب (اختياري)<input name="ar" maxlength="50" placeholder="فاضي: عنوان المنيو العادي" value="{{ $value('ar') }}"></label>
+                <label>جملة الترحيب بالإنجليزي (اختياري)<input name="en" maxlength="50" dir="ltr" placeholder="Empty: the menu's own title" value="{{ $value('en') }}"></label>
             </div>
             <label class="sn-check"><input type="checkbox" name="falling" value="1" @checked($mine ? old('falling') : $season['falling'])> {{ $key === 'christmas' ? 'ثلج خفيف' : 'قصاصات احتفال' }} عند فتح الصفحة (بيوقف لحاله، وما بيظهر بصفحة الدفع)</label>
             <label class="sn-check"><input type="checkbox" name="lights" value="1" @checked($mine ? old('lights') : $season['lights'])> أضواء بتطفي وتشتغل حوالين بطاقات الأصناف</label>
