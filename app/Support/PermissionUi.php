@@ -109,7 +109,7 @@ class PermissionUi
             'restaurant_pos.drafts.delete_local' => 'حذف مسودة محلية',
             'restaurant_pos.cart.remove_items' => 'حذف أصناف من السلة',
             'restaurant_pos.cart.clear' => 'تفريغ سلة الطلب',
-            'restaurant_pos.discount.approve' => 'اعتماد الخصم',
+            'restaurant_pos.discount.approve' => 'اعتماد الخصم (بدون حد)',
             'restaurant_pos.payments.proofs.view' => 'عرض إشعارات التحويل',
             'restaurant_pos.customer_screen.view' => 'تشغيل شاشة الزبون',
             'restaurant_pos.customer_screen.settings' => 'إعدادات شاشة الزبون',

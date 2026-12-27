@@ -179,6 +179,8 @@ Route::middleware(['auth', 'location.scope'])->group(function () {
             ->middleware('can:roles.create');
         Route::resource('roles', RoleController::class)->only(['index', 'show'])
             ->middleware('can:roles.view');
+        Route::post('roles/discount-limits', \App\Http\Controllers\Admin\RoleDiscountLimitController::class)
+            ->name('roles.discount-limits')->middleware('can:roles.update');
         Route::resource('roles', RoleController::class)->only(['edit', 'update'])
             ->middleware('can:roles.update');
         Route::resource('roles', RoleController::class)->only(['destroy'])

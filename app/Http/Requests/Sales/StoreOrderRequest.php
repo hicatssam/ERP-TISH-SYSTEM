@@ -536,6 +536,11 @@ class StoreOrderRequest extends FormRequest
                         'نسبة الخصم لا يمكن أن تتجاوز 100%.'
                     );
             }
+
+            // The same limit as at the cashier's: this page was the way around it.
+            if ($this->user() && \App\Support\PosManagerDiscountGuard::requiresApproval($this->all(), $this->user())) {
+                $validator->errors()->add('discount_value', \App\Support\PosManagerDiscountGuard::message($this->user()));
+            }
         });
     }
 }

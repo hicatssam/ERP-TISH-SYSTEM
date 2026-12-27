@@ -304,11 +304,8 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                 );
             }
 
-            if (PosManagerDiscountGuard::requiresApproval($this->all())
-                && $this->user()
-                && ! PosManagerDiscountGuard::isManager($this->user())) {
-                $validator->errors()->add('discount_value',
-                    'الخصم يتجاوز حد الكاشير؛ يجب أن ينفّذ الموافقة مدير مخوّل بحسابه.');
+            if ($this->user() && PosManagerDiscountGuard::requiresApproval($this->all(), $this->user())) {
+                $validator->errors()->add('discount_value', PosManagerDiscountGuard::message($this->user()));
             }
 
             if (

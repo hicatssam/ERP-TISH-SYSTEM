@@ -94,4 +94,8 @@
         </tbody>
     </table>
 </div>
+
+@can('roles.update')
+    @include('admin.roles.partials.discount-limits')
+@endcan
 @endsection

@@ -371,9 +371,8 @@
         auth()->user()?->employee?->full_name
         ?? auth()->user()?->display_name
         ?? 'المستخدم';
-    $cashierCanApproveDiscount = (bool) (auth()->user()?->isAdmin()
-        || auth()->user()?->hasRole('Branch Manager')
-        || auth()->user()?->can('restaurant_pos.discount.approve'));
+    $cashierCanApproveDiscount = \App\Support\PosManagerDiscountGuard::isManager(auth()->user());
+    $cashierDiscountLimit = \App\Support\PosManagerDiscountGuard::limitsFor(auth()->user());
 
     $oldServiceType = old('service_type', $selectedTableId ? 'dine_in' : 'takeaway');
     $allowedArrangementCodes = collect($paymentArrangements)->map(fn ($arrangement) => $arrangement->value)->all();
@@ -1315,8 +1314,8 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                             <small id="rbSensitiveDiscountNotice" hidden role="alert"
                                    style="color:#a51f17;font-weight:850">
                                 هذا الخصم يحتاج تنفيذ الطلب من حساب مدير مخوّل.
-                                الحد الحالي {{ (float) config('tish_pos.manager_discount_percentage', 10) }}% أو
-                                ₪{{ (float) config('tish_pos.manager_discount_fixed', 20) }} للخصم الثابت.
+                                حدك الحالي {{ $cashierDiscountLimit['percentage'] }}% أو
+                                ₪{{ $cashierDiscountLimit['fixed'] }} للخصم الثابت.
                             </small>
                         </div>
 
@@ -6754,8 +6753,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const discountReasonGroup = document.getElementById('rbDiscountReasonGroup');
     const discountReason = document.getElementById('rbDiscountReason');
     const sensitiveDiscountNotice = document.getElementById('rbSensitiveDiscountNotice');
-    const sensitiveDiscountPercentage = @json((float) config('tish_pos.manager_discount_percentage', 10));
-    const sensitiveDiscountFixed = @json((float) config('tish_pos.manager_discount_fixed', 20));
+    const sensitiveDiscountPercentage = @json($cashierDiscountLimit['percentage']);
+    const sensitiveDiscountFixed = @json($cashierDiscountLimit['fixed']);
     const cashierCanApproveDiscount = @json($cashierCanApproveDiscount);
     function syncDiscountReason() {
         const needed = ['percentage', 'fixed'].includes(discountType.value)
