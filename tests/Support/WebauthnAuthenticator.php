@@ -10,8 +10,11 @@ trait WebauthnAuthenticator
         $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         $details = openssl_pkey_get_details($key);
 
-        return ['key' => $key, 'public_key' => $details['key'], 'x' => $details['ec']['x'],
-            'y' => $details['ec']['y'], 'id' => random_bytes(32)];
+        // OpenSSL drops the zeros a coordinate starts with; a real authenticator always sends 32 bytes.
+        $pad = fn (string $value): string => str_pad($value, 32, "\0", STR_PAD_LEFT);
+
+        return ['key' => $key, 'public_key' => $details['key'], 'x' => $pad($details['ec']['x']),
+            'y' => $pad($details['ec']['y']), 'id' => random_bytes(32)];
     }
 
     private function b64(string $value): string
