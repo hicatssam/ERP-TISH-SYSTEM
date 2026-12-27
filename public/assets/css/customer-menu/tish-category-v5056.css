@@ -187,7 +187,7 @@ html body.tish-category-viewer .tv-card-ticket{
  color:#ad190f;font-size:clamp(13px,4vw,20px);font-weight:900;
 }
 html body.tish-category-viewer .tv-card-cart{display:grid;place-items:center;background:#ad190f;color:#fff2db;border:0;border-radius:50%;width:28px;height:28px;padding:0;cursor:pointer;font-size:12px}
-html body.tish-category-viewer .tv-fav{inset:13% auto auto 14%!important;width:clamp(35px,12vw,46px)!important;height:clamp(35px,12vw,46px)!important;background:#f5e5ca url('/assets/tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;color:#ad190f;box-shadow:none!important}
+html body.tish-category-viewer .tv-fav{inset:13% auto auto 14%!important;width:clamp(35px,12vw,46px)!important;height:clamp(35px,12vw,46px)!important;background:#f5e5ca url('/assets/tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;color:#ad190f;box-shadow:none!important}
 html body.tish-category-viewer .tv-card-badge{position:absolute;z-index:8;top:14%;right:12%;max-width:44%;padding:4px 9px;color:#fff3db;background:#2b211d;font-size:10px;font-weight:800;transform:rotate(7deg);border-radius:2px;white-space:nowrap}
 html body.tish-category-viewer .tv-card-badge.tv-badge-available{background:#25482e}
 html body.tish-category-viewer .tv-detail h1{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;margin:0!important;padding:0!important}
@@ -636,30 +636,6 @@ html body.tish-category-viewer #tvStage:focus-visible {
 }
 
 
-/* TISH-HERO-CENTER-V51013 */
-
-/* Main product stage: drinks only. */
-
-html body.tish-category-viewer
-#tvStage .tv-slide.tv-hero-drink-v51013
-.tv-card-art {
-    height:79%!important;
-    inset:0 0 auto 0!important;
-    -webkit-mask-image:none!important;
-    mask-image:none!important;
-}
-
-html body.tish-category-viewer
-#tvStage .tv-slide.tv-hero-drink-v51013
-.tv-card-art>img {
-    object-fit:contain!important;
-    object-position:center center!important;
-    transform-origin:50% 50%!important;
-    transform:translateY(-6%) scale(1.04)!important;
-}
-
-
-
 /* TISH-MEAL-SAFE-V51033 */
 
 html body.tish-category-viewer
@@ -674,45 +650,11 @@ html body.tish-category-viewer
 
 
 
-/* TISH-PRODUCT-ALIGNMENT-V51031 */
-
-html body.tish-category-viewer
-.tv-slide:not(.tv-hero-drink-v51013)
-.tv-card-art {
-
-    inset:9% 8% auto 8%!important;
-
-    width:84%!important;
-    height:61%!important;
-
-    overflow:hidden!important;
-
-    -webkit-mask-image:none!important;
-    mask-image:none!important;
-}
-
-html body.tish-category-viewer
-.tv-slide:not(.tv-hero-drink-v51013)
-.tv-card-art>img {
-
-    inset:0!important;
-
-    width:100%!important;
-    height:100%!important;
-
-    object-fit:contain!important;
-    object-position:center!important;
-
-    transform:none!important;
-}
-
-
-
 /* TISH-FULL-DISC-DETAILS-V51037 */
 
 html body.tish-category-viewer
 #tvStage
-.tv-slide:not(.tv-hero-drink-v51013)
+.tv-slide
 .tv-card-art {
 
     position:absolute!important;
@@ -736,14 +678,15 @@ html body.tish-category-viewer
 
 html body.tish-category-viewer
 #tvStage
-.tv-slide:not(.tv-hero-drink-v51013)
+.tv-slide
 .tv-card-art > img {
 
     position:absolute!important;
-    inset:0!important;
+    /* The food ends above 83% of every picture, so at this size it stands whole above its name. */
+    inset:-8% auto auto 2.5%!important;
 
-    width:100%!important;
-    height:100%!important;
+    width:95%!important;
+    height:95%!important;
 
     min-width:0!important;
     min-height:0!important;
@@ -754,16 +697,14 @@ html body.tish-category-viewer
     object-fit:cover!important;
     object-position:center!important;
 
-    transform-origin:center!important;
-
-    transform:
-        translateY(-6%)
-        scale(1.14)!important;
+    transform:none!important;
 
     background:transparent!important;
 
-    -webkit-mask:none!important;
-    mask:none!important;
+    -webkit-mask:linear-gradient(#000 85%,transparent 98%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important;
+    -webkit-mask-composite:source-in!important;
+    mask:linear-gradient(#000 85%,transparent 98%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important;
+    mask-composite:intersect!important;
 
     border:0!important;
     border-radius:0!important;

@@ -65,7 +65,7 @@ body.tish-paper.reference-home .reference-masthead.is-illustrated::after{
 .reference-greeting h1{margin:0;font-size:clamp(2rem,7vw,3.2rem);line-height:1;font-weight:900;letter-spacing:-.045em}
 .reference-greeting p{margin:10px 0 0;color:var(--muted);font-size:clamp(1.1rem,4vw,1.5rem);font-weight:500}
 .reference-home .tools{gap:12px;margin:8px 0 16px}
-.reference-home .search input{height:66px;padding-inline:58px 20px;border-radius:20px;font-size:1.1rem;box-shadow:0 8px 26px rgba(20,17,18,.045)}
+.reference-home .search input{height:66px;padding-inline:58px 20px;border-radius:20px;font-size:1.1rem;}
 .reference-home .search i{right:21px;font-size:1.35rem;color:var(--text)}
 .reference-home .filter-square{width:66px;height:66px;border-radius:20px;font-size:1.25rem;box-shadow:0 8px 26px rgba(20,17,18,.045)}
 .reference-hero{position:relative;overflow:hidden;margin:10px 0 0;border-radius:24px;background:#1b1214;box-shadow:0 14px 34px rgba(24,15,17,.14)}

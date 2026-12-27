@@ -380,18 +380,18 @@ body.tish-paper.tish-product-page
     html body.tish-paper .tish-circle-card
     .tish-circle-info {
         position:absolute!important;
-        top:55%!important;
+        top:67%!important;
         bottom:auto!important;
         left:11%!important;
         right:auto!important;
         width:78%!important;
-        height:25%!important;
+        height:13%!important;
         margin:0!important;
         padding:0!important;
         transform:none!important;
         display:flex!important;
         flex-direction:column!important;
-        justify-content:center!important;
+        justify-content:flex-end!important/* a second line grows up, never over the price */;
         align-items:center!important;
         gap:2px!important;
         text-align:center!important;
@@ -455,7 +455,7 @@ body.tish-paper.tish-product-page
     .tish-circle-add {
         top:82%!important;
         bottom:auto!important;
-        height:12%!important;
+        height:max(32px,12%)!important;
         min-height:0!important;
         margin-top:0!important;
     }

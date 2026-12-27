@@ -258,6 +258,35 @@
 
   @include('customer-menu.partials.meal-schedules')
 
+  </div>{{-- /reference-masthead --}}
+
+
+  @if($showFeatured)
+  <section class="reference-section" id="featuredSection" aria-labelledby="featuredTitle">
+   <div class="reference-section-head">
+    <div class="reference-section-copy">
+     <i class="fa-solid fa-star reference-section-icon"></i>
+     <div><h2 id="featuredTitle">{{ $featuredTitle }}</h2><p>اختيارات مميزة من المنيو</p></div>
+    </div>
+    <a class="reference-see-all" href="{{ route('customer-menu.products', $location->code) }}">عرض الكل <i class="fa-solid fa-chevron-left"></i></a>
+   </div>
+   <div class="cm-featured-showcase" id="featuredShowcase"
+        role="region" aria-roledescription="carousel" aria-label="{{ $featuredTitle }}" tabindex="0">
+     <button class="cm-showcase-nav cm-showcase-prev" type="button" data-showcase-prev
+             aria-label="الصنف السابق" aria-controls="featuredGrid">
+       <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+     </button>
+     <div class="cm-showcase-stage" id="featuredGrid" aria-live="off"></div>
+     <button class="cm-showcase-nav cm-showcase-next" type="button" data-showcase-next
+             aria-label="الصنف التالي" aria-controls="featuredGrid">
+       <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+     </button>
+     <div class="cm-showcase-dots" id="featuredDots" aria-label="صفحات الأصناف المميزة"></div>
+   </div>
+  </section>
+  @endif
+
+  {{-- The dishes people order most come before the sections. --}}
   @if($showCategories)
   @php
     $categoryPriority = ['برجر لحم', 'برجر دجاج', 'برجر نباتي', 'الفرايز'];
@@ -299,8 +328,6 @@
    </div>
   </section>
   @endif
-  </div>{{-- /reference-masthead --}}
-
 
   {{-- Filled by view-home.js while an item is still new. --}}
   <section class="reference-section tish-new-section" id="newSection" aria-labelledby="newTitle" hidden>
@@ -312,31 +339,6 @@
    </div>
    <div class="tish-new-row" id="newGrid"></div>
   </section>
-
-  @if($showFeatured)
-  <section class="reference-section" id="featuredSection" aria-labelledby="featuredTitle">
-   <div class="reference-section-head">
-    <div class="reference-section-copy">
-     <i class="fa-solid fa-star reference-section-icon"></i>
-     <div><h2 id="featuredTitle">{{ $featuredTitle }}</h2><p>اختيارات مميزة من المنيو</p></div>
-    </div>
-    <a class="reference-see-all" href="{{ route('customer-menu.products', $location->code) }}">عرض الكل <i class="fa-solid fa-chevron-left"></i></a>
-   </div>
-   <div class="cm-featured-showcase" id="featuredShowcase"
-        role="region" aria-roledescription="carousel" aria-label="{{ $featuredTitle }}" tabindex="0">
-     <button class="cm-showcase-nav cm-showcase-prev" type="button" data-showcase-prev
-             aria-label="الصنف السابق" aria-controls="featuredGrid">
-       <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-     </button>
-     <div class="cm-showcase-stage" id="featuredGrid" aria-live="off"></div>
-     <button class="cm-showcase-nav cm-showcase-next" type="button" data-showcase-next
-             aria-label="الصنف التالي" aria-controls="featuredGrid">
-       <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-     </button>
-     <div class="cm-showcase-dots" id="featuredDots" aria-label="صفحات الأصناف المميزة"></div>
-   </div>
-  </section>
-  @endif
 
   <section class="reference-section catalog-section" id="menuCatalog" aria-labelledby="catalogTitle">
    <div class="reference-section-head">

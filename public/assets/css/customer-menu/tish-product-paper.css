@@ -259,7 +259,7 @@ body.tish-paper.tish-product-page :is(.tish-addon-add,.tish-addon-pick) {
 .tish-product-page .related-showcase button:is([data-showcase-prev],[data-showcase-next],[data-showcase-pause]) {
   width:44px;
   height:44px;
-  background:transparent url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;
+  background:transparent url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
 }
 .tish-product-page .related-showcase .cm-showcase-dot {
   display:grid;

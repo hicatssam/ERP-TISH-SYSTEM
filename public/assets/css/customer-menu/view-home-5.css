@@ -1,120 +1,13 @@
 /* tish-mobile-card-v5044 */
 @media(max-width:600px){
 
-    /* One paper disc. Full-size image canvas. */
-
-    html body.tish-paper
-    :is(#productGrid,#featuredSection)
-    .tish-circle-card .tish-circle-image{
-
-        position:absolute!important;
-
-        inset:0!important;
-
-        width:100%!important;
-        height:100%!important;
-
-        max-width:none!important;
-        max-height:none!important;
-
-        margin:0!important;
-        padding:0!important;
-
-        background:transparent!important;
-        background-image:none!important;
-
-        overflow:hidden!important;
-
-        transform:none!important;
-        scale:none!important;
-
-        -webkit-mask:
-            url('/assets/tish-paper/light-1/product-disc.webp')
-            center/100% 100% no-repeat!important;
-
-        mask:
-            url('/assets/tish-paper/light-1/product-disc.webp')
-            center/100% 100% no-repeat!important;
-
-        z-index:2!important;
-    }
-
-    /* Restore original desktop image proportions. */
-
-    html body.tish-paper
-    :is(#productGrid,#featuredSection)
-    .tish-circle-card .tish-circle-image img{
-
-        position:absolute!important;
-
-        inset:auto!important;
-
-        top:-6%!important;
-        left:0!important;
-
-        width:100%!important;
-        height:100%!important;
-
-        min-width:0!important;
-        min-height:0!important;
-
-        max-width:none!important;
-        max-height:none!important;
-
-        object-fit:cover!important;
-        object-position:center!important;
-
-        transform:none!important;
-        translate:none!important;
-        scale:none!important;
-
-        margin:0!important;
-        padding:0!important;
-
-        background:transparent!important;
-
-        mix-blend-mode:normal!important;
-
-        filter:none!important;
-
-        -webkit-mask-image:linear-gradient(
-            to bottom,
-            #000 0%,
-            #000 82%,
-            transparent 100%
-        )!important;
-
-        mask-image:linear-gradient(
-            to bottom,
-            #000 0%,
-            #000 82%,
-            transparent 100%
-        )!important;
-
-        opacity:1!important;
-    }
-
-    /* No duplicate decorative layers. */
-
-    html body.tish-paper
-    :is(#productGrid,#featuredSection)
-    .tish-circle-image::before,
-
-    html body.tish-paper
-    :is(#productGrid,#featuredSection)
-    .tish-circle-image::after{
-
-        display:none!important;
-        content:none!important;
-    }
-
     /* Keep information above the image. */
 
     html body.tish-paper
     :is(#productGrid,#featuredSection)
     .tish-circle-card .tish-circle-info{
 
-        top:65%!important;
+        top:66%!important;
         height:15%!important;
 
         z-index:4!important;
@@ -151,7 +44,7 @@
 }
 
 /* The returning customer's last order */
-html body.tish-paper .tish-last-order{display:flex;align-items:center;gap:12px;min-height:56px;margin:0 0 14px;padding:9px 14px;border:1px solid #d4b99199;border-radius:10px;background:#fff8ec;color:#40291b;text-decoration:none}
+html body.tish-paper .tish-last-order{display:flex;align-items:center;gap:12px;min-height:64px;margin:0 0 14px;padding:12px 24px;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;color:#40291b;text-decoration:none}
 html body.tish-paper .tish-last-order[hidden]{display:none}
 html body.tish-paper .tish-last-order i{flex:none;color:#ad190f;font-size:20px}
 html body.tish-paper .tish-last-order span{display:grid;min-width:0;text-align:start}

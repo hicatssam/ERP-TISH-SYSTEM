@@ -53,7 +53,9 @@ test('reduced motion avoids unnecessary visual animation', () => {
     assert(!h.pin.state.has('paper-pin-fold'));
 });
 test('CSS preserves paper controls and keyboard accessibility', () => {
-    assert(styles.includes('favorite-disc.webp'));
+    // The torn round sheet; favorite-disc.webp is a plain square one and made square buttons.
+    assert(styles.includes('product-disc.webp'));
+    assert(!styles.includes('favorite-disc.webp'));
     assert(styles.includes('.tish-paper-cart-icon-disc{\n  display:none!important;'));
     assert(styles.includes(':focus-visible'));
     assert(styles.includes('prefers-reduced-motion:reduce'));

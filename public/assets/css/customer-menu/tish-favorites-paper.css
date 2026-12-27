@@ -57,7 +57,7 @@ body.tish-paper.tish-favorites-page.cm-has-sticky-cart .menu-area {
   padding:0;
   border:0;
   color:var(--tish-paper-red);
-  background:transparent url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;
+  background:transparent url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
 }
 .tish-favorites-page .favorite-action {
   display:inline-flex;

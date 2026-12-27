@@ -628,10 +628,7 @@ body#tishTrack #tishMainAlertsButton {
     background:
         url('/assets/tish-paper/light-1/category-ivory.webp')
         center/100% 100% no-repeat;
-
-    border:2px solid #a42116;
-    border-radius:13px 10px 15px 9px;
-    box-shadow:0 4px 4px #65402435;
+    border:0;
     cursor:pointer;
 }
 
@@ -643,7 +640,6 @@ body#tishTrack #tishMainAlertsButton i {
 
 body#tishTrack #tishMainAlertsButton[aria-pressed="true"] {
     color:#236b30;
-    border-color:#236b30;
 }
 
 body#tishTrack #tishMainAlertsButton:disabled {

@@ -50,9 +50,9 @@ html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead
 @keyframes season-scene-glow{from{filter:opacity(.1)}to{filter:opacity(1)}}
 .season--lights~* .season-medal::before,.season--lights~* .season-medal::after{content:'';position:absolute;inset:0;background:url('../../tish-paper/season/lights-wreath.svg?v=1') center/contain no-repeat;animation:season-lights 3.6s ease-in-out infinite}
 .season--lights~* .season-medal::before{animation-delay:-.9s}
-.season-foot{position:absolute;left:0;right:0;bottom:62px;height:150px;background:url('../../tish-paper/season/foot-christmas.svg?v=3') center bottom/480px 150px repeat-x}
+.season-foot{position:absolute;left:0;right:0;bottom:62px;height:150px;background:url('../../tish-paper/season/foot-christmas.svg?v=4') center bottom/480px 150px repeat-x}
 .season:not(.season--settled) .season-foot{display:none}
-.season-foot::after{content:'';position:absolute;top:100%;left:0;right:0;height:70px;background:#fff}
+.season-foot::after{content:'';position:absolute;top:100%;left:0;right:0;height:70px;background:#f3e6d0}
 .season-drift{position:fixed;z-index:49;left:0;right:0;max-width:980px;margin:0 auto;bottom:calc(74px + env(safe-area-inset-bottom,0px));height:26px;pointer-events:none;background:url('../../tish-paper/season/drift.svg?v=1') center bottom/240px 26px repeat-x}
 /* Lights on the trees: every other bulb shines while the rest fade. Only opacity moves, so the phone redraws nothing. */
 .season--lights .season-foot::before,.season--lights .season-foot i,.season--lights~* .season-scene::before,.season--lights~* .season-scene::after{content:'';position:absolute;inset:0;animation:season-glow 1.7s ease-in-out infinite alternate}

@@ -71,7 +71,7 @@ body.tish-paper .tish-circle-favorite {
   padding:0;
   border:0;
   border-radius:50%;
-  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;
   color:var(--tish-circle-red);
   box-shadow:none;
   font-size:clamp(1.15rem,5.3cqw,1.6rem);

@@ -616,7 +616,7 @@ html body.tish-paper .tish-circle-availability-dot {
 }
 
 /* Open or closed, on every page that says it. */
-html body .tish-hours{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;max-width:calc(100% - 32px);margin:4px auto 12px;padding:6px 14px;border:1px solid #14532d40;border-radius:99px;background:#eef5e6;color:#14532d;font-size:14px;font-weight:700;line-height:1.5;text-align:center}
-html body .tish-hours[data-open="0"]{border-color:#a3261d40;background:#fbe9e2;color:#8f1c14}
+html body .tish-hours{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;max-width:calc(100% - 32px);margin:4px auto 12px;padding:9px 24px;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;color:#14532d;font-size:14px;font-weight:700;line-height:1.5;text-align:center}
+html body .tish-hours[data-open="0"]{color:#8f1c14}
 html body .tish-hours::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
 html body .tish-hours[hidden]{display:none}

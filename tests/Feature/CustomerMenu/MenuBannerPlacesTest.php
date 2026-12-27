@@ -22,6 +22,12 @@ class MenuBannerPlacesTest extends TestCase
         $this->assertSame(1, substr_count($html, 'id="homePromotion"'));
         $this->assertLessThan(strpos($html, 'id="tishMealSchedule"'), strpos($html, 'id="homePromotion"'));
         $this->assertGreaterThan(strpos($html, 'id="searchInput"'), strpos($html, 'id="homePromotion"'));
+        // Then the dishes people order most, the sections, what is new, and the whole list.
+        $places = array_map(fn (string $id) => strpos($html, 'id="'.$id.'"'), ['tishMealSchedule', 'featuredSection', 'categories', 'newSection', 'menuCatalog']);
+        $this->assertNotContains(false, $places);
+        $sorted = $places;
+        sort($sorted);
+        $this->assertSame($sorted, $places);
     }
 
     public function test_the_manager_has_one_banner_link_and_sees_the_pictures_customers_see(): void

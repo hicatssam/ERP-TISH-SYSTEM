@@ -265,11 +265,6 @@ const start=()=>{
  for(const offset of offsets){
    const p=list[wrap(index+offset)],s=stateFor(p),el=mk('div','tv-slide');
    el.dataset.offset=offset;
-   // TISH-HERO-CENTER-V51013
-   if(sideKind(p)==='drinks'){
-       el.classList.add('tv-hero-drink-v51013');
-   }
-
    const face=mk('div','tv-disc-face'),photoBox=mk('div','tv-card-art');
    const picture=photo(p,s),first=picture===p.image?smallPhoto(p):picture;
    image(photoBox,first,p.image,p.name);face.append(photoBox);

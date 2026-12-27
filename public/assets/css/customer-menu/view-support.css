@@ -1,9 +1,8 @@
 body .tish-support-fab{
     position:fixed; right:max(13px, env(safe-area-inset-right, 0px)); bottom:calc(94px + env(safe-area-inset-bottom, 0px));
     z-index:105; width:56px; height:56px; padding:0; display:grid; place-items:center;
-    border:2px solid #f8e6c7; border-radius:49% 51% 46% 54% / 50% 45% 55% 50%;
-    color:#fff4df; background:var(--tish-paper-red,#aa201a);
-    box-shadow:0 4px 0 #6f1915,0 7px 16px #38170e55; cursor:pointer;
+    border:0;color:#fff4df; background:url('/assets/tish-paper/light-1/disc-red.webp') center/100% 100% no-repeat;
+    filter:drop-shadow(0 3px 2px #43201440); cursor:pointer;
     transition:transform .15s ease; -webkit-tap-highlight-color:transparent;
 }
 body .tish-support-fab svg{width:29px;height:29px}
@@ -84,11 +83,7 @@ body .tish-support-fab.tish-support-in-nav {
     display: inline-grid !important;
     place-items: center;
     align-self: center;
-    border: 2px solid #f8e6c7;
-    border-radius: 49% 51% 46% 54%;
     color: #fff4df;
-    background: var(--tish-paper-red,#aa201a);
-    box-shadow: 0 3px 0 #6f1915;
 }
 
 body .tish-support-in-nav svg {

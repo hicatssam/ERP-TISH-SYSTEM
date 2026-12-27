@@ -59,21 +59,19 @@ function render(){
         if(card.dataset.state!==state)card.dataset.state=state;
         setClickable(card,true);
         text(card.querySelector('.meal-hours'),range12(w.start,w.end));
-        const message=card.querySelector('.meal-message'),clock=card.querySelector('.meal-clock'),cta=card.querySelector('.meal-cta');
+        const message=card.querySelector('.meal-message'),clock=card.querySelector('.meal-clock');
         const next=card.querySelector('.meal-next'),progress=card.querySelector('.meal-progress');
         clock.hidden=state==='ended';
         next.hidden=state!=='ended';
         progress.hidden=state!=='open';
         if(state==='open'){
             const remaining=w.ends_ms-t;
-            text(message,remaining<=30*60000?label('آخر فرصة للطلب · ينتهي بعد','Last chance · ends in'):label('متاح الآن · ينتهي بعد','Available now · ends in'));
+            text(message,remaining<=30*60000?label('آخر فرصة، بعد','Last chance:'):label('ينتهي بعد','Ends in'));
             updateDigits(card,remaining);
             const pct=Math.max(0,Math.min(100,100*remaining/Math.max(1,w.ends_ms-w.starts_ms)));
             progress.firstElementChild.style.width=pct+'%';
-            text(cta,label('اطلب الآن','Order now'));
         }else if(state==='upcoming'){
             text(message,label('يبدأ بعد','Starts in'));updateDigits(card,w.starts_ms-t);
-            text(cta,label('تصفّح الوجبات','Browse meals'));
         }else{
             text(message,w.service_day===false
                 ? label('عطلة اليوم','Closed today')
@@ -82,12 +80,9 @@ function render(){
             const nextDay=en?w.next_start_day_en:w.next_start_day_ar;
 
             text(next.querySelector('span'),
-                label('الموعد القادم: ','Next: ')
-                +(nextDay||'')
-                +label(' الساعة',' at'));
+                label('القادم: ','Next: ')+(nextDay||''));
 
             text(card.querySelector('.meal-next-time'),time12(w.start));
-            text(cta,label('تصفّح الوجبات','Browse meals'));
         }
         if(state!==w.state ||
             (Number(w.day_ends_ms)>0 && t>=Number(w.day_ends_ms)) ||

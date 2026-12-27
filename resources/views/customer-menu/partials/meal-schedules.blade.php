@@ -33,21 +33,17 @@
     $mealDigits = [sprintf('%02d', intdiv($remainingSeconds,3600)),sprintf('%02d', intdiv($remainingSeconds % 3600,60)),sprintf('%02d',$remainingSeconds % 60)];
 @endphp
 <a class="tish-meal-card" data-meal="{{ $key }}" data-state="{{ $window['state'] }}" data-meal-url="{{ $mealLink }}" href="{{ $mealLink }}" @if(!$window['enabled'] || !$window['count']) hidden @endif>
-    @if(in_array($key, ['breakfast', 'lunch'], true))
-        <span class="tish-meal-cherry" aria-hidden="true"></span>
-        <span class="tish-meal-art" aria-hidden="true"></span>
-    @endif
-    <span class="tish-meal-heading"><strong>{{ $label }}</strong><span class="meal-state-mark" aria-hidden="true"></span></span>
+    <span class="tish-meal-art" aria-hidden="true"></span>
+    <span class="tish-meal-heading"><strong>{{ $label }}</strong></span>
     <small class="meal-hours" dir="{{ $mealEn ? 'ltr' : 'rtl' }}">{{ $mealRange($window['start'], $window['end']) }}</small>
-    <small class="meal-message">{{ $mealOpen ? ($mealEn ? 'Available now · ends in' : 'متاح الآن · ينتهي بعد') : ($mealEnded ? ($mealHoliday
+    <small class="meal-message">{{ $mealOpen ? ($mealEn ? 'Ends in' : 'ينتهي بعد') : ($mealEnded ? ($mealHoliday
         ? ($mealEn ? 'Closed today' : 'عطلة اليوم')
         : ($mealEn ? 'Closed for today' : 'انتهى موعد اليوم')) : ($mealEn ? 'Starts in' : 'يبدأ بعد')) }}</small>
     <span class="meal-clock" role="timer" aria-live="off" dir="ltr" @if($mealEnded) hidden @endif>
         <span class="meal-digit" data-part="hours">{{ $mealDigits[0] }}</span><span class="meal-colon" aria-hidden="true">:</span><span class="meal-digit" data-part="minutes">{{ $mealDigits[1] }}</span><span class="meal-colon" aria-hidden="true">:</span><span class="meal-digit" data-part="seconds">{{ $mealDigits[2] }}</span>
     </span>
-    <span class="meal-next" @unless($mealEnded) hidden @endunless><span>{{ $mealEn ? 'Next: '.$mealNextDay.' at' : 'الموعد القادم: '.$mealNextDay.' الساعة' }}</span><bdi class="meal-next-time" dir="{{ $mealEn ? 'ltr' : 'rtl' }}">{{ $mealTime12($window['start']) }}</bdi></span>
+    <span class="meal-next" @unless($mealEnded) hidden @endunless><span>{{ $mealEn ? 'Next: '.$mealNextDay : 'القادم: '.$mealNextDay }}</span> <bdi class="meal-next-time" dir="{{ $mealEn ? 'ltr' : 'rtl' }}">{{ $mealTime12($window['start']) }}</bdi></span>
     <span class="meal-progress" aria-hidden="true" @unless($mealOpen) hidden @endunless><span></span></span>
-    <span class="meal-cta">{{ $mealOpen ? ($mealEn ? 'Order now' : 'اطلب الآن') : ($mealEn ? 'Browse meals' : 'تصفّح الوجبات') }}</span>
 </a>
 @endforeach
 </div>
@@ -58,9 +54,4 @@
 <script>
 window.TishMealSchedule = {{ \Illuminate\Support\Js::from($mealClient) }};
 </script>
-<script src="{{ asset('assets/js/customer-menu/meal-schedules.js') }}?v=20261203weekly1" defer></script>
-
-
-{{-- TISH-MEAL-NAV-V493 --}}
-
-
+<script src="{{ asset('assets/js/customer-menu/meal-schedules.js') }}?v=20261227strip1" defer></script>

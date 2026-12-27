@@ -47,7 +47,8 @@ html body.tish-paper
 
     overflow:hidden!important;
 
-    background:transparent!important;
+    background:#a90f09 url('/assets/tish-paper/light-1/background.webp') center/350px!important;
+    background-blend-mode:multiply!important;
 
     -webkit-mask:
         url('/assets/tish-paper/light-1/product-disc.webp')
@@ -67,10 +68,10 @@ html body.tish-paper
 .tish-circle-image img.tish-circle-photo {
 
     position:absolute!important;
-    inset:0!important;
+    inset:-7.5% auto auto 8%!important;
 
-    width:100%!important;
-    height:100%!important;
+    width:84%!important;
+    height:84%!important;
 
     min-width:0!important;
     min-height:0!important;
@@ -81,16 +82,16 @@ html body.tish-paper
     object-fit:cover!important;
     object-position:center!important;
 
-    transform-origin:center center!important;
-
-    transform:
-        translateY(-13%)
-        scale(1.02)!important;
+    transform:none!important;
 
     background:transparent!important;
 
-    -webkit-mask:none!important;
-    mask:none!important;
+    /* In every picture the food ends above 83% of the height, so at this size the whole dish
+       stands above its name. Only the empty red margin of the photo melts into the paper. */
+    -webkit-mask:linear-gradient(#000 85%,transparent 98%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important;
+    -webkit-mask-composite:source-in!important;
+    mask:linear-gradient(#000 85%,transparent 98%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important;
+    mask-composite:intersect!important;
 
     mix-blend-mode:normal!important;
 
@@ -122,6 +123,8 @@ html body.tish-paper
 .tish-circle-image img.tish-photo-cutout {
 
     object-fit:contain!important;
+    -webkit-mask:none!important;
+    mask:none!important;
 
     width:80%!important;
     height:49%!important;
@@ -130,3 +133,6 @@ html body.tish-paper
 
     transform:none!important;
 }
+
+html body.tish-paper .tish-circle-card[data-id] .tish-circle-info{top:66%!important;height:15%!important;justify-content:flex-end!important}
+html body.tish-paper .tish-circle-card[data-id] .tish-circle-add{top:82%!important;bottom:auto!important;height:max(32px,12%)!important}

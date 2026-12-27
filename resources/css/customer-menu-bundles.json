@@ -22,7 +22,7 @@
             "tish-red-paper-v1.css",
             "view-home-4.css"
         ],
-        "version": "4e1ec28650c3"
+        "version": "0029348c1127"
     },
     "base": {
         "files": [
@@ -40,13 +40,13 @@
             "tish-fonts-v1.css",
             "view-base-2.css"
         ],
-        "version": "3d005845bd95"
+        "version": "87ba482c2bfb"
     },
     "base-2": {
         "files": [
             "view-base-3.css"
         ],
-        "version": "3a909bd5b055"
+        "version": "86c9d9a8c633"
     },
     "order-alert": {
         "files": [
@@ -60,14 +60,14 @@
         "files": [
             "view-meals.css"
         ],
-        "version": "0ae2a7984b25"
+        "version": "41f6de71bc07"
     },
     "category-bar": {
         "view": "partials/category-bar",
         "files": [
             "view-category-bar.css"
         ],
-        "version": "2f288f0e79e8"
+        "version": "2a607bd97250"
     },
     "bottom-nav": {
         "view": "partials/bottom-nav",
@@ -81,7 +81,7 @@
         "files": [
             "view-visitor-push.css"
         ],
-        "version": "42e5eeaba193"
+        "version": "9f7fa0b9ac47"
     },
     "install": {
         "view": "partials/pwa-install",
@@ -95,7 +95,7 @@
         "files": [
             "view-builder.css"
         ],
-        "version": "b69e8bb6dbc1"
+        "version": "850900293884"
     },
     "meal-builder": {
         "view": "partials/live-meal-builder",
@@ -130,13 +130,13 @@
         "files": [
             "view-support.css"
         ],
-        "version": "cd401c76beb0"
+        "version": "6d5811255ef3"
     },
     "home-2": {
         "files": [
             "view-home-5.css"
         ],
-        "version": "4482be312b43"
+        "version": "cdfd7e812321"
     },
     "menu": {
         "files": [
@@ -155,20 +155,20 @@
             "tish-red-paper-v1.css",
             "view-menu-4.css"
         ],
-        "version": "70ed0b108ec5"
+        "version": "378835a2eeed"
     },
     "menu-2": {
         "files": [
             "view-menu-5.css"
         ],
-        "version": "935a73ac0695"
+        "version": "5c2d41641300"
     },
     "item": {
         "files": [
             "tish-category-v5056.css",
             "view-item.css"
         ],
-        "version": "0f3b57988056"
+        "version": "80ea95c349ee"
     },
     "item-classic": {
         "files": [
@@ -181,7 +181,7 @@
             "view-item-classic-2.css",
             "tish-smart-meal-v5050.css"
         ],
-        "version": "046ee1973968"
+        "version": "40e5f679e03a"
     },
     "item-classic-2": {
         "files": [
@@ -208,7 +208,7 @@
             "tish-smart-cart-v5069.css",
             "view-cart-page-2.css"
         ],
-        "version": "abefd7962004"
+        "version": "e414d85e4145"
     },
     "checkout": {
         "files": [
@@ -227,7 +227,7 @@
             "tish-red-paper-v1.css",
             "view-favorites.css"
         ],
-        "version": "5fefef7c611f"
+        "version": "ca4a368fca77"
     },
     "my-orders": {
         "files": [
@@ -240,7 +240,7 @@
             "tish-orders-paper-touchup.css",
             "tish-fonts-v1.css"
         ],
-        "version": "2aae9c881581"
+        "version": "af7ea480b0e3"
     },
     "track": {
         "files": [
@@ -249,7 +249,7 @@
             "tish-fonts-v1.css",
             "view-track-2.css"
         ],
-        "version": "45a6869b0850"
+        "version": "fa82d656ecd9"
     },
     "branches": {
         "files": [
@@ -261,6 +261,6 @@
         "files": [
             "view-season.css"
         ],
-        "version": "b9152485f8f2"
+        "version": "cfd6173d0cc2"
     }
 }

@@ -35,7 +35,7 @@ body.tish-paper .reference-logo-square{display:grid!important;place-items:center
 body.tish-paper .reference-logo-square .reference-client-logo{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0}
 body.tish-paper .reference-branch{color:var(--tish-paper-ink);font-size:.84rem;white-space:normal;line-height:1.35;font-weight:900}
 body.tish-paper .reference-actions{gap:7px;align-items:center}
-body.tish-paper :is(.icon-btn,.filter-square,.page-back,.close-btn,.back){background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;color:var(--tish-paper-red)!important;border:0!important;border-radius:50%!important;box-shadow:0 5px 10px #3827181c!important;width:49px;height:49px;min-width:44px;display:inline-grid;place-items:center}
+body.tish-paper :is(.icon-btn,.filter-square,.page-back,.close-btn,.back){background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;color:var(--tish-paper-red)!important;border:0!important;border-radius:50%!important;box-shadow:none!important;filter:drop-shadow(0 3px 3px #3827182b);width:49px;height:49px;min-width:44px;display:inline-grid;place-items:center}
 body.tish-paper .reference-actions .icon-btn{width:47px;height:47px}
 body.tish-paper .badge,body.tish-paper .nav-badge{background:var(--tish-paper-red)!important;color:white!important;border:2px solid #fff4e6!important;border-radius:100px!important;font-weight:900;box-shadow:0 2px 4px #2a0a0826}
 body.tish-paper .cm-language-switch{border:0!important;border-radius:5px!important;background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;box-shadow:none!important;color:var(--tish-paper-ink)!important;padding:12px 18px;min-height:43px;font-weight:900}
@@ -60,7 +60,7 @@ body.tish-paper .reference-section{margin-top:23px}
 body.tish-paper .reference-section-head{gap:8px;align-items:center;margin-bottom:14px}
 body.tish-paper .reference-section-head h2,body.tish-paper .section-title h2{color:var(--tish-paper-ink);font-size:clamp(1.3rem,4.8vw,1.85rem);font-weight:900;line-height:1.4}
 body.tish-paper .reference-section-head p{color:var(--tish-paper-muted);font-size:.82rem;margin-top:0}
-body.tish-paper .reference-see-all{border:0!important;box-shadow:0 5px 6px #41231f1e;background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;color:var(--tish-paper-red)!important;border-radius:0!important;padding:14px 22px;min-height:49px;font-weight:900}
+body.tish-paper .reference-see-all{border:0!important;box-shadow:none;filter:drop-shadow(0 3px 3px #41231f24);background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;color:var(--tish-paper-red)!important;border-radius:0!important;padding:14px 22px;min-height:49px;font-weight:900}
 body.tish-paper .categories{align-items:start;gap:7px;scrollbar-width:none;padding:12px 2px 12px;scroll-snap-type:x mandatory}
 body.tish-paper .categories::-webkit-scrollbar{display:none}
 body.tish-paper .cat{background:none!important;border:0!important;box-shadow:none!important;width:94px;min-width:94px;min-height:123px;padding:3px 2px;display:flex;align-items:center;flex-direction:column;gap:4px;color:var(--tish-paper-ink)!important}
@@ -86,7 +86,7 @@ body.tish-paper .product-media img{position:relative;width:100%;height:100%;padd
 body.tish-paper .product-status,body.tish-paper .product-ribbon{position:absolute;z-index:3;top:8px;right:0;left:auto;min-width:53px;display:inline-flex;justify-content:center;align-items:center;white-space:nowrap;padding:6px 11px!important;border:0!important;border-radius:0!important;background:url('../../tish-paper/light-1/availability-green.webp') center/100% 100% no-repeat!important;box-shadow:none!important;color:#f5ffed!important;font-size:.6rem!important;font-weight:900}
 body.tish-paper .product-status.is-unavailable{background-image:url('../../tish-paper/light-1/price-ticket.webp')!important}
 body.tish-paper .product-ribbon{background-image:url('../../tish-paper/light-1/price-ticket.webp')!important}
-body.tish-paper .product .fav{position:absolute;z-index:5;left:2%;top:10%;display:grid;place-items:center;width:45px!important;height:45px!important;min-width:44px;min-height:44px;background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;border:0!important;border-radius:50%!important;box-shadow:none!important;color:var(--tish-paper-red)!important;font-size:1rem}
+body.tish-paper .product .fav{position:absolute;z-index:5;left:2%;top:10%;display:grid;place-items:center;width:45px!important;height:45px!important;min-width:44px;min-height:44px;background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;border:0!important;border-radius:50%!important;box-shadow:none!important;color:var(--tish-paper-red)!important;font-size:1rem}
 body.tish-paper .product-body{display:flex;flex-direction:column;flex:1;gap:3px;padding:2px 9px 12px!important;background:transparent!important;border:0!important;box-shadow:none!important;min-height:0}
 body.tish-paper .product-copy{text-align:center;color:var(--tish-paper-ink)!important}
 body.tish-paper .product h3{font-size:clamp(.86rem,3vw,1.02rem)!important;font-weight:900;line-height:1.35;min-height:2.7em;margin:0 auto}
@@ -115,7 +115,7 @@ body.tish-paper .fav-row .row-copy{grid-area:copy;display:flex;flex-direction:co
 body.tish-paper .fav-row .row-copy strong{font-size:1rem;font-weight:900;line-height:1.35}
 body.tish-paper .fav-row .row-copy small{color:#fff4e6!important;font-size:1rem;font-weight:900;display:inline-grid;place-items:center;align-self:flex-start;min-width:95px;min-height:40px;padding:6px 16px;background:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat}
 body.tish-paper .fav-row .row-actions{grid-area:actions;justify-content:flex-start;display:flex;gap:6px;align-self:start}
-body.tish-paper .fav-row .row-actions :is(a,button){display:grid;place-items:center;min-width:44px;width:44px;height:44px;background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;border:0!important;color:var(--tish-paper-red)!important;font-size:1rem}
+body.tish-paper .fav-row .row-actions :is(a,button){display:grid;place-items:center;min-width:44px;width:44px;height:44px;background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;border:0!important;color:var(--tish-paper-red)!important;font-size:1rem}
 body.tish-paper .empty{margin:20px auto;padding:65px 18px!important;max-width:500px;background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;color:var(--tish-paper-ink);text-align:center;font-weight:900}
 body.tish-paper .empty a{display:inline-grid;place-items:center;padding:12px 24px;margin-top:14px;min-height:44px;background:url('../../tish-paper/light-1/price-ticket.webp') center/100% 100% no-repeat;color:white!important}
 /* Cart: no fake quantity or pricing; existing CM engine updates all totals. */
@@ -125,7 +125,7 @@ body.tish-paper .cart-thumb{border-radius:50%!important;background:url('../../ti
 body.tish-paper .cart-thumb img{width:100%;height:100%;object-fit:contain!important;background:transparent!important;border:0!important}
 body.tish-paper .row-copy strong{font-weight:900}
 body.tish-paper .cart-row .row-copy small{color:var(--tish-paper-red)!important;font-weight:900}
-body.tish-paper .row-actions :is(button,a){display:grid;place-items:center;width:44px;min-width:44px;height:44px;border-radius:50%!important;border:0!important;background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;color:var(--tish-paper-red)!important}
+body.tish-paper .row-actions :is(button,a){display:grid;place-items:center;width:44px;min-width:44px;height:44px;border-radius:50%!important;border:0!important;background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;color:var(--tish-paper-red)!important}
 body.tish-paper #cartItems .empty::before{content:'';display:block;width:118px;height:118px;margin:-10px auto 16px;background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat}
 body.tish-paper .order-summary{border:0!important;border-radius:0!important;background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;box-shadow:0 6px 10px #51332125!important;padding:25px 22px;margin-top:18px}
 body.tish-paper .summary-row{border-bottom:1px dashed #b6a28d;padding-bottom:12px}
@@ -143,7 +143,7 @@ body.tish-paper.cm-my-orders .brand b,body.tish-paper.tish-paper-track .brand b{
 body.tish-paper.cm-my-orders .titleRow h1{font-size:clamp(2rem,6.8vw,2.7rem);font-weight:900;margin-bottom:5px}
 body.tish-paper.cm-my-orders .titleRow p{font-size:1rem;color:var(--tish-paper-muted)}
 body.tish-paper.cm-my-orders .order{display:flex;gap:11px;border:0!important;border-radius:0!important;box-shadow:0 7px 8px #5436222c!important;background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;padding:24px 16px!important;min-height:130px}
-body.tish-paper.cm-my-orders .orderIcon{width:52px;height:52px;border-radius:50%;background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;color:var(--tish-paper-red)!important;font-size:1.65rem}
+body.tish-paper.cm-my-orders .orderIcon{width:52px;height:52px;border-radius:50%;background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;color:var(--tish-paper-red)!important;font-size:1.65rem}
 body.tish-paper.cm-my-orders .orderInfo strong{font-weight:900;color:var(--tish-paper-ink);font-size:1rem}
 body.tish-paper.cm-my-orders .orderStatus[data-state="ready"],body.tish-paper.cm-my-orders .orderStatus[data-state="completed"]{display:inline-block;max-width:max-content;background:url('../../tish-paper/light-1/availability-green.webp') center/100% 100% no-repeat;color:white!important;padding:5px 16px;font-weight:900}
 body.tish-paper.cm-my-orders .arrow{color:var(--tish-paper-red)!important;background:none!important;border:0!important}
@@ -155,12 +155,12 @@ body.tish-paper.tish-paper-track .eyebrow{font-size:1.02rem;color:var(--tish-pap
 body.tish-paper.tish-paper-track .orderHead h1{font-size:clamp(1.45rem,5.2vw,2.15rem);font-weight:900;overflow-wrap:anywhere;direction:ltr;text-align:right}
 body.tish-paper.tish-paper-track .status{background:url('../../tish-paper/light-1/availability-green.webp') center/100% 100% no-repeat!important;border-radius:0!important;padding:12px 22px;color:#fff!important;font-weight:900;white-space:normal}
 body.tish-paper.tish-paper-track .statusDot{background:#fff}
-body.tish-paper.tish-paper-track .progressItem .dot{background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;border:0!important;color:var(--tish-paper-red)!important;width:52px;height:52px}
+body.tish-paper.tish-paper-track .progressItem .dot{background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;border:0!important;color:var(--tish-paper-red)!important;width:52px;height:52px}
 body.tish-paper.tish-paper-track .progressItem.on .dot{background:url('../../tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat!important;color:#fff!important}
 body.tish-paper.tish-paper-track .progressItem{font-size:.7rem;color:var(--tish-paper-ink);font-weight:900}
 body.tish-paper.tish-paper-track .progressLine::before{background:var(--tish-paper-ink);height:2px;top:25px}
 body.tish-paper.tish-paper-track .paymentSummary{border:0!important;border-radius:0!important;background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;box-shadow:0 6px 7px #573b2326!important;padding:18px 16px}
-body.tish-paper.tish-paper-track .paymentSummaryIcon{background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;color:var(--tish-paper-red)}
+body.tish-paper.tish-paper-track .paymentSummaryIcon{background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat;color:var(--tish-paper-red)}
 body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{background:#257d35 url('../../tish-paper/light-1/availability-green.webp') center/100% 100% no-repeat!important;background-blend-mode:screen;color:#fff!important;border-radius:0;clip-path:polygon(1% 7%,15% 2%,33% 5%,51% 0,72% 4%,98% 2%,100% 28%,98% 54%,100% 94%,76% 98%,53% 95%,29% 100%,1% 96%,2% 65%,0 39%)}
 body.tish-paper.tish-paper-track #paymentBadge:not([data-payment-state="paid"]){background:#eadcca;color:#6b3c19}
 body.tish-paper.tish-paper-track .notice.show,body.tish-paper.tish-paper-track .customer-status-alert.show{border-radius:0;background:#f7d6d0;color:#922017}

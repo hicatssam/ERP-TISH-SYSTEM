@@ -100,7 +100,7 @@ body.tish-paper.tish-cart-page #cartItems .cart-row .row-actions{
 body.tish-paper.tish-cart-page #cartItems .row-actions button{
  flex:0 0 auto!important;display:grid!important;place-items:center!important;
  width:38px!important;min-width:38px!important;height:38px!important;
- background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
+ background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  border:0!important;border-radius:0!important;
  color:var(--tish-paper-ink)!important;font-size:1.07rem!important;font-weight:900!important;
  box-shadow:none!important

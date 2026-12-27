@@ -314,7 +314,7 @@ body.tish-paper.reference-home #featuredSection .tish-featured-fav{
   margin:0!important;
   border:0!important;
   border-radius:0!important;
-  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
   color:#30241d!important;
   font-size:1.25rem!important;
   box-shadow:none!important;
@@ -363,7 +363,7 @@ body.tish-paper.reference-home #featuredSection .cm-showcase-nav{
   padding:0!important;
   border:0!important;
   border-radius:0!important;
-  background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
+  background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
   color:#ae2519!important;
   font-size:1.09rem!important;
   box-shadow:none!important;
@@ -483,3 +483,6 @@ body.tish-paper.reference-home #featuredSection .cm-featured-empty{
     transition:none!important;
   }
 }
+
+/* The dishes at the sides run off softly instead of being cut by a straight line. */
+@media(min-width:701px){body.tish-paper.reference-home #featuredGrid{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}

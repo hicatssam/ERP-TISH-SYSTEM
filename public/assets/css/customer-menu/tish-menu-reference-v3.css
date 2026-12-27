@@ -234,7 +234,7 @@ body.tish-paper.reference-home .catalog-section .grid .fav{
  position:absolute!important;left:2%!important;top:9%!important;right:auto!important;
  display:grid!important;place-items:center!important;z-index:6!important;
  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;
- background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat!important;
+ background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat!important;
  color:var(--tish-paper-ink)!important;font-size:1rem!important;
  border:0!important;border-radius:0!important;box-shadow:none!important
 }
