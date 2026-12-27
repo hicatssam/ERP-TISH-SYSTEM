@@ -11,8 +11,8 @@ const read = file => readFileSync(resolve(__dirname, '../../public/assets/js/cus
 /* The basket page's own script, with items named by their key and a reason (or '') for each. */
 function basket(reasons) {
   const nodes = {}, rows = Object.keys(reasons).map(key => ({ key, product_id: key, name: key, price: 5, quantity: 1 }));
-  const node = id => nodes[id] ??= { draws: 0, set innerHTML(html) { this.html = html; this.draws++; }, addEventListener(type, run) { this[type] = run; } };
-  const window = { location: { href: '' }, TishMenuData: { cart: { productsUrl: '/products', checkoutUrl: '/checkout' } }, CustomerMenu: {
+  const node = id => nodes[id] ??= { draws: 0, set innerHTML(html) { this.html = html; this.draws++; }, addEventListener(type, run) { this[type] = run; }, querySelector: () => ({}) };
+  const window = { location: { href: '' }, TishMenuData: { cart: { productsUrl: '/products', checkoutUrl: '/checkout', suggest: { sections: {}, withheld: {} } } }, CustomerMenu: {
     cartRows: () => rows, cartTotal: () => 0, product: id => id, blockedReason: id => reasons[id],
     blockedRows: () => rows.filter(row => reasons[row.product_id]), esc: String, money: String,
   } };

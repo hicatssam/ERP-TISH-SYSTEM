@@ -11,6 +11,8 @@
     </a>
 </div>
 
+@include('restaurant.menu.partials.opening-hours')
+
 @php
     $periodLabels = ['breakfast'=>'الفطور','lunch'=>'الغداء'];
     $periodOptions = [''=>'بدون قيد زمني','breakfast'=>'الفطور','lunch'=>'الغداء'];

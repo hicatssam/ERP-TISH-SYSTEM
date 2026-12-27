@@ -35,9 +35,15 @@
 </nav>
 
 <main class="menu-area">
+ @include('customer-menu.partials.hours', ['closedOnly' => true])
+ <div class="cart-again" id="cartAgain" role="status" hidden></div>
  <div class="shell">
   <div class="tish-cart-items-heading" id="cartItemsHeading" hidden><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><h2>منتجات السلة</h2><a class="tc79-browse" href="{{ route('customer-menu.products', $location->code) }}"><i class="fa-solid fa-utensils" aria-hidden="true"></i>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Continue browsing' : 'كمّل تسوقك' }}</a></div>
   <div id="cartItems" aria-live="polite"></div>
+  <section class="cart-suggest" id="cartSuggest" aria-labelledby="cartSuggestTitle" hidden>
+   <h2 id="cartSuggestTitle">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Goes well with it' : 'بدك شي معه؟' }}</h2>
+   <div></div>
+  </section>
 
   <div class="order-summary" aria-label="ملخص سلة الطلب">
    <div class="summary-row"><span>عدد الأصناف</span><span id="itemCount">0</span></div>
@@ -55,6 +61,9 @@
 
 @include('customer-menu.partials.js', ['script' => 'view-cart', 'pageKey' => 'cart', 'pageData' => [
     'productsUrl' => route('customer-menu.products', $location->code),
+    'productUrl' => route('customer-menu.product.show', [$location->code, 0], false),
+    'again' => $again,
+    'suggest' => $suggest,
     'checkoutUrl' => route('customer-menu.checkout', $location->code),
 ]])
 

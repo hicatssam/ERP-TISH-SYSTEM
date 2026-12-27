@@ -2,6 +2,7 @@ const root=document.querySelector('#orders');
 const menuT = text => window.CustomerMenuI18n.t(text);
 const menuF = (key, values) => window.CustomerMenuI18n.format(key, values);
 const locationCode=window.TishMenuData.myOrders.location;
+const cartUrl=window.TishMenuData.myOrders.cartUrl;
 const menuUrl=window.TishMenuData.myOrders.menuUrl;
 const ordersKey='customer_menu_orders';
 function esc(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
@@ -34,6 +35,7 @@ rows=rows
 
 root.innerHTML=rows.length?rows.map((item,index)=>{
     const state=String(item.state||'received').toLowerCase();
+    const token=/\/menu\/track\/([A-Za-z0-9_-]{20,80})/.exec(item.url)?.[1];
     const status=menuT(item.status_label||fallbackLabels[state]||'جاري تحديث الحالة');
     return `<a class="order" href="${esc(localUrl(item.url))}" data-order-index="${index}" data-state="${esc(state)}">
         <span class="orderIcon" aria-hidden="true"><i class="fa-solid fa-receipt" aria-hidden="true"></i><i class="fa-solid fa-check" aria-hidden="true"></i></span>
@@ -43,7 +45,7 @@ root.innerHTML=rows.length?rows.map((item,index)=>{
             <small class="orderHint">${esc(menuT('اضغط لعرض التفاصيل وتتبع الحالة'))}</small>
         </span>
         <span class="arrow tish-paper-order-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-left"></i></span>
-    </a>`;
+    </a>${token?`<a class="orderAgain" href="${esc(cartUrl)}?again=${token}"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> ${esc(menuT('اطلبها مرة ثانية'))}</a>`:''}`;
 }).join(''):`<div class="empty"><div class="emptyIcon" aria-hidden="true"><i class="fa-solid fa-receipt"></i></div><h2>لا توجد طلبات بعد</h2><p>بعد إرسال أول طلب سيظهر هنا تلقائيًا.</p><a class="primary" href="${menuUrl}">ابدأ طلبًا جديدًا</a></div>`;
 
 let refreshingStatuses = false;

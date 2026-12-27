@@ -1049,6 +1049,7 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
         CM.pushOrder({
             order_id: data.order_id || null,
             order_number: data.order_number,
+            items: CM.cartRows().map(row => (row.quantity > 1 ? row.quantity + ' × ' : '') + row.name).join('، ').slice(0, 120),
             location: CM.LOCATION_CODE,
             url: data.track_url,
             status_url: data.status_url || null,

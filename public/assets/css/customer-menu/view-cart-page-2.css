@@ -301,3 +301,23 @@ html[lang^="en"] body.tish-paper.tish-cart-page.tish-cart-v5069 .tc69-dock #cart
  -webkit-text-fill-color:currentColor!important;
  }
 }
+
+/* An earlier order put back, and what goes with the basket */
+html body.tish-cart-page .cart-again{width:min(680px,calc(100% - 32px));margin:0 auto 12px;padding:10px 14px;border:1px solid #d4b99199;border-radius:8px;background:#fff8ec;color:#40291b;font-size:14px;line-height:1.7;box-sizing:border-box}
+html body.tish-cart-page .cart-again[hidden],html body.tish-cart-page .cart-suggest[hidden]{display:none!important}
+html body.tish-cart-page .cart-again ul{margin:4px 0 0;padding-inline-start:18px}
+html body.tish-cart-page .cart-again a{color:#ad190f;font-weight:700}
+html body.tish-cart-page .cart-suggest{min-width:0;margin:14px 0}
+html body.tish-cart-page .cart-suggest h2{margin:0 3px 8px;color:#40291b;font-size:16px;font-weight:800;line-height:1.5;text-align:start}
+html body.tish-cart-page .cart-suggest>div{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}
+html body.tish-cart-page .cart-suggest button{position:relative;display:grid;flex:0 0 116px;justify-items:center;align-content:start;gap:3px;padding:9px 8px 10px;border:1px solid #d4b99199;border-radius:8px;background:#fff8ec;color:#40291b;font:inherit;font-size:13px;line-height:1.4;cursor:pointer}
+html body.tish-cart-page .cart-suggest button strong{overflow-wrap:anywhere}
+html body.tish-cart-page .cart-suggest button>span:not(.cart-suggest-photo){color:#ad190f;font-weight:700}
+html body.tish-cart-page .cart-suggest-photo{display:block;width:72px;height:72px;overflow:hidden;border-radius:50%}
+html body.tish-cart-page .cart-suggest-photo img{display:block;width:100%;height:100%;object-fit:contain}
+html body.tish-cart-page .cart-suggest b{position:absolute;top:6px;inset-inline-end:6px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ad190f;color:#fff4df;font-size:18px;line-height:1}
+@media(min-width:960px){
+ html body.tish-cart-v5069.tish-cart-page .shell>.cart-suggest{grid-column:1;grid-row:3;margin:0}
+ html body.tish-cart-v5069.tish-cart-page .menu-area>.shell:has(>.cart-suggest:not([hidden])){grid-template-rows:auto auto 1fr!important}
+ html body.tish-cart-v5069.tish-cart-page .shell:has(>.cart-suggest:not([hidden]))>.tc69-dock:not([hidden]){grid-row:2/span 2!important}
+}

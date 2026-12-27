@@ -46,7 +46,7 @@
         "files": [
             "view-base-3.css"
         ],
-        "version": "e2c889aeced5"
+        "version": "3a909bd5b055"
     },
     "order-alert": {
         "files": [
@@ -136,7 +136,7 @@
         "files": [
             "view-home-5.css"
         ],
-        "version": "935a73ac0695"
+        "version": "4482be312b43"
     },
     "menu": {
         "files": [
@@ -208,7 +208,7 @@
             "tish-smart-cart-v5069.css",
             "view-cart-page-2.css"
         ],
-        "version": "aa19b3126b86"
+        "version": "abefd7962004"
     },
     "checkout": {
         "files": [
@@ -240,7 +240,7 @@
             "tish-orders-paper-touchup.css",
             "tish-fonts-v1.css"
         ],
-        "version": "1c8e307dd7ee"
+        "version": "2aae9c881581"
     },
     "track": {
         "files": [

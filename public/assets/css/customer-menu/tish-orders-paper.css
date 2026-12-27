@@ -109,3 +109,6 @@ body.tish-paper.cm-my-orders .emptyIcon {
   font-size:1.45rem;
   background:url('../../tish-paper/light-1/favorite-disc.webp') center/100% 100% no-repeat;
 }
+
+/* Order it again, right under its card */
+body.tish-paper.cm-my-orders .orderAgain{display:inline-flex;align-items:center;justify-content:center;gap:8px;justify-self:center;align-self:center;min-height:44px;margin:-6px auto 10px;padding:0 20px;border-radius:99px;background:#ad190f;color:#fff4df;font-size:15px;font-weight:800;text-decoration:none}

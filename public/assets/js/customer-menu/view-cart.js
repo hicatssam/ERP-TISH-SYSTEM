@@ -45,10 +45,39 @@ const CM = window.CustomerMenu;
     document.getElementById('cartItemsHeading').hidden = !rows.length;
     document.getElementById('itemCount').textContent = rows.reduce((s, r) => s + Number(r.quantity), 0);
     document.getElementById('cartTotal').textContent = CM.money(CM.cartTotal());
+    renderSuggestions(rows);
     document.getElementById('checkoutStart').disabled = !rows.length || CM.blockedRows().length > 0;
 }
 
+/* What goes with the basket, by the manager's rules. A section the customer
+ * already chose from is not offered again, and only items that need no choices. */
+function renderSuggestions(rows) {
+    const { sections, withheld } = window.TishMenuData.cart.suggest;
+    const inCart = new Set(rows.map(row => String(row.product_id)));
+    const chosen = new Set([...inCart].map(id => CM.product(id)?.category));
+    const groups = new Map();
+    for (const id of inCart) for (const section of sections[id] || []) {
+        if (chosen.has(String(section))) continue;
+        const group = groups.get(section) || groups.set(section, new Set()).get(section);
+        for (const p of CM.PRODUCTS) {
+            if (p.category === String(section) && !CM.blockedReason(p) && !(withheld[id] || []).includes(Number(p.id))
+                && !p.requiresChoices && !p.isVariantProduct
+                && !p.modifierGroups.some(g => g.required || Number(g.min) > 0 || (g.modifiers || []).some(m => m.is_default))) group.add(p);
+        }
+    }
+    // One from each section in turn, so drinks are not pushed out by a long list of sides.
+    const lists = [...groups.values()].map(group => [...group]), offered = [];
+    for (let i = 0; offered.length < 6 && lists.some(list => i < list.length); i++) {
+        for (const list of lists) if (list[i] && offered.length < 6 && !offered.includes(list[i])) offered.push(list[i]);
+    }
+    const box = document.getElementById('cartSuggest');
+    box.hidden = !offered.length;
+    box.querySelector('div').innerHTML = offered.map(p => `<button type="button" data-suggest="${CM.esc(p.id)}">
+        <span class="cart-suggest-photo">${CM.image(p)}</span><strong>${CM.esc(p.name)}</strong><span>${CM.money(p.price)}</span><b aria-hidden="true">+</b></button>`).join('');
+}
+
 document.addEventListener('click', e => {
+    const more = e.target.closest('[data-suggest]'); if (more) { CM.addToCart(more.dataset.suggest); renderCart(); return; }
     const inc = e.target.closest('[data-inc]'); if (inc) { CM.changeCart(inc.dataset.inc, 1); renderCart(); return; }
     const dec = e.target.closest('[data-dec]'); if (dec) { CM.changeCart(dec.dataset.dec, -1); renderCart(); return; }
     const rm = e.target.closest('[data-remove]'); if (rm) { CM.removeFromCart(rm.dataset.remove); renderCart(); return; }
@@ -58,6 +87,24 @@ document.getElementById('checkoutStart').addEventListener('click', () => {
     if (!CM.cartRows().length || CM.blockedRows().length) return;
     window.location.href = window.TishMenuData.cart.checkoutUrl;
 });
+
+// "Order again": the address is cleaned first, so refreshing the page does not repeat it.
+const again = window.TishMenuData.cart.again;
+if (again) {
+    const address = new URL(window.location.href);
+    address.searchParams.delete('again');
+    window.history.replaceState(null, '', address);
+    const english = document.documentElement.lang.startsWith('en');
+    const { added, missed } = CM.orderAgain(again);
+    const box = document.getElementById('cartAgain');
+    box.hidden = false;
+    box.innerHTML = `<strong>${added
+        ? (english ? 'Your earlier order is in the basket, at today\u2019s prices.' : 'رجّعنا طلبك السابق للسلة، بأسعار اليوم.')
+        : (english ? 'Nothing from that order can be ordered right now.' : 'أصناف طلبك السابق مش متوفرة هلا.')}</strong>`
+        + (missed.length ? `<ul>${missed.map(row => `<li>${CM.esc(row.name)}: ${row.reason || row.id === null
+            ? CM.esc(row.reason || (english ? 'no longer on the menu' : 'ما عاد موجود بالمنيو'))
+            : `<a href="${CM.esc(window.TishMenuData.cart.productUrl.replace(/0$/, row.id))}">${english ? 'its options changed, choose again' : 'تغيّرت خياراته، اختاره من جديد'}</a>`}</li>`).join('')}</ul>` : '');
+}
 
 renderCart();
 // A meal time that starts or ends while the page is open changes the basket at once.

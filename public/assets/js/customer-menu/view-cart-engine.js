@@ -901,6 +901,26 @@ window.CustomerMenu = (function () {
         return true;
     }
 
+    /**
+     * Put an earlier order's lines in the basket at today's prices. A line that
+     * cannot be ordered exactly as it was is left out and reported, never
+     * guessed. Doing it twice does not double anything.
+     */
+    function orderAgain(lines) {
+        const staged = {}, missed = [];
+        for (const line of lines) {
+            if (stageMealLine(staged, line.id, line.quantity, line.options)) continue;
+            const p = product(line.id);
+            missed.push({ id: p ? p.id : null, name: p?.name || line.name, reason: blockedReason(p) });
+        }
+        for (const [key, row] of Object.entries(staged)) {
+            row.quantity = Math.max(row.quantity, Number(cart[key]?.quantity || 0));
+            cart[key] = row;
+        }
+        if (Object.keys(staged).length) saveCart();
+        return { added: Object.keys(staged).length, missed };
+    }
+
     function addToCart(id, qty = 1, options = {}) {
         const p = product(id);
         if (!p || !p.available || mealUnavailable(p)) {
@@ -1102,7 +1122,7 @@ window.CustomerMenu = (function () {
         blockedReason,
         blockedRows: () => cartRows().filter(row => blockedReason(product(row.product_id))),
         esc, money, product, image, toast, addedToast,
-        cartRows, cartCount, cartTotal, addToCart, addMealToCart, changeCart, removeFromCart, clearCart,
+        cartRows, cartCount, cartTotal, addToCart, addMealToCart, orderAgain, changeCart, removeFromCart, clearCart,
         isFavorite, toggleFavorite, favorites: () => favorites.slice(),
         ordersHistory, pushOrder, checkoutToken, selectedTable,
         syncBadges,

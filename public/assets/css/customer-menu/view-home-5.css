@@ -149,3 +149,11 @@
         z-index:9!important;
     }
 }
+
+/* The returning customer's last order */
+html body.tish-paper .tish-last-order{display:flex;align-items:center;gap:12px;min-height:56px;margin:0 0 14px;padding:9px 14px;border:1px solid #d4b99199;border-radius:10px;background:#fff8ec;color:#40291b;text-decoration:none}
+html body.tish-paper .tish-last-order[hidden]{display:none}
+html body.tish-paper .tish-last-order i{flex:none;color:#ad190f;font-size:20px}
+html body.tish-paper .tish-last-order span{display:grid;min-width:0;text-align:start}
+html body.tish-paper .tish-last-order strong{font-size:15px;line-height:1.5}
+html body.tish-paper .tish-last-order small{overflow:hidden;color:#60442d;font-size:13px;line-height:1.5;text-overflow:ellipsis;white-space:nowrap}

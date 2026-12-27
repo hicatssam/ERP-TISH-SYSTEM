@@ -29,6 +29,7 @@
 @include('customer-menu.partials.nav-badge-sync')
 @include('customer-menu.partials.js', ['script' => 'view-my-orders', 'pageKey' => 'myOrders', 'pageData' => [
     'location' => $location->code,
+    'cartUrl' => route('customer-menu.cart',$location->code),
     'menuUrl' => route('customer-menu.show',$location->code),
 ]])
 

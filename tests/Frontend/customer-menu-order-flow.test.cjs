@@ -39,12 +39,12 @@ function cart(blocked = false, saved = {}, table = null, motion = false) {
     const source = fs.readFileSync(path.join(root, 'public/assets/js/customer-menu/view-cart-engine.js'), 'utf8');
     const engine = {products, english: false, mealStatus: {}, mealStatusUrl: '/menu/B01/meal-schedules', location: 'B01',
         table, leaveTable: false, currency: '₪', webpProducts: {}};
-    const context = {performance, window: {TishMenuData: {engine}}, document: {body: {classList: bodyClassList}, addEventListener() {}, dispatchEvent() {},
+    const context = {performance, window: {TishMenuData: {engine}}, document: {documentElement: {lang: 'ar'}, body: {classList: bodyClassList}, addEventListener() {}, dispatchEvent() {},
         querySelectorAll() { return []; }, querySelector(selector) { return selector === 'main.menu-area' ? {classList: menuClassList} : null; },
         getElementById(id) { return nodes[id] || null; }},
         localStorage: {getItem(k) {return values.get(k) || null;}, setItem(k, v) {if(blocked) throw Error('blocked'); values.set(k, v);}},
         sessionStorage: {getItem(k) {return values.get(k) || null;}, setItem(k, v) {values.set(k, v);}, removeItem(k) {values.delete(k);}},
-        CustomEvent: class {}, setTimeout, clearTimeout};
+        CustomEvent: class {}, setTimeout, clearTimeout, console: {...console, warn() {}}};
     vm.runInNewContext(source, context);
     const customerMenu = context.window.CustomerMenu;
     customerMenu.__testNodes = nodes;
@@ -89,6 +89,18 @@ test('cart quantity stops at the server limit and can be removed', () => {
     const key = cm.cartRows()[0].key;
     cm.changeCart(key, 1); assert.equal(cm.cartCount(), 50);
     cm.changeCart(key, -50); assert.equal(cm.cartCount(), 0);
+});
+test('ordering again uses today\'s menu, reports what changed and never doubles', () => {
+    const cm = cart(), large = {id: 1, name: 'Old name', quantity: 2, options: {variantId: 2, modifiers: [{modifier_id: 4, quantity: 1}]}};
+    const lines = [large, {...large, options: {variantId: 9, modifiers: []}}, {...large, options: {variantId: 2, modifiers: [{modifier_id: 99, quantity: 1}]}}, {id: 77, name: 'Gone', quantity: 1, options: {}}];
+    const plain = value => JSON.parse(JSON.stringify(value));
+    assert.deepEqual(plain(cm.orderAgain(lines)), {added: 1, missed: [{id: 1, name: 'Cake', reason: ''}, {id: 1, name: 'Cake', reason: ''}, {id: null, name: 'Gone', reason: 'غير متوفر حالياً'}]});
+    assert.equal(cm.cartTotal(), 40);
+    cm.orderAgain(lines);
+    assert.equal(cm.cartCount(), 2);
+    cm.changeCart(cm.cartRows()[0].key, 3);
+    cm.orderAgain(lines);
+    assert.equal(cm.cartCount(), 5);
 });
 test('blocked storage does not interrupt successful checkout housekeeping', () => {
     const cm = cart(true); cm.addToCart(1, 1, {variantId: 2});

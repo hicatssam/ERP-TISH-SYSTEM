@@ -3,6 +3,7 @@
  'use strict';
  const dictionary = {
   "الأكثر طلبا 🔥": "Most popular 🔥",
+  "اطلبها مرة ثانية": "Order it again",
   "نزل جديد": "New on the menu",
   "سيئ": "Bad",
   "ضعيف": "Weak",

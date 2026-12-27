@@ -194,6 +194,9 @@
   @endif
 
 
+  @include('customer-menu.partials.hours')
+  @include('customer-menu.partials.last-order')
+
   @if($showSearch)
   <div class="tools">
    <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="searchInput" type="search" placeholder="{{ \App\Support\CustomerMenuCopy::searchPlaceholder() }}" autocomplete="off"></div>

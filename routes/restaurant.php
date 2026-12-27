@@ -46,6 +46,8 @@ Route::middleware([
                     ->name('meal-schedules.index')->middleware('can:restaurant_menu.manage');
                 Route::post('/meal-schedules', [\App\Http\Controllers\Restaurant\MealScheduleController::class, 'update'])
                     ->name('meal-schedules.update')->middleware('can:restaurant_menu.manage');
+                Route::post('/hours', \App\Http\Controllers\Restaurant\MenuHoursController::class)
+                    ->name('hours.update')->middleware('can:restaurant_menu.manage');
 
                 // TISH NOTIFICATION CENTER
                 Route::get('/notifications', [

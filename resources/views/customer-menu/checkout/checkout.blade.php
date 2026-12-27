@@ -27,6 +27,7 @@
 @include('customer-menu.partials.topbar', ['pageTitle' => 'إتمام الطلب', 'pageSubtitle' => $location->name, 'backUrl' => route('customer-menu.cart', $location->code)])
 
 <main class="menu-area">
+ @include('customer-menu.partials.hours', ['closedOnly' => true])
  <div class="shell">
   <form id="checkoutForm" enctype="multipart/form-data" novalidate>
    <input type="hidden" name="qr_token" value="{{ $tableQrToken ?? '' }}">
