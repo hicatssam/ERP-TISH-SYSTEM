@@ -38,6 +38,7 @@
 @include('customer-menu.partials.css', ['bundle' => 'item-classic-3'])
 </head>
 <body class="crisp-customer-menu tish-paper tish-product-page">
+@include('customer-menu.partials.season')
 <div class="app crisp-menu-app">
 @include('customer-menu.partials.topbar', ['backUrl' => route('customer-menu.products', $location->code)])
 

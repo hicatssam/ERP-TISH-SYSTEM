@@ -124,6 +124,7 @@ document.addEventListener('DOMContentLoaded', function () {
 @include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body class="crisp-customer-menu reference-home tish-paper">
+@include('customer-menu.partials.season')
 @php
  $floatingBrandingEnabled = true;
 @endphp
@@ -206,9 +207,21 @@ document.addEventListener('DOMContentLoaded', function () {
    {{-- Preserve admin-editable brand identity for assistive technologies and
         customer header customization, while the supplied art is visual. --}}
    <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>
+   @if($season = \App\Support\MenuSeason::current(request()))<span class="season-corner season-corner--{{ $season['look'] }}" aria-hidden="true"></span>@endif
 
   </div>
+  @if($season)
+  <div class="reference-home-copy season-greeting" data-install-slot>
+   <h1>{{ $season['message'] }}</h1>
+   @if($season['look'] === 'new_year')
+   <p data-season-midnight="{{ $season['midnight'] }}" data-season-left="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'to '.$season['year'] : 'باقي على '.$season['year'] }}" data-season-after="{{ $season['year'] }} ✨">{{ $season['year'] }} ✨</p>
+   @else
+   <p>{{ $homeSubtitle }}</p>
+   @endif
+  </div>
+  @else
   <div class="reference-home-copy" data-install-slot><h1>{{ $homeTitle ?: (($branding['name'] ?? '') ?: config('app.name')) }}</h1><p>{{ $homeSubtitle }}</p></div>
+  @endif
 
 
   @if($showSearch)

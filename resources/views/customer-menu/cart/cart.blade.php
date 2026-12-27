@@ -21,6 +21,7 @@
 @include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body id="tishCart" class="crisp-customer-menu tish-paper tish-cart-page">
+@include('customer-menu.partials.season')
 <div class="app crisp-menu-app">
 <nav class="cart-reference-header" aria-label="التنقل بين الصفحات">
  <a class="cart-reference-back" href="{{ route('customer-menu.show', $location->code) }}" aria-label="رجوع"><i class="fa-solid {{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'fa-arrow-left' : 'fa-arrow-right' }}" aria-hidden="true"></i></a>

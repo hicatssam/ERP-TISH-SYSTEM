@@ -86,6 +86,7 @@
 @include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body id="tishTrack" class="tish-paper tish-paper-track">
+@include('customer-menu.partials.season')
     @if($appDownloadUrl || $websiteUrl)
         <div class="appBar">
             <div class="wrap appBarInner">

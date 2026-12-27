@@ -1,0 +1,17 @@
+{{-- The holiday look between its two dates. Decoration only: nothing here can be pressed or read aloud. --}}
+@if($season = \App\Support\MenuSeason::current(request()))
+@php($seasonFalls = $season['falling'] && !request()->routeIs('customer-menu.checkout*'))
+<div class="season season--{{ $season['look'] }}" aria-hidden="true">
+ <div class="season-pattern"></div>
+ <div class="season-garland"></div>
+ @if($seasonFalls)
+ <div class="season-fall">@for($i = 0; $i < 16; $i++)<i style="--x:{{ ($i * 37 + 5) % 100 }}%;--wait:{{ ($i * 53 % 80) / 10 }}s;--time:{{ 8 + $i * 7 % 6 }}s;--size:{{ 12 + $i * 5 % 12 }}px;--drift:{{ ($i * 29 % 60) - 30 }}px"></i>@endfor</div>
+ @endif
+</div>
+@if($season['preview'])
+<a class="season-preview" href="?season=off">معاينة لك فقط: {{ \App\Support\MenuSeason::LOOKS[$season['look']]['label'] }} · إنهاء</a>
+@endif
+@if($season['look'] === 'new_year' && request()->routeIs('customer-menu.show'))
+@include('customer-menu.partials.js', ['script' => 'view-season'])
+@endif
+@endif

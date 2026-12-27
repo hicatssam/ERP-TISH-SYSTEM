@@ -22,6 +22,7 @@
 @include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body class="crisp-customer-menu tish-paper tish-checkout-page">
+@include('customer-menu.partials.season')
 <div class="app crisp-menu-app">
 @include('customer-menu.partials.topbar', ['pageTitle' => 'إتمام الطلب', 'pageSubtitle' => $location->name, 'backUrl' => route('customer-menu.cart', $location->code)])
 

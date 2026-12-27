@@ -25,6 +25,7 @@
 @include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body class="crisp-customer-menu tish-paper tish-paper-products">
+@include('customer-menu.partials.season')
 @include('customer-menu.partials.brand-watermark')
 <div class="app crisp-menu-app">
 @include('customer-menu.partials.topbar', ['pageTitle' => 'المنيو الكامل', 'pageSubtitle' => $location->name, 'installSlot' => true])

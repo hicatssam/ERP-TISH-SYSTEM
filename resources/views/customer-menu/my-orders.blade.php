@@ -17,6 +17,7 @@
 @include('customer-menu.partials.css', ['bundle' => 'support'])
 </head>
 <body class="cm-my-orders tish-paper">
+@include('customer-menu.partials.season')
 <header class="topbar cm-unified-header-outer"><div class="wrap">
 @include('customer-menu.partials.unified-header', ['backUrl' => route('customer-menu.show',$location->code)])
 </div></header>

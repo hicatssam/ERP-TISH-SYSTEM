@@ -56,6 +56,7 @@ $tvDescriptions = \App\Models\Product::query()->whereIn('id',$tvIds)->pluck($tvE
 @include('customer-menu.partials.css', ['bundle' => 'visitor-push'])
 </head>
 <body class="crisp-customer-menu tish-paper tish-category-viewer">
+@include('customer-menu.partials.season')
 <div class="app crisp-menu-app">
 @include('customer-menu.partials.topbar', ['backUrl'=>route('customer-menu.products',$location->code)])
 <main class="menu-area"><div class="shell" id="tvRoot">

@@ -42,4 +42,7 @@ body.tish-paper{
 
 @include('customer-menu.partials.css', ['bundle' => 'base-2'])
 
-
+{{-- A holiday look, only between its two dates; it sits last and changes nothing when it is absent. --}}
+@if(\App\Support\MenuSeason::current(request()))
+@include('customer-menu.partials.css', ['bundle' => 'season'])
+@endif

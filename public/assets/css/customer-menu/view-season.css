@@ -1,0 +1,53 @@
+/* The holiday look. Linked only between the season's two dates, after every
+   other stylesheet of the shared part; removing the link brings the menu back. */
+.season{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.season-pattern{position:absolute;inset:0;opacity:.13;background:0 0/220px 220px repeat}
+.season--christmas .season-pattern{background-image:url('../../tish-paper/season/pattern-christmas.svg?v=1')}
+.season--new_year .season-pattern{background-image:url('../../tish-paper/season/pattern-new_year.svg?v=1');opacity:.2}
+.season-garland{position:absolute;top:15px;left:0;right:0;height:36px;background:center top/188px 36px repeat-x;filter:drop-shadow(0 3px 2px #41231f40)}
+.season--christmas .season-garland{background-image:url('../../tish-paper/season/garland-christmas.svg?v=1')}
+.season--new_year .season-garland{background-image:url('../../tish-paper/season/garland-new_year.svg?v=1')}
+.season--christmas .season-garland::after{content:'';position:absolute;inset:0;background:url('../../tish-paper/season/glow-christmas.svg?v=1') center top/188px 36px repeat-x;animation:season-glow 2.6s ease-in-out infinite alternate}
+@keyframes season-glow{from{opacity:.25}to{opacity:1}}
+
+/* Room for the garland above the header's name and buttons. */
+body.tish-paper:has(>.season):not(.reference-home) .app{padding-top:26px!important}
+html body.tish-paper.reference-home:has(>.season) .reference-masthead .tish-drive-hero-actions{padding-top:39px!important}
+body.tish-paper-track:has(>.season){padding-top:44px!important}
+
+/* Two passes and it is over: a decoration, not something to read through. */
+.season-fall{position:fixed;inset:0;z-index:40;overflow:hidden}
+.season-fall i{position:absolute;top:-30px;left:var(--x);width:var(--size);height:var(--size);opacity:0;animation:season-fall var(--time) linear var(--wait) 2 both}
+.season--christmas .season-fall i{background:url('../../tish-paper/season/flake.svg?v=1') center/contain no-repeat}
+.season--new_year .season-fall i{width:calc(var(--size)*.5);height:calc(var(--size)*.75);background:#d9a441;border-radius:1px}
+.season--new_year .season-fall i:nth-child(3n){background:#b3221a}
+.season--new_year .season-fall i:nth-child(4n){background:#262321}
+@keyframes season-fall{0%{opacity:0;transform:translate3d(0,0,0)}8%,85%{opacity:.95}100%{opacity:0;transform:translate3d(var(--drift),102vh,0) rotate(300deg)}}
+
+/* Santa's hat on the logo of the inner pages. */
+body:has(>.season--christmas) .cm-unified-header-brand{position:relative;overflow:visible!important}
+body:has(>.season--christmas) .cm-unified-header-brand::after{content:'';position:absolute;top:-13px;inset-inline-start:-7px;width:40px;height:33px;transform:rotate(-14deg);background:url('../../tish-paper/season/hat.svg?v=1') center/contain no-repeat;pointer-events:none}
+[dir=rtl] body:has(>.season--christmas) .cm-unified-header-brand::after{transform:scaleX(-1) rotate(-14deg)}
+
+/* A corner of the home picture. */
+.season-corner{position:absolute;bottom:-6px;left:-6px;z-index:4;width:112px;height:82px;pointer-events:none;background:center/contain no-repeat;filter:drop-shadow(0 3px 2px #41231f55)}
+.season-corner--christmas{background-image:url('../../tish-paper/season/sprig.svg?v=1')}
+.season-corner--new_year{left:8px;bottom:8px;width:74px;height:74px;background-image:url('../../tish-paper/season/burst.svg?v=1')}
+
+/* The dish photos carry their own red, so the season shows as a torn rim around them: every second one. */
+body.tish-paper:has(>.season) .tish-circle-card:nth-child(even) .tish-circle-paper{transform:scale(1.055)!important}
+body.tish-paper:has(>.season--christmas) .tish-circle-card:nth-child(even) .tish-circle-paper{filter:hue-rotate(142deg) saturate(.62) brightness(.9)!important}
+body.tish-paper:has(>.season--new_year) .tish-circle-card:nth-child(even) .tish-circle-paper{filter:grayscale(1) brightness(.5)!important}
+
+.season-greeting h1{color:#a81f17!important}
+.season-count{display:flex!important;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.season-count small{font-size:.86rem}
+.season-count span{font-size:.8rem}
+.season-count b{display:inline-block;min-width:30px;padding:2px 6px;border-radius:4px;background:#262321;color:#ffdf9a;font-size:1rem;text-align:center;font-variant-numeric:tabular-nums}
+.season-preview{position:fixed;z-index:60;bottom:calc(104px + env(safe-area-inset-bottom,0px));left:12px;padding:10px 14px;border-radius:8px;background:#262321;color:#ffdf9a;font-size:.82rem;font-weight:700}
+
+@media(prefers-reduced-motion:reduce){
+ .season-fall{display:none}
+ .season--christmas .season-garland::after{animation:none;opacity:.7}
+}
+@media print{.season,.season-preview{display:none}}

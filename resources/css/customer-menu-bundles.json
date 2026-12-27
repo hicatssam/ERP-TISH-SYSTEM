@@ -256,5 +256,11 @@
             "view-branches.css"
         ],
         "version": "02180d8acb25"
+    },
+    "season": {
+        "files": [
+            "view-season.css"
+        ],
+        "version": "62475794d941"
     }
 }
