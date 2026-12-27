@@ -2,7 +2,7 @@
    other stylesheet of the shared part; removing the link brings the menu back. */
 .season{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .season-pattern{position:absolute;inset:0;opacity:.13;background:0 0/220px 220px repeat}
-.season--christmas .season-pattern{background-image:url('../../tish-paper/season/pattern-christmas.svg?v=1')}
+.season--christmas .season-pattern{background-image:url('../../tish-paper/season/pattern-christmas.svg?v=2')}
 .season--new_year .season-pattern{background-image:url('../../tish-paper/season/pattern-new_year.svg?v=1');opacity:.2}
 .season-garland{position:absolute;top:15px;left:0;right:0;height:28px;background:center top/146px 28px repeat-x;filter:drop-shadow(0 3px 2px #41231f40)}
 .season--christmas .season-garland{background-image:url('../../tish-paper/season/garland-christmas.svg?v=1')}
@@ -34,10 +34,10 @@ body:has(>.season--christmas) .cm-unified-header-brand::after{content:'';positio
 [dir=rtl] body:has(>.season--christmas) .cm-unified-header-brand::after{transform:scaleX(-1) rotate(-14deg)}
 
 /* Christmas: a snowy village instead of the home picture, the logo inside a wreath,
-   and icy paper under every page with the same village where the page ends. */
+   and warm beige paper with white flakes under every page with the same village where the page ends. */
 /* :not(#a#b) only outweighs the paper that some pages paint for themselves. */
 html:not(#a#b):has(>body>.season--christmas),
-body.tish-paper:not(#a#b):has(>.season--christmas){background:#e9f1f5!important}
+body.tish-paper:not(#a#b):has(>.season--christmas){background:#f1e3cc!important}
 body.tish-paper:not(#a#b):has(>.season--christmas)>.app::after{background:none!important}
 .season--christmas .season-pattern{opacity:1}
 .season-scene{display:block;position:relative;height:246px;margin-top:-26px;background:url('../../tish-paper/season/scene-christmas.svg?v=1') center bottom/cover no-repeat}
@@ -49,7 +49,7 @@ html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead
 @keyframes season-scene-glow{from{filter:opacity(.1)}to{filter:opacity(1)}}
 .season--lights~* .season-medal::before,.season--lights~* .season-medal::after{content:'';position:absolute;inset:0;background:url('../../tish-paper/season/lights-wreath.svg?v=1') center/contain no-repeat;animation:season-lights 3.6s ease-in-out infinite}
 .season--lights~* .season-medal::before{animation-delay:-.9s}
-.season-foot{position:absolute;left:0;right:0;bottom:62px;height:150px;background:url('../../tish-paper/season/foot-christmas.svg?v=1') center bottom/480px 150px repeat-x}
+.season-foot{position:absolute;left:0;right:0;bottom:62px;height:150px;background:url('../../tish-paper/season/foot-christmas.svg?v=2') center bottom/480px 150px repeat-x}
 .season-foot::after{content:'';position:absolute;top:100%;left:0;right:0;height:70px;background:#fff}
 .season-drift{position:fixed;z-index:49;left:0;right:0;max-width:980px;margin:0 auto;bottom:calc(74px + env(safe-area-inset-bottom,0px));height:26px;pointer-events:none;background:url('../../tish-paper/season/drift.svg?v=1') center bottom/240px 26px repeat-x}
 body:not(:has(.bottom-nav))>.season-drift{display:none}
