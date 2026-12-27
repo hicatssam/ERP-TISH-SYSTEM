@@ -122,6 +122,7 @@
         '#rbBillPrintBtn' => $tishCanPrintSale,
 
         '#rbQuickCustomerOpen' => $tishPosAllowed('customers.create'),
+        '#rbNewCustomerBtn' => $tishPosAllowed('customers.create'),
         '#rbQuickCustomerSave' => $tishPosAllowed('customers.create'),
 
         '#rbSplitTenderOption' => $tishCanCreate
@@ -490,6 +491,13 @@
                 طلب طاولة
             </button>
             @include('restaurant.pos.partials.table-picker')
+
+            @can('customers.create')
+                <button type="button" class="rb-btn rb-btn-light" id="rbNewCustomerBtn" title="إضافة عميل في أي وقت، حتى والسلة فارغة">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a7 7 0 0 1 14 0v1M19 8v6M16 11h6"></path></svg>
+                    عميل جديد
+                </button>
+            @endcan
 
             
             {{-- TISH-POS-FOLLOWUP-V29123 --}}
@@ -6909,7 +6917,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const quickCustomerType = document.getElementById('rbQuickCustomerType');
     const quickCustomerScope = document.getElementById('rbQuickCustomerScope');
     const quickCustomerAllowCredit = document.getElementById('rbQuickCustomerAllowCredit');
+    const newCustomerBtn = document.getElementById('rbNewCustomerBtn');
     let quickCustomerSaving = false;
+    let quickCustomerOpener = quickCustomerOpen;
 
     function quickValue(id) {
         return document.getElementById(id)?.value?.trim() || '';
@@ -6938,9 +6948,11 @@ document.addEventListener('DOMContentLoaded', () => {
         quickCustomerModal.hidden = true;
         quickCustomerModal.setAttribute('aria-hidden', 'true');
         quickCustomerModal.classList.remove('rb-quick-customer-visible');
-        quickCustomerOpen?.focus();
+        quickCustomerOpener?.focus();
     }
-    quickCustomerOpen?.addEventListener('click', () => {
+    // One window for both buttons: beside the customer list, and in the top bar with no order started.
+    function openQuickCustomer(event) {
+        quickCustomerOpener = event.currentTarget;
         quickCustomerModal.querySelectorAll('input:not([type="checkbox"]),textarea').forEach(field => {
             field.value = '';
         });
@@ -6962,7 +6974,9 @@ document.addEventListener('DOMContentLoaded', () => {
         quickCustomerModal.setAttribute('aria-hidden', 'false');
         quickCustomerModal.classList.add('rb-quick-customer-visible');
         quickCustomerName.focus();
-    });
+    }
+    quickCustomerOpen?.addEventListener('click', openQuickCustomer);
+    newCustomerBtn?.addEventListener('click', openQuickCustomer);
     quickCustomerModal?.querySelectorAll('[data-close-quick-customer]').forEach(button => {
         button.addEventListener('click', closeQuickCustomer);
     });
@@ -7020,11 +7034,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(firstError || data.message || 'تعذر حفظ العميل.');
             }
             const customer = data.customer;
-            const option = new Option(customer.name + (customer.phone ? ' — ' + customer.phone : ''), String(customer.id), true, true);
-            customerSelect.add(option);
-            customerSelect.value = String(customer.id);
-            customerSelect.dispatchEvent(new Event('change', {bubbles:true}));
+            // An open order keeps its own customer until the cashier changes it there.
+            const choose = !unifiedEditActive();
+            customerSelect.add(new Option(customer.name + (customer.phone ? ' — ' + customer.phone : ''), String(customer.id), choose, choose));
+            if (choose) {
+                customerSelect.value = String(customer.id);
+                customerSelect.dispatchEvent(new Event('change', {bubbles:true}));
+            }
             closeQuickCustomerAfterSave();
+            statusMessage(choose ? `تم حفظ ${customer.name} واختياره للطلب الجديد.`
+                : `تم حفظ ${customer.name}. لاختياره للطلب المفتوح اضغط «العميل».`, 'success');
         } catch (error) {
             quickCustomerError.textContent = error.message || 'تعذر حفظ العميل.';
             quickCustomerError.hidden = false;
@@ -7038,7 +7057,7 @@ document.addEventListener('DOMContentLoaded', () => {
         quickCustomerModal.hidden = true;
         quickCustomerModal.setAttribute('aria-hidden', 'true');
         quickCustomerModal.classList.remove('rb-quick-customer-visible');
-        customerSelect.focus();
+        (quickCustomerOpener === newCustomerBtn ? newCustomerBtn : customerSelect).focus();
     }
 
     /** Corrects a registered customer's name, phones and address, in the cashier's own window. */

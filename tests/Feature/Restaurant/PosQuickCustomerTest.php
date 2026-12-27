@@ -46,6 +46,27 @@ class PosQuickCustomerTest extends TestCase
         $this->assertSame(1, Customer::where('phone', $payload['phone'])->count());
     }
 
+    public function test_customers_without_a_phone_can_be_added_and_a_phone_can_be_taken_off(): void
+    {
+        $this->withoutMiddleware(EnsureModuleEnabled::class);
+        $branch = Location::create(['name' => 'No phone', 'code' => 'NOPHONE', 'type' => 'branch', 'is_active' => true]);
+        $user = User::factory()->create();
+        $user->employee->locations()->attach($branch->id, ['is_primary' => true]);
+        foreach (['restaurant.view', 'restaurant_pos.use', 'customers.create', 'customers.update', 'restaurant_pos.customers.create'] as $permission) {
+            $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+        }
+
+        $this->actingAs($user);
+        foreach (['First', 'Second'] as $name) {
+            $this->postJson(route('restaurant.pos.customers.quick-store'), ['name' => $name, 'phone' => null, 'location_id' => $branch->id])
+                ->assertCreated()->assertJsonPath('customer.phone', null);
+        }
+
+        $customer = Customer::create(['location_id' => $branch->id, 'name' => 'Third', 'phone' => '0599000777']);
+        $this->patchJson(route('restaurant.pos.customers.details.update', $customer), ['name' => 'Third', 'phone' => null])->assertOk();
+        $this->assertNull($customer->fresh()->phone);
+    }
+
     public function test_customer_creation_requires_separate_customers_create_permission(): void
     {
         $this->withoutMiddleware(EnsureModuleEnabled::class);
