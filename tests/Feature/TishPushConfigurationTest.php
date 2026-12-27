@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Restaurant\TishWebPushSender;
 use Tests\TestCase;
 
 class TishPushConfigurationTest extends TestCase
@@ -24,8 +25,8 @@ class TishPushConfigurationTest extends TestCase
         $pair = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         $parts = openssl_pkey_get_details($pair)['ec'];
         $url64 = fn (string $value): string => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
-        $public = $url64("\x04" . $parts['x'] . $parts['y']);
-        $private = $url64($parts['d']);
+        $public = $url64(TishWebPushSender::publicPoint($parts));
+        $private = $url64(str_pad($parts['d'], 32, "\x00", STR_PAD_LEFT));
         config([
             'services.tish_push.public_key' => $public,
             'services.tish_push.private_key' => $private,

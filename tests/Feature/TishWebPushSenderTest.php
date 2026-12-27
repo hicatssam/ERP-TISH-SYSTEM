@@ -41,19 +41,37 @@ class TishWebPushSenderTest extends TestCase
         $this->assertFalse(TishWebPushSender::allowedEndpoint('https://fcm.googleapis.com:444/'));
     }
 
+    public function test_a_key_that_starts_with_a_zero_works_like_any_other(): void
+    {
+        $this->assertSame("\x04" . "\x00" . str_repeat('x', 31) . "\x00\x00" . str_repeat('y', 30),
+            TishWebPushSender::publicPoint(['x' => str_repeat('x', 31), 'y' => str_repeat('y', 30)]));
+
+        // About one key in 128 has such a coordinate, and OpenSSL returns it a byte short.
+        do {
+            $ec = openssl_pkey_get_details(openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']))['ec'];
+        } while (strlen($ec['x']) === 32 && strlen($ec['y']) === 32);
+        config([
+            'services.tish_push.public_key' => $this->url64("\x04" . str_pad($ec['x'], 32, "\x00", STR_PAD_LEFT) . str_pad($ec['y'], 32, "\x00", STR_PAD_LEFT)),
+            'services.tish_push.private_key' => $this->url64(str_pad($ec['d'], 32, "\x00", STR_PAD_LEFT)),
+            'services.tish_push.subject' => 'mailto:test@example.com',
+        ]);
+
+        $this->assertTrue(app(TishWebPushSender::class)->available());
+    }
+
     public function test_encrypted_message_can_be_decrypted_by_browser_key(): void
     {
         $vapidKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         $vapid = openssl_pkey_get_details($vapidKey)['ec'];
         config([
-            'services.tish_push.public_key' => $this->url64("\x04" . $vapid['x'] . $vapid['y']),
-            'services.tish_push.private_key' => $this->url64($vapid['d']),
+            'services.tish_push.public_key' => $this->url64(TishWebPushSender::publicPoint($vapid)),
+            'services.tish_push.private_key' => $this->url64(str_pad($vapid['d'], 32, "\x00", STR_PAD_LEFT)),
             'services.tish_push.subject' => 'mailto:test@example.com',
         ]);
 
         $devicePrivate = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         $device = openssl_pkey_get_details($devicePrivate)['ec'];
-        $clientPublic = "\x04" . $device['x'] . $device['y'];
+        $clientPublic = TishWebPushSender::publicPoint($device);
         $auth = random_bytes(16);
         $requestBody = null;
         $requestAuth = null;

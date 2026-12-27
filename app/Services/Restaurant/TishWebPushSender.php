@@ -55,7 +55,7 @@ class TishWebPushSender
             if (strlen($public) !== 65 || $public[0] !== "\x04" || strlen($private) !== 32) return false;
             $details = openssl_pkey_get_details($this->vapidPrivateKey());
             return is_array($details) && isset($details['ec']['x'], $details['ec']['y'])
-                && hash_equals($public, "\x04" . $details['ec']['x'] . $details['ec']['y']);
+                && hash_equals($public, self::publicPoint($details['ec']));
         } catch (\Throwable) {
             return false;
         }
@@ -71,6 +71,17 @@ class TishWebPushSender
             if ($host === $allowed || str_ends_with($host, '.' . $allowed)) return true;
         }
         return false;
+    }
+
+    /**
+     * The 65-byte public key. OpenSSL drops the zeros a coordinate starts with, about one key in 128;
+     * without them the phone cannot open the message.
+     *
+     * @param array{x: string, y: string} $ec
+     */
+    public static function publicPoint(array $ec): string
+    {
+        return "\x04" . str_pad($ec['x'], 32, "\x00", STR_PAD_LEFT) . str_pad($ec['y'], 32, "\x00", STR_PAD_LEFT);
     }
 
     private function vapidPrivateKey(): mixed
@@ -131,7 +142,7 @@ class TishWebPushSender
         $serverKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         if (! $serverKey) throw new RuntimeException('Cannot create ephemeral ECDH key');
         $details = openssl_pkey_get_details($serverKey);
-        $serverPublic = "\x04" . $details['ec']['x'] . $details['ec']['y'];
+        $serverPublic = self::publicPoint($details['ec']);
         $shared = openssl_pkey_derive($clientKey, $serverKey);
         if (! is_string($shared)) throw new RuntimeException('ECDH key agreement failed');
 
