@@ -14,9 +14,9 @@ use Illuminate\Http\Request;
 final class MenuSeason
 {
     public const LOOKS = [
-        'christmas' => ['label' => 'الكريسماس', 'about' => 'قرية ثلجية بأول المنيو وآخره على خلفية بيج، شعار تش داخل إكليل، وثلج وأضواء على بطاقات الأصناف.',
+        'christmas' => ['label' => 'الكريسماس', 'about' => 'صورة السنة الجديدة بأول المنيو وقرية ثلجية بآخره على خلفية بيج، وثلج وأضواء على بطاقات الأصناف.',
             'ar' => 'ميلاد مجيد من عيلة تش', 'en' => 'Merry Christmas from TISH', 'from' => '12-15', 'to' => '01-07'],
-        'new_year' => ['label' => 'رأس السنة', 'about' => 'أعلام ونجوم ذهبية، قصاصات احتفال، وإطار أسود حول الأصناف، مع عدّ تنازلي للسنة الجديدة.',
+        'new_year' => ['label' => 'رأس السنة', 'about' => 'صورة السنة الجديدة بأول المنيو، أعلام ونجوم ذهبية، قصاصات احتفال، وإطار أسود حول الأصناف، مع عدّ تنازلي للسنة الجديدة.',
             'ar' => 'سنة حلوة عليكم من عيلة تش', 'en' => 'Happy New Year from TISH', 'from' => '12-27', 'to' => '01-03'],
     ];
 
@@ -103,6 +103,8 @@ final class MenuSeason
             'message' => CustomerMenuLanguage::isEnglish() ? $season['en'] : $season['ar'],
             // Midnight of the new year this season leads to.
             'year' => $year,
+            // A picture drawn for that year. Another year goes back to the look's own scene.
+            'art' => is_file(public_path($art = 'assets/tish-paper/season/year-'.$year).'-800.webp') ? $art : null,
             'midnight' => CarbonImmutable::create($year, 1, 1, 0, 0, 0, self::now()->timezone)->getTimestamp(),
         ];
     }

@@ -164,7 +164,10 @@
      <i class="fa-regular fa-heart" aria-hidden="true"></i><span class="badge" id="favBadgeTop">0</span>
     </a>
    </nav>
-   @if((($season = \App\Support\MenuSeason::current(request()))['look'] ?? null) === 'christmas')
+   @if($yearArt = ($season = \App\Support\MenuSeason::current(request()))['art'] ?? null)
+   {{-- The picture of the new year this season leads to, under both holiday looks. --}}
+   <span class="season-scene season-scene--year"><span class="season-year"><img src="{{ asset($yearArt.'-800.webp') }}" srcset="{{ asset($yearArt.'-800.webp') }} 800w, {{ asset($yearArt.'-1200.webp') }} 1200w" sizes="(max-width:760px) 300px, 600px" width="800" height="400" alt="{{ $branding['name'] }} {{ $season['year'] }}" fetchpriority="high" decoding="async"></span></span>
+   @elseif(($season['look'] ?? null) === 'christmas')
    {{-- The season's own picture instead of the uploaded one, which is not even downloaded. --}}
    <span class="season-scene" role="img" aria-label="{{ $branding['name'] }}"><span class="season-medal"></span></span>
    @else
@@ -177,7 +180,7 @@
    {{-- Preserve admin-editable brand identity for assistive technologies and
         customer header customization, while the supplied art is visual. --}}
    <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>
-   @if(($season['look'] ?? null) === 'new_year')<span class="season-corner season-corner--new_year" aria-hidden="true"></span>@endif
+   @if(($season['look'] ?? null) === 'new_year' && !$yearArt)<span class="season-corner season-corner--new_year" aria-hidden="true"></span>@endif
 
   </div>
   @if($season)

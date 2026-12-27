@@ -70,6 +70,26 @@ body:not(:has(.bottom-nav))>.season-drift{display:none}
 body:not(:has(.bottom-nav)) .season-foot{bottom:0}
 body:has(>.season--christmas) .tish-circle-card::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:url('../../tish-paper/season/cap.svg?v=1') center/100% 100% no-repeat}
 
+/* The picture of the new year. Its paper is darker than the page's, so it melts into the page on every side. */
+html body.tish-paper.reference-home:has(>.season) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background:url('../../tish-paper/season/garland-christmas.svg?v=1') center 13px/188px 36px repeat-x,linear-gradient(#efc9a0 72%,#efc9a000)!important}
+html body.tish-paper.reference-home:has(>.season--new_year) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background-image:url('../../tish-paper/season/garland-new_year.svg?v=1'),linear-gradient(#efc9a0 72%,#efc9a000)!important}
+/* The shade kept for an uploaded picture would only dull this one. */
+html body.tish-paper.reference-home:has(>.season--new_year) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold:has(.season-scene--year)::after{content:none!important;display:none!important}
+.season-scene.season-scene--year{height:262px;margin-top:-6px;background:none}
+.season-scene.season-scene--year::before,.season-scene.season-scene--year::after{content:none!important}
+.season-year{position:absolute;top:0;left:50%;width:500px;height:250px;margin-left:-250px}
+.season-year img{display:block;width:100%;height:100%;-webkit-mask:linear-gradient(transparent,#000 12%,#000 94%,transparent);mask:linear-gradient(transparent,#000 12%,#000 94%,transparent)}
+/* The two gold stars of the picture shine in turn. */
+.season--lights~* .season-year::before,.season--lights~* .season-year::after{content:'';position:absolute;left:74.4%;top:14%;width:76px;height:76px;margin:-38px;background:radial-gradient(closest-side,#fff8d8 6%,#ffe08acc 22%,#ffd05a00);animation:season-glow 1.7s ease-in-out infinite alternate}
+.season--lights~* .season-year::after{left:31.6%;top:84%;animation-delay:-1.7s}
+@media(min-width:760px){
+ html body.tish-paper.reference-home:has(>.season) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background-image:url('../../tish-paper/season/garland-christmas.svg?v=1'),radial-gradient(46% 50% at 50% 50%,#efc9a0 45%,#efc9a000)!important}
+ html body.tish-paper.reference-home:has(>.season--new_year) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background-image:url('../../tish-paper/season/garland-new_year.svg?v=1'),radial-gradient(46% 50% at 50% 50%,#efc9a0 45%,#efc9a000)!important}
+ .season-scene.season-scene--year{height:306px;margin-top:-24px}
+ .season-year{width:600px;height:300px;margin-left:-300px}
+ .season-year img{-webkit-mask:linear-gradient(transparent,#000 12%,#000 94%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(transparent,#000 12%,#000 94%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-composite:intersect}
+}
+
 /* A corner of the home picture. */
 .season-corner{position:absolute;bottom:-6px;left:-6px;z-index:4;width:112px;height:82px;pointer-events:none;background:center/contain no-repeat;filter:drop-shadow(0 3px 2px #41231f55)}
 .season-corner--new_year{left:8px;bottom:8px;width:74px;height:74px;background-image:url('../../tish-paper/season/burst.svg?v=1')}
@@ -121,6 +141,6 @@ body:has(>.season--lights) .tish-circle-card:nth-child(3n)::after{animation-dela
 @media(prefers-reduced-motion:reduce){
  .season-fall{display:none}
  .season--christmas .season-garland::after{animation:none;opacity:.7}
- .season-string::after,.season-bar::after,.season--lights .season-foot::before,.season--lights .season-foot i,.season--lights~* .season-scene::before,.season--lights~* .season-scene::after,body:has(>.season--lights) .tish-circle-card::after,.season--lights~* .season-medal::before,.season--lights~* .season-medal::after,html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold::after{animation:none}
+ .season-string::after,.season-bar::after,.season--lights .season-foot::before,.season--lights .season-foot i,.season--lights~* .season-scene::before,.season--lights~* .season-scene::after,body:has(>.season--lights) .tish-circle-card::after,.season--lights~* .season-medal::before,.season--lights~* .season-medal::after,.season--lights~* .season-year::before,.season--lights~* .season-year::after,html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold::after{animation:none}
 }
 @media print{.season,.season-drift,.season-bar,.season-preview{display:none}}

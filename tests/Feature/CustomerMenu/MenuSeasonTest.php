@@ -115,10 +115,26 @@ class MenuSeasonTest extends TestCase
         $home()->assertSee("classList.add('season--settled')", false);
         $this->at('2027-01-08 00:01');
         $home()->assertSee('tish-drive-hero-art"', false)->assertDontSee('season-scene', false);
-        // The new year keeps the restaurant's own picture.
+    }
+
+    public function test_the_picture_of_a_year_shows_only_in_the_season_that_leads_to_it(): void
+    {
+        $home = fn () => $this->get(route('customer-menu.show', $this->branch->code))->assertOk();
+        $this->save('christmas', '2026-12-20', '2027-01-07');
+        $home()->assertSee('season/year-2027-800.webp', false)->assertDontSee('season-medal', false);
         $this->at('2026-12-31 12:00');
         $this->save('new_year', '2026-12-30', '2027-01-02');
-        $home()->assertSee('tish-drive-hero-art"', false);
+        $this->assertSame('new_year', $this->seen());
+        $home()->assertSee('season/year-2027-800.webp', false)->assertDontSee('tish-drive-hero-art"', false);
+        $this->assertFileExists(public_path('assets/tish-paper/season/year-2027-1200.webp'));
+
+        // A year later: the village again, and the restaurant's own picture under the new year look.
+        $this->at('2027-12-26 12:00');
+        $this->save('christmas', '2027-12-20', '2028-01-07');
+        $home()->assertSee('season-medal', false)->assertDontSee('season/year-', false);
+        $this->at('2027-12-31 12:00');
+        $this->save('new_year', '2027-12-30', '2028-01-02');
+        $home()->assertSee('tish-drive-hero-art"', false)->assertDontSee('season/year-', false);
     }
 
     public function test_one_button_brings_the_original_back_at_once_and_keeps_the_dates(): void
