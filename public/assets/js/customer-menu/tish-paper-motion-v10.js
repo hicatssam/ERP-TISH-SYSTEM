@@ -28,7 +28,7 @@
                 const delay = Number(card.dataset.paperDelay || 0);
                 window.setTimeout(function () { finish(card); }, 180 + delay);
             }
-        }, { threshold: .15, rootMargin: '0px 0px 45px 0px' });
+        }, { threshold: 0, rootMargin: '300px 0px 300px 0px' });
         return observer;
     }
     function observe(root) {

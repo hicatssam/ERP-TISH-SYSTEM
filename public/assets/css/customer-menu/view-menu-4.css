@@ -115,8 +115,13 @@ html body.tish-paper
 
     overflow:hidden!important;
 
-    background:#a90f09 url('/assets/tish-paper/light-1/background.webp') center/350px!important;
-    background-blend-mode:multiply!important;
+    /* The photo's own red stands behind it and turns into the paper's red towards the rim,
+       so the square of the picture is never seen. */
+    background:
+        url('/assets/tish-paper/light-1/background.webp') center/350px,
+        radial-gradient(84% 84% at 50% calc(34.5% + var(--dish-down,0%)),var(--dish-red,#a90f09) 48%,#a90f09 82%),
+        #a90f09!important;
+    background-blend-mode:multiply,normal,normal!important;
 
     -webkit-mask:
         url('/assets/tish-paper/light-1/product-disc.webp')
@@ -136,7 +141,7 @@ html body.tish-paper
 .tish-circle-image img.tish-circle-photo {
 
     position:absolute!important;
-    inset:-7.5% auto auto 8%!important;
+    inset:calc(-7.5% + var(--dish-down,0%)) auto auto 8%!important;
 
     width:84%!important;
     height:84%!important;
@@ -156,9 +161,9 @@ html body.tish-paper
 
     /* In every picture the food ends above 83% of the height, so at this size the whole dish
        stands above its name. Only the empty red margin of the photo melts into the paper. */
-    -webkit-mask:linear-gradient(#000 85%,transparent 98%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important;
+    -webkit-mask:linear-gradient(transparent,#000 9%,#000 85%,transparent 98%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important;
     -webkit-mask-composite:source-in!important;
-    mask:linear-gradient(#000 85%,transparent 98%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important;
+    mask:linear-gradient(transparent,#000 9%,#000 85%,transparent 98%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important;
     mask-composite:intersect!important;
 
     mix-blend-mode:normal!important;

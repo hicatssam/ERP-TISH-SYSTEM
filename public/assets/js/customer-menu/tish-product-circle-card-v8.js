@@ -47,7 +47,11 @@
                   + statusText + '</span>';
 
 
-        return '<article class="tish-circle-card" data-id="' + id + '" dir="rtl">' +
+        // Where the dish sits in its photo and the photo's own red (App\Support\DishPhoto).
+        const photo = product.photo && /^#[0-9a-f]{6}$/.test(product.photo.red)
+            ? ' style="--dish-down:' + (Number(product.photo.down) || 0) + '%;--dish-red:' + product.photo.red + '"' : '';
+
+        return '<article class="tish-circle-card" data-id="' + id + '" dir="rtl"' + photo + '>' +
             '<span class="tish-circle-paper" aria-hidden="true"></span>' +
             '<button class="tish-circle-favorite' + (liked ? ' active' : '') + '" type="button" data-fav="' + id +
                 '" aria-label="' + favoriteLabel + ' ' + name + '" aria-pressed="' + String(liked) + '">' +

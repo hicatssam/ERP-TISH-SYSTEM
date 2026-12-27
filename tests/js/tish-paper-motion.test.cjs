@@ -29,11 +29,12 @@ test('reduced motion skips observer and reveals cards immediately',()=>{
   const {win,callbacks}=setup(true,true);const c=mockCard(2);win.TishPaperMotion.observe({querySelectorAll:()=>[c]});
   assert(c.classes.has('paper-motion-done')); assert.equal(callbacks.length,0);
 });
-test('stagger is 0/50/100/150 and observer threshold is 0.15',()=>{
+test('stagger is 0/50/100/150 and cards are ready before they are scrolled into view',()=>{
   const {win,callbacks}=setup(true);const cards=[0,1,2,3,4].map(mockCard);
   win.TishPaperMotion.observe({querySelectorAll:()=>cards});
   assert.deepEqual(cards.map(c=>c.style['--paper-delay']),['0ms','50ms','100ms','150ms','0ms']);
-  assert.equal(callbacks[0].options.threshold,.15);
+  assert.equal(callbacks[0].options.threshold,0);
+  assert.match(callbacks[0].options.rootMargin,/^300px 0px 300px/);
   callbacks[0].callback([{isIntersecting:true,target:cards[0]}]);
   assert(cards[0].classes.has('paper-motion-visible'));
 });

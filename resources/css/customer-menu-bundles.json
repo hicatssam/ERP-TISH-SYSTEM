@@ -22,7 +22,7 @@
             "tish-red-paper-v1.css",
             "view-home-4.css"
         ],
-        "version": "0029348c1127"
+        "version": "4db4c221e29c"
     },
     "base": {
         "files": [
@@ -46,7 +46,7 @@
         "files": [
             "view-base-3.css"
         ],
-        "version": "86c9d9a8c633"
+        "version": "ed799db07c12"
     },
     "order-alert": {
         "files": [
@@ -155,7 +155,7 @@
             "tish-red-paper-v1.css",
             "view-menu-4.css"
         ],
-        "version": "378835a2eeed"
+        "version": "38801bf64263"
     },
     "menu-2": {
         "files": [
@@ -181,7 +181,7 @@
             "view-item-classic-2.css",
             "tish-smart-meal-v5050.css"
         ],
-        "version": "40e5f679e03a"
+        "version": "dd557f76cb7b"
     },
     "item-classic-2": {
         "files": [
@@ -227,7 +227,7 @@
             "tish-red-paper-v1.css",
             "view-favorites.css"
         ],
-        "version": "ca4a368fca77"
+        "version": "79f987e112b6"
     },
     "my-orders": {
         "files": [

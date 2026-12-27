@@ -119,9 +119,9 @@
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'menu'])
 @include('customer-menu.partials.pwa-install')
 @include('customer-menu.partials.cart-engine')
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51035"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51036"></script>
 <script src="{{ asset('assets/js/customer-menu/menu-search.js') }}?v=1"></script>
-<script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=12"></script>
 
 
 @include('customer-menu.partials.js', ['script' => 'view-menu-navigation'])

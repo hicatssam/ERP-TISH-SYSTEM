@@ -76,4 +76,9 @@ test('products with options still go to detail page, not directly to cart', () =
   assert.equal(api.addFromButton(button, sample({requiresChoices:true}), '/menu/B01/product/11'), false);
   assert.equal(window.location.href, '/menu/B01/product/11');
   assert.equal(state.added.length, 0);
+});test('a card carries the place and the red of its photo, and nothing else', () => {
+  const { api } = mock();
+  assert.match(api.render(sample({ photo: { down: 9.5, red: '#a40f09' } })), /<article [^>]*style="--dish-down:9\.5%;--dish-red:#a40f09"/);
+  assert.doesNotMatch(api.render(sample()), /--dish-/);
+  assert.doesNotMatch(api.render(sample({ photo: { down: 1, red: 'red;"><script>' } })), /--dish-|<script>/);
 });

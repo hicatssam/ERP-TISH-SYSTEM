@@ -283,7 +283,7 @@ body.tish-paper .tish-circle-add {
 body.tish-paper .tish-circle-add i {flex:0 0 auto;font-size:1.17em;}
 body.tish-paper .tish-circle-add:active {transform:scale(.96);}
 body.tish-paper .tish-circle-add.is-added {color:color-mix(in srgb,var(--tish-circle-red) 45%,#1c782d);}
-body.tish-paper .tish-circle-add:disabled:not(.is-added) {opacity:.62;cursor:not-allowed;filter:grayscale(.25);}
+body.tish-paper .tish-circle-add:disabled:not(.is-added) {cursor:not-allowed;filter:grayscale(.9);}
 body.tish-paper .tish-circle-card :is(button,a):focus-visible {
   outline:3px solid var(--tish-circle-red);
   outline-offset:2px;

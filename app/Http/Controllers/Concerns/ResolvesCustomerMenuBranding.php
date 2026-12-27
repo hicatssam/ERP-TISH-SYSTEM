@@ -10,6 +10,7 @@ use App\Models\PaymentMethod;
 use App\Models\RestaurantMenuItem;
 use App\Models\RestaurantTable;
 use App\Models\SystemSetting;
+use App\Support\DishPhoto;
 use App\Support\PublicImageUrl;
 use App\Support\CustomerMenuLanguage;
 use Illuminate\Support\Collection;
@@ -377,7 +378,12 @@ trait ResolvesCustomerMenuBranding
             // Orderable now, then later today or another day, then sold out.
             // The sort is stable: the admin's order remains inside each group.
             ->sortBy(fn (array $item): int => ! $item['available'] ? 2 : ($item['meal_closed'] ? 1 : 0))
-            ->values();
+            ->values()
+            ->pipe(function (Collection $items): Collection {
+                $photos = DishPhoto::looks($items->pluck('image_small'));
+
+                return $items->map(fn (array $item): array => $item + ['photo' => $item['cutout_image'] ? null : ($photos[$item['image_small']] ?? null)]);
+            });
     }
 
     /**

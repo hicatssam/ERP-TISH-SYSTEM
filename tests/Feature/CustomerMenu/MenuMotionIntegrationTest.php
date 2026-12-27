@@ -42,7 +42,7 @@ class MenuMotionIntegrationTest extends TestCase
         $this->assertStringContainsString('TishPaperMotion?.observe', $home);
         $this->assertStringContainsString('TishPaperMotion?.observe', $catalog);
         $this->assertStringContainsString('IntersectionObserver', $paperMotion);
-        $this->assertStringContainsString('threshold: .15', $paperMotion);
+        $this->assertStringContainsString("rootMargin: '300px 0px 300px 0px'", $paperMotion);
         $this->assertStringContainsString('repeat(2,minmax(0,1fr))', $layout);
         $cartStyle = file_get_contents(public_path('assets/css/customer-menu/tish-sticky-cart-paper.css'));
         $this->assertStringContainsString('cm-sticky-cart:not([hidden])::before', $cartStyle);

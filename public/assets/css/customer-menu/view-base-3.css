@@ -607,8 +607,9 @@ html body.tish-paper .tish-circle-badge--available {
     background-color: #326247 !important;
 }
 
+/* Dark paper: red would be lost on the red card. */
 html body.tish-paper .tish-circle-badge--soldout {
-    background-color: #a32524 !important;
+    background-color: #3a2f2b !important;
 }
 
 html body.tish-paper .tish-circle-availability-dot {

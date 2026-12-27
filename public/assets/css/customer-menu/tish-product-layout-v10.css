@@ -292,7 +292,8 @@ body.tish-paper .tish-price-v152 .tish-circle-add::after{
 
 body.tish-paper .tish-price-v152
 .tish-circle-add:disabled{
-    opacity:.5!important;
+    /* Grey paper says "not now"; the price on it must still be read. */
+    opacity:1!important;
     cursor:not-allowed!important;
 }
 
