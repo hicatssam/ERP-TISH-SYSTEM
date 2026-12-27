@@ -107,10 +107,11 @@ body:has(>.season--lights) .tish-circle-card:nth-child(3n)::after{animation-dela
 .season-string--ring::after{animation-delay:-2.4s}
 
 .season-greeting h1{color:#a81f17!important}
-.season-count{display:flex!important;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.season-count small{font-size:.86rem}
-.season-count span{font-size:.8rem}
-.season-count b{display:inline-block;min-width:30px;padding:2px 6px;border-radius:4px;background:#262321;color:#ffdf9a;font-size:1rem;text-align:center;font-variant-numeric:tabular-nums}
+.season-greeting [data-season-midnight]{min-height:50px}
+.season-count{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.season-count small{font-size:.86rem;margin-inline-end:4px}
+.season-count span{display:grid;justify-items:center;min-width:38px;font-size:.7rem;font-weight:700;line-height:1.5}
+.season-count b{box-sizing:border-box;width:100%;padding:1px 4px;background:#262321;color:#ffd98a;clip-path:polygon(0 6%,22% 0,48% 5%,76% 0,100% 7%,97% 48%,100% 94%,74% 100%,46% 95%,20% 100%,1% 93%,4% 50%);font-family:"TISH Oswald","TISH Noto",sans-serif;font-size:1.3rem;line-height:1.35;text-align:center;font-variant-numeric:tabular-nums}
 .season-preview{position:fixed;z-index:60;bottom:calc(104px + env(safe-area-inset-bottom,0px));left:12px;padding:10px 14px;border-radius:8px;background:#262321;color:#ffdf9a;font-size:.82rem;font-weight:700}
 
 @media(prefers-reduced-motion:reduce){

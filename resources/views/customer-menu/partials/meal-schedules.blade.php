@@ -39,11 +39,10 @@
     <small class="meal-message">{{ $mealOpen ? ($mealEn ? 'Ends in' : 'ينتهي بعد') : ($mealEnded ? ($mealHoliday
         ? ($mealEn ? 'Closed today' : 'عطلة اليوم')
         : ($mealEn ? 'Closed for today' : 'انتهى موعد اليوم')) : ($mealEn ? 'Starts in' : 'يبدأ بعد')) }}</small>
-    <span class="meal-clock" role="timer" aria-live="off" dir="ltr" @if($mealEnded) hidden @endif>
-        <span class="meal-digit" data-part="hours">{{ $mealDigits[0] }}</span><span class="meal-colon" aria-hidden="true">:</span><span class="meal-digit" data-part="minutes">{{ $mealDigits[1] }}</span><span class="meal-colon" aria-hidden="true">:</span><span class="meal-digit" data-part="seconds">{{ $mealDigits[2] }}</span>
+    <span class="meal-clock" role="timer" aria-live="off" @if($mealEnded) hidden @endif>
+        @foreach(['hours' => ['ساعة', 'hr'], 'minutes' => ['دقيقة', 'min'], 'seconds' => ['ثانية', 'sec']] as $part => $unit)<span class="meal-unit"><span class="meal-digit" data-part="{{ $part }}">{{ $mealDigits[$loop->index] }}</span><small>{{ $unit[(int) $mealEn] }}</small></span>@endforeach
     </span>
     <span class="meal-next" @unless($mealEnded) hidden @endunless><span>{{ $mealEn ? 'Next: '.$mealNextDay : 'القادم: '.$mealNextDay }}</span> <bdi class="meal-next-time" dir="{{ $mealEn ? 'ltr' : 'rtl' }}">{{ $mealTime12($window['start']) }}</bdi></span>
-    <span class="meal-progress" aria-hidden="true" @unless($mealOpen) hidden @endunless><span></span></span>
     @include('customer-menu.partials.season-string')
 </a>
 @endforeach
@@ -55,4 +54,4 @@
 <script>
 window.TishMealSchedule = {{ \Illuminate\Support\Js::from($mealClient) }};
 </script>
-<script src="{{ asset('assets/js/customer-menu/meal-schedules.js') }}?v=20261227strip1" defer></script>
+<script src="{{ asset('assets/js/customer-menu/meal-schedules.js') }}?v=20261227count1" defer></script>

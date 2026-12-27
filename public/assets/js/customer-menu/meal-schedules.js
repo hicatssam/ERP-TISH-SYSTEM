@@ -60,16 +60,13 @@ function render(){
         setClickable(card,true);
         text(card.querySelector('.meal-hours'),range12(w.start,w.end));
         const message=card.querySelector('.meal-message'),clock=card.querySelector('.meal-clock');
-        const next=card.querySelector('.meal-next'),progress=card.querySelector('.meal-progress');
+        const next=card.querySelector('.meal-next');
         clock.hidden=state==='ended';
         next.hidden=state!=='ended';
-        progress.hidden=state!=='open';
         if(state==='open'){
             const remaining=w.ends_ms-t;
             text(message,remaining<=30*60000?label('آخر فرصة، بعد','Last chance:'):label('ينتهي بعد','Ends in'));
             updateDigits(card,remaining);
-            const pct=Math.max(0,Math.min(100,100*remaining/Math.max(1,w.ends_ms-w.starts_ms)));
-            progress.firstElementChild.style.width=pct+'%';
         }else if(state==='upcoming'){
             text(message,label('يبدأ بعد','Starts in'));updateDigits(card,w.starts_ms-t);
         }else{

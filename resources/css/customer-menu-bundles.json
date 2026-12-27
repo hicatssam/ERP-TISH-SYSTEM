@@ -60,7 +60,7 @@
         "files": [
             "view-meals.css"
         ],
-        "version": "41f6de71bc07"
+        "version": "cd86e50d1239"
     },
     "category-bar": {
         "view": "partials/category-bar",
@@ -261,6 +261,6 @@
         "files": [
             "view-season.css"
         ],
-        "version": "8c2825dffbd2"
+        "version": "a35801186830"
     }
 }
