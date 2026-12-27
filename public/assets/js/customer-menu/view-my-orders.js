@@ -7,6 +7,7 @@ const ordersKey='customer_menu_orders';
 function esc(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 
 function localUrl(value){
+    if(!value)return null;
     try {
         const url=new URL(String(value||''),window.location.origin);
         return url.origin===window.location.origin?url.href:null;
@@ -39,7 +40,7 @@ root.innerHTML=rows.length?rows.map((item,index)=>{
         <span class="orderInfo">
             <strong>${esc(menuF('طلب #{number}',{number:item.order_number||item.number||'—'}))}</strong>
             <small class="orderStatus" data-state="${esc(state)}"><i class="fa-solid fa-check" aria-hidden="true"></i><span>${esc(status)}</span></small>
-            <small>اضغط لعرض التفاصيل وتتبع الحالة</small>
+            <small class="orderHint">${esc(menuT('اضغط لعرض التفاصيل وتتبع الحالة'))}</small>
         </span>
         <span class="arrow tish-paper-order-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-left"></i></span>
     </a>`;
@@ -69,6 +70,10 @@ async function refreshStatuses(){
                     element.dataset.state=state;
                     element.closest('.order').dataset.state=state;
                     element.querySelector('span').textContent=menuT(data.label||fallbackLabels[state]||'تم تحديث الطلب');
+                    const card=element.closest('.order');
+                    const ask=!!data.feedback?.open;
+                    card.classList.toggle('is-unrated',ask);
+                    card.querySelector('.orderHint').textContent=menuT(ask?'كيف كان طلبك؟ اضغط وقيّمه':'اضغط لعرض التفاصيل وتتبع الحالة');
                 } catch(error) { /* Keep the last known state while offline. */ }
             }
         };

@@ -621,7 +621,8 @@ class CustomerMenuController extends Controller
             'order' => $order,
             'branding' => $this->branding($order->location),
             'theme' => $this->theme(),
-            'statusPayload' => $this->orderStatus->payload($order),
+            'statusPayload' => $this->orderStatus->payload($order)
+                + ['feedback' => app(\App\Services\Restaurant\OrderFeedback::class)->for($order)],
         ]);
     }
 
@@ -758,7 +759,8 @@ class CustomerMenuController extends Controller
                 $this->orderStatus->payload($order),
                 ['invoice_available' => $order->invoice()
                     ->where('location_id', $order->location_id)
-                    ->exists()]
+                    ->exists(),
+                    'feedback' => app(\App\Services\Restaurant\OrderFeedback::class)->for($order)]
             ))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
             ->header('Pragma', 'no-cache')

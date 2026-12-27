@@ -37,6 +37,7 @@
             @can('restaurant_menu.manage')
                 <a class="rm-btn rm-btn-light" href="{{ route('restaurant.menu.meal-schedules.index', ['location_id' => $location->id]) }}">مواعيد الفطور والغداء</a>
                 <a class="rm-btn rm-btn-light" href="{{ route('restaurant.menu.notifications.index', ['location_id' => $location->id]) }}#offers">العروض والإشعارات</a>
+                <a class="rm-btn rm-btn-light" href="{{ route('restaurant.menu.feedback.index', ['location_id' => $location->id]) }}">آراء الزبائن</a>
                 <button type="button" class="rm-btn rm-btn-primary" id="rmOpenAdd">
                     + إضافة صنف للمنيو
                 </button>

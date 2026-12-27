@@ -366,6 +366,29 @@
 
             <div class="notice" id="customerMessage"></div>
 
+            {{-- Shown by view-order-feedback.js once the order was received. --}}
+            <section id="tishFeedback" class="tish-feedback" aria-labelledby="tishFeedbackTitle" hidden>
+                <h2 id="tishFeedbackTitle">كيف كان طلبك؟</h2>
+                <form id="tishFeedbackForm">
+                    <div class="tish-stars" role="radiogroup" aria-labelledby="tishFeedbackTitle">
+                        @foreach([1 => 'سيئ', 2 => 'ضعيف', 3 => 'عادي', 4 => 'جيد', 5 => 'ممتاز'] as $star => $word)
+                            <label><input type="radio" name="rating" value="{{ $star }}" aria-label="{{ $word }}"><i class="fa-solid fa-star" aria-hidden="true"></i></label>
+                        @endforeach
+                    </div>
+                    <div id="tishFeedbackMore" hidden>
+                        <fieldset id="tishFeedbackReasons" hidden>
+                            <legend>شو اللي ما كان مضبوط؟</legend>
+                            @foreach(\App\Services\Restaurant\OrderFeedback::REASONS as $key => $reason)
+                                <label><input type="checkbox" name="reasons" value="{{ $key }}"><span>{{ $reason }}</span></label>
+                            @endforeach
+                        </fieldset>
+                        <textarea name="note" rows="2" maxlength="500" placeholder="بدك تحكيلنا شي؟ (اختياري)" aria-label="ملاحظتك"></textarea>
+                        <button type="submit" class="action">إرسال التقييم</button>
+                    </div>
+                </form>
+                <p id="tishFeedbackMessage" role="status" aria-live="polite"></p>
+            </section>
+
 
             {{-- TISH-TRACK-PAPER-V281 --}}
             <section id="tishMainAlerts">
@@ -968,6 +991,7 @@
                 lastNotifiedMessage = message;
                 lastPopupState = state;
                 window.tishLatestTracking = data;
+            document.dispatchEvent(new CustomEvent('tish:tracking', {detail: data}));
 
                 if (['received','accepted','confirmed'].includes(state)) {
                     const key = 'tish-first-popup:' + orderNumber + ':' + state;
@@ -1492,6 +1516,10 @@
             updateTracking(initialStatus);
         }
     </script>
+@include('customer-menu.partials.js', ['script' => 'view-order-feedback', 'pageKey' => 'feedback', 'pageData' => [
+    'url' => route('customer-menu.feedback', $order->public_token, false),
+    'csrf' => csrf_token(),
+]])
 {{-- TISH: meal reminders removed from tracking page --}}
 
 <script>

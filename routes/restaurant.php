@@ -60,6 +60,13 @@ Route::middleware([
                 ])->name('notifications.update')
                   ->middleware('can:restaurant_menu.manage');
 
+                Route::controller(\App\Http\Controllers\Restaurant\OrderFeedbackController::class)
+                    ->prefix('feedback')->name('feedback.')->middleware('can:restaurant_menu.manage')
+                    ->group(function (): void {
+                        Route::get('/', 'index')->name('index');
+                        Route::post('/', 'update')->name('update');
+                    });
+
                 Route::controller(\App\Http\Controllers\Restaurant\OfferCampaignController::class)
                     ->prefix('notifications/offers')->name('offers.')->middleware('can:restaurant_menu.manage')
                     ->group(function (): void {

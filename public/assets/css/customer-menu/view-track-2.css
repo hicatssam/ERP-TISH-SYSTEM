@@ -2077,3 +2077,34 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
     background:var(--tp-texture),#a44238!important;
     color:#fff2df!important;
 }
+
+/* The customer's opinion, once the order was received. */
+.tish-feedback{
+    margin:0 0 20px;padding:18px 14px;
+    border:1px dashed #a3261d;border-radius:14px;
+    background:#fff6e4;color:#503927;text-align:center;
+}
+.tish-feedback [hidden],.tish-feedback[hidden]{display:none!important}
+.tish-feedback h2{margin:0 0 10px;font-size:1.15rem;color:#a3261d}
+.tish-stars{display:flex;justify-content:center;direction:rtl}
+.tish-stars label{padding:8px;cursor:pointer}
+.tish-stars input{position:absolute;opacity:0;width:1px;height:1px}
+.tish-stars i{font-size:32px;color:#d8c4a3;transition:color .12s}
+.tish-stars label:has(~ label input:checked) i,.tish-stars label:has(input:checked) i{color:#e59a12}
+.tish-stars label:has(input:focus-visible){outline:2px solid #a3261d;border-radius:8px}
+#tishFeedbackReasons{border:0;padding:0;margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#tishFeedbackReasons legend{margin:0 auto 8px;font-weight:700}
+#tishFeedbackReasons input{position:absolute;opacity:0;width:1px;height:1px}
+#tishFeedbackReasons span{display:block;padding:10px 16px;border:1px solid #c9ab82;border-radius:22px;cursor:pointer}
+#tishFeedbackReasons input:checked+span{background:#a3261d;border-color:#a3261d;color:#fff}
+#tishFeedbackReasons input:focus-visible+span{outline:2px solid #a3261d;outline-offset:2px}
+.tish-feedback textarea{
+    box-sizing:border-box;width:100%;margin:6px 0 10px;padding:12px;
+    border:1px solid #c9ab82;border-radius:10px;background:#fffdf8;color:inherit;font:inherit;font-size:16px;
+}
+.tish-feedback button{
+    width:100%;min-height:48px;border:0;border-radius:10px;
+    background:#a3261d;color:#fff;font:inherit;font-weight:800;cursor:pointer;
+}
+.tish-feedback button:disabled{opacity:.6}
+#tishFeedbackMessage{margin:8px 0 0;line-height:1.7}

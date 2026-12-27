@@ -37,6 +37,9 @@ Route::prefix('menu')->name('customer-menu.')
     Route::get('track/{token}/status', [CustomerMenuController::class, 'status'])
         ->where('token', '[A-Za-z0-9_-]{20,80}')->name('status');
 
+    Route::post('track/{token}/feedback', \App\Http\Controllers\CustomerOrdering\TishOrderFeedbackController::class)
+        ->where('token', '[A-Za-z0-9_-]{20,80}')->middleware('throttle:8,1,menu-feedback:')->name('feedback');
+
     // Public tokens scope subscriptions to the customer's own order.
     Route::get('push/public-key', [TishPushSubscriptionController::class, 'key'])
         ->middleware('throttle:30,1,menu-push-key:')->name('push.public-key');

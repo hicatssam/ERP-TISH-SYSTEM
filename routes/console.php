@@ -20,3 +20,8 @@ Schedule::command('tish:dispatch-meal-push --send')
 Schedule::command('tish:dispatch-offers --send')
     ->everyMinute()
     ->withoutOverlapping(10);
+
+// "How was your order?", only for a branch that turned the question on.
+Schedule::command('tish:dispatch-feedback --send')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
