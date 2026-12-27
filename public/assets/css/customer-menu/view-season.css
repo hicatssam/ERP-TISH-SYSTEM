@@ -40,7 +40,7 @@ html:not(#a#b):has(>body>.season--christmas),
 body.tish-paper:not(#a#b):has(>.season--christmas){background:#f1e3cc!important}
 body.tish-paper:not(#a#b):has(>.season--christmas)>.app::after{background:none!important}
 .season--christmas .season-pattern{opacity:1}
-.season-scene{display:block;position:relative;height:246px;margin-top:-26px;background:url('../../tish-paper/season/scene-christmas.svg?v=1') center bottom/cover no-repeat}
+.season-scene{display:block;position:relative;height:246px;margin-top:-26px;background:url('../../tish-paper/season/scene-christmas.svg?v=2') center bottom/cover no-repeat}
 .season-medal{position:absolute;left:50%;bottom:10px;width:206px;height:214px;margin-left:-103px;background:url('../../tish-paper/season/medal-christmas.svg?v=1') center/contain no-repeat;filter:drop-shadow(0 5px 6px #24465a59)}
 /* The home picture covers the page's own garland, so it carries one, larger. */
 html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold{background:url('../../tish-paper/season/garland-christmas.svg?v=1') center 13px/188px 36px repeat-x,linear-gradient(#a9cfe0,#b7d6e4)!important}
@@ -49,10 +49,22 @@ html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead
 @keyframes season-scene-glow{from{filter:opacity(.1)}to{filter:opacity(1)}}
 .season--lights~* .season-medal::before,.season--lights~* .season-medal::after{content:'';position:absolute;inset:0;background:url('../../tish-paper/season/lights-wreath.svg?v=1') center/contain no-repeat;animation:season-lights 3.6s ease-in-out infinite}
 .season--lights~* .season-medal::before{animation-delay:-.9s}
-.season-foot{position:absolute;left:0;right:0;bottom:62px;height:150px;background:url('../../tish-paper/season/foot-christmas.svg?v=2') center bottom/480px 150px repeat-x}
+.season-foot{position:absolute;left:0;right:0;bottom:62px;height:150px;background:url('../../tish-paper/season/foot-christmas.svg?v=3') center bottom/480px 150px repeat-x}
 .season:not(.season--settled) .season-foot{display:none}
 .season-foot::after{content:'';position:absolute;top:100%;left:0;right:0;height:70px;background:#fff}
 .season-drift{position:fixed;z-index:49;left:0;right:0;max-width:980px;margin:0 auto;bottom:calc(74px + env(safe-area-inset-bottom,0px));height:26px;pointer-events:none;background:url('../../tish-paper/season/drift.svg?v=1') center bottom/240px 26px repeat-x}
+/* Lights on the trees: every other bulb shines while the rest fade. Only opacity moves, so the phone redraws nothing. */
+.season--lights .season-foot::before,.season--lights .season-foot i,.season--lights~* .season-scene::before,.season--lights~* .season-scene::after{content:'';position:absolute;inset:0;animation:season-glow 1.7s ease-in-out infinite alternate}
+.season--lights .season-foot::before,.season--lights .season-foot i{background:url('../../tish-paper/season/trees-foot-1.svg?v=1') center bottom/480px 150px repeat-x}
+.season--lights~* .season-scene::before,.season--lights~* .season-scene::after{background:url('../../tish-paper/season/trees-scene-1.svg?v=1') center bottom/cover no-repeat}
+.season--lights .season-foot i,.season--lights~* .season-scene::after{animation-delay:-1.7s}
+.season--lights .season-foot i{background-image:url('../../tish-paper/season/trees-foot-2.svg?v=1')}
+.season--lights~* .season-scene::after{background-image:url('../../tish-paper/season/trees-scene-2.svg?v=1')}
+/* A string of lights around the black bar, mirrored while it is dark like the ones around the dishes. */
+.season-bar,.season-bar::after{background:url('../../tish-paper/season/bar-top.svg?v=1') center top/96px 22px repeat-x,url('../../tish-paper/season/bar-side.svg?v=1') left 0 top 10px/16px 44px repeat-y,url('../../tish-paper/season/bar-side.svg?v=1') right 0 top 10px/16px 44px repeat-y}
+.season-bar{position:fixed;z-index:51;left:0;right:0;bottom:0;width:min(100%,920px);height:calc(83px + env(safe-area-inset-bottom,0px));margin:0 auto;pointer-events:none}
+.season-bar::after{content:'';position:absolute;inset:0;background-image:url('../../tish-paper/season/bar-top-on.svg?v=1'),url('../../tish-paper/season/bar-side-on.svg?v=1'),url('../../tish-paper/season/bar-side-on.svg?v=1');background-position:center top,left 0 top 10px,right 0 top 32px;animation:season-lights 3.6s ease-in-out infinite}
+body:not(:has(.bottom-nav))>.season-bar{display:none}
 body:not(:has(.bottom-nav))>.season-drift{display:none}
 body:not(:has(.bottom-nav)) .season-foot{bottom:0}
 body:has(>.season--christmas) .tish-circle-card::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:url('../../tish-paper/season/cap.svg?v=1') center/100% 100% no-repeat}
@@ -89,6 +101,6 @@ body:has(>.season--lights) .tish-circle-card:nth-child(3n)::after{animation-dela
 @media(prefers-reduced-motion:reduce){
  .season-fall{display:none}
  .season--christmas .season-garland::after{animation:none;opacity:.7}
- body:has(>.season--lights) .tish-circle-card::after,.season--lights~* .season-medal::before,.season--lights~* .season-medal::after,html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold::after{animation:none}
+ .season-bar::after,.season--lights .season-foot::before,.season--lights .season-foot i,.season--lights~* .season-scene::before,.season--lights~* .season-scene::after,body:has(>.season--lights) .tish-circle-card::after,.season--lights~* .season-medal::before,.season--lights~* .season-medal::after,html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold::after{animation:none}
 }
-@media print{.season,.season-drift,.season-preview{display:none}}
+@media print{.season,.season-drift,.season-bar,.season-preview{display:none}}
