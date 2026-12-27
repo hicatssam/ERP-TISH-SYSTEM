@@ -49,4 +49,12 @@ final class MenuSeasonController extends Controller
             default => 'توقف تصميم '.$label.'، ورجع المنيو الأصلي.',
         });
     }
+
+    public function original(Request $request)
+    {
+        MenuSeason::stopAll();
+        MenuSeason::stopPreview($request);
+
+        return redirect()->route('restaurant.menu.season.index')->with('success', 'رجع المنيو للتصميم الأصلي. التواريخ والجمل محفوظة إذا بدك تشغّل تصميم موسمي مرة ثانية.');
+    }
 }

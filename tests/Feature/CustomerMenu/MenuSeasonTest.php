@@ -99,6 +99,24 @@ class MenuSeasonTest extends TestCase
         $home()->assertSee('tish-drive-hero-art"', false);
     }
 
+    public function test_one_button_brings_the_original_back_at_once_and_keeps_the_dates(): void
+    {
+        $page = fn () => $this->actingAs($this->admin)->get(route('restaurant.menu.season.index'))->assertOk();
+        $page()->assertDontSee('ارجع للتصميم الأصلي هلا');
+        $this->save('christmas', '2026-12-20', '2027-01-06');
+        $this->save('new_year', '2026-12-30', '2027-01-02');
+        $page()->assertSee('ارجع للتصميم الأصلي هلا');
+        $this->actingAs($this->cashier)->post(route('restaurant.menu.season.original'))->assertForbidden();
+        $this->assertSame('christmas', $this->seen());
+
+        $this->actingAs($this->admin)->post(route('restaurant.menu.season.original'))->assertRedirect(route('restaurant.menu.season.index'));
+        foreach (['2026-12-24 12:00', '2026-12-31 12:00'] as $time) {
+            $this->at($time);
+            $this->assertNull($this->seen(), $time);
+        }
+        $page()->assertDontSee('ارجع للتصميم الأصلي هلا')->assertSee('value="2027-01-06"', false);
+    }
+
     public function test_a_preview_is_only_on_the_managers_own_screen(): void
     {
         $menu = route('customer-menu.show', $this->branch->code);

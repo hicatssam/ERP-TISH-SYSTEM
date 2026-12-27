@@ -7,6 +7,9 @@
     <div class="sn-card sn-now">
         <strong>{{ $live ? 'الزبون شايف هلا تصميم '.$looks[$live]['label'] : 'الزبون شايف هلا التصميم الأصلي' }}</strong>
         <p>التصميم الموسمي بيبدأ وبيخلص لحاله حسب التاريخ. ألوان المنيو وصوره وإعداداته الأصلية ما بتتغير، وبترجع لحالها بعد آخر يوم.</p>
+        @if(collect($seasons)->contains('on', true))
+            <form method="POST" action="{{ route('restaurant.menu.season.original') }}" class="sn-original">@csrf<button class="sn-btn">ارجع للتصميم الأصلي هلا</button><span>بيطفي كل التصاميم الموسمية فورًا</span></form>
+        @endif
         @if($previewing)<a class="sn-link" href="{{ $menu }}?season=off">إنهاء المعاينة على جهازي</a>@endif
     </div>
     @if(session('success'))<p class="sn-done" role="status">{{ session('success') }}</p>@endif
@@ -55,6 +58,7 @@
 .sn-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px}
 .sn-btn{min-height:44px;padding:0 20px;border:1px solid #a3261d;border-radius:8px;background:#a3261d;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .sn-btn--light{background:transparent;color:#a3261d}
+.sn-original{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
 .sn-link{display:inline-flex;align-items:center;min-height:44px;color:#a3261d;font-weight:700}
 .sn-done{padding:12px 16px;border-radius:10px;background:#e8f5ec;color:#14532d}
 .sn-error{color:#b42318}

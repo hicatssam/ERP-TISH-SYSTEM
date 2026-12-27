@@ -65,6 +65,7 @@ Route::middleware([
                     ->group(function (): void {
                         Route::get('/', 'index')->name('index');
                         Route::post('/', 'update')->name('update');
+                        Route::post('/original', 'original')->name('original');
                     });
 
                 Route::controller(\App\Http\Controllers\Restaurant\OrderFeedbackController::class)

@@ -46,6 +46,19 @@ final class MenuSeason
         SystemSetting::set(self::KEY, json_encode([$look => $with] + self::all(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
 
+    /** Back to the menu's own look now. Dates and greetings stay, ready to be switched on again. */
+    public static function stopAll(): void
+    {
+        SystemSetting::set(self::KEY, json_encode(
+            array_map(fn (array $season): array => ['on' => false] + $season, self::all()), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
+        ));
+    }
+
+    public static function stopPreview(Request $request): void
+    {
+        $request->session()->forget(self::PREVIEW);
+    }
+
     /** waiting | live | over | off */
     public static function state(array $season): string
     {
