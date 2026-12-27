@@ -45,9 +45,8 @@ background:url('../../tish-paper/season/scene-christmas.svg?v=3') center bottom/
 .season-medal{position:absolute;left:50%;bottom:10px;width:206px;height:214px;margin-left:-103px;background:url('../../tish-paper/season/medal-christmas.svg?v=1') center/contain no-repeat;filter:drop-shadow(0 5px 6px #24465a59)}
 /* The home picture covers the page's own garland, so it carries one, larger. */
 html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold{background:url('../../tish-paper/season/garland-christmas.svg?v=1') center 13px/188px 36px repeat-x,linear-gradient(#a9cfe0,#b7d6e4)!important}
-html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold::after{content:''!important;display:block!important;position:absolute!important;inset:13px 0 auto!important;height:36px!important;z-index:1!important;pointer-events:none!important;background:url('../../tish-paper/season/glow-christmas.svg?v=2') center top/188px 36px repeat-x!important;opacity:1!important;animation:season-scene-glow 1.5s ease-in-out infinite alternate}
-/* The picture's shade is fixed with !important, which an opacity animation cannot pass. */
-@keyframes season-scene-glow{from{filter:opacity(.1)}to{filter:opacity(1)}}
+html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold::after{content:none!important;display:none!important}
+.season-scene-glow{position:absolute;inset:13px 0 auto;height:36px;z-index:1;pointer-events:none;background:url('../../tish-paper/season/glow-christmas.svg?v=2') center top/188px 36px repeat-x;animation:season-glow 1.5s ease-in-out infinite alternate}
 .season--lights~* .season-medal::before,.season--lights~* .season-medal::after{content:'';position:absolute;inset:0;background:url('../../tish-paper/season/lights-wreath.svg?v=1') center/contain no-repeat;animation:season-lights 3.6s ease-in-out infinite}
 .season--lights~* .season-medal::before{animation-delay:-.9s}
 .season-foot{position:absolute;left:0;right:0;bottom:62px;height:150px;background:url('../../tish-paper/season/foot-christmas.svg?v=4') center bottom/480px 150px repeat-x}
@@ -112,6 +111,11 @@ body:has(>.season--lights) .tish-circle-card:nth-child(3n+2)::after{animation-de
 body:has(>.season--lights) .tish-circle-card:nth-child(3n)::after{animation-delay:-2.4s}
 @keyframes season-lights{0%{opacity:0;transform:none}25%{opacity:1;transform:none}49.9%{opacity:0;transform:none}50%{opacity:0;transform:scaleX(-1)}75%{opacity:1;transform:scaleX(-1)}100%{opacity:0;transform:scaleX(-1)}}
 
+/* Only the lights near the screen move (view-season-lights.js marks them). */
+body:has(>.season--lights) .tish-circle-card:not(.is-lit):not(#a)::after,.season-string:not(.is-lit):not(#a)::after,
+.season--lights .season-foot:not(.is-lit)::before,.season--lights .season-foot:not(.is-lit) i,
+.season--lights~* .season-year:not(.is-lit)::before,.season--lights~* .season-year:not(.is-lit)::after{animation:none}
+
 /* The same lights around the banners, the meal times and the pin button. The frame's sides repeat to fit any size. */
 .season-string,.season-string::after{position:absolute;inset:0;box-sizing:border-box;pointer-events:none}
 .season-string{z-index:3;inset:-2px;border:16px solid transparent;border-image:url('../../tish-paper/season/string-christmas.svg?v=1') 16 round}
@@ -141,6 +145,6 @@ body:has(>.season--lights) .tish-circle-card:nth-child(3n)::after{animation-dela
 @media(prefers-reduced-motion:reduce){
  .season-fall{display:none}
  .season--christmas .season-garland::after{animation:none;opacity:.7}
- .season-string::after,.season-bar::after,.season--lights .season-foot::before,.season--lights .season-foot i,.season--lights~* .season-scene::before,.season--lights~* .season-scene::after,body:has(>.season--lights) .tish-circle-card::after,.season--lights~* .season-medal::before,.season--lights~* .season-medal::after,.season--lights~* .season-year::before,.season--lights~* .season-year::after,html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold::after{animation:none}
+ .season-string::after,.season-bar::after,.season--lights .season-foot::before,.season--lights .season-foot i,.season--lights~* .season-scene::before,.season--lights~* .season-scene::after,body:has(>.season--lights) .tish-circle-card::after,.season--lights~* .season-medal::before,.season--lights~* .season-medal::after,.season--lights~* .season-year::before,.season--lights~* .season-year::after,.season-scene-glow{animation:none}
 }
 @media print{.season,.season-drift,.season-bar,.season-preview{display:none}}

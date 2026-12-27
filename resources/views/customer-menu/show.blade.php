@@ -166,7 +166,7 @@
    </nav>
    @if($yearArt = ($season = \App\Support\MenuSeason::current(request()))['art'] ?? null)
    {{-- The picture of the new year this season leads to, under both holiday looks. --}}
-   <span class="season-scene season-scene--year"><span class="season-year"><img src="{{ asset($yearArt.'-800.webp') }}" srcset="{{ asset($yearArt.'-800.webp') }} 800w, {{ asset($yearArt.'-1200.webp') }} 1200w" sizes="(max-width:760px) 300px, 600px" width="800" height="400" alt="{{ $branding['name'] }} {{ $season['year'] }}" fetchpriority="high" decoding="async"></span></span>
+   <span class="season-scene season-scene--year"><span class="season-year"><img src="{{ asset($yearArt.'-720.webp') }}" srcset="{{ asset($yearArt.'-720.webp') }} 720w, {{ asset($yearArt.'-1200.webp') }} 1200w" sizes="(max-width:760px) 240px, 600px" width="720" height="360" alt="{{ $branding['name'] }} {{ $season['year'] }}" fetchpriority="high" decoding="async"></span></span>
    @elseif(($season['look'] ?? null) === 'christmas')
    {{-- The season's own picture instead of the uploaded one, which is not even downloaded. --}}
    <span class="season-scene" role="img" aria-label="{{ $branding['name'] }}"><span class="season-medal"></span></span>
@@ -177,6 +177,7 @@
         @if(!empty($theme['header_image_srcset'])) srcset="{{ $theme['header_image_srcset'] }}" sizes="(max-width:760px) 60vw, 760px" @endif
         width="630" height="360" fetchpriority="high" style="--tish-upload-position:{{ $theme['header_position'] ?? 'center' }};@if(($theme['header_position'] ?? 'center') === 'center')--tish-upload-position-phone:center 20%;@endif" decoding="async">
    @endif
+   @if(($season['look'] ?? null) === 'christmas')<span class="season-scene-glow" aria-hidden="true"></span>@endif
    {{-- Preserve admin-editable brand identity for assistive technologies and
         customer header customization, while the supplied art is visual. --}}
    <span class="tish-drive-hero-sr">{{ $branding['name'] }}@if(!empty($branding['tagline'])) — {{ $branding['tagline'] }}@endif</span>

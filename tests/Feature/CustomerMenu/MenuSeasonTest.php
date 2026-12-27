@@ -117,15 +117,25 @@ class MenuSeasonTest extends TestCase
         $home()->assertSee('tish-drive-hero-art"', false)->assertDontSee('season-scene', false);
     }
 
+    public function test_the_script_that_rests_unseen_lights_comes_only_with_the_lights(): void
+    {
+        $page = fn () => $this->get(route('customer-menu.products', $this->branch->code))->assertOk();
+        $page()->assertDontSee('view-season-lights', false);
+        $this->save('christmas', '2026-12-20', '2027-01-07', ['lights' => '1']);
+        $page()->assertSee('min/view-season-lights.js', false);
+        $this->save('christmas', '2026-12-20', '2027-01-07', ['lights' => '0']);
+        $page()->assertDontSee('view-season-lights', false);
+    }
+
     public function test_the_picture_of_a_year_shows_only_in_the_season_that_leads_to_it(): void
     {
         $home = fn () => $this->get(route('customer-menu.show', $this->branch->code))->assertOk();
         $this->save('christmas', '2026-12-20', '2027-01-07');
-        $home()->assertSee('season/year-2027-800.webp', false)->assertDontSee('season-medal', false);
+        $home()->assertSee('season/year-2027-720.webp', false)->assertDontSee('season-medal', false);
         $this->at('2026-12-31 12:00');
         $this->save('new_year', '2026-12-30', '2027-01-02');
         $this->assertSame('new_year', $this->seen());
-        $home()->assertSee('season/year-2027-800.webp', false)->assertDontSee('tish-drive-hero-art"', false);
+        $home()->assertSee('season/year-2027-720.webp', false)->assertDontSee('tish-drive-hero-art"', false);
         $this->assertFileExists(public_path('assets/tish-paper/season/year-2027-1200.webp'));
 
         // A year later: the village again, and the restaurant's own picture under the new year look.

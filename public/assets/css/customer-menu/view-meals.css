@@ -16,6 +16,8 @@ html body #productGrid{scroll-margin-top:85px}
 .tish-meal-card[data-meal="lunch"] .tish-meal-art{background-image:url('/assets/tish-paper/light-1/lunch-v287.webp')}
 .tish-meal-heading strong{font-size:clamp(14.5px,2vw,21px);font-weight:800;line-height:1.45}
 .meal-hours,.meal-message{font-size:inherit}
+/* One line also in the phone's own font, so the strip keeps its height when the menu's font arrives. */
+@media(min-width:375px){.tish-meal-heading strong,.meal-hours{white-space:nowrap}}
 .meal-message{grid-row:3;grid-column:1/-1;align-self:center}
 .meal-next{grid-column:1/-1}
 /* The time left: a scrap of paper for each part, with its name under it. */

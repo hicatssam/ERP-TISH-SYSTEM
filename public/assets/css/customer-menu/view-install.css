@@ -13,6 +13,8 @@ html body:is(#tishCart,.tish-paper,:not(.tish-paper)) #pwaInstallBtn.tish-paper-
 html body:is(#tishCart,.tish-paper,:not(.tish-paper)):has(.bottom-nav) #pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){display:none!important}
 [data-install-slot]{position:relative}
 [data-install-slot]:has(>#pwaInstallBtn:not([hidden])){min-height:68px;padding-inline-end:80px!important}
+/* Its place is kept before the script puts it there, so the page does not move down. */
+@media (display-mode:browser){.reference-home-copy[data-install-slot]{min-height:68px;padding-inline-end:80px!important}}
 html body:is(#tishCart,.tish-paper,:not(.tish-paper)) [data-install-slot]>#pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){
  display:grid!important;position:absolute!important;inset:auto!important;inset-block-start:50%!important;inset-inline-end:0!important;
  translate:0 -50%;z-index:1!important;

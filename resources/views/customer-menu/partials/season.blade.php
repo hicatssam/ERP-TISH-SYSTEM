@@ -20,6 +20,9 @@
 @if($season['preview'])
 <a class="season-preview" href="?season=off">معاينة لك فقط: {{ \App\Support\MenuSeason::LOOKS[$season['look']]['label'] }} · إنهاء</a>
 @endif
+@if($season['lights'])
+@include('customer-menu.partials.js', ['script' => 'view-season-lights'])
+@endif
 @if($season['look'] === 'new_year' && request()->routeIs('customer-menu.show'))
 @include('customer-menu.partials.js', ['script' => 'view-season'])
 @endif

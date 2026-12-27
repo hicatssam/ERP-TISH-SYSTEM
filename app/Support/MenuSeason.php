@@ -104,7 +104,7 @@ final class MenuSeason
             // Midnight of the new year this season leads to.
             'year' => $year,
             // A picture drawn for that year. Another year goes back to the look's own scene.
-            'art' => is_file(public_path($art = 'assets/tish-paper/season/year-'.$year).'-800.webp') ? $art : null,
+            'art' => is_file(public_path($art = 'assets/tish-paper/season/year-'.$year).'-720.webp') ? $art : null,
             'midnight' => CarbonImmutable::create($year, 1, 1, 0, 0, 0, self::now()->timezone)->getTimestamp(),
         ];
     }

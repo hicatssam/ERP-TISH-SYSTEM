@@ -60,7 +60,7 @@
         "files": [
             "view-meals.css"
         ],
-        "version": "cd86e50d1239"
+        "version": "0602a6016244"
     },
     "category-bar": {
         "view": "partials/category-bar",
@@ -88,7 +88,7 @@
         "files": [
             "view-install.css"
         ],
-        "version": "8fccf5a7f1a2"
+        "version": "5dd3e156a971"
     },
     "builder": {
         "view": "partials/smart-product-builder",
@@ -261,6 +261,6 @@
         "files": [
             "view-season.css"
         ],
-        "version": "3e2aef1ec6a2"
+        "version": "5c256de38701"
     }
 }
