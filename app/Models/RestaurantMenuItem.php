@@ -26,7 +26,11 @@ class RestaurantMenuItem extends Model
         'is_takeaway_item',
         'inventory_mode',
         'requires_kitchen',
+        'new_until',
     ];
+
+    /** How long an item is announced as new to customers. */
+    public const NEW_FOR_DAYS = 14;
 
     protected function casts(): array
     {
@@ -38,7 +42,20 @@ class RestaurantMenuItem extends Model
             'show_in_delivery' => 'boolean',
             'is_takeaway_item' => 'boolean',
             'requires_kitchen' => 'boolean',
+            'new_until' => 'datetime',
         ];
+    }
+
+    public function isNew(): bool
+    {
+        return $this->new_until?->isFuture() ?? false;
+    }
+
+    public function announceAsNew(bool $new): void
+    {
+        if ($new !== $this->isNew()) {
+            $this->new_until = $new ? now()->addDays(self::NEW_FOR_DAYS) : null;
+        }
     }
 
     public function location(): BelongsTo

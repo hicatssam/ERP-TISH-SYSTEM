@@ -582,3 +582,12 @@
         height:65px!important;
     }
 }
+
+/* Offers on or off, apart from the meal reminders. */
+#tvpDialog [hidden]{display:none!important}
+#tvpOffers{
+    width:100%;min-height:44px;margin-top:10px;
+    border:1px solid #a3261d;border-radius:9px;
+    background:transparent;color:#a3261d;font-weight:700
+}
+#tvpOffers:disabled{opacity:.6}

@@ -162,9 +162,11 @@ class TishWebPushSender
         }
         $jwt = $signing . '.' . self::encode(self::signatureToJose($signature));
         $response = Http::withHeaders([
-            'TTL' => ($message['type'] ?? null) === 'meal_reminder'
-                ? '300'
-                : '3600',
+            'TTL' => match ($message['type'] ?? null) {
+                'meal_reminder' => '300',
+                'offer' => '10800', // a phone that was off still gets it the same day
+                default => '3600',
+            },
             'Content-Encoding' => 'aes128gcm',
             'Authorization' => 'vapid t=' . $jwt . ', k=' . (string) config('services.tish_push.public_key'),
             'Urgency' => 'normal',

@@ -713,3 +713,15 @@ html body.tish-paper
 
     transform:none!important;
 }
+
+/* New items: one row that slides sideways, shown only while something is new. */
+.tish-new-row{
+    display:grid;
+    grid-auto-flow:column;
+    grid-auto-columns:min(74%,280px);
+    gap:14px;
+    overflow-x:auto;
+    scroll-snap-type:x proximity;
+    padding:4px 2px 12px;
+}
+.tish-new-row>*{scroll-snap-align:start}

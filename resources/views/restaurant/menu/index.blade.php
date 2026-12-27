@@ -36,6 +36,7 @@
 
             @can('restaurant_menu.manage')
                 <a class="rm-btn rm-btn-light" href="{{ route('restaurant.menu.meal-schedules.index', ['location_id' => $location->id]) }}">مواعيد الفطور والغداء</a>
+                <a class="rm-btn rm-btn-light" href="{{ route('restaurant.menu.notifications.index', ['location_id' => $location->id]) }}#offers">العروض والإشعارات</a>
                 <button type="button" class="rm-btn rm-btn-primary" id="rmOpenAdd">
                     + إضافة صنف للمنيو
                 </button>
@@ -545,6 +546,12 @@
                                     </label>
 
                                     <label class="rm-check">
+                                        <input type="hidden" name="is_new" value="0">
+                                        <input type="checkbox" name="is_new" value="1" @checked($menuItem->isNew())>
+                                        <span>«جديد» عند الزبون {{ $menuItem->isNew() ? 'حتى '.$menuItem->new_until->timezone('Asia/Gaza')->format('d/m') : 'لمدة 14 يومًا' }}</span>
+                                    </label>
+
+                                    <label class="rm-check">
                                         <input type="hidden" name="show_in_pos" value="0">
                                         <input type="checkbox" name="show_in_pos" value="1" @checked($menuItem->show_in_pos)>
                                         <span>يظهر في POS</span>
@@ -717,6 +724,12 @@
                         <input type="hidden" name="is_available" value="0">
                         <input type="checkbox" name="is_available" value="1" checked>
                         <span>متاح في الفرع</span>
+                    </label>
+
+                    <label class="rm-check">
+                        <input type="hidden" name="is_new" value="0">
+                        <input type="checkbox" name="is_new" value="1" checked>
+                        <span>«جديد» عند الزبون لمدة 14 يومًا</span>
                     </label>
 
                     <label class="rm-check">

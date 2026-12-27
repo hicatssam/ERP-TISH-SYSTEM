@@ -33,6 +33,7 @@ window.CustomerMenu = (function () {
         price: Number(x.price ?? 0),
         prepTimeMinutes: x.prep_time_minutes ?? null,
         available: x.available !== false && x.available !== 0 && x.available !== '0',
+        isNew: !!x.is_new,
         mealPeriod: x.meal_period || null,
         mealClosed: !!x.meal_closed,
         mealEndsMs: Number(x.meal_ends_ms || 0),

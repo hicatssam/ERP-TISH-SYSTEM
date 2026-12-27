@@ -25,6 +25,8 @@ final class TishVisitorPushController extends Controller
             'keys.auth' => ['required','string','max:100'],
             'language' => ['required','in:ar,en'],
             'consent' => ['required','accepted'],
+            // Sent by a page that asked about offers; an older page leaves the answer as it is.
+            'offers' => ['nullable','boolean'],
         ]);
 
         abort_unless(
@@ -65,7 +67,10 @@ final class TishVisitorPushController extends Controller
                 'is_active' => true,
                 'consented_at' => now(),
                 'unsubscribed_at' => null,
-            ]
+            ] + (isset($data['offers']) ? [
+                'offers_consented_at' => $data['offers']
+                    ? ($existing?->offers_consented_at ?? now()) : null,
+            ] : [])
         );
 
         return response()->json([
@@ -97,6 +102,7 @@ final class TishVisitorPushController extends Controller
         return response()->json([
             'ok' => true,
             'subscribed' => (bool) $active,
+            'offers' => $active && $row->offers_consented_at !== null,
         ])->header('Cache-Control','no-store');
     }
 }

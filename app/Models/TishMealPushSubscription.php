@@ -15,6 +15,7 @@ class TishMealPushSubscription extends Model
         'language',
         'is_active',
         'consented_at',
+        'offers_consented_at',
         'unsubscribed_at',
     ];
 
@@ -33,6 +34,7 @@ class TishMealPushSubscription extends Model
             'auth_secret' => 'encrypted',
             'is_active' => 'boolean',
             'consented_at' => 'datetime',
+            'offers_consented_at' => 'datetime',
             'unsubscribed_at' => 'datetime',
         ];
     }

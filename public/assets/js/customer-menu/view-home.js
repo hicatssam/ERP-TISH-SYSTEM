@@ -63,6 +63,7 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     function animateVisibleCards() {
         window.TishPaperMotion?.observe(document.getElementById('featuredGrid'));
+        window.TishPaperMotion?.observe(document.getElementById('newGrid'));
         window.TishPaperMotion?.observe(document.getElementById('productGrid'));
     }
 
@@ -105,6 +106,10 @@
         const promotion = document.getElementById('homePromotion');
         if (promotion) promotion.hidden = hasFocus;
         window.CustomerMenuFeaturedCarousel?.refresh();
+
+        const fresh = CM.PRODUCTS.filter(product => product.isNew && product.available).slice(0, 8);
+        document.getElementById('newGrid').innerHTML = fresh.map(product => renderCard(product)).join('');
+        document.getElementById('newSection').hidden = hasFocus || !fresh.length;
 
         document.getElementById('productGrid').innerHTML = rows.length
             ? rows.map(function (product) { return renderCard(product, false); }).join('')

@@ -155,6 +155,8 @@ placeholder="الرسالة الافتراضية">{{ old("events.$key.body_$lang
 </div>
 </div>
 
+@include('restaurant.menu.partials.offers')
+
 <a href="{{ route('restaurant.menu.meal-schedules.index',['location_id'=>$location->id]) }}">
 العودة إلى مواعيد الوجبات
 </a>
@@ -437,8 +439,11 @@ document.addEventListener('DOMContentLoaded', () => {
         eventTabs.append(button);
     });
 
+    const offers = document.getElementById('tnOffers');
+
     [
-        ['campaigns','الحملات اليومية'],
+        ['offers','العروض'],
+        ['campaigns','تذكير الوجبات'],
         ['settings','الإعدادات العامة'],
         ['history','سجل الإرسال']
     ].forEach(([key,label])=>{
@@ -455,7 +460,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 b.setAttribute('aria-selected',String(b===button));
             });
 
-            form.hidden=key==='history';
+            offers.hidden=key!=='offers';
+            form.hidden=key==='history'||key==='offers';
             history.hidden=key!=='history';
             general.hidden=key!=='settings';
             eventTabs.hidden=key!=='campaigns';

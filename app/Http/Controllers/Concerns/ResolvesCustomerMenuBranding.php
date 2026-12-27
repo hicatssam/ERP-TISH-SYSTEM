@@ -360,6 +360,7 @@ trait ResolvesCustomerMenuBranding
                     'price' => $effectivePrice,
                     'prep_time_minutes' => $product->prep_time_minutes !== null ? (int) $product->prep_time_minutes : null,
                     'available' => (bool) ($locationProduct?->is_available ?? false),
+                    'is_new' => $menuItem->isNew(),
                     'meal_period' => $meal,
                     'meal_closed' => $mealClosed,
                     'meal_ends_ms' => $mealWindow['ends_ms'] ?? null,

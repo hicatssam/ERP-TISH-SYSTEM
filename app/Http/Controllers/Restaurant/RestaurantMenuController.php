@@ -197,6 +197,8 @@ class RestaurantMenuController extends Controller
                 ] : []),
             ]);
 
+            $menuItem->announceAsNew($request->boolean('is_new', true));
+
             if ($request->hasFile('image')) {
                 $menuItem->image = $request->file('image')->store('restaurant-menu', 'public');
             }
@@ -248,6 +250,10 @@ class RestaurantMenuController extends Controller
                     'requires_kitchen' => $request->boolean('requires_kitchen'),
                 ] : []),
             ]);
+
+            if ($request->has('is_new')) {
+                $menuItem->announceAsNew($request->boolean('is_new'));
+            }
 
             if ($request->hasFile('image')) {
                 $this->deleteMenuImage($menuItem);

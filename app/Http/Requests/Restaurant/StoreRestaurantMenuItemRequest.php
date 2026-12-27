@@ -34,6 +34,7 @@ class StoreRestaurantMenuItemRequest extends FormRequest
 
             // Price / availability are stored in location_products, not duplicated in the menu.
             'selling_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999999.99'],
+            'is_new' => ['nullable', 'boolean'],
             'is_available' => ['nullable', 'boolean'],
         ];
     }

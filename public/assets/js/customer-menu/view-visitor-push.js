@@ -16,36 +16,68 @@
     const later=document.getElementById('tvpLater');
     const manage=document.getElementById('tvpManage');
     const message=document.getElementById('tvpMessage');
+    const choice=document.getElementById('tvpOffers');
 
     const t=(ar,en)=>document.documentElement.lang==='en'?en:ar;
 
     const snooze='tish-visitor-push-snooze-'+branch;
 
-    let active=false,busy=false,known=false;
+    // offers: this phone also said yes to offers and new items.
+    // asking: the one question put to somebody who has the meal reminders only.
+    let active=false,offers=false,asking=false,busy=false,known=false;
+
+    const offersAsked='tish-offers-asked-'+branch;
+
+    // iPhone gives notifications only to a menu added to the home screen.
+    const iphone=(/iPad|iPhone|iPod/i.test(navigator.userAgent)
+        || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1))
+        && !window.matchMedia('(display-mode: standalone)').matches
+        && navigator.standalone!==true
+        && !('PushManager' in window);
 
     function render(){
-        document.getElementById('tvpTitle').textContent=
-            t('خليك قريب من تش!','Stay close to TISH!');
+        const text=iphone?[
+            t('إشعارات تش على الآيفون','TISH notifications on iPhone'),
+            t('الآيفون يسمح بالإشعارات فقط بعد إضافة المنيو للشاشة الرئيسية: اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»، وافتح المنيو من الأيقونة الجديدة.',
+              'iPhone allows notifications only after the menu is on your home screen: tap Share, then “Add to Home Screen”, and open the menu from its new icon.'),
+            '',t('فهمت','Got it')
+        ]:asking?[
+            t('بدك توصلك عروض تش؟','Want TISH offers too?'),
+            t('عروض مثل عرض الخميس والأصناف الجديدة، مرتين في الأسبوع كحد أقصى وبدون إزعاج في الليل.',
+              'Offers and new items, twice a week at most and never at night.'),
+            t('نعم، ابعتولي العروض','Yes, send me offers'),
+            t('لا، التذكيرات تكفي','No, reminders are enough')
+        ]:active?[
+            t('إشعارات تش مفعّلة','TISH notifications are on'),
+            offers
+                ?t('توصلك تذكيرات الوجبات، والعروض والأصناف الجديدة.','You get meal reminders, offers and new items.')
+                :t('توصلك تذكيرات الوجبات فقط، بدون العروض.','You get meal reminders only, without offers.'),
+            t('إلغاء كل الإشعارات','Turn everything off'),
+            t('إغلاق','Close')
+        ]:[
+            t('خليك قريب من تش!','Stay close to TISH!'),
+            t('توصلك عروض تش والأصناف الجديدة (مرتين في الأسبوع كحد أقصى) وتذكير الفطور والغداء. يمكنك الإلغاء بأي وقت.',
+              'Get TISH offers and new items (twice a week at most) and breakfast and lunch reminders. Turn them off anytime.'),
+            t('نعم، فعّلها','Yes, enable notifications'),
+            t('لاحقًا','Maybe later')
+        ];
 
-        document.getElementById('tvpDescription').textContent=
-            t(
-                'فعّل تذكيرات افتتاح الفطور والغداء وقبل انتهاء كل وجبة. يمكنك إلغاء الاشتراك بأي وقت.',
-                'Get breakfast and lunch reminders. Unsubscribe anytime.'
-            );
-
-        enable.textContent=active
-            ?t('إلغاء الاشتراك','Unsubscribe')
-            :t('نعم، فعّلها','Yes, enable notifications');
-
-        later.textContent=active
-            ?t('إغلاق','Close')
-            :t('لاحقًا','Maybe later');
+        document.getElementById('tvpTitle').textContent=text[0];
+        document.getElementById('tvpDescription').textContent=text[1];
+        enable.textContent=text[2];
+        enable.hidden=iphone;
+        later.textContent=text[3];
+        choice.hidden=iphone||asking||!active;
+        choice.textContent=offers
+            ?t('إيقاف العروض فقط','Stop offers only')
+            :t('استقبال العروض أيضًا','Get offers too');
+        choice.disabled=busy||!known;
 
         document.getElementById('tvpClose')
             .setAttribute('aria-label',t('إغلاق','Close'));
         manage.textContent=t(
-            'إعدادات تذكيرات الوجبات',
-            'Meal notification settings'
+            'إشعارات تش والعروض',
+            'TISH notifications and offers'
         );
 
         enable.disabled=busy||!known;
@@ -88,7 +120,7 @@
         const sub=await current();
 
         if(!sub){
-            active=false;
+            active=offers=false;
             known=true;
             render();
             return;
@@ -102,6 +134,7 @@
         );
 
         active=result.subscribed;
+        offers=!!result.offers;
         known=true;
         render();
     }
@@ -120,12 +153,15 @@
 
     function dismiss(){
         try{
-            if(!active)localStorage.setItem(
+            if(asking)localStorage.setItem(offersAsked,'1');
+            else if(!active)localStorage.setItem(
                 snooze,String(Date.now()+7*86400000)
             );
         }catch(_){}
 
         if(dialog.open)dialog.close();
+        asking=false;
+        render();
     }
 
     later.addEventListener('click',dismiss);
@@ -137,13 +173,62 @@
     });
 
     manage.addEventListener('click',async()=>{
+        message.textContent='';
         if(!dialog.open)dialog.showModal();
+        if(iphone)return;
         try{await sync();}
         catch(error){message.textContent=error.message;}
     });
 
+    async function save(sub,wantsOffers){
+        const data=sub.toJSON();
+
+        await api(base+'/visitor-push','POST',{
+            endpoint:data.endpoint,
+            keys:data.keys,
+            language:document.documentElement.lang==='en'
+                ?'en':'ar',
+            consent:true,
+            offers:wantsOffers
+        });
+
+        active=true;
+        offers=wantsOffers;
+    }
+
+    // Offers on or off, for a phone that already has the reminders.
+    async function changeOffers(wanted){
+        if(busy||!known)return;
+
+        busy=true;
+        render();
+        message.textContent='';
+
+        try{
+            const sub=await current();
+            if(!sub)throw new Error(
+                t('اشتراك الجهاز غير موجود.',
+                  'Device subscription unavailable.')
+            );
+
+            await save(sub,wanted);
+            dismiss();
+            notify(wanted
+                ?t('تمام! بتوصلك عروض تش.','Done! TISH offers are on.')
+                :t('توقفت العروض. تذكيرات الوجبات مستمرة.','Offers are off. Meal reminders stay on.'));
+        }catch(error){
+            message.textContent=error.message;
+        }finally{
+            busy=false;
+            render();
+        }
+    }
+
+    choice.addEventListener('click',()=>changeOffers(!offers));
+
     enable.addEventListener('click',async()=>{
         if(busy||!known)return;
+        if(asking)return changeOffers(true);
 
         busy=true;
         render();
@@ -164,7 +249,7 @@
                     auth:data.keys.auth
                 });
 
-                active=false;
+                active=offers=false;
                 dismiss();
 
             }else{
@@ -211,17 +296,7 @@
                         applicationServerKey:bytes
                     });
 
-                const data=sub.toJSON();
-
-                await api(base+'/visitor-push','POST',{
-                    endpoint:data.endpoint,
-                    keys:data.keys,
-                    language:document.documentElement.lang==='en'
-                        ?'en':'ar',
-                    consent:true
-                });
-
-                active=true;
+                await save(sub,true);
 
                 try{localStorage.removeItem(snooze);}catch(_){}
 
@@ -249,10 +324,12 @@
         && 'serviceWorker' in navigator
         && typeof dialog.showModal==='function';
 
-    if(!supported)return;
+    if(!supported&&!(iphone&&typeof dialog.showModal==='function'))return;
 
     manage.hidden=false;
     render();
+
+    if(iphone)return;
 
     sync().then(()=>{
         let until=0;
@@ -270,14 +347,21 @@
             ).length>0;
         }catch(_){}
 
-        if(!active
+        let askedOffers=true;
+
+        try{
+            askedOffers=localStorage.getItem(offersAsked)==='1';
+        }catch(_){}
+
+        const question=active&&!offers&&!askedOffers;
+
+        if((question||!active&&Date.now()>until)
             && ordered
             && Notification.permission!=='denied'
-            && Date.now()>until
             && location.pathname.replace(/\/$/,'')===base){
 
             function showAfterIntro(){
-                if(active||busy||dialog.open)return;
+                if(active!==question||offers||busy||dialog.open)return;
 
                 const intro=document.getElementById('intro');
 
@@ -290,6 +374,13 @@
 
                 if(document.hidden){
                     setTimeout(showAfterIntro,1500);
+                    return;
+                }
+
+                if(question){
+                    asking=true;
+                    render();
+                    dialog.showModal();
                     return;
                 }
 

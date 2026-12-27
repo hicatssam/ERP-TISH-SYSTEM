@@ -60,6 +60,14 @@ Route::middleware([
                 ])->name('notifications.update')
                   ->middleware('can:restaurant_menu.manage');
 
+                Route::controller(\App\Http\Controllers\Restaurant\OfferCampaignController::class)
+                    ->prefix('notifications/offers')->name('offers.')->middleware('can:restaurant_menu.manage')
+                    ->group(function (): void {
+                        Route::post('/', 'store')->name('store');
+                        Route::post('/{offer}', 'update')->name('update')->whereNumber('offer');
+                        Route::post('/{offer}/test', 'test')->name('test')->whereNumber('offer')->middleware('throttle:10,1,menu-offer-test:');
+                    });
+
 
                 Route::post(
                     '/',

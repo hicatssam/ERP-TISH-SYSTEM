@@ -36,7 +36,7 @@
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'favorites'])
 @include('customer-menu.partials.cart-engine')
 
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51034"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51035"></script>
 
 
 @include('customer-menu.partials.js', ['script' => 'view-favorites', 'pageKey' => 'favorites', 'pageData' => [

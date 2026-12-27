@@ -48,6 +48,10 @@ Route::prefix('menu')->name('customer-menu.')
     Route::get('track/{token}/invoice', [CustomerMenuController::class, 'invoice'])
         ->where('token', '[A-Za-z0-9_-]{20,80}')->name('invoice');
 
+    // Before the branch addresses, so "offer" is never read as a branch code.
+    Route::get('offer/{token}', \App\Http\Controllers\CustomerOrdering\TishOfferController::class)
+        ->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,menu-offer:')->name('offer');
+
     // Every one of these lives under {location:code}/... so none of them
     // can ever collide with the single-segment catch-all "show" route
     // further down, regardless of registration order.

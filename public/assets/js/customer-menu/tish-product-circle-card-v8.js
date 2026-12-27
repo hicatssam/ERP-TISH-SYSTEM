@@ -35,6 +35,9 @@
         const badge = !available
             ? '<span class="tish-circle-badge tish-circle-badge--soldout' + (saleAvailable ? ' is-later' : '') + '">'
               + cm.esc(statusText) + '</span>'
+            : product.isNew
+                ? '<span class="tish-circle-badge tish-circle-badge--new">'
+                  + '<i class="fa-solid fa-star"></i>' + (en ? 'New' : 'جديد') + '</span>'
             : popular && !scheduled
                 ? '<span class="tish-circle-badge tish-circle-badge--popular">'
                   + '<i class="fa-solid fa-fire"></i>'

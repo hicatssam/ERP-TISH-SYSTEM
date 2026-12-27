@@ -203,16 +203,28 @@ self.addEventListener('push', event => {
         const mealTarget = data.type === 'meal_reminder'
             && /^\/menu\/[A-Za-z0-9_-]+\/?$/.test(target.pathname);
 
+        // An offer opens its own counted address, or the menu or item it is about.
+        const offerTarget = data.type === 'offer'
+            && /^\/menu\/[A-Za-z0-9_-]+(\/product\/\d+|\/[A-Za-z0-9]{40})?\/?$/.test(target.pathname);
+
         const destination = target.origin === self.location.origin
-            && (orderTarget || mealTarget)
+            && (orderTarget || mealTarget || offerTarget)
             ? target.href
             : new URL('/menu/', self.location.origin).href;
+
+        // Only the restaurant's own pictures are shown.
+        let image;
+        try {
+            const picture = data.type === 'offer' && data.image && new URL(String(data.image), self.location.origin);
+            if (picture && picture.origin === self.location.origin) image = picture.href;
+        } catch (_) {}
         await self.registration.showNotification(String(data.title || 'TISH — تحديث الطلب').slice(0, 100), {
             body: String(data.body || 'تم تحديث حالة طلبك.').slice(0, 240),
             icon: '/assets/tish-paper/pwa/apple-touch-icon-180.png',
             badge: '/assets/tish-paper/pwa/apple-touch-icon-180.png',
             tag: String(data.tag || 'tish-status'),
             renotify: true,
+            ...(image ? {image} : {}),
             data: {url: destination},
         });
     })());

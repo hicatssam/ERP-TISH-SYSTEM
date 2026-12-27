@@ -33,6 +33,7 @@ class UpdateRestaurantMenuItemRequest extends FormRequest
             'requires_kitchen' => ['sometimes', 'required', 'boolean'],
 
             'selling_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999999.99'],
+            'is_new' => ['nullable', 'boolean'],
             'is_available' => ['nullable', 'boolean'],
         ];
     }

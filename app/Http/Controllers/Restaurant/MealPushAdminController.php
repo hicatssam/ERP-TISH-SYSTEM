@@ -18,7 +18,7 @@ final class MealPushAdminController extends Controller
         private readonly MealScheduleService $schedule
     ) {}
 
-    public function index(Request $request)
+    public function index(Request $request, \App\Services\Restaurant\OfferCampaigns $offers)
     {
         $location = $this->context->resolveLocation(
             $request->user(),
@@ -53,7 +53,18 @@ final class MealPushAdminController extends Controller
         return view('restaurant.menu.notifications', compact(
             'location', 'settings', 'windows',
             'stats', 'history'
-        ));
+        ) + [
+            'offers' => $offers->board((int) $location->id),
+            'offerAudience' => $offers->audience((int) $location->id)->count(),
+            'offerItems' => \App\Models\RestaurantMenuItem::query()
+                ->where('location_id', $location->id)->where('is_active', true)->where('show_in_qr', true)
+                ->with('product')->whereHas('product', fn ($query) => $query->where('is_active', true))
+                ->orderByDesc('new_until')->orderBy('sort_order')->orderBy('id')->get()
+                ->map(fn ($item): array => [
+                    'id' => $item->product_id, 'name' => $item->displayName(), 'new' => $item->isNew(),
+                    'image' => \App\Support\PublicImageUrl::url($item->product->image),
+                ]),
+        ]);
     }
 
     public function update(Request $request)

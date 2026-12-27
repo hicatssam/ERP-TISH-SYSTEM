@@ -9,6 +9,7 @@
     <h2 id="tvpTitle">خليك قريب من تش!</h2>
     <p id="tvpDescription"></p>
     <button type="button" id="tvpEnable"></button>
+    <button type="button" id="tvpOffers" hidden></button>
     <button type="button" id="tvpLater"></button>
     <p id="tvpMessage" role="status" aria-live="polite"></p>
 </dialog>

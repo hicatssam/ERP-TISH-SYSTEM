@@ -316,6 +316,17 @@ document.addEventListener('DOMContentLoaded', function () {
   </div>{{-- /reference-masthead --}}
 
 
+  {{-- Filled by view-home.js while an item is still new. --}}
+  <section class="reference-section tish-new-section" id="newSection" aria-labelledby="newTitle" hidden>
+   <div class="reference-section-head">
+    <div class="reference-section-copy">
+     <i class="fa-solid fa-star reference-section-icon"></i>
+     <div><h2 id="newTitle">نزل جديد</h2><p>أصناف أضفناها قبل أيام</p></div>
+    </div>
+   </div>
+   <div class="tish-new-row" id="newGrid"></div>
+  </section>
+
   @if($showFeatured)
   <section class="reference-section" id="featuredSection" aria-labelledby="featuredTitle">
    <div class="reference-section-head">
@@ -359,7 +370,7 @@ document.addEventListener('DOMContentLoaded', function () {
 @include('customer-menu.partials.bottom-nav', ['activeNav' => 'home'])
 @include('customer-menu.partials.cart-engine')
 <script src="{{ asset('assets/js/customer-menu/tish-menu-cinematic.js') }}?v=2"></script>
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51034"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51035"></script>
 <script src="{{ asset('assets/js/customer-menu/menu-search.js') }}?v=1"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=11"></script>
 <script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=3"></script>

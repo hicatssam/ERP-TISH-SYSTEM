@@ -1,12 +1,12 @@
 {
     "view-bottom-nav": "b55dd1b6f558",
     "view-cart": "4e110c716cbe",
-    "view-cart-engine": "eae0bade9e4e",
+    "view-cart-engine": "340f0be612e2",
     "view-cart-extras": "3e17113097be",
     "view-category-bar": "299f560446d2",
     "view-checkout": "1e59c79d9756",
     "view-favorites": "94930e1db002",
-    "view-home": "4bec670bd7b6",
+    "view-home": "f5ae08109b3a",
     "view-install": "47a2e5de8b81",
     "view-menu": "4b5e34ef0811",
     "view-menu-back": "fa1b4b0b4e61",
@@ -18,5 +18,5 @@
     "view-service-bell": "91f65a907fd5",
     "view-support-dialog": "6e4a6cb88f92",
     "view-support-place": "335ce172c082",
-    "view-visitor-push": "28ec80afb8b3"
+    "view-visitor-push": "8b5ebc853b47"
 }

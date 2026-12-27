@@ -41,6 +41,6 @@ test('pressing the button without a result checks again and never adds', () => {
 });
 test('notifications are offered only after an order from this device', () => {
   const push = menuPage('partials/visitor-push');
-  assert.match(push, /if\(!active\s*&& ordered\s*&& Notification\.permission!=='denied'/);
+  assert.match(push, /if\(\(question\|\|!active&&Date\.now\(\)>until\)\s*&& ordered\s*&& Notification\.permission!=='denied'/);
   assert.match(push, /let ordered=false;[\s\S]{0,200}customer_menu_orders/);
 });

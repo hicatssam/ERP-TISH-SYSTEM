@@ -15,3 +15,8 @@ Schedule::command('tish:dispatch-push')->everyMinute()->withoutOverlapping();
 Schedule::command('tish:dispatch-meal-push --send')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Offers to customers who agreed to receive them.
+Schedule::command('tish:dispatch-offers --send')
+    ->everyMinute()
+    ->withoutOverlapping(10);

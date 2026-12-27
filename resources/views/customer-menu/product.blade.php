@@ -277,7 +277,7 @@
 @include('customer-menu.partials.pwa-install')
 @include('customer-menu.partials.cart-engine')
 
-<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51034"></script>
+<script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51035"></script>
 
 <script src="{{ asset('assets/js/customer-menu/tish-menu-cinematic.js') }}?v=2"></script>
 @if($relatedItems->isNotEmpty())

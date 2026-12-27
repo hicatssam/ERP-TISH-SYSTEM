@@ -113,6 +113,13 @@ body.tish-paper .tish-circle-badge--popular {
   transform:rotate(7deg);
   transform-origin:center;
 }
+body.tish-paper .tish-circle-badge--new {
+  color:var(--tish-circle-ink);
+  background-color:#ffc63d;
+  transform:rotate(7deg);
+  transform-origin:center;
+}
+body.tish-paper .tish-circle-badge--new i {color:var(--tish-circle-red);font-size:1.09em;}
 body.tish-paper .tish-circle-badge--popular i {color:var(--tish-circle-gold);font-size:1.09em;}
 body.tish-paper .tish-circle-badge--available {background:color-mix(in srgb, var(--tish-circle-ink) 45%, #19472a);}
 body.tish-paper .tish-circle-availability-dot {

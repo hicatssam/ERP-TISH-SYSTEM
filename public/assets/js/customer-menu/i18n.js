@@ -3,6 +3,8 @@
  'use strict';
  const dictionary = {
   "الأكثر طلبا 🔥": "Most popular 🔥",
+  "نزل جديد": "New on the menu",
+  "أصناف أضفناها قبل أيام": "Added in the last few days",
   "الأكثر طلبًا 🔥": "Most popular 🔥",
   "الأكثر طلبًا": "Most popular",
   "الأكثر طلبا": "Most popular",

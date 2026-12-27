@@ -32,7 +32,7 @@ body.tish-paper{
 </style>
 @include('customer-menu.partials.css', ['bundle' => 'base'])
 
-<script src="{{ asset('assets/js/customer-menu/i18n.js') }}?v=20261227"></script>
+<script src="{{ asset('assets/js/customer-menu/i18n.js') }}?v=20261228"></script>
 
 {{-- Shared skin, controls, navigation, header and fonts, in this order. --}}
 <script src="{{ asset('assets/js/customer-menu/tish-paper-controls-v12.js') }}?v=14" defer></script>

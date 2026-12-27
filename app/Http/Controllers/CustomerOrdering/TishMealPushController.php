@@ -83,6 +83,7 @@ class TishMealPushController extends Controller
             )) {
                 $subscription->update([
                     'is_active' => false,
+                    'offers_consented_at' => null,
                     'unsubscribed_at' => now(),
                 ]);
             }
