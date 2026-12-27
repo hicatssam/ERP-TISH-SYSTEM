@@ -40,7 +40,8 @@ html:not(#a#b):has(>body>.season--christmas),
 body.tish-paper:not(#a#b):has(>.season--christmas){background:#f1e3cc!important}
 body.tish-paper:not(#a#b):has(>.season--christmas)>.app::after{background:none!important}
 .season--christmas .season-pattern{opacity:1}
-.season-scene{display:block;position:relative;height:246px;margin-top:-26px;background:url('../../tish-paper/season/scene-christmas.svg?v=2') center bottom/cover no-repeat}
+.season-scene{display:block;position:relative;height:246px;margin-top:-26px;/* The ground is the menu's own paper with a torn edge, and it runs into the page below without a line. */
+background:url('../../tish-paper/season/scene-christmas.svg?v=3') center bottom/cover no-repeat,linear-gradient(#f1e3cc00 84%,#f1e3cc),url('../../tish-paper/light-1/background.webp') center bottom/420px}
 .season-medal{position:absolute;left:50%;bottom:10px;width:206px;height:214px;margin-left:-103px;background:url('../../tish-paper/season/medal-christmas.svg?v=1') center/contain no-repeat;filter:drop-shadow(0 5px 6px #24465a59)}
 /* The home picture covers the page's own garland, so it carries one, larger. */
 html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold{background:url('../../tish-paper/season/garland-christmas.svg?v=1') center 13px/188px 36px repeat-x,linear-gradient(#a9cfe0,#b7d6e4)!important}
