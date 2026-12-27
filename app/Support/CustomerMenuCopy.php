@@ -6,9 +6,10 @@ use App\Models\SystemSetting;
 
 final class CustomerMenuCopy
 {
+    /** Empty until the manager writes one: the menu never invents a sentence. */
     public static function homeTitle(): string
     {
-        return self::localized('customer_menu_title', 'customer_menu_title_en', 'أهلاً بك', [
+        return self::localized('customer_menu_title', 'customer_menu_title_en', '', [
             'أهلاً بك' => 'Welcome',
             'أهلاً بك في Tish' => 'Welcome to Tish',
             'اطلب مباشرة' => 'Order directly',
@@ -17,7 +18,7 @@ final class CustomerMenuCopy
 
     public static function homeSubtitle(): string
     {
-        return self::localized('customer_menu_subtitle', 'customer_menu_subtitle_en', 'شو بتحب تأكل اليوم؟', [
+        return self::localized('customer_menu_subtitle', 'customer_menu_subtitle_en', '', [
             'شو بتحب تأكل اليوم؟' => 'What would you like today?',
             'برجر وفرايز ومشروبات… على ذوقك' => 'Burgers, fries and drinks, your way',
             'اختر طلبك وسنجهزه لك' => "Choose your order and we'll prepare it for you",

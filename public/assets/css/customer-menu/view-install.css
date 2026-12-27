@@ -20,6 +20,9 @@ html body:is(#tishCart,.tish-paper,:not(.tish-paper)) [data-install-slot]>#pwaIn
  translate:0 -50%;z-index:1!important;
  width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;
 }
+/* No text written for the home page: the pin stands in the middle. */
+.reference-home-copy.is-silent[data-install-slot]{padding-inline-end:0!important}
+html body.tish-paper .is-silent[data-install-slot]>#pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]):not(#a){inset-inline:0!important;margin-inline:auto!important}
 html body:is(#tishCart,.tish-paper,:not(.tish-paper)) .cm-subpage-heading[data-install-slot]{min-height:0}
 html body:is(#tishCart,.tish-paper,:not(.tish-paper)) .cm-subpage-heading[data-install-slot]>#pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){inset-block-start:0!important;translate:none}
 html body:is(#tishCart,.tish-paper,:not(.tish-paper)) .favorites-install>#pwaInstallBtn.tish-paper-pin-control.tish-reference-pin:not([hidden]){

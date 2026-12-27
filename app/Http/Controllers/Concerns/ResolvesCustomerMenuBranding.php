@@ -155,8 +155,8 @@ trait ResolvesCustomerMenuBranding
             'image_fit' => (string) SystemSetting::get('customer_menu_image_fit', 'cover'),
             'font_family' => (string) SystemSetting::get('customer_menu_font_family', 'Tajawal'),
             'nav_style' => (string) SystemSetting::get('customer_menu_nav_style', 'solid'),
-            'title' => (string) SystemSetting::get('customer_menu_title', 'أهلاً بك'),
-            'subtitle' => (string) SystemSetting::get('customer_menu_subtitle', 'شو بتحب تأكل اليوم؟'),
+            'title' => (string) SystemSetting::get('customer_menu_title', ''),
+            'subtitle' => (string) SystemSetting::get('customer_menu_subtitle', ''),
             'show_search' => (bool) SystemSetting::get('customer_menu_show_search', true),
             'show_categories' => (bool) SystemSetting::get('customer_menu_show_categories', true),
             'show_descriptions' => (bool) SystemSetting::get('customer_menu_show_descriptions', true),
@@ -600,7 +600,8 @@ trait ResolvesCustomerMenuBranding
                 'title' => CustomerMenuLanguage::isEnglish() ? ($banner->title_en ?: $banner->title) : $banner->title,
                 'subtitle' => CustomerMenuLanguage::isEnglish() ? ($banner->subtitle_en ?: $banner->subtitle) : $banner->subtitle,
                 'badge_text' => CustomerMenuLanguage::isEnglish() ? ($banner->badge_text_en ?: $banner->badge_text) : $banner->badge_text,
-                'cta_text' => CustomerMenuLanguage::isEnglish() ? 'Order now' : 'اطلب الآن',
+                // This screen has no field for a button, so none is shown. The banner itself is the link.
+                'cta_text' => null,
                 'link_url' => $banner->link_url,
                 'sort_order' => (int) $banner->sort_order,
             ]);
@@ -618,7 +619,7 @@ trait ResolvesCustomerMenuBranding
                 'title' => $banner->title,
                 'subtitle' => $banner->subtitle,
                 'badge_text' => $banner->kicker,
-                'cta_text' => $banner->cta_text ?: (CustomerMenuLanguage::isEnglish() ? 'Order now' : 'اطلب الآن'),
+                'cta_text' => $banner->cta_text,
                 'link_url' => $banner->cta_link,
                 'sort_order' => (int) $banner->sort_order,
             ]);

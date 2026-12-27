@@ -17,8 +17,8 @@
 
     <div class="menu-copy-editor-grid">
         @foreach([
-            ['title', 'العنوان الرئيسي', 'customer_menu_title', 'customer_menu_title_en', 'أهلاً بك', '', 100],
-            ['subtitle', 'الجملة أسفل العنوان', 'customer_menu_subtitle', 'customer_menu_subtitle_en', 'شو بتحب تأكل اليوم؟', '', 180],
+            ['title', 'العنوان الرئيسي', 'customer_menu_title', 'customer_menu_title_en', '', '', 100],
+            ['subtitle', 'الجملة أسفل العنوان', 'customer_menu_subtitle', 'customer_menu_subtitle_en', '', '', 180],
             ['search', 'النص داخل خانة البحث', 'customer_menu_search_placeholder_ar', 'customer_menu_search_placeholder_en', 'ابحث عن صنفك المفضل...', 'Search your favorite items...', 150],
         ] as [$part, $label, $arabicKey, $englishKey, $arabicDefault, $englishDefault, $limit])
             <div class="menu-copy-editor-field">

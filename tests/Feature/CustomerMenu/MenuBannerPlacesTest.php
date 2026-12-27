@@ -30,6 +30,19 @@ class MenuBannerPlacesTest extends TestCase
         $this->assertSame($sorted, $places);
     }
 
+    public function test_a_banner_carries_only_the_words_written_for_it(): void
+    {
+        $this->openRestaurant();
+        $picture = 'assets/tish-paper/campaign/double-smash.webp';
+        $general = Banner::create(['title' => '', 'image' => $picture, 'is_active' => true, 'sort_order' => 0]);
+        MenuBanner::create(['location_id' => $this->branch->id, 'image' => $picture, 'is_active' => true]);
+        $page = fn () => $this->get(route('customer-menu.show', $this->branch->code))->assertOk();
+        $page()->assertSee('banner-slide', false)->assertDontSee('class="banner-copy"', false);
+
+        $general->update(['cta_text' => 'جرّبه هلا']);
+        $page()->assertSee('جرّبه هلا')->assertDontSee('اطلب الآن <i', false);
+    }
+
     public function test_the_manager_has_one_banner_link_and_sees_the_pictures_customers_see(): void
     {
         $this->openRestaurant();

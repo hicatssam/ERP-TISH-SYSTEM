@@ -77,8 +77,8 @@
             <section class="hero" @if($cover) style="background-image:linear-gradient(90deg,rgba(20,14,10,.68),rgba(20,14,10,.16)),url('{{ $cover }}')" @endif>
                 <div>
                     <small>الفرع</small>
-                    <strong id="cmv4PreviewTitle">{{ $cmSetting('customer_menu_title','أهلاً بك') }}</strong>
-                    <span id="cmv4PreviewSubtitle">{{ $cmSetting('customer_menu_subtitle','شو بتحب تأكل اليوم؟') }}</span>
+                    <strong id="cmv4PreviewTitle">{{ $cmSetting('customer_menu_title','') }}</strong>
+                    <span id="cmv4PreviewSubtitle">{{ $cmSetting('customer_menu_subtitle','') }}</span>
                 </div>
             </section>
 
@@ -123,12 +123,12 @@
 
             <div>
                 <label class="form-label">العنوان الرئيسي</label>
-                <input class="form-input" name="customer_menu_title" value="{{ $cmSetting('customer_menu_title','أهلاً بك') }}" maxlength="100" data-cmv4-text="cmv4PreviewTitle">
+                <input class="form-input" name="customer_menu_title" value="{{ $cmSetting('customer_menu_title','') }}" maxlength="100" data-cmv4-text="cmv4PreviewTitle">
             </div>
 
             <div class="wide">
                 <label class="form-label">النص المساعد</label>
-                <input class="form-input" name="customer_menu_subtitle" value="{{ $cmSetting('customer_menu_subtitle','شو بتحب تأكل اليوم؟') }}" maxlength="180" data-cmv4-text="cmv4PreviewSubtitle">
+                <input class="form-input" name="customer_menu_subtitle" value="{{ $cmSetting('customer_menu_subtitle','') }}" maxlength="180" data-cmv4-text="cmv4PreviewSubtitle">
             </div>
         </div>
     </div>

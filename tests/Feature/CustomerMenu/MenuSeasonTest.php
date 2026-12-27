@@ -71,23 +71,36 @@ class MenuSeasonTest extends TestCase
         $this->get(route('customer-menu.products', $this->branch->code))->assertSee('season-string--ring', false);
     }
 
-    public function test_without_a_greeting_the_menu_keeps_its_own_title(): void
+    public function test_the_home_page_says_only_what_the_manager_wrote(): void
     {
-        $home = fn (string $query = ''): string => $this->get(route('customer-menu.show', $this->branch->code).$query)->assertOk()->getContent();
-        $title = function (string $page): string {
-            preg_match('~reference-home-copy[^>]*>\s*<h1>(.*?)</h1>~s', $page, $found);
+        SystemSetting::set('customer_menu_title', '');
+        SystemSetting::set('customer_menu_subtitle', '');
+        // The visible text of the block under the picture.
+        $said = function (string $language = 'ar'): string {
+            $page = $this->get(route('customer-menu.show', ['location' => $this->branch->code, 'lang' => $language]))->assertOk()->getContent();
+            $this->assertSame(1, preg_match('~<div class="reference-home-copy[^>]*>(.*?)</div>~s', $page, $found));
 
-            return trim($found[1] ?? '');
+            return trim(strip_tags(preg_replace('~<h1 class="tish-drive-hero-sr">.*?</h1>~s', '', $found[1])));
         };
-        $own = $title($home());
-        $this->assertNotSame('', $own);
+        $this->assertSame('', $said());
 
         $this->save('christmas', '2026-12-20', '2027-01-07', ['ar' => '', 'en' => ''])->assertSessionHasNoErrors();
         $this->assertSame('christmas', $this->seen());
-        $this->assertSame($own, $title($home()));
+        $this->assertSame('', $said());
+        $this->assertSame('', $said('en'));
 
+        // The example in the form is not a greeting.
+        $this->assertSame('', \App\Support\MenuSeason::all()['new_year']['ar']);
+
+        // A sentence in one language does not fill the other.
         $this->save('christmas', '2026-12-20', '2027-01-07', ['en' => ''])->assertSessionHasNoErrors();
-        $this->assertSame('كل عام وأنتم بخير', $title($home()));
+        $this->assertSame('كل عام وأنتم بخير', $said());
+        $this->assertSame('', $said('en'));
+
+        // The menu's own title, when there is one.
+        $this->save('christmas', '2026-12-20', '2027-01-07', ['ar' => '', 'en' => ''])->assertSessionHasNoErrors();
+        SystemSetting::set('customer_menu_title', 'أهلين');
+        $this->assertSame('أهلين', $said());
     }
 
     public function test_the_new_year_wins_inside_christmas_and_christmas_returns_after_it(): void

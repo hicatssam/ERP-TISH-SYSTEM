@@ -28,9 +28,10 @@
             <div class="sn-fields">
                 <label>أول يوم<input type="date" name="from" required value="{{ $value('from') }}"></label>
                 <label>آخر يوم<input type="date" name="to" required value="{{ $value('to') }}"></label>
-                <label>جملة الترحيب (اختياري)<input name="ar" maxlength="50" placeholder="فاضي: عنوان المنيو العادي" value="{{ $value('ar') }}"></label>
-                <label>جملة الترحيب بالإنجليزي (اختياري)<input name="en" maxlength="50" dir="ltr" placeholder="Empty: the menu's own title" value="{{ $value('en') }}"></label>
+                <label>جملة الترحيب (اختياري)<input name="ar" maxlength="50" placeholder="مثال: {{ $looks[$key]['ar'] }}" value="{{ $value('ar') }}"></label>
+                <label>جملة الترحيب بالإنجليزي (اختياري)<input name="en" maxlength="50" dir="ltr" placeholder="{{ $looks[$key]['en'] }}" value="{{ $value('en') }}"></label>
             </div>
+            <p class="sn-hint">إذا تركت الجملة فاضية ما بيظهر أي نص للزبون.</p>
             <label class="sn-check"><input type="checkbox" name="falling" value="1" @checked($mine ? old('falling') : $season['falling'])> {{ $key === 'christmas' ? 'ثلج خفيف' : 'قصاصات احتفال' }} عند فتح الصفحة (بيوقف لحاله، وما بيظهر بصفحة الدفع)</label>
             <label class="sn-check"><input type="checkbox" name="lights" value="1" @checked($mine ? old('lights') : $season['lights'])> أضواء بتطفي وتشتغل حوالين بطاقات الأصناف</label>
             <div class="sn-actions">
@@ -54,6 +55,7 @@
 .sn-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .sn-fields label{display:grid;gap:6px;font-size:14px}
 .sn-fields input{width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #8886;border-radius:8px;background:transparent;color:inherit;font:inherit}
+.sn-card .sn-hint{margin:8px 0 0;font-size:13px;opacity:.8}
 .sn-check{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;font-size:14px}
 .sn-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px}
 .sn-btn{min-height:44px;padding:0 20px;border:1px solid #a3261d;border-radius:8px;background:#a3261d;color:#fff;font:inherit;font-weight:700;cursor:pointer}

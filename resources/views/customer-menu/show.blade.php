@@ -184,18 +184,24 @@
    @if(($season['look'] ?? null) === 'new_year' && !$yearArt)<span class="season-corner season-corner--new_year" aria-hidden="true"></span>@endif
 
   </div>
-  @if($season)
-  <div class="reference-home-copy season-greeting" data-install-slot>
-   <h1>{{ $season['message'] ?: ($homeTitle ?: (($branding['name'] ?? '') ?: config('app.name'))) }}</h1>
-   @if($season['look'] === 'new_year')
-   <p data-season-midnight="{{ $season['midnight'] }}" data-season-left="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'to '.$season['year'] : 'باقي على '.$season['year'] }}" data-season-after="{{ $season['year'] }} ✨">{{ $season['year'] }} ✨</p>
+  {{-- Only what the manager wrote. With nothing written the name is kept for screen readers and the pin button stands alone. --}}
+  @php
+      $homeHeading = ($season['message'] ?? '') ?: $homeTitle;
+      $homeCountdown = ($season['look'] ?? null) === 'new_year';
+      $homeSilent = $homeHeading === '' && $homeSubtitle === '' && ! $homeCountdown;
+  @endphp
+  <div class="reference-home-copy{{ $season ? ' season-greeting' : '' }}{{ $homeSilent ? ' is-silent' : '' }}" data-install-slot>
+   @if($homeHeading !== '')
+   <h1>{{ $homeHeading }}</h1>
    @else
+   <h1 class="tish-drive-hero-sr">{{ ($branding['name'] ?? '') ?: config('app.name') }}</h1>
+   @endif
+   @if($homeCountdown)
+   <p data-season-midnight="{{ $season['midnight'] }}" data-season-left="{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'to '.$season['year'] : 'باقي على '.$season['year'] }}" data-season-after="{{ $season['year'] }} ✨">{{ $season['year'] }} ✨</p>
+   @elseif($homeSubtitle !== '')
    <p>{{ $homeSubtitle }}</p>
    @endif
   </div>
-  @else
-  <div class="reference-home-copy" data-install-slot><h1>{{ $homeTitle ?: (($branding['name'] ?? '') ?: config('app.name')) }}</h1><p>{{ $homeSubtitle }}</p></div>
-  @endif
 
 
   @include('customer-menu.partials.hours')
@@ -247,13 +253,7 @@
      </div>
     @endif
    @else
-    <article class="reference-hero-fallback tish-paper-cover-banner" @if($coverImage) style="background-image:linear-gradient(90deg,rgba(8,4,5,.12),rgba(8,4,5,.78)),url('{{ $coverImage }}')" @endif>
-     <div class="banner-copy">
-      <span class="tag">اختيارات اليوم</span>
-      <h2>{{ $branding['tagline'] ?: 'مذاق استثنائي' }}</h2>
-      <p>اختار صنفك المفضل واطلبه مباشرة من المنيو.</p>
-      <span class="banner-cta" data-scroll-menu>اطلب الآن <i class="fa-solid fa-arrow-left"></i></span>
-     </div>
+    <article class="reference-hero-fallback tish-paper-cover-banner" style="background-image:url('{{ $coverImage }}')">
     </article>
    @endif
   </section>

@@ -37,7 +37,8 @@ final class MenuSeason
 
         return collect(self::LOOKS)->map(fn (array $look, string $key): array => ($saved[$key] ?? []) + [
             'on' => false, 'from' => $year.'-'.$look['from'], 'to' => ($year + 1).'-'.$look['to'],
-            'falling' => true, 'lights' => true, 'ar' => $look['ar'], 'en' => $look['en'],
+            // No greeting until the manager writes one; the look's own sentence is only an example in the form.
+            'falling' => true, 'lights' => true, 'ar' => '', 'en' => '',
         ])->all();
     }
 

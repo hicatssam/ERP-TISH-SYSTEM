@@ -38,7 +38,7 @@ final class MenuSeasonController extends Controller
             return back()->withInput()->withErrors(['to' => 'المدة أطول من 60 يوم. اختر آخر يوم أقرب.']);
         }
         $season = ['on' => (bool) $data['on'], 'falling' => (bool) ($data['falling'] ?? false), 'lights' => (bool) ($data['lights'] ?? false),
-            // Left empty on purpose: the menu keeps its own title.
+            // Left empty on purpose: the menu says nothing.
             'ar' => (string) ($data['ar'] ?? ''), 'en' => (string) ($data['en'] ?? '')] + $data;
         unset($season['look']);
         MenuSeason::save($data['look'], $season);

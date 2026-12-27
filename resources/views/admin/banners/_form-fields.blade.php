@@ -35,7 +35,7 @@
 
     <div>
         <label>نص الزر — اختياري</label>
-        <input type="text" name="cta_text" id="{{ $prefix }}_cta_text" placeholder="اطلب الآن" value="{{ old('cta_text') }}">
+        <input type="text" name="cta_text" id="{{ $prefix }}_cta_text" placeholder="فاضي: بدون زر" value="{{ old('cta_text') }}">
     </div>
 
     <div>

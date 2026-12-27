@@ -88,7 +88,7 @@
         "files": [
             "view-install.css"
         ],
-        "version": "5dd3e156a971"
+        "version": "d11f73228543"
     },
     "builder": {
         "view": "partials/smart-product-builder",
