@@ -67,7 +67,9 @@ html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead
 body:not(:has(.bottom-nav))>.season-bar{display:none}
 body:not(:has(.bottom-nav))>.season-drift{display:none}
 body:not(:has(.bottom-nav)) .season-foot{bottom:0}
-body:has(>.season--christmas) .tish-circle-card::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:url('../../tish-paper/season/cap.svg?v=1') center/100% 100% no-repeat}
+/* A fir wreath around every dish, with its own shadow on the card. With the lights on, it is fetched only for dishes near the screen. */
+body:has(>.season--christmas) .tish-circle-card::before{content:'';position:absolute;inset:-.5%!important;z-index:3;pointer-events:none;background:url('../../tish-paper/season/wreath-christmas.webp?v=1') center/100% 100% no-repeat}
+body:has(>.season--christmas) .tish-circle-card::after{inset:-.5%!important}
 
 /* The picture of the new year is drawn on the page's own beige (#f1e3cc). Behind it only the page's smaller garland is covered. */
 html body.tish-paper.reference-home:has(>.season) .reference-masthead .tish-drive-firstfold:has(.season-scene--year){background:url('../../tish-paper/season/garland-christmas.svg?v=1') center 13px/188px 36px repeat-x,linear-gradient(#f1e3cc 60px,#f1e3cc00 120px)!important}
@@ -91,16 +93,16 @@ html body.tish-paper.reference-home:has(>.season--new_year) .reference-masthead 
 .season-corner{position:absolute;bottom:-6px;left:-6px;z-index:4;width:112px;height:82px;pointer-events:none;background:center/contain no-repeat;filter:drop-shadow(0 3px 2px #41231f55)}
 .season-corner--new_year{left:8px;bottom:8px;width:74px;height:74px;background-image:url('../../tish-paper/season/burst.svg?v=1')}
 
-/* The dish photos carry their own red, so the season shows as a torn rim around them: every second one. */
-body.tish-paper:has(>.season) .tish-circle-card:nth-child(even) .tish-circle-paper{transform:translateY(-1.4%) scale(1.03)!important}
-body.tish-paper:has(>.season--christmas) .tish-circle-card:nth-child(even) .tish-circle-paper{filter:hue-rotate(142deg) saturate(.62) brightness(.9)!important}
+/* The dish photos carry their own red, so the new year shows as a torn rim around them: every second one. */
+body.tish-paper:has(>.season--new_year) .tish-circle-card:nth-child(even) .tish-circle-paper{transform:translateY(-1.4%) scale(1.03)!important}
 body.tish-paper:has(>.season--new_year) .tish-circle-card:nth-child(even) .tish-circle-paper{filter:grayscale(1) brightness(.5)!important}
 
-/* A string of lights around every dish: half the bulbs shine, go out, then the other half.
+/* Lights around every dish: half the bulbs shine, go out, then the other half.
    One layer does both: it is mirrored while it is dark, so nothing grows past the card. */
 body:has(>.season--lights) .tish-circle-card::before,
 body:has(>.season--lights) .tish-circle-card::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:center/100% 100% no-repeat}
-body:has(>.season--christmas.season--lights) .tish-circle-card::before{background-image:url('../../tish-paper/season/lights-christmas.svg?v=2'),url('../../tish-paper/season/cap.svg?v=1')}
+body:has(>.season--christmas.season--lights) .tish-circle-card::before{background-image:url('../../tish-paper/season/lights-christmas.svg?v=2')}
+body:has(>.season--christmas.season--lights) .tish-circle-card.is-lit::before{background-image:url('../../tish-paper/season/wreath-christmas.webp?v=1')}
 body:has(>.season--new_year.season--lights) .tish-circle-card::before{background-image:url('../../tish-paper/season/lights-new_year.svg?v=2')}
 body:has(>.season--christmas.season--lights) .tish-circle-card::after{background-image:url('../../tish-paper/season/lights-on-christmas.svg?v=1')}
 body:has(>.season--new_year.season--lights) .tish-circle-card::after{background-image:url('../../tish-paper/season/lights-on-new_year.svg?v=1')}

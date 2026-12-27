@@ -50,3 +50,5 @@ html body.tish-paper .tish-last-order i{flex:none;color:#ad190f;font-size:20px}
 html body.tish-paper .tish-last-order span{display:grid;min-width:0;text-align:start}
 html body.tish-paper .tish-last-order strong{font-size:15px;line-height:1.5}
 html body.tish-paper .tish-last-order small{overflow:hidden;color:#60442d;font-size:13px;line-height:1.5;text-overflow:ellipsis;white-space:nowrap}
+/* Nothing written under the picture: the rows follow it directly. */
+html body.tish-paper.reference-home .reference-home-copy.is-silent:not([data-install-slot]){margin:0!important;padding:0!important}

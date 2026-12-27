@@ -60,7 +60,7 @@
         "files": [
             "view-meals.css"
         ],
-        "version": "0602a6016244"
+        "version": "918433f4756d"
     },
     "category-bar": {
         "view": "partials/category-bar",
@@ -88,7 +88,7 @@
         "files": [
             "view-install.css"
         ],
-        "version": "d11f73228543"
+        "version": "637bc3c2c824"
     },
     "builder": {
         "view": "partials/smart-product-builder",
@@ -136,7 +136,7 @@
         "files": [
             "view-home-5.css"
         ],
-        "version": "cdfd7e812321"
+        "version": "9b952d6785e7"
     },
     "menu": {
         "files": [
@@ -261,6 +261,6 @@
         "files": [
             "view-season.css"
         ],
-        "version": "975744c446be"
+        "version": "8f3b3608650b"
     }
 }

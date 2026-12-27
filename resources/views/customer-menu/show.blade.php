@@ -184,13 +184,13 @@
    @if(($season['look'] ?? null) === 'new_year' && !$yearArt)<span class="season-corner season-corner--new_year" aria-hidden="true"></span>@endif
 
   </div>
-  {{-- Only what the manager wrote. With nothing written the name is kept for screen readers and the pin button stands alone. --}}
+  {{-- Only what the manager wrote. With nothing written the name is kept for screen readers and the pin button joins the search row. --}}
   @php
       $homeHeading = ($season['message'] ?? '') ?: $homeTitle;
       $homeCountdown = ($season['look'] ?? null) === 'new_year';
       $homeSilent = $homeHeading === '' && $homeSubtitle === '' && ! $homeCountdown;
   @endphp
-  <div class="reference-home-copy{{ $season ? ' season-greeting' : '' }}{{ $homeSilent ? ' is-silent' : '' }}" data-install-slot>
+  <div class="reference-home-copy{{ $season ? ' season-greeting' : '' }}{{ $homeSilent ? ' is-silent' : '' }}" @unless($homeSilent && $showSearch) data-install-slot @endunless>
    @if($homeHeading !== '')
    <h1>{{ $homeHeading }}</h1>
    @else
@@ -208,7 +208,7 @@
   @include('customer-menu.partials.last-order')
 
   @if($showSearch)
-  <div class="tools">
+  <div class="tools" @if($homeSilent) data-install-slot @endif>
    <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="searchInput" type="search" placeholder="{{ \App\Support\CustomerMenuCopy::searchPlaceholder() }}" autocomplete="off"></div>
    <button class="filter-square" type="button" id="openFullMenu" aria-label="فلترة الأصناف"><i class="fa-solid fa-sliders"></i></button>
   </div>

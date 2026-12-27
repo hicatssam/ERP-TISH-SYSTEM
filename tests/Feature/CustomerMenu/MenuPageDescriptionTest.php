@@ -35,7 +35,7 @@ class MenuPageDescriptionTest extends TestCase
         SystemSetting::set('customer_menu_title', '');
 
         $html = $this->get(route('customer-menu.show', 'B01'))->assertOk()->getContent();
-        preg_match('/data-install-slot>\s*<h1([^>]*)>(.*?)<\/h1>/u', $html, $heading);
+        preg_match('/reference-home-copy[^>]*>\s*<h1([^>]*)>(.*?)<\/h1>/u', $html, $heading);
         $this->assertNotSame('', trim($heading[2] ?? ''));
         // For screen readers and search engines only: the customer sees no text the manager did not write.
         $this->assertStringContainsString('tish-drive-hero-sr', $heading[1]);
