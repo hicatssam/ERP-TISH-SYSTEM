@@ -253,6 +253,7 @@
     </article>
    @endif
   </section>
+  @include('customer-menu.partials.season-string')
   </div>
   @endif
 

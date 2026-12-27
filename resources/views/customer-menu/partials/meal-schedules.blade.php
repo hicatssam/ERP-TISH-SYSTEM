@@ -44,6 +44,7 @@
     </span>
     <span class="meal-next" @unless($mealEnded) hidden @endunless><span>{{ $mealEn ? 'Next: '.$mealNextDay : 'القادم: '.$mealNextDay }}</span> <bdi class="meal-next-time" dir="{{ $mealEn ? 'ltr' : 'rtl' }}">{{ $mealTime12($window['start']) }}</bdi></span>
     <span class="meal-progress" aria-hidden="true" @unless($mealOpen) hidden @endunless><span></span></span>
+    @include('customer-menu.partials.season-string')
 </a>
 @endforeach
 </div>

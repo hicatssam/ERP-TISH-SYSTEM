@@ -92,6 +92,20 @@ body:has(>.season--lights) .tish-circle-card:nth-child(3n+2)::after{animation-de
 body:has(>.season--lights) .tish-circle-card:nth-child(3n)::after{animation-delay:-2.4s}
 @keyframes season-lights{0%{opacity:0;transform:none}25%{opacity:1;transform:none}49.9%{opacity:0;transform:none}50%{opacity:0;transform:scaleX(-1)}75%{opacity:1;transform:scaleX(-1)}100%{opacity:0;transform:scaleX(-1)}}
 
+/* The same lights around the banners, the meal times and the pin button. The frame's sides repeat to fit any size. */
+.season-string,.season-string::after{position:absolute;inset:0;box-sizing:border-box;pointer-events:none}
+.season-string{z-index:3;inset:-2px;border:16px solid transparent;border-image:url('../../tish-paper/season/string-christmas.svg?v=1') 16 round}
+.season-string::after{content:'';inset:-16px;border:inherit;border-image:url('../../tish-paper/season/string-on-christmas.svg?v=1') 16 round;animation:season-lights 3.6s ease-in-out infinite}
+/* The pin has its own rules for an icon inside it, written with !important. */
+#pwaInstallBtn .season-string--ring:not(#a#b){display:block!important;position:absolute!important;inset:-7px!important;width:auto!important;height:auto!important;margin:0!important;transform:none!important;filter:none!important;border:0;background:var(--ring) center/100% 100% no-repeat!important}
+.season-string--ring{--ring:url('/assets/tish-paper/season/ring-christmas.svg?v=1');--ring-on:url('/assets/tish-paper/season/ring-on-christmas.svg?v=1')}
+.season-string--ring::after{inset:0;border:0;background:var(--ring-on) center/100% 100% no-repeat}
+.season--new_year~* .season-string--ring{--ring:url('/assets/tish-paper/season/ring-new_year.svg?v=1');--ring-on:url('/assets/tish-paper/season/ring-on-new_year.svg?v=1')}
+.season--new_year~* .season-string:not(.season-string--ring){border-image-source:url('../../tish-paper/season/string-new_year.svg?v=1')}
+.season--new_year~* .season-string:not(.season-string--ring)::after{border-image-source:url('../../tish-paper/season/string-on-new_year.svg?v=1')}
+.tish-meal-card:nth-child(2) .season-string::after{animation-delay:-1.2s}
+.season-string--ring::after{animation-delay:-2.4s}
+
 .season-greeting h1{color:#a81f17!important}
 .season-count{display:flex!important;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .season-count small{font-size:.86rem}
@@ -102,6 +116,6 @@ body:has(>.season--lights) .tish-circle-card:nth-child(3n)::after{animation-dela
 @media(prefers-reduced-motion:reduce){
  .season-fall{display:none}
  .season--christmas .season-garland::after{animation:none;opacity:.7}
- .season-bar::after,.season--lights .season-foot::before,.season--lights .season-foot i,.season--lights~* .season-scene::before,.season--lights~* .season-scene::after,body:has(>.season--lights) .tish-circle-card::after,.season--lights~* .season-medal::before,.season--lights~* .season-medal::after,html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold::after{animation:none}
+ .season-string::after,.season-bar::after,.season--lights .season-foot::before,.season--lights .season-foot i,.season--lights~* .season-scene::before,.season--lights~* .season-scene::after,body:has(>.season--lights) .tish-circle-card::after,.season--lights~* .season-medal::before,.season--lights~* .season-medal::after,html body.tish-paper.reference-home:has(>.season--christmas) .reference-masthead .tish-drive-firstfold.tish-drive-firstfold::after{animation:none}
 }
 @media print{.season,.season-drift,.season-bar,.season-preview{display:none}}
