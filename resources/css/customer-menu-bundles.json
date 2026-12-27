@@ -60,7 +60,7 @@
         "files": [
             "view-meals.css"
         ],
-        "version": "918433f4756d"
+        "version": "39c60e89cbb0"
     },
     "category-bar": {
         "view": "partials/category-bar",
