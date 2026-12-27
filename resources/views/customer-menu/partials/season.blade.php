@@ -13,6 +13,8 @@
 </div>
 @if($season['look'] === 'christmas')
 <div class="season-drift" aria-hidden="true"></div>
+{{-- The village closes the page, so it waits until the page has its full length. --}}
+<script>addEventListener('load',function(){document.querySelector('.season').classList.add('season--settled')})</script>
 @endif
 @if($season['preview'])
 <a class="season-preview" href="?season=off">معاينة لك فقط: {{ \App\Support\MenuSeason::LOOKS[$season['look']]['label'] }} · إنهاء</a>

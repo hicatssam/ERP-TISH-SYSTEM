@@ -78,41 +78,6 @@
 
 
 <script defer src="/assets/js/customer-menu/tish-compact-price-v15.js?v=153"></script>
-
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const root = document.querySelector(
-        'body.tish-paper.reference-home .menu-area'
-    );
-
-    if (!root) return;
-
-    const labels = new Set([
-        'وجبات اليوم',
-        "Today's Meals",
-        'Today’s Meals',
-        'Daily Meals'
-    ]);
-
-    root.querySelectorAll(
-        'h1,h2,h3,h4,h5,h6,div,span,p,b,strong'
-    ).forEach(function (el) {
-        if (el.children.length !== 0) return;
-
-        const value = el.textContent
-            .replace(/\s+/g, ' ')
-            .trim();
-
-        if (labels.has(value) &&
-            !el.closest('#productGrid,#featuredGrid,#categories')) {
-            el.classList.add(
-                'tish-daily-meals-heading-hidden'
-            );
-        }
-    });
-});
-</script>
 {{-- Styles of the parts below: here, so the page does not change its look while it opens. --}}
 @include('customer-menu.partials.css', ['bundle' => 'meals'])
 @include('customer-menu.partials.css', ['bundle' => 'category-bar'])

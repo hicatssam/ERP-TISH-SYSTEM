@@ -91,6 +91,7 @@ class MenuSeasonTest extends TestCase
         $home()->assertSee('tish-drive-hero-art"', false)->assertDontSee('season-scene', false);
         $this->save('christmas', '2026-12-20', '2027-01-07');
         $home()->assertSee('season-scene', false)->assertDontSee('tish-drive-hero-art"', false);
+        $home()->assertSee("classList.add('season--settled')", false);
         $this->at('2027-01-08 00:01');
         $home()->assertSee('tish-drive-hero-art"', false)->assertDontSee('season-scene', false);
         // The new year keeps the restaurant's own picture.

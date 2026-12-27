@@ -22,7 +22,7 @@
             "tish-red-paper-v1.css",
             "view-home-4.css"
         ],
-        "version": "a1e465267437"
+        "version": "4e1ec28650c3"
     },
     "base": {
         "files": [
@@ -60,7 +60,7 @@
         "files": [
             "view-meals.css"
         ],
-        "version": "6ff96d1827ee"
+        "version": "0ae2a7984b25"
     },
     "category-bar": {
         "view": "partials/category-bar",
@@ -261,6 +261,6 @@
         "files": [
             "view-season.css"
         ],
-        "version": "294f92623c5f"
+        "version": "7005e5a73b3a"
     }
 }

@@ -16,7 +16,8 @@
 <section class="tish-meals" id="tishMealSchedule" aria-label="{{ $mealEn ? 'Meal times' : 'مواعيد الوجبات' }}" @if(!collect($mealStatus['windows'])->contains(fn($row)=>$row['enabled'] && $row['count'])) hidden @endif>
 
 
-<h2>{{ $mealEn ? 'On the menu today' : 'وجبات اليوم' }}</h2>
+{{-- Hidden from the start in Arabic: hiding it after loading made the cards jump. --}}
+<h2 @if(! $mealEn) hidden @endif>{{ $mealEn ? 'On the menu today' : 'وجبات اليوم' }}</h2>
 <div class="tish-meals-grid">
 @foreach($mealLabels as $key=>$label)
 @php

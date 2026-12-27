@@ -57,7 +57,6 @@
 {{-- TISH-UNIFIED-MEAL-CARDS-V29127285 --}}
 
 
-@include('customer-menu.partials.js', ['script' => 'view-menu-heading'])
 
   <div class="categories tish-round-reference" id="categories">
    <button class="cat {{ $initialCategory === 'all' || $initialCategory === '' ? 'active' : '' }}" type="button" data-cat="all"><span class="cat-visual">

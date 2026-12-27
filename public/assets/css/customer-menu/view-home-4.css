@@ -415,14 +415,6 @@ html body.tish-paper.reference-home
     font-variant-numeric: tabular-nums;
 }
 
-/* Hide only the daily meals heading */
-html body.tish-paper.reference-home
-.tish-daily-meals-heading-hidden {
-    display: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
 /* Search readability */
 html body.tish-paper.reference-home
 #searchInput {
