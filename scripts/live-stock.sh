@@ -4,7 +4,10 @@
 #   live-stock.sh list ["2026-12-23 21:12"]   read-only: every material with its unit, balance,
 #                       unsettled sales, and what moved since the given restaurant time
 #
-# The list is saved in this repository under storage/app (never in Git). It holds no
+#   live-stock.sh usage ["2026-11-26"]        read-only: what the dishes sold since that day should have
+#                       used by today's recipes, what was deducted, and what came in or was counted
+#
+# Both are saved in this repository under storage/app (never in Git). They hold no
 # customer data. Run as root. SITE=/path overrides the site folder.
 set -uo pipefail
 umask 022
@@ -16,9 +19,13 @@ OUT=$REPO/storage/app/live-stock.txt
 [ -f "$SITE/artisan" ] || { echo "STOP: site not found: $SITE" >&2; exit 1; }
 OWNER=$(stat -c %U "$SITE/artisan")
 
-run() {
+site() { # site <arguments>, the PHP comes on stdin
     local as=(); [ "$(id -un)" = "$OWNER" ] || as=(runuser -u "$OWNER" --)
-    (cd "$SITE" && "${as[@]}" "$PHP" -- "$@") <<'PHP'
+    (cd "$SITE" && "${as[@]}" "$PHP" -- "$@")
+}
+
+list() {
+    site "$@" <<'PHP'
 <?php
 require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
@@ -83,11 +90,64 @@ echo "end\n";
 PHP
 }
 
+usage() {
+    site "$@" <<'PHP'
+<?php
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+use App\Services\Inventory\RecipeUsageService;
+use App\Support\BusinessTime;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+$from = Carbon::createFromFormat('!Y-m-d', $argv[1])->toDateString();
+$n = fn ($v) => rtrim(rtrim(number_format((float) $v, 4, '.', ''), '0'), '.') ?: '0';
+$line = fn (...$cells) => print(implode("\t", array_map(fn ($c) => str_replace(["\t", "\n", "\r"], ' ', (string) $c), $cells))."\n");
+echo 'now ', BusinessTime::now()->format('Y-m-d H:i'), ', from ', $from, "\n";
+foreach (DB::table('locations')->where('is_active', 1)->orderBy('id')->get() as $place) {
+    echo "\n# place {$place->id} {$place->name}\n";
+    echo "\n# orders: status, orders, with an active invoice, first, last (UTC)\n";
+    $invoiced = DB::table('invoices')->where('status', 'active')->where('order_type', App\Enums\OrderType::Order->value)
+        ->whereNull('deleted_at')->select('order_id')->distinct();
+    DB::table('orders as o')->leftJoinSub($invoiced, 'v', 'v.order_id', '=', 'o.id')->where('o.location_id', $place->id)->whereNull('o.deleted_at')
+        ->groupBy('o.status')->selectRaw('o.status, COUNT(*) as n, COUNT(v.order_id) as invoiced, MIN(o.created_at) as began, MAX(o.created_at) as ended')->get()
+        ->each(fn ($r) => $line($r->status, $r->n, $r->invoiced, $r->began, $r->ended));
+
+    echo "\n# dishes of the whole period: product, name, quantity, problem\n";
+    $service = app(RecipeUsageService::class);
+    foreach ($service->forPeriod((int) $place->id, $from, BusinessTime::today())['dishes'] as $dish) {
+        $line($dish['product_id'], $dish['name'], $n($dish['quantity']), $dish['problem'] ?? '-');
+    }
+    echo "\n# use by day: day, material, name, unit, expected by recipes, deducted, wasted\n";
+    for ($day = $from; $day <= BusinessTime::today(); $day = Carbon::parse($day)->addDay()->toDateString()) {
+        foreach ($service->forPeriod((int) $place->id, $day, $day)['materials'] as $row) {
+            $line($day, $row['product_id'], $row['name'], $row['unit'], $n($row['expected']), $n($row['deducted']), $n($row['wasted']));
+        }
+    }
+    echo "\n# every other stock movement: time (UTC), material, reason, change, balance after, reference\n";
+    DB::table('stock_movements')->where('location_id', $place->id)
+        ->where(fn ($q) => $q->whereNull('reference_type')->orWhere('reference_type', '!=', 'orders'))->orderBy('id')->get()
+        ->each(fn ($m) => $line($m->created_at, $m->product_id, $m->reason, $n($m->balance_after - $m->balance_before), $n($m->balance_after), $m->reference_type));
+}
+echo "\n# active recipes: dish, material, quantity, waste percent, makes\n";
+DB::table('recipe_items as i')->join('recipes as r', 'r.id', '=', 'i.recipe_id')->where('r.is_active', 1)->whereNull('r.deleted_at')
+    ->orderBy('r.product_id')->get(['r.product_id', 'i.ingredient_product_id', 'i.quantity', 'i.expected_waste_percent', 'r.yield_quantity'])
+    ->each(fn ($r) => $line($r->product_id, $r->ingredient_product_id, $n($r->quantity), $n($r->expected_waste_percent), $n($r->yield_quantity)));
+echo "end\n";
+PHP
+}
+
+save() { # save <file> <text>
+    [ "${2##*$'\n'}" = end ] || { echo "$2" | tail -5; echo "STOP: the list was not finished; nothing was changed."; exit 1; }
+    printf '%s\n' "$2" > "$1" && chown --reference="$REPO" "$1"
+    echo "Saved $(printf '%s\n' "$2" | wc -l) lines to $1. Nothing was changed on the site."
+}
+
 case "${1:-}" in
     list)
-        since=${2:-$(date -d yesterday +%F) 00:00}
-        text=$(run "$since") && [ "${text##*$'\n'}" = end ] || { echo "$text" | tail -5; echo "STOP: the list was not finished; nothing was changed."; exit 1; }
-        printf '%s\n' "$text" > "$OUT" && chown --reference="$REPO" "$OUT"
-        echo "Saved $(printf '%s\n' "$text" | wc -l) lines to $OUT. Nothing was changed on the site." ;;
-    *) sed -n '2,10p' "$0"; exit 2 ;;
+        text=$(list "${2:-$(date -d yesterday +%F) 00:00}"); save "$OUT" "$text" ;;
+    usage)
+        text=$(usage "${2:-2026-11-26}"); save "${OUT%stock.txt}usage.txt" "$text" ;;
+    *) sed -n '2,13p' "$0"; exit 2 ;;
 esac
