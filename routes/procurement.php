@@ -21,6 +21,9 @@ Route::get('procurement/receive', [QuickReceiptController::class, 'create'])
 Route::post('procurement/receive', [QuickReceiptController::class, 'store'])
     ->name('procurement.receive.store');
 
+Route::post('procurement/receive/drinks', [QuickReceiptController::class, 'storeDrinks'])
+    ->name('procurement.receive.drinks');
+
 Route::get('procurement/reports', [ProcurementReportController::class, 'index'])
     ->name('procurement.reports.index');
 
