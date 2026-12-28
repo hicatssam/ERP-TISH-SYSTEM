@@ -86,6 +86,12 @@ Route::middleware('guest')->group(function (): void {
 });
 
 
+// The private staff link; see App\Support\StaffDoor.
+Route::get('/staff/{key}', [\App\Http\Controllers\Admin\StaffDoorController::class, 'open'])
+    ->where('key', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:20,1,tish-staff-door:')
+    ->name('staff-door');
+
 Route::get('/', HomeController::class)->name('home');
 Route::view('/about', 'pages.about')->name('about');
 Route::view('/services', 'pages.services')->name('services');
@@ -1075,6 +1081,8 @@ Route::post(
             Route::post('settings/payment-checkout', [PaymentCheckoutSettingsController::class, 'update'])
                 ->name('settings.payment-checkout.update');
             Route::post('settings', [SettingsController::class, 'update'])->name('settings.update');
+            Route::get('settings/staff-door', [\App\Http\Controllers\Admin\StaffDoorController::class, 'show'])->name('settings.staff-door');
+            Route::post('settings/staff-door', [\App\Http\Controllers\Admin\StaffDoorController::class, 'update'])->name('settings.staff-door.update');
         });
     });
 });

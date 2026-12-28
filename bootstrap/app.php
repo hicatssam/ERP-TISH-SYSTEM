@@ -59,10 +59,16 @@ return Application::configure(basePath: dirname(__DIR__))
         // Cake and bakery pages are retired in Tish: direct URLs must stay
         // closed for everyone, administrators included.
         $middleware->appendToGroup('web', [
+            \App\Http\Middleware\GuardStaffDoor::class,
             \App\Http\Middleware\BlockLegacyBakeryRoutes::class,
             \App\Http\Middleware\EnsureTishCashierWorkspace::class,
             \App\Http\Middleware\EnsureActivityModules::class,
         ]);
+        // Before the sign-in check, which would send a stranger to the sign-in page.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            prepend: \App\Http\Middleware\GuardStaffDoor::class,
+        );
         // Non-sensitive locale preference must be readable by browser JS and Laravel.
         $middleware->encryptCookies(except: ['dahab_menu_lang']);
         $middleware->alias([

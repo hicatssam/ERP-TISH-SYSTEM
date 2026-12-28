@@ -13,6 +13,9 @@
         </p>
         <div style="margin-top:.75rem">
             <a class="btn btn-outline btn-sm" href="{{ route('settings.payment-checkout.index') }}">إعدادات الدفع والطلبات</a>
+            @if(auth()->user()->isAdmin())
+                <a class="btn btn-outline btn-sm" href="{{ route('settings.staff-door') }}">حماية رابط الدخول</a>
+            @endif
         </div>
     </div>
 </div>
