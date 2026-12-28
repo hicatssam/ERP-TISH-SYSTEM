@@ -5,6 +5,7 @@
 #   live-count-2312.sh apply            backs the database up, asks, then enters it
 #
 # COUNT=live-supplies-2312 in front of it enters the packaging that completes that count instead.
+# COUNT=live-raw-2812 makes every sale take raw materials and takes off what was sold since the last filling.
 # A username may follow, to record it under another admin. Run as root.
 # SITE=/path and BACKUPS=/path override the folders.
 set -uo pipefail
@@ -54,5 +55,5 @@ case "${1:-}" in
         mkdir -p "$BACKUPS" && { [ -n "${NO_BACKUP:-}" ] || backup "$file"; } || die "the backup failed; nothing was changed"
         site apply "${2:-}" < "$ROWS" || die "not entered; nothing was changed"
         echo "Backup from before it: $file" ;;
-    *) sed -n '2,10p' "$0"; exit 2 ;;
+    *) sed -n '2,11p' "$0"; exit 2 ;;
 esac
