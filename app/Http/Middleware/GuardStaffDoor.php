@@ -14,13 +14,12 @@ final class GuardStaffDoor
     {
         $signedIn = $request->user() !== null;
 
-        if (StaffDoor::isOn() && ! $signedIn && ! StaffDoor::knows($request)) {
-            if ($request->routeIs('home')) {
-                return redirect()->route('customer-menu.index');
-            }
-            if ($this->isForStaff($request)) {
-                return response()->view('errors.closed-door', [], 404)->header('Cache-Control', 'no-store, private');
-            }
+        // Pages for customers are let through before the setting is even read.
+        if (! $signedIn && ($request->routeIs('home') || $this->isForStaff($request))
+            && StaffDoor::isOn() && ! StaffDoor::knows($request)) {
+            return $request->routeIs('home')
+                ? redirect()->route('customer-menu.index')
+                : response()->view('errors.closed-door', [], 404)->header('Cache-Control', 'no-store, private');
         }
 
         $response = $next($request);
