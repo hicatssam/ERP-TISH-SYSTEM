@@ -4,6 +4,7 @@
 #   live-count-2312.sh check            what would be entered; everything is rolled back
 #   live-count-2312.sh apply            backs the database up, asks, then enters it
 #
+# COUNT=live-supplies-2312 in front of it enters the packaging that completes that count instead.
 # A username may follow, to record it under another admin. Run as root.
 # SITE=/path and BACKUPS=/path override the folders.
 set -uo pipefail
@@ -14,6 +15,8 @@ BACKUPS=${BACKUPS:-/root/tish-backups}
 PHP=${PHP:-php}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 die() { echo "STOP: $*" >&2; exit 1; }
+ROWS=$HERE/${COUNT:-live-count-2312}.php
+[ -f "$ROWS" ] || die "not found: $ROWS"
 [ -f "$SITE/artisan" ] || die "site not found: $SITE"
 OWNER=$(stat -c %U "$SITE/artisan")
 site() { # site <arguments>, the PHP comes on stdin
@@ -42,14 +45,14 @@ PHP
 }
 
 case "${1:-}" in
-    check) site check "${2:-}" < "$HERE/live-count-2312.php" ;;
+    check) site check "${2:-}" < "$ROWS" ;;
     apply)
-        site check "${2:-}" < "$HERE/live-count-2312.php" || die "the check did not pass; nothing was changed"
+        site check "${2:-}" < "$ROWS" || die "the check did not pass; nothing was changed"
         read -r -p "Enter this count on the site? Type YES: " answer
         [ "$answer" = YES ] || die "cancelled; nothing was changed"
         file=$BACKUPS/count-$(date +%Y%m%d-%H%M%S).sql.gz
         mkdir -p "$BACKUPS" && { [ -n "${NO_BACKUP:-}" ] || backup "$file"; } || die "the backup failed; nothing was changed"
-        site apply "${2:-}" < "$HERE/live-count-2312.php" || die "not entered; nothing was changed"
+        site apply "${2:-}" < "$ROWS" || die "not entered; nothing was changed"
         echo "Backup from before it: $file" ;;
-    *) sed -n '2,9p' "$0"; exit 2 ;;
+    *) sed -n '2,10p' "$0"; exit 2 ;;
 esac
