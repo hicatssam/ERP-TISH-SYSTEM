@@ -67,7 +67,7 @@
         "files": [
             "view-category-bar.css"
         ],
-        "version": "2a607bd97250"
+        "version": "5a3794e7a5cd"
     },
     "bottom-nav": {
         "view": "partials/bottom-nav",
