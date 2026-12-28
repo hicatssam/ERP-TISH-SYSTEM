@@ -700,7 +700,7 @@ class OrderController extends Controller
             $request->user()
         );
 
-        $this->orderService->confirmOrder(
+        $confirmed = $this->orderService->confirmOrder(
             $order,
             $request->user()
         );
@@ -708,6 +708,9 @@ class OrderController extends Controller
         return back()->with(
             'success',
             'تم تأكيد الطلب وخصم المخزون بنجاح.'
+        )->with(
+            'accepted_order_prints',
+            \App\Support\PosAcceptedOrderPrints::urls($confirmed, $request->user())
         );
     }
 

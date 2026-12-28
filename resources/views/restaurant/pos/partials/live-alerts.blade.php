@@ -1176,6 +1176,10 @@
 
                     feedback.style.color='#166534';
 
+                    window.dispatchEvent(new CustomEvent('tish:order-accepted',{
+                        detail:{urls:result.print_urls}
+                    }));
+
                     if(!pending)schedule(0);
 
                 }catch(error){

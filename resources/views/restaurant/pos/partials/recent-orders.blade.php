@@ -601,6 +601,20 @@
                     </a>
                 @endif
 
+                @if($order->kitchenTickets->contains(fn ($ticket) => $ticket->statusValue() !== 'cancelled')
+                    && auth()->user()
+                    && \App\Support\PosPermissions::allows(auth()->user(), 'kitchen.print')
+                    && \App\Support\PosInvoiceAccess::allows(auth()->user(), $order))
+                    <a class="rb-reprint-link" href="{{ route('restaurant.pos.orders.kitchen-print', [
+                            'order' => $order,
+                            'format' => 'thermal',
+                            'width' => 80
+                        ]) }}"
+                       data-pos-print aria-label="طباعة فاتورة المطبخ للطلب {{ $order->order_number }}">
+                        <span aria-hidden="true">🖨</span> طباعة فاتورة المطبخ
+                    </a>
+                @endif
+
                 {{-- TISH-POS-CANCEL-V50950 --}}
 {{-- TISH-DIRECT-CANCEL-V50965 --}}
                 @if(
@@ -804,7 +818,8 @@
     text-align:center;
 }
 
-.tish50951-card[data-v50961-kind="print"] > span[aria-hidden="true"] {
+.tish50951-card[data-v50961-kind="print"] > span[aria-hidden="true"],
+.tish50951-card[data-v50961-kind="kitchen"] > span[aria-hidden="true"] {
     display:none!important;
 }
 
@@ -1177,6 +1192,7 @@
         note: '<path d="M4 4h16v12H9l-5 4V4zM9 10h6M12 7v6"/>',
         edit: '<path d="m15 5 4 4M4 20l5-1L20 8l-4-4L5 15l-1 5z"/>',
         print: '<path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',
+        kitchen: '<path d="M7 11a4 4 0 1 1 2-7 4 4 0 0 1 6 0 4 4 0 1 1 2 7v9H7v-9zM7 16h10"/>',
         cancel: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
         line: '<path d="M4 6h9M4 12h7M4 18h7m3-5 6 6m0-6-6 6"/>'
     };
@@ -1214,6 +1230,9 @@
         if (text.includes('إعادة طباعة الفاتورة'))
             return 'print';
 
+        if (text.includes('طباعة فاتورة المطبخ'))
+            return 'kitchen';
+
         if (text.includes('إضافة دفعة'))
             return 'payment';
 
@@ -1230,6 +1249,7 @@
             note: 'ملاحظة',
             edit: 'تعديل الطلب',
             print: 'طباعة الفاتورة',
+            kitchen: 'فاتورة المطبخ',
             cancel: 'إلغاء الطلب',
             line: 'إلغاء عنصر'
         };
@@ -1310,13 +1330,13 @@
 
             const orderedActionsV50962 = [
                 ...['open','payment','append','note',
-                    'edit','print','complete']
+                    'edit','print','kitchen','complete']
                     .flatMap(type => actions.filter(
                         el => kind(el) === type
                     )),
                 ...actions.filter(el =>
                     !['open','payment','append','note','edit',
-                      'print','complete','cancel','line']
+                      'print','kitchen','complete','cancel','line']
                         .includes(kind(el))
                 ),
                 ...actions.filter(el =>

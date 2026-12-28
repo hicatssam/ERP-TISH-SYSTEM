@@ -4,6 +4,11 @@
 
 @section('content')
 
+@if(session('accepted_order_prints'))
+    {{-- Read by the cashier screen when this page is open in its window. --}}
+    <template data-accepted-order-prints="{{ json_encode(session('accepted_order_prints')) }}"></template>
+@endif
+
 @php
 
     $orderStatus = $order->status instanceof \BackedEnum

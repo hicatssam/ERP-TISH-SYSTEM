@@ -1365,7 +1365,10 @@ if (!$actor->isAdmin() &&
         return response()->json(['ok' => true, 'status' => $updated->statusValue(),
             'status_label' => $updated->status?->label() ?? $updated->statusValue(),
             'payment_status' =>
-                $updated->payment_status?->value]);
+                $updated->payment_status?->value,
+            // An accepted QR order prints by itself on the screen that accepted it.
+            'print_urls' => $data['action'] === 'confirm'
+                ? \App\Support\PosAcceptedOrderPrints::urls($updated, $actor) : []]);
     }
 
     // TISH-POS-FOLLOWUP-V29123

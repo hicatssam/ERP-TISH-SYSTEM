@@ -12233,6 +12233,16 @@ function tishPrintInTurn(url) {
     return true;
 }
 
+// An accepted QR order prints its two invoices and its kitchen ticket by itself.
+window.addEventListener('tish:order-accepted', ({detail}) => {
+    const urls = Array.isArray(detail?.urls) ? detail.urls : [];
+    let started = true;
+    for (const url of urls) {
+        try { started = tishPrintInTurn(url) && started; } catch (_) { started = false; }
+    }
+    if (!started) statusMessage('تم اعتماد الطلب، لكن تعذرت الطباعة. أعد طباعته من الطلبات.', 'error');
+});
+
 // Everything a sale can change on this screen, as it was when the page opened.
 const tishSaleFields = [...form.elements].filter(field => field.name && field.name !== '_token');
 const tishFreshSale = tishSaleFields.map(field => ({field, value: field.value, checked: field.checked, disabled: field.disabled}));
@@ -13991,6 +14001,7 @@ async function submitOrder(action) {
             card.querySelector('.rb-server-order-top span').textContent = data.status_label;
             button.remove();
             feedback.textContent = 'تم تحديث الحالة بنجاح.';
+            window.dispatchEvent(new CustomEvent('tish:order-accepted', {detail: {urls: data.print_urls}}));
             if (data.status === 'completed') {
                 const wrapper = card.closest('.rb-server-order-wrapper');
                 wrapper.querySelector('[data-queued-cancel-order]')?.remove();
@@ -17249,6 +17260,14 @@ const url = safeUrl(link.href);
 
                 submitting = false;
                 dirty = false;
+
+                // Accepted in this window: the page says so once, right after it.
+                const accepted = doc.querySelector('template[data-accepted-order-prints]');
+                if (accepted) {
+                    window.dispatchEvent(new CustomEvent('tish:order-accepted', {
+                        detail: {urls: JSON.parse(accepted.dataset.acceptedOrderPrints)}
+                    }));
+                }
 
                 // Only hide administrative chrome
                 // inside this iframe, not the main POS.
