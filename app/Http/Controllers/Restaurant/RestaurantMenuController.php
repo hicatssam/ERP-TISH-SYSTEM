@@ -141,7 +141,13 @@ class RestaurantMenuController extends Controller
                 'base_selling_price',
             ]);
 
+        $newShown = MenuNewItemsController::shown();
+        $newItems = RestaurantMenuItem::query()->with('product')->has('product')->where('location_id', $location->id)
+            ->where('new_until', '>', now())->orderBy('new_until')->orderBy('id')->get();
+
         return view('restaurant.menu.index', compact(
+            'newShown',
+            'newItems',
             'location',
             'locations',
             'menuItems',

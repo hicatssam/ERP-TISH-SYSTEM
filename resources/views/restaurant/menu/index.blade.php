@@ -83,6 +83,10 @@
         </div>
     @endif
 
+    @can('restaurant_menu.manage')
+        @include('restaurant.menu.partials.new-items')
+    @endcan
+
     <form method="GET" action="{{ route('restaurant.menu.index') }}" class="rm-filters">
         <input type="hidden" name="location_id" value="{{ $location->id }}">
 
@@ -849,6 +853,15 @@
 .rm-btn-light {
     background: var(--rm-surface);
 }
+
+.rm-new { margin-bottom: 16px; border: 1px solid #e6dccb; border-radius: 14px; background: #fff; }
+.rm-new summary { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; min-height: 52px; padding: 10px 16px; cursor: pointer; }
+.rm-new summary span { color: #7a6a58; font-size: .9rem; }
+.rm-new-body { padding: 0 16px 14px; }
+.rm-new-body p { margin: 0 0 12px; color: #5c5046; line-height: 1.8; }
+.rm-new-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rm-new-item { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee5d8; }
+.rm-new-item small { color: #7a6a58; }
 
 .rm-btn-danger-soft {
     color: var(--rm-danger);

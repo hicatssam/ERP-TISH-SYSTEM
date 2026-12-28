@@ -218,9 +218,11 @@ trait ResolvesCustomerMenuBranding
             );
         }
 
+        $showNew = \App\Http\Controllers\Restaurant\MenuNewItemsController::shown();
+
         return $menuQuery
             ->get()
-            ->map(function (RestaurantMenuItem $menuItem) use ($location, $cutouts, $mealSchedule): array {
+            ->map(function (RestaurantMenuItem $menuItem) use ($location, $cutouts, $mealSchedule, $showNew): array {
                 $product = $menuItem->product;
                 $meal = $mealSchedule['assignments'][(int) $menuItem->product_id] ?? null;
                 $mealWindow = $meal ? $mealSchedule['windows'][$meal] : null;
@@ -361,7 +363,7 @@ trait ResolvesCustomerMenuBranding
                     'price' => $effectivePrice,
                     'prep_time_minutes' => $product->prep_time_minutes !== null ? (int) $product->prep_time_minutes : null,
                     'available' => (bool) ($locationProduct?->is_available ?? false),
-                    'is_new' => $menuItem->isNew(),
+                    'is_new' => $showNew && $menuItem->isNew(),
                     'meal_period' => $meal,
                     'meal_closed' => $mealClosed,
                     'meal_ends_ms' => $mealWindow['ends_ms'] ?? null,

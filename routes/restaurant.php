@@ -62,6 +62,9 @@ Route::middleware([
                 ])->name('notifications.update')
                   ->middleware('can:restaurant_menu.manage');
 
+                Route::post('/new-items', \App\Http\Controllers\Restaurant\MenuNewItemsController::class)
+                    ->name('new-items')->middleware('can:restaurant_menu.manage');
+
                 Route::controller(\App\Http\Controllers\Restaurant\MenuSeasonController::class)
                     ->prefix('season')->name('season.')->middleware('can:restaurant_menu.manage')
                     ->group(function (): void {

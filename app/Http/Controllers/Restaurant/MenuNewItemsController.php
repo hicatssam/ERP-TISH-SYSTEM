@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers\Restaurant;
+
+use App\Http\Controllers\Controller;
+use App\Models\RestaurantMenuItem;
+use App\Models\SystemSetting;
+use App\Services\Restaurant\RestaurantContextService;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/** The «نزل جديد» row of the customer menu: hide it, or end it for one item or for all. */
+final class MenuNewItemsController extends Controller
+{
+    private const SHOWN = 'customer_menu_show_new';
+
+    public static function shown(): bool
+    {
+        return (bool) SystemSetting::get(self::SHOWN, '1');
+    }
+
+    public function __invoke(Request $request, RestaurantContextService $context)
+    {
+        $location = $context->resolveLocation($request->user(), $request->integer('location_id') ?: null);
+        $data = $request->validate([
+            'do' => ['required', Rule::in(['show', 'hide', 'end', 'end_all'])],
+            'item' => ['required_if:do,end', 'integer'],
+        ]);
+
+        if (in_array($data['do'], ['show', 'hide'], true)) {
+            SystemSetting::set(self::SHOWN, $data['do'] === 'show' ? '1' : '0');
+        } else {
+            $items = RestaurantMenuItem::query()->where('location_id', $location->id)->where('new_until', '>', now());
+            if ($data['do'] === 'end') {
+                abort_unless((clone $items)->whereKey($data['item'])->exists(), 404);
+                $items->whereKey($data['item']);
+            }
+            $items->update(['new_until' => null]);
+        }
+
+        return redirect()->to(route('restaurant.menu.index', ['location_id' => $location->id]).'#rmNew')->with('success', match ($data['do']) {
+            'show' => 'قسم «نزل جديد» رجع يظهر للزبائن.',
+            'hide' => 'قسم «نزل جديد» توقف عند الزبائن. الأصناف نفسها باقية في المنيو.',
+            'end' => 'الصنف ما عاد معلّم «جديد»، وباقي في المنيو.',
+            'end_all' => 'ولا صنف معلّم «جديد» هلا. الأصناف باقية في المنيو.',
+        });
+    }
+}
