@@ -22,6 +22,9 @@ class DrinkSupplyService
     /** Zero and water: the owner does not follow them here. */
     private const LEFT_OUT = ['PRD-1QEBIEZCLP', 'PRD-ZGRJVIQJZA'];
 
+    /** Sunrise, Royal and Fresh TISH: asked for by the owner, whichever category they are kept in. */
+    private const ALWAYS = ['PRD-UAV1QQJWEM', 'PRD-P7LLTXHG9Y', 'PRD-43INMXWIZF'];
+
     private const OPENING_CAPITAL = '3000';
 
     public function __construct(
@@ -31,11 +34,12 @@ class DrinkSupplyService
     ) {
     }
 
-    /** @return Collection<int, Product> the cold drinks of a branch that are not mixed from a recipe */
+    /** @return Collection<int, Product> the ready drinks of a branch, not those mixed from a recipe */
     public function drinks(int $locationId): Collection
     {
         return Product::query()->where('is_active', true)->where('is_raw_material', false)->whereNotIn('sku', self::LEFT_OUT)
-            ->whereHas('category', fn ($query) => $query->where('name', 'Cold Drinks')->orWhere('name_ar', 'المشروبات الباردة'))
+            ->where(fn ($query) => $query->whereIn('sku', self::ALWAYS)
+                ->orWhereHas('category', fn ($category) => $category->where('name', 'Cold Drinks')->orWhere('name_ar', 'المشروبات الباردة')))
             ->whereNotIn('id', RestaurantMenuItem::query()->where('location_id', $locationId)->where('inventory_mode', 'recipe')->select('product_id'))
             ->orderBy('id')->get();
     }

@@ -137,10 +137,11 @@ class DrinkSupplyTest extends TestCase
         $water = $this->drink('Water', ['sku' => 'PRD-ZGRJVIQJZA']);
         $juice = $this->drink('Juice');
         $burger = $this->drink('Burger', [], 'Burgers');
+        $fresh = $this->drink('Fresh', ['sku' => 'PRD-43INMXWIZF'], 'Burgers');
         RestaurantMenuItem::create(['location_id' => $this->branch->id, 'product_id' => $juice->id, 'is_active' => true, 'inventory_mode' => 'recipe']);
 
         $page = $this->actingAs($this->admin)->get(route('procurement.receive'))->assertOk();
-        $this->assertSame([$fanta->id], $page->viewData('drinks')->pluck('id')->all());
+        $this->assertSame([$fanta->id, $fresh->id], $page->viewData('drinks')->pluck('id')->all());
 
         foreach ([$water, $juice, $burger] as $other) {
             $this->came([$fanta->id => ['quantity' => 1], $other->id => ['quantity' => 1]])->assertSessionHasErrors('drinks');
