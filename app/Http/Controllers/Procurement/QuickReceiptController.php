@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Procurement;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Procurement\Concerns\ScopesProcurementLocations;
+use App\Models\Inventory;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Models\User;
+use App\Services\Inventory\DrinkSupplyService;
 use App\Services\Inventory\MaterialDatesService;
 use App\Services\Procurement\PurchasePriceService;
 use App\Services\Procurement\QuickReceiptService;
@@ -17,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** Receive goods from a supplier in one page instead of five. */
@@ -36,16 +39,28 @@ class QuickReceiptController extends Controller
             || collect(self::PERMISSIONS)->every(fn (string $permission): bool => $user->can($permission));
     }
 
-    public function create(Request $request, PurchasePriceService $prices): View
+    public function create(Request $request, PurchasePriceService $prices, DrinkSupplyService $supply): View
     {
         $user = $request->user();
         abort_unless(self::allows($user), 403);
         $costs = DB::table('inventories')->whereIn('location_id', $this->permittedLocationIds($user))
             ->where('unit_cost', '>', 0)->orderBy('location_id')->pluck('unit_cost', 'product_id');
         $purchases = $prices->purchases();
+        $locations = $this->permittedLocations($user);
+        $drinksLocation = $locations->firstWhere('id', (int) old('location_id', $request->integer('location_id'))) ?? $locations->first();
+        $drinks = $drinksLocation ? $supply->drinks($drinksLocation->id) : collect();
+        $held = Inventory::query()->where('location_id', $drinksLocation?->id)->whereIn('product_id', $drinks->pluck('id'))->get()->keyBy('product_id');
 
         return view('procurement.receive', [
-            'locations' => $this->permittedLocations($user),
+            'locations' => $locations,
+            'drinksLocation' => $drinksLocation,
+            'drinks' => $drinks->map(fn (Product $drink): array => [
+                'id' => $drink->id,
+                'name' => $drink->name_ar ?: $drink->name,
+                'quantity' => (float) ($held->get($drink->id)?->quantity ?? 0),
+                'cost' => (float) ($held->get($drink->id)?->unit_cost ?? 0),
+            ]),
+            'drinksOpen' => $drinks->isNotEmpty() && (old('drinks') !== null || $request->boolean('drinks')),
             'suppliers' => Supplier::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']),
             'products' => Product::query()->where('is_active', true)->where('is_raw_material', true)
                 ->get()->map(fn (Product $product): array => [
@@ -128,5 +143,36 @@ class QuickReceiptController extends Controller
             "دخلت البضاعة إلى المخزون. السند {$receipt->receipt_number}"
             .(($data['paid_cash'] ?? false) ? '، ومدفوعة نقداً.' : '، والمبلغ على حساب المورد.')
             .rtrim(' '.$prices->sentences($receipt)->implode(' ')));
+    }
+
+    /** Cold drinks that came, by their quantity alone. */
+    public function storeDrinks(Request $request, DrinkSupplyService $supply): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(self::allows($user), 403);
+        $data = $request->validate([
+            'token' => ['required', 'uuid'],
+            'location_id' => ['required', 'integer', 'exists:locations,id'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'drinks' => ['required', 'array', 'max:100'],
+            'drinks.*.quantity' => ['nullable', 'integer', 'min:1', 'max:99999'],
+            'drinks.*.unit_price' => ['nullable', 'numeric', 'min:0', 'max:9999', 'decimal:0,4'],
+        ], [
+            'drinks.required' => 'اكتب كمية مشروب واحد على الأقل.',
+            'drinks.*.quantity.*' => 'اكتب عدد الحبات رقماً صحيحاً أكبر من صفر.',
+            'drinks.*.unit_price.*' => 'اكتب سعر الحبة رقماً، أو اتركه فارغاً.',
+        ]);
+        $this->ensurePermittedLocation($user, (int) $data['location_id']);
+
+        $came = collect($data['drinks'])->filter(fn (array $row): bool => ! empty($row['quantity']))
+            ->map(fn (array $row): array => ['quantity' => (int) $row['quantity'], 'unit_price' => ((float) ($row['unit_price'] ?? 0)) ?: null])->all();
+        if ($came === []) {
+            throw ValidationException::withMessages(['drinks' => 'اكتب كمية مشروب واحد على الأقل.']);
+        }
+
+        $added = $supply->receive((int) $data['location_id'], $came, $data['token'], $data['note'] ?? null, $user);
+
+        return redirect()->route('procurement.receive', ['drinks' => 1, 'location_id' => $data['location_id']])->with('success',
+            $added > 0 ? 'دخل التوريد إلى المخزون: '.array_sum(array_column($came, 'quantity')).' حبة.' : 'هذا التوريد محفوظ من قبل، ولم يُضَف مرة ثانية.');
     }
 }

@@ -20,7 +20,14 @@
 .qr-pay{display:flex;flex-wrap:wrap;gap:.5rem}
 .qr-pay label{display:flex;align-items:center;gap:.5rem;min-height:44px;padding:0 1rem;border:1px solid var(--border);border-radius:10px;cursor:pointer}
 .qr-pay label:has(input:checked){border-color:var(--burgundy,#8a1538);box-shadow:inset 0 0 0 1px var(--burgundy,#8a1538)}
+[data-receive][hidden],#dsForm[hidden],#qrForm[hidden]{display:none}
+.ds-hint{margin:0 0 1rem}.ds-list{display:grid;gap:.75rem}
+.ds-row{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(120px,1fr) minmax(120px,1fr) minmax(110px,.8fr);gap:.75rem;align-items:end;padding-bottom:.75rem;border-bottom:1px solid var(--border)}
+.ds-row small{display:block;opacity:.8}.ds-row input{width:100%;min-height:46px}
+.ds-name{align-self:center}.ds-after{align-self:center;font-weight:700;color:#1f7a4d}
 @media (max-width:720px){
+  .ds-row{grid-template-columns:1fr 1fr}.ds-name{grid-column:1/-1;display:flex;justify-content:space-between;gap:1rem}
+  .ds-after{grid-column:1/-1}.ds-after:empty{display:none}
   .qr-lines thead{display:none}
   .qr-lines tr{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .75rem;padding:.75rem 0;border-bottom:1px solid var(--border)}
   .qr-lines td,.qr-lines td:not(.qr-product){padding:0;border:0;min-width:0}
@@ -43,7 +50,15 @@
     </div>
 @endif
 
-<form method="POST" action="{{ route('procurement.receive.store') }}" id="qrForm" autocomplete="off" data-confirm-bypass="1">
+@if($drinks->isNotEmpty())
+    <div class="qr-pay" role="radiogroup" aria-label="ماذا وصل" style="margin-bottom:1rem">
+        <label><input type="radio" name="receive_kind" value="qrForm" @checked(! $drinksOpen)> بضاعة من مورد</label>
+        <label><input type="radio" name="receive_kind" value="dsForm" @checked($drinksOpen)> مشروبات بالكمية</label>
+    </div>
+    @include('procurement.partials.drink-supply')
+@endif
+
+<form method="POST" action="{{ route('procurement.receive.store') }}" id="qrForm" autocomplete="off" data-confirm-bypass="1" @if($drinksOpen) hidden @endif>
     @csrf
     <input type="hidden" name="token" value="{{ $token }}">
     <div class="card"><div class="card-body qr-grid">
@@ -120,6 +135,26 @@
 @endsection
 
 @push('scripts')
+@if($drinks->isNotEmpty())
+<script>
+(() => {
+    const form = document.getElementById('dsForm');
+    document.querySelectorAll('[name=receive_kind]').forEach((choice) => choice.addEventListener('change', () => {
+        ['qrForm', 'dsForm'].forEach((id) => { document.getElementById(id).hidden = id !== choice.value; });
+    }));
+    const after = (input) => {
+        const came = Number(input.value);
+        input.closest('.ds-row').querySelector('.ds-after').textContent = came > 0 ? `يصير ${Number((Number(input.dataset.came) + came).toFixed(3))}` : '';
+    };
+    form.querySelectorAll('[data-came]').forEach((input) => { after(input); input.addEventListener('input', () => after(input)); });
+    form.addEventListener('submit', () => {
+        const save = document.getElementById('dsSave');
+        save.disabled = true;
+        save.textContent = 'جاري الحفظ…';
+    });
+})();
+</script>
+@endif
 <script>
 (() => {
     const products = @json($products);

@@ -117,14 +117,14 @@ body.tish-paper.reference-home #featuredSection .cm-showcase-slide[data-offset="
   pointer-events:auto!important;
 }
 body.tish-paper.reference-home #featuredSection .cm-showcase-slide[data-offset="-1"]{
-  transform:translate(-50%,-50%) translateX(calc(var(--tish-showcase-size) * -0.92)) scale(.66)!important;
-  opacity:.83!important;
+  transform:translate(-50%,-50%) translateX(calc(var(--tish-showcase-size) * -0.85)) scale(.62)!important;
+  opacity:1!important;
   visibility:visible!important;
   z-index:3!important;
 }
 body.tish-paper.reference-home #featuredSection .cm-showcase-slide[data-offset="1"]{
-  transform:translate(-50%,-50%) translateX(calc(var(--tish-showcase-size) * 0.92)) scale(.66)!important;
-  opacity:.83!important;
+  transform:translate(-50%,-50%) translateX(calc(var(--tish-showcase-size) * 0.85)) scale(.62)!important;
+  opacity:1!important;
   visibility:visible!important;
   z-index:3!important;
 }
@@ -483,6 +483,3 @@ body.tish-paper.reference-home #featuredSection .cm-featured-empty{
     transition:none!important;
   }
 }
-
-/* The dishes at the sides run off softly instead of being cut by a straight line. */
-@media(min-width:701px){body.tish-paper.reference-home #featuredGrid{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}

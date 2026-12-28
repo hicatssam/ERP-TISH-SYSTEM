@@ -10,12 +10,13 @@
     const next = root.querySelector('[data-showcase-next]');
     const dots = root.querySelector('#featuredDots');
     const pause = root.querySelector('[data-showcase-pause]');
-    const autoplayMs = Number(root.dataset.autoplayMs) || 6000;
+    const autoplayMs = Number(root.dataset.autoplayMs) || 3500;
     let manuallyPaused = false;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let slides = [];
     let index = 0;
     let timer = null;
+    let resting = null;
     let hovering = false;
     let focusWithin = false;
     let touchStartX = null;
@@ -120,14 +121,27 @@
             schedule();
         }
     });
-    root.addEventListener('mouseenter', function () { hovering = true; schedule(); });
-    root.addEventListener('mouseleave', function () { hovering = false; schedule(); });
-    root.addEventListener('focusin', function () { focusWithin = true; schedule(); });
+    // The dish waits while a mouse moves over it, and for a moment after. A tap is not
+    // hovering, and a mouse left lying there must not stop the dishes for good.
+    function hover(on) {
+        window.clearTimeout(resting);
+        if (on) resting = window.setTimeout(function () { hover(false); }, 4000);
+        if (hovering === on) return;
+        hovering = on;
+        schedule();
+    }
+    root.addEventListener('pointermove', function (event) {
+        if (event.pointerType === 'mouse') hover(event.target.closest('[data-offset="0"]') !== null);
+    }, { passive: true });
+    root.addEventListener('pointerleave', function () { hover(false); });
+    // Only somebody moving with the keyboard is reading here; a click on an arrow also leaves the focus behind.
+    function focused() {
+        const active = document.activeElement;
+        return root.contains(active) && active.matches(':focus-visible');
+    }
+    root.addEventListener('focusin', function () { focusWithin = focused(); schedule(); });
     root.addEventListener('focusout', function () {
-        window.setTimeout(function () {
-            focusWithin = root.contains(document.activeElement);
-            schedule();
-        }, 0);
+        window.setTimeout(function () { focusWithin = focused(); schedule(); }, 0);
     });
     stage.addEventListener('touchstart', function (event) {
         touchStartX = event.touches.length === 1 ? event.touches[0].clientX : null;

@@ -7,3 +7,14 @@
 .tish-cat-bar button:focus-visible{outline:2px solid #a91f17;outline-offset:2px}
 html body #productGrid,html body #menuCatalog{scroll-margin-top:calc(70px + env(safe-area-inset-top,0px))}
 @media(prefers-reduced-motion:reduce){.tish-cat-bar,.tish-cat-bar.is-visible{transition:none}}
+/* With a mouse the strips are dragged, and the round one has an arrow at each end that hides more. */
+html body.tish-paper #categories#categories.can-drag{cursor:grab}
+html body.tish-paper #categories#categories.can-drag button.cat{cursor:pointer}
+html body.tish-paper :is(#categories#categories,.tish-cat-bar-track).is-dragged,html body.tish-paper :is(#categories#categories,.tish-cat-bar-track).is-dragged button{cursor:grabbing;scroll-snap-type:none!important;user-select:none}
+.tish-cat-arrows{position:relative;z-index:3;height:0}
+.tish-cat-arrows button{position:absolute;top:var(--tish-cat-middle,-120px);width:46px;height:46px;padding:0;border:0;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;color:#a91f17;font-size:16px;cursor:pointer;transform:translateY(-50%);filter:drop-shadow(0 3px 4px #41231f4d)}
+.tish-cat-arrows button[hidden]{display:none}
+.tish-cat-arrows .is-left{left:-14px}
+.tish-cat-arrows .is-right{right:-14px}
+.tish-cat-arrows button:hover{filter:drop-shadow(0 4px 6px #41231f73)}
+.tish-cat-arrows button:focus-visible{outline:2px solid #a91f17;outline-offset:2px}

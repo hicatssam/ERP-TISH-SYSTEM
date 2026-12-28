@@ -75,4 +75,44 @@ class NewMenuItemTest extends TestCase
         $save(['is_new' => 0]);
         $this->assertFalse($item->fresh()->isNew());
     }
+
+    private function press(array $with)
+    {
+        return $this->actingAs($this->admin)->post(route('restaurant.menu.new-items'), $with + ['location_id' => $this->branch->id]);
+    }
+
+    public function test_the_manager_can_stop_the_new_row_and_bring_it_back(): void
+    {
+        $item = $this->add();
+        $this->press(['do' => 'hide'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertFalse($this->menu()['Fresh']);
+        $this->assertTrue($item->fresh()->isNew());
+        $this->actingAs($this->admin)->get(route('restaurant.menu.index'))->assertOk()->assertSee('متوقفة')->assertSee('شغّل القسم');
+
+        $this->press(['do' => 'show']);
+        $this->assertTrue($this->menu()['Fresh']);
+    }
+
+    public function test_the_mark_can_be_ended_for_one_item_or_for_all(): void
+    {
+        $item = $this->add();
+        $old = RestaurantMenuItem::query()->whereKeyNot($item->id)->firstOrFail();
+        $old->update(['new_until' => now()->addDays(3)]);
+
+        $this->press(['do' => 'end', 'item' => $item->id])->assertSessionHasNoErrors();
+        $this->assertFalse($item->fresh()->isNew());
+        $this->assertTrue($item->fresh()->is_active);
+        $this->assertTrue($old->fresh()->isNew());
+        $this->press(['do' => 'end', 'item' => $item->id])->assertNotFound();
+        $this->press(['do' => 'end'])->assertSessionHasErrors('item');
+
+        $this->press(['do' => 'end_all'])->assertSessionHasNoErrors();
+        $this->assertNotContains(true, $this->menu());
+    }
+
+    public function test_only_who_manages_the_menu_may_stop_it(): void
+    {
+        $this->actingAs(\App\Models\User::factory()->create())->post(route('restaurant.menu.new-items'), ['do' => 'hide'])->assertForbidden();
+        $this->assertTrue(\App\Http\Controllers\Restaurant\MenuNewItemsController::shown());
+    }
 }
