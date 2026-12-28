@@ -7,6 +7,12 @@ return [
         'subject' => env('TISH_VAPID_SUBJECT'),
     ],
 
+    // Paying from a wallet in the customer menu; see App\Services\Payments\Wallet\WalletPay.
+    'wallet_pay' => [
+        'driver' => env('WALLET_PAY_DRIVER'),
+        'method_code' => env('WALLET_PAY_METHOD_CODE'),
+    ],
+
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
     ],

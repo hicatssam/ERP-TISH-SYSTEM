@@ -2104,3 +2104,9 @@ body#tishTrack #paymentBadge[data-payment-state="refunded"] {
 }
 .tish-feedback button:disabled{opacity:.6}
 #tishFeedbackMessage{margin:8px 0 0;line-height:1.7}
+
+.tish-track-pay{
+    place-items:center;min-height:56px;margin:10px 0;padding:8px 18px;color:#fff8ed!important;
+    font-size:1.05rem;font-weight:900;text-decoration:none;
+    background:url('/assets/tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat;
+}

@@ -357,12 +357,15 @@ class CustomerOrderingService
 
         $isCash = (string) $method->type === 'cash';
 
+        // Paid on the next page from the customer's wallet; nothing to attach or to check by hand.
+        $fromWallet = \App\Services\Payments\Wallet\WalletPay::handles($method);
+
         // TISH-FLEX-PAYMENT-V262
         $requiresVerification =
-            $method->requiresCustomerVerification();
+            ! $fromWallet && $method->requiresCustomerVerification();
         $account = null;
 
-        if (! $isCash) {
+        if (! $isCash && ! $fromWallet) {
             $activeAccounts = LocationPaymentAccount::query()
                 ->where('location_id', $location->id)
                 ->where('payment_method_id', $method->id)
@@ -417,6 +420,7 @@ class CustomerOrderingService
             'method' => $method,
             'account' => $account,
             'is_cash' => $isCash,
+            'from_wallet' => $fromWallet,
             'requires_verification' => $requiresVerification,
             'arrangement' => $isCash
                 ? PaymentArrangement::PayOnPickup
@@ -452,6 +456,17 @@ class CustomerOrderingService
             $order->forceFill([
                 'payment_arrangement' => PaymentArrangement::PayOnPickup->value,
                 'payment_status' => 'payment_pending',
+            ])->save();
+
+            return;
+        }
+
+        if ($context['from_wallet'] ?? false) {
+            // Unpaid until the wallet company confirms the charge; see CustomerWalletPayment.
+            $order->forceFill([
+                'payment_arrangement' => PaymentArrangement::PayNow->value,
+                'payment_status' => 'payment_pending',
+                'public_order_meta' => ['wallet_method_id' => (int) $context['method']->id] + ($order->public_order_meta ?? []),
             ])->save();
 
             return;

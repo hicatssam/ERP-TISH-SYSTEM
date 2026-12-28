@@ -43,6 +43,12 @@ return Application::configure(basePath: dirname(__DIR__))
             ->hourlyAt(10)
             ->withoutOverlapping(30);
 
+        // A wallet charge whose answer was lost: ask again even when the customer has left the page.
+        $schedule->command('wallet:recheck')
+            ->everyMinute()
+            ->when(fn () => \App\Services\Payments\Wallet\WalletPay::isOn())
+            ->withoutOverlapping(5);
+
         // Run the registered expiry command once per day. Keeping the schedule
         // here gives Laravel 12 one canonical scheduling source.
         $schedule->command('inventory:check-expiry')

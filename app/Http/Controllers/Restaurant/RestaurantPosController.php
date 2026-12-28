@@ -1638,6 +1638,7 @@ if (!$actor->isAdmin() &&
                         'location_id',
                         'order_source',
                         'payment_arrangement',
+                        'public_order_meta',
                     ])
                 : collect());
 
@@ -1685,6 +1686,13 @@ if (!$actor->isAdmin() &&
 
                     : [],
 
+                // Orders whose customer has just paid from a wallet and that nobody accepted yet.
+                'wallet_paid' => $detailId || ! \App\Services\Payments\Wallet\WalletPay::isOn() ? []
+                    : \App\Models\WalletPayment::query()->where('location_id', $location->id)
+                        ->where('status', 'paid')->where('paid_at', '>=', now()->subHour())
+                        ->whereHas('order', fn ($order) => $order->where('status', 'draft'))
+                        ->orderBy('id')->get(['id', 'order_id'])->toArray(),
+
                 'latest_id' => $latestId,
                 'next_cursor' => $incoming->count() === 100
                     ? (int) $incoming->last()->id
@@ -1707,6 +1715,9 @@ if (!$actor->isAdmin() &&
                                     || filled($payment->sender_name)
                                     || filled($payment->reference_number)
                                 )
+                                // The wallet company confirmed this one: there is no transfer to look at.
+                                && ! ($payment->statusValue() === 'confirmed' && blank($payment->payment_proof) && blank($payment->sender_name)
+                                    && (int) $payment->payment_method_id === (int) data_get($order->public_order_meta, 'wallet_method_id'))
                                 && $request->user()->can('view', $payment)
                             )
                             ->map(fn ($payment) => [
@@ -1780,6 +1791,8 @@ if (!$actor->isAdmin() &&
                                 )
                                 || ($order->payment_status?->value ?? $order->payment_status) === 'paid'
                             ),
+                        'awaiting_wallet' => app(\App\Services\Payments\Wallet\CustomerWalletPayment::class)
+                            ->methodFor($order) !== null,
                         'payment_pending' =>
                             $order->payments->contains(
                                 fn ($payment) => $payment->isPendingVerification()

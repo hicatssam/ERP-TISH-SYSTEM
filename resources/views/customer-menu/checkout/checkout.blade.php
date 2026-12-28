@@ -123,6 +123,7 @@
    <h2 id="checkoutPaymentTitle">طريقة الدفع</h2>
    <div class="payment-methods" id="paymentMethods">جاري تحميل طرق الدفع...</div>
    <div id="paymentAccountDetails"></div>
+   <p class="tish-payment-note" id="walletNote" hidden>بعد تأكيد الطلب تكتب رقم محفظتك، ويصلك كود على جوالك لإتمام الدفع.</p>
 
    <input type="hidden" name="payment_method_id" id="paymentMethodId">
    <input type="hidden" name="payment_account_id" id="paymentAccountId">

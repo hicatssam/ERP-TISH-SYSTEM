@@ -1,0 +1,42 @@
+/* Paying from a wallet: phone, code, result. The paper sheet comes from the checkout. */
+body.tish-paper.tish-wallet-page .menu-area .shell{width:min(100% - 28px,480px)}
+.wallet-sheet{display:grid;gap:16px}
+.wallet-head{display:flex;align-items:center;gap:11px;padding-bottom:13px;border-bottom:1px dashed #b99472}
+.wallet-logo{flex:none;display:grid;place-items:center;width:56px;height:56px;color:var(--tish-paper-red);font-size:1.5rem;background:url('../../tish-paper/light-1/product-disc.webp') center/100% 100% no-repeat}
+.wallet-logo img{width:40px;height:40px;object-fit:contain;border-radius:50%}
+.wallet-head div{display:grid;gap:2px;min-width:0;margin-inline-end:auto}
+.wallet-head strong{font-size:1rem;overflow-wrap:anywhere}
+.wallet-head small{color:#6b5142;font-size:.78rem;text-align:start}
+.wallet-amount{flex:none;color:var(--tish-paper-red);font-size:1.3rem;white-space:nowrap}
+.wallet-steps{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:0;list-style:none}
+.wallet-steps li{position:relative;display:grid;justify-items:center;gap:4px;color:#7a6250;font-size:.75rem;font-weight:800}
+.wallet-steps li+li::before{content:"";position:absolute;inset-inline-end:calc(50% + 17px);top:14px;width:calc(100% - 34px);border-top:2px dashed #c3a385}
+.wallet-steps span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ead4b4;color:#5d4434}
+.wallet-steps em{font-style:normal}
+.wallet-sheet[data-step=phone] [data-for=phone] span,
+.wallet-sheet:is([data-step=code],[data-step=checking]) :is([data-for=phone],[data-for=code]) span,
+.wallet-sheet[data-step=paid] .wallet-steps span{background:var(--tish-paper-red);color:#fff8ed}
+.wallet-message{margin:0;padding:11px 13px;background:#fff3e2;border-inline-start:4px solid var(--tish-paper-red);color:#8f1a14;font-size:.9rem;font-weight:800;line-height:1.7}
+.wallet-step:not([hidden]){display:grid;gap:11px}
+.tish-wallet-page .wallet-step h2{margin:0}
+.wallet-step :is(h2,.wallet-message):focus{outline:0}
+.wallet-step label{font-size:.9rem;font-weight:800}
+.wallet-field{width:100%;min-height:58px;padding:9px 18px 13px;border:0;border-radius:0;color:var(--tish-p13-ink);background:transparent url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;font:inherit;font-size:1.25rem;font-weight:800;letter-spacing:.06em;text-align:center}
+.wallet-field:focus{outline:2px solid var(--tish-paper-red);outline-offset:2px}
+.wallet-code{min-height:70px;padding-inline-start:calc(18px + .4em);font-size:1.75rem;letter-spacing:.4em}
+.wallet-note{margin:0;color:#5f4a3c;font-size:.82rem;line-height:1.7}
+.tish-wallet-page .wallet-step .submit-order{display:block;min-height:54px;margin:4px 0 0;padding:14px;text-align:center;text-decoration:none;font-size:1rem}
+body.tish-paper.tish-wallet-page .wallet-step .submit-order{border-radius:0!important;background:transparent url('../../tish-paper/light-1/nav-active.webp') center/100% 100% no-repeat!important}
+.wallet-step [aria-busy=true]{opacity:.65;cursor:progress}
+.wallet-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px}
+.wallet-link{min-height:44px;padding:8px 2px;border:0;background:none;color:var(--tish-paper-red);font:inherit;font-size:.88rem;font-weight:800;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.wallet-link:disabled{color:#7a6250;text-decoration:none;cursor:default}
+.wallet-result:not([hidden]){justify-items:center;padding:12px 0 4px;text-align:center}
+.tish-wallet-page .wallet-result h2::after{margin-inline:auto}
+.wallet-result p{margin:0;line-height:1.8}
+.wallet-result .submit-order{width:100%}
+.wallet-done{display:grid;place-items:center;width:84px;height:84px;color:#fff8ed;font-size:2rem;background:url('../../tish-paper/light-1/disc-red.webp') center/100% 100% no-repeat}
+.wallet-spinner{width:58px;height:58px;border:5px solid #e3c9a6;border-top-color:var(--tish-paper-red);border-radius:50%;animation:wallet-turn 1s linear infinite}
+@keyframes wallet-turn{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:no-preference){.wallet-done{animation:wallet-stamp .35s ease-out}@keyframes wallet-stamp{from{transform:scale(1.5);opacity:0}}}
+@media (prefers-reduced-motion:reduce){.wallet-spinner{animation-duration:4s}}

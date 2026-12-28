@@ -249,7 +249,7 @@
             "tish-fonts-v1.css",
             "view-track-2.css"
         ],
-        "version": "fa82d656ecd9"
+        "version": "0302526e9b38"
     },
     "branches": {
         "files": [
@@ -262,5 +262,11 @@
             "view-season.css"
         ],
         "version": "cb4d4a3e0ceb"
+    },
+    "wallet-pay": {
+        "files": [
+            "view-wallet-pay.css"
+        ],
+        "version": "9750ca1cef0d"
     }
 }

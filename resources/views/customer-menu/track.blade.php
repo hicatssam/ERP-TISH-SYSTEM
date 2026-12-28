@@ -191,6 +191,8 @@
                 <span class="paymentSummaryBadge" id="paymentBadge" data-payment-state="unknown">جاري التحديث</span>
             </div>
 
+            <a class="tish-track-pay" id="trackPay" href="{{ $statusPayload['pay_url'] ?? '#' }}" style="display:{{ empty($statusPayload['pay_url']) ? 'none' : 'grid' }}">أكمل الدفع</a>
+
             {{-- TISH-LATE-PROOF-V276 --}}
             <section id="tishLateProof" hidden>
                 <form id="tishLateProofForm"
@@ -994,7 +996,8 @@
                 window.tishLatestTracking = data;
             document.dispatchEvent(new CustomEvent('tish:tracking', {detail: data}));
 
-                if (['received','accepted','confirmed'].includes(state)) {
+                // Not over the payment button while the order still has to be paid.
+                if (!data.pay_url && ['received','accepted','confirmed'].includes(state)) {
                     const key = 'tish-first-popup:' + orderNumber + ':' + state;
                     try {
                         if (!sessionStorage.getItem(key)) {
@@ -1386,8 +1389,9 @@
                 ready:'fa-check', completed:'fa-check', cancelled:'fa-xmark', canceled:'fa-xmark'
             }[state] || 'fa-clock');
             label.textContent = menuT(data.label || statusText[state] || 'جاري تجهيز طلبك');
-            statusDescription.textContent = menuT(data.description || '');
-            statusDescription.classList.toggle('show', Boolean(data.description));
+            const description = data.pay_url ? 'أكمل الدفع حتى يبدأ المطعم بطلبك.' : data.description;
+            statusDescription.textContent = menuT(description || '');
+            statusDescription.classList.toggle('show', Boolean(description));
 
             customerMessage.textContent = data.customer_message
                 ? menuF('رسالة من الفرع: {message}', {message:data.customer_message})
@@ -1412,6 +1416,10 @@
                     lateProofUploaded
                     || data.can_upload_payment_proof !== true;
             }
+
+            const trackPay = document.getElementById('trackPay');
+            trackPay.style.display = data.pay_url ? 'grid' : 'none';
+            if (data.pay_url) trackPay.href = data.pay_url;
 
             paymentBadge.textContent = menuT(stateInfo[0]);
             paymentBadge.dataset.paymentState = stateInfo[2];

@@ -130,6 +130,11 @@ class CustomerOrderStatusService
             'can_upload_payment_proof' =>
                 $this->proofUploadCandidate($order) !== null,
 
+            // Where the customer still has to pay from a wallet, if anywhere.
+            'pay_url' => $order->public_token
+                && app(\App\Services\Payments\Wallet\CustomerWalletPayment::class)->methodFor($order)
+                    ? route('customer-menu.wallet-pay', ['token' => $order->public_token]) : null,
+
             'payment_retry' => app(
                 \App\Services\Payments\CustomerPaymentRetryService::class
             )->options($order),

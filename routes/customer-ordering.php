@@ -48,6 +48,17 @@ Route::prefix('menu')->name('customer-menu.')
     Route::delete('track/{token}/push-subscription', [TishPushSubscriptionController::class, 'delete'])
         ->where('token', '[A-Za-z0-9_-]{20,80}')->middleware('throttle:8,1,menu-push:')->name('push.delete');
 
+    // Paying the order from a wallet. Few tries: each one sends a message to somebody's phone.
+    Route::controller(\App\Http\Controllers\CustomerOrdering\WalletPaymentController::class)
+        ->prefix('track/{token}/pay')->where(['token' => '[A-Za-z0-9_-]{20,80}'])->name('wallet-pay')
+        ->group(function (): void {
+            Route::get('/', 'show');
+            Route::get('status', 'status')->middleware('throttle:60,1,menu-wallet-status:')->name('.status');
+            Route::post('code', 'sendCode')->middleware('throttle:6,1,menu-wallet-code:')->name('.code');
+            Route::post('charge', 'charge')->middleware('throttle:10,1,menu-wallet-charge:')->name('.charge');
+            Route::post('on-pickup', 'payOnPickup')->middleware('throttle:6,1,menu-wallet-pickup:')->name('.on-pickup');
+        });
+
     Route::get('track/{token}/invoice', [CustomerMenuController::class, 'invoice'])
         ->where('token', '[A-Za-z0-9_-]{20,80}')->name('invoice');
 

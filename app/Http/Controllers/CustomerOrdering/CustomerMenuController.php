@@ -278,7 +278,8 @@ class CustomerMenuController extends Controller
             ->orderBy('id')
             ->get()
             ->map(function (PaymentMethod $method) use ($location): array {
-                $accounts = LocationPaymentAccount::query()
+                $fromWallet = \App\Services\Payments\Wallet\WalletPay::handles($method);
+                $accounts = $fromWallet ? collect() : LocationPaymentAccount::query()
                     ->where('location_id', $location->id)
                     ->where('payment_method_id', $method->id)
                     ->where('is_active', true)
@@ -305,11 +306,12 @@ class CustomerMenuController extends Controller
                     'type' => (string) $method->type,
                     'logo' => $this->assetFromPath($method->logo_path) ?? $this->assetFromPath($method->logo),
                     'requires_verification' =>
-                        $method->requiresCustomerVerification(),
+                        ! $fromWallet && $method->requiresCustomerVerification(),
+                    'from_wallet' => $fromWallet,
 
                     // TISH-PAYMENT-POLICY-V277
                     'customer_evidence_modes' =>
-                        $method->requiresCustomerVerification()
+                        ! $fromWallet && $method->requiresCustomerVerification()
                             ? $method->customerEvidenceModes()
                             : [],
                     'requires_reference' => (bool) $method->requires_reference,
@@ -421,6 +423,8 @@ class CustomerMenuController extends Controller
                 'customer-menu.status',
                 ['token' => $order->public_token]
             ),
+            'pay_url' => app(\App\Services\Payments\Wallet\CustomerWalletPayment::class)->methodFor($order)
+                ? route('customer-menu.wallet-pay', ['token' => $order->public_token]) : null,
         ], 201);
     }
 

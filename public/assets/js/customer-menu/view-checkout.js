@@ -66,10 +66,15 @@ function renderSummary() {
     paintSubmit();
 }
 
+/** The chosen method is paid on the next page, with a code sent to the customer's phone. */
+function walletChosen() {
+    return methods.find(item => String(item.id) === document.getElementById('paymentMethodId').value)?.from_wallet === true;
+}
+
 function paintSubmit() {
     if (checkoutSubmitting) return;
     document.getElementById('checkoutSubmit').textContent =
-        menuT('تأكيد وإرسال الطلب') + ' · ' + CM.money(CM.cartTotal());
+        menuT(walletChosen() ? 'المتابعة إلى الدفع' : 'تأكيد وإرسال الطلب') + ' · ' + CM.money(CM.cartTotal());
 }
 
 // TISH-QR-ONLY-JS-V3
@@ -392,7 +397,7 @@ function tishApplyEvidenceMode(method) {
     const sender = document.getElementById('tishSenderName');
     const senderField = document.getElementById('tishSenderField');
 
-    const showProof = !isCash && (
+    const showProof = !isCash && !method?.from_wallet && (
         verify ? mode === 'upload' : true
     );
 
@@ -534,6 +539,8 @@ function choosePayment(id) {
     ).checked = true;
 
     tishApplyEvidenceMode(method);
+    document.getElementById('walletNote').hidden = !walletChosen();
+    paintSubmit();
 
     if (!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
         document.querySelector('.payment-card.active')?.animate?.(
@@ -1040,10 +1047,12 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
         if (tracking.origin !== window.location.origin || !tracking.pathname.startsWith('/menu/track/')) {
             throw new Error(menuT('تعذر فتح رابط تتبع الطلب. لا تعِد التحويل وتواصل مع المطعم.'));
         }
+        const next = data.pay_url ? new URL(data.pay_url, window.location.origin) : tracking;
+        const paysNow = next !== tracking && next.origin === window.location.origin && next.pathname.startsWith('/menu/track/');
         checkoutSucceeded = true;
         // Navigation must not depend on optional local storage or push registration.
         button.textContent = menuT('تم استلام الطلب') + ' ' + data.order_number;
-        const goToTracking = () => { window.location.assign(tracking.href); };
+        const goToTracking = () => { window.location.assign((paysNow ? next : tracking).href); };
         setTimeout(goToTracking, 2200);
         try {
         CM.pushOrder({

@@ -558,6 +558,28 @@
             }
         }
 
+        // The customer paid after the order arrived: show it again, now ready to accept.
+        const walletSeen = new Set();
+        async function handleWalletPaid(events) {
+            for (const event of (Array.isArray(events) ? events : []).filter(item => !walletSeen.has(item.id)).slice(0,3)) {
+                const url = new URL(endpoint,location.origin);
+                url.searchParams.set('location_id',branch);
+                url.searchParams.set('live_alerts','1');
+                url.searchParams.set('detail_id',String(event.order_id));
+                const response = await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+                if (!response.ok) continue;
+                const data = await response.json();
+                const order = (data.incoming || []).find(item => Number(item.id) === Number(event.order_id));
+                if (walletSeen.has(event.id)) continue;
+                walletSeen.add(event.id);
+                if (!order || order.status !== 'draft') continue;
+                document.querySelectorAll(`.tish-live-toast[data-order-id="${Number(order.id)}"]`).forEach(item => item.remove());
+                order.wallet_just_paid = true;
+                playRetryBell();
+                notify([order]);
+            }
+        }
+
         async function handleRetryAlerts(events) {
 
             if (retryAlertBusy || !Array.isArray(events)) {
@@ -831,6 +853,7 @@
 
             const toast=document.createElement('article');
             toast.className='tish-live-toast';
+            toast.dataset.orderId=String(latest.id);
             qrAlarm.decorate(toast, latest);
 
             const head=document.createElement('div');
@@ -844,7 +867,9 @@
                     && payment.status === 'pending_verification'
                 );
 
-            title.textContent = retryAlert || hasRetry
+            title.textContent = latest.wallet_just_paid
+                ? '✓ وصل الدفع من المحفظة'
+                : retryAlert || hasRetry
 
                 ? '🔔 إعادة تقديم حوالة مالية'
 
@@ -1109,7 +1134,10 @@
                 approval.textContent='اعتماد الطلب';
                 approval.disabled=!latest.can_confirm;
 
-                if(latest.payment_pending){
+                if(latest.awaiting_wallet){
+                    approval.textContent='بانتظار دفع الزبون';
+                    feedback.textContent='الزبون يدفع الآن من محفظته. يصلك تنبيه عند وصول المبلغ.';
+                }else if(latest.payment_pending){
                     approval.textContent='بانتظار اعتماد الدفعة';
                 }else if(!latest.can_confirm){
                     feedback.textContent=
@@ -1696,7 +1724,9 @@ toast.append(head,detail,approval,feedback,open);
                 alerts.firstElementChild.remove();
             }
 
-            alerts.appendChild(toast);
+            // A paid order is ready to accept: above those still waiting.
+            if (latest.wallet_just_paid) alerts.prepend(toast);
+            else alerts.appendChild(toast);
 
             
             // Keep the notification until dismissed or opened.
@@ -1823,6 +1853,9 @@ toast.append(head,detail,approval,feedback,open);
                 try { sessionStorage.setItem(qrCursorKey,String(cursor)); } catch (_) {}
 
                 // This does not create another polling timer.
+
+                handleWalletPaid(data.wallet_paid)
+                    .catch(error => console.warn('TISH wallet alert:', error));
 
                 handleRetryAlerts(data.retry_alerts)
                     .catch(error => {
