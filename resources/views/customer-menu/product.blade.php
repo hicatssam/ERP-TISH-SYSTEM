@@ -1384,7 +1384,7 @@ paintFav();
 </script>
 
 @if($relatedItems->isNotEmpty())
-<script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=122"></script>
+<script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=123"></script>
 @endif
 @include('customer-menu.partials.smart-product-builder')
 @include('customer-menu.partials.live-meal-builder')

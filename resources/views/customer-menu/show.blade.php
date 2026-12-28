@@ -367,7 +367,7 @@
 <script src="{{ asset('assets/js/customer-menu/tish-product-circle-card-v8.js') }}?v=51036"></script>
 <script src="{{ asset('assets/js/customer-menu/menu-search.js') }}?v=1"></script>
 <script src="{{ asset('assets/js/customer-menu/tish-paper-motion-v10.js') }}?v=12"></script>
-<script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=3"></script>
+<script src="{{ asset('assets/js/customer-menu/featured-carousel.js') }}?v=4"></script>
 
 
 @include('customer-menu.partials.js', ['script' => 'view-menu-navigation'])
