@@ -22,7 +22,7 @@
             "tish-red-paper-v1.css",
             "view-home-4.css"
         ],
-        "version": "cf0f5401c623"
+        "version": "d2915d84ea85"
     },
     "base": {
         "files": [
@@ -40,13 +40,13 @@
             "tish-fonts-v1.css",
             "view-base-2.css"
         ],
-        "version": "87ba482c2bfb"
+        "version": "fc66312eb93b"
     },
     "base-2": {
         "files": [
             "view-base-3.css"
         ],
-        "version": "ed799db07c12"
+        "version": "e588e0209d80"
     },
     "order-alert": {
         "files": [
@@ -60,14 +60,14 @@
         "files": [
             "view-meals.css"
         ],
-        "version": "39c60e89cbb0"
+        "version": "87f1a04ea5db"
     },
     "category-bar": {
         "view": "partials/category-bar",
         "files": [
             "view-category-bar.css"
         ],
-        "version": "5a3794e7a5cd"
+        "version": "6dc910f4197a"
     },
     "bottom-nav": {
         "view": "partials/bottom-nav",
@@ -81,7 +81,7 @@
         "files": [
             "view-visitor-push.css"
         ],
-        "version": "905739e3c6ca"
+        "version": "e676fe1715a0"
     },
     "install": {
         "view": "partials/pwa-install",
@@ -102,14 +102,14 @@
         "files": [
             "view-meal-builder.css"
         ],
-        "version": "f9827ce83016"
+        "version": "ea7184e0e7f3"
     },
     "beef-rail": {
         "view": "partials/beef-product-rail",
         "files": [
             "view-beef-rail.css"
         ],
-        "version": "e6ce69677d59"
+        "version": "2ddb46d72a3c"
     },
     "beef-rail-2": {
         "view": "partials/beef-product-rail",
@@ -130,13 +130,13 @@
         "files": [
             "view-support.css"
         ],
-        "version": "6d5811255ef3"
+        "version": "802c71baba79"
     },
     "home-2": {
         "files": [
             "view-home-5.css"
         ],
-        "version": "9b952d6785e7"
+        "version": "d824e104c367"
     },
     "menu": {
         "files": [
@@ -155,7 +155,7 @@
             "tish-red-paper-v1.css",
             "view-menu-4.css"
         ],
-        "version": "38801bf64263"
+        "version": "18e9ebbb267d"
     },
     "menu-2": {
         "files": [
@@ -168,7 +168,7 @@
             "tish-category-v5056.css",
             "view-item.css"
         ],
-        "version": "8092a6d1c790"
+        "version": "b61926e8104c"
     },
     "item-classic": {
         "files": [
@@ -181,7 +181,7 @@
             "view-item-classic-2.css",
             "tish-smart-meal-v5050.css"
         ],
-        "version": "dd557f76cb7b"
+        "version": "6e6f1a826131"
     },
     "item-classic-2": {
         "files": [
@@ -193,7 +193,7 @@
         "files": [
             "view-item-classic-4.css"
         ],
-        "version": "e3a357872142"
+        "version": "0eba9ca60288"
     },
     "cart-page": {
         "files": [
@@ -208,7 +208,7 @@
             "tish-smart-cart-v5069.css",
             "view-cart-page-2.css"
         ],
-        "version": "3e0d5c39f8d7"
+        "version": "7f02a0dcaed0"
     },
     "checkout": {
         "files": [
@@ -217,7 +217,7 @@
             "tish-paper-ux-v2.css",
             "view-checkout.css"
         ],
-        "version": "f4d7ffce2a09"
+        "version": "40a3227e2421"
     },
     "favorites": {
         "files": [
@@ -227,7 +227,7 @@
             "tish-red-paper-v1.css",
             "view-favorites.css"
         ],
-        "version": "79f987e112b6"
+        "version": "75d95d3a6a12"
     },
     "my-orders": {
         "files": [
@@ -240,7 +240,7 @@
             "tish-orders-paper-touchup.css",
             "tish-fonts-v1.css"
         ],
-        "version": "af7ea480b0e3"
+        "version": "89e4b7daf3bf"
     },
     "track": {
         "files": [
@@ -249,7 +249,7 @@
             "tish-fonts-v1.css",
             "view-track-2.css"
         ],
-        "version": "fa82d656ecd9"
+        "version": "2f93af7279d1"
     },
     "branches": {
         "files": [
@@ -261,6 +261,6 @@
         "files": [
             "view-season.css"
         ],
-        "version": "ff6936debc9b"
+        "version": "a55f78bb7992"
     }
 }

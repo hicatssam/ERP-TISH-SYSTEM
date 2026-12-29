@@ -304,7 +304,9 @@ async function loadPayments() {
             : [];
         renderPayments();
         tishRestorePaymentDraft();
+        restoreTypedEvidence();
         document.getElementById('checkoutSubmit').disabled = methods.length === 0;
+        paintNextStep();
     } catch (e) {
         methods = [];
         document.getElementById('checkoutSubmit').disabled = true;
@@ -440,11 +442,8 @@ function tishApplyEvidenceMode(method) {
 
     const english = !!window.CustomerMenuI18n?.isEnglish;
 
-    options.querySelector('.tish-evidence-title').textContent =
-        english ? 'Transfer evidence' : 'طريقة إثبات التحويل';
-
     const labels = {
-        upload: ['إرفاق إشعار التحويل','Upload transfer receipt'],
+        upload: ['أرفق صورة الإشعار','Upload the receipt'],
         manual: ['أكتب اسم المحوّل',"Enter the sender's name"]
     };
 
@@ -471,10 +470,22 @@ function tishApplyEvidenceMode(method) {
             ? 'Enter the time in Palestine local time.'
             : 'أدخل الوقت حسب توقيت فلسطين.';
 
-    document.getElementById('tishEvidenceNote').textContent =
-        english
-            ? 'Our team will verify the transfer before confirming payment.'
-            : 'سيتم التحقق من وصول الحوالة قبل اعتماد الدفع.';
+    paintPaymentSteps(method, verify);
+}
+
+// A transfer is made in another app: say what to do there, and what to do on coming back.
+function paintPaymentSteps(method, transfer) {
+    const amount = CM.money(CM.cartTotal());
+    const step = document.getElementById('payStepTransfer');
+    step.querySelector('span').textContent = method.type === 'electronic_wallet'
+        ? menuF('افتح تطبيق {name} وحوّل {amount} إلى هذا الحساب', {name: method.name, amount})
+        : menuF('افتح تطبيق البنك وحوّل {amount} إلى هذا الحساب', {amount});
+    step.hidden = !transfer || !(method.accounts || []).length;
+    document.getElementById('payStepProof').hidden = !transfer;
+    document.getElementById('payStepSend').hidden = !transfer;
+    const hint = document.getElementById('paymentHint');
+    hint.textContent = menuT('تدفع نقداً عند استلام الطلب.');
+    hint.hidden = method.type !== 'cash';
 }
 
 document.getElementById('tishEvidenceOptions')
@@ -587,7 +598,8 @@ function renderSelectedPaymentAccount() {
         'رقم الحساب', 'IBAN', 'رقم المحفظة', 'رقم الموبايل'
     ]);
 
-    target.innerHTML = fields
+    const amount = account && method?.requires_verification ? transferAmount() : '';
+    target.innerHTML = amount + fields
         .filter(([, value]) => value)
         .map(([label, value]) => `
             <div class="tish-copy-row">
@@ -600,35 +612,25 @@ function renderSelectedPaymentAccount() {
                     : ''}
             </div>
         `).join('');
+}
 
-    if (account && method?.requires_verification) {
+// The amount comes first: it is what the customer types in the other app.
+function transferAmount() {
+    const total = Number(CM.cartTotal());
+    if (!Number.isFinite(total) || total <= 0) return '';
+    const delivery = document.getElementById('serviceType').value === 'delivery';
 
-        const total = Number(CM.cartTotal());
-
-        if (Number.isFinite(total) && total > 0) {
-
-            target.insertAdjacentHTML('beforeend', `
-                <div class="tish-transfer-amount">
-                    <div class="tish-copy-row">
-                        <div>
-                            <div>${tishPaymentText(
-                                'إجمالي السلة',
-                                'Cart total'
-                            )}</div>
-                            <strong dir="ltr">${CM.esc(CM.money(total))}</strong>
-                        </div>
-                        ${tishCopyButton(total.toFixed(2), true)}
-                    </div>
-                    <p class="tish-payment-note">
-                        ${tishPaymentText(
-                            'تأكد من المبلغ النهائي وأي رسوم قبل التحويل.',
-                            'Check the final amount and any fees before transferring.'
-                        )}
-                    </p>
+    return `
+        <div class="tish-transfer-amount">
+            <div class="tish-copy-row">
+                <div class="tish-copy-value">
+                    <strong>${tishPaymentText('المبلغ', 'Amount')}:</strong>
+                    <b dir="ltr">${CM.esc(CM.money(total))}</b>
                 </div>
-            `);
-        }
-    }
+                ${tishCopyButton(total.toFixed(2), true)}
+            </div>
+            ${delivery ? `<p class="tish-payment-note">${CM.esc(menuT('قد تُضاف رسوم توصيل حسب نوع الطلب.'))}</p>` : ''}
+        </div>`;
 }
 
 
@@ -652,10 +654,11 @@ function tishRenderProofs() {
 
     preview.hidden = tishSelectedProofs.length === 0;
 
-    count.textContent = tishPaymentText(
+    count.textContent = tishSelectedProofs.length ? tishPaymentText(
         `تم إرفاق ${tishSelectedProofs.length} من 5 ملفات`,
         `${tishSelectedProofs.length} of 5 attachments`
-    );
+    ) : '';
+    paintNextStep();
 
     tishSelectedProofs.forEach((file, index) => {
         const card = document.createElement('div');
@@ -753,10 +756,19 @@ document.getElementById('paymentProofInput')
 document.addEventListener('click', e => {
     const pay = e.target.closest('[data-pay]');
     if (pay) {
+        const changed = document.getElementById('paymentMethodId').value !== pay.dataset.pay;
         choosePayment(pay.dataset.pay);
         tishSavePaymentDraft();
+        if (changed) showStep('payStepTransfer');
     }
 });
+
+function showStep(id) {
+    const step = document.getElementById(id);
+    if (step.hidden) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    step.scrollIntoView({behavior: still ? 'auto' : 'smooth', block: 'start'});
+}
 
 document.addEventListener('change', e => {
     if (e.target.id === 'paymentAccountSelect') {
@@ -776,6 +788,7 @@ if (servicePicker.querySelector('[data-service-choice]')) {
         if (!option) return;
         serviceSelect.value = option.dataset.serviceChoice;
         serviceFields();
+        renderSelectedPaymentAccount();
     });
 }
 serviceSelect.addEventListener('change', serviceFields);
@@ -832,7 +845,7 @@ function checkoutProblems() {
     const proof = document.getElementById('paymentProofInput');
     const canWriteSender = !document.querySelector('[name="payment_evidence_mode"][value="manual"]').disabled;
     need(proof, document.getElementById('tishProofCount'), canWriteSender
-        ? 'أرفق إشعار التحويل، أو اختر «أكتب اسم المحوّل».'
+        ? 'أرفق صورة الإشعار، أو اختر «أكتب اسم المحوّل».'
         : 'أرفق إشعار التحويل.', proof.required && !proof.files.length);
     const sender = document.getElementById('tishSenderName');
     need(sender, sender, 'أدخل اسم صاحب الحساب المحوّل منه.', sender.required && !sender.value.trim());
@@ -881,6 +894,76 @@ for (const type of ['input', 'change', 'click']) {
     }));
 }
 
+// The line above the button always says what is still missing, one thing at a time.
+function paintNextStep() {
+    const line = document.getElementById('checkoutNext');
+    line.hidden = !methods.length || !CM.cartRows().length || CM.expiredMealRows().length > 0;
+    if (line.hidden) return;
+    const [problem] = checkoutProblems();
+    line.classList.toggle('is-ready', !problem);
+    line.textContent = problem
+        ? menuT('المطلوب الآن:') + ' ' + menuT(problem.message)
+        : menuT('كل شيء جاهز. أرسل طلبك.');
+}
+for (const type of ['input', 'change', 'click']) {
+    document.getElementById('checkoutForm').addEventListener(type, () => setTimeout(paintNextStep));
+}
+
+// Back from the bank or wallet app: the next thing to do is step two.
+let leftPageAt = 0;
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { leftPageAt = Date.now(); return; }
+    if (!leftPageAt || Date.now() - leftPageAt < 4000 || checkoutSubmitting) return;
+    const proof = document.getElementById('paymentProofInput');
+    const sender = document.getElementById('tishSenderName');
+    if ((proof.required && !proof.files.length) || (sender.required && !sender.value.trim())) showStep('payStepProof');
+});
+
+// Phones may reload this page while the other app is open: what was typed stays in this tab only.
+const TYPED_KEY = 'tish-checkout-typed-v1:' + CM.LOCATION_CODE;
+const typedFields = ['name', 'phone', 'address', 'car_type', 'car_color', 'parking_spot', 'notes', 'sender_name'];
+
+function saveTyped() {
+    const form = document.getElementById('checkoutForm');
+    try {
+        sessionStorage.setItem(TYPED_KEY, JSON.stringify({
+            service: document.getElementById('serviceType').value,
+            evidence: form.elements.payment_evidence_mode.value,
+            ...Object.fromEntries(typedFields.map(name => [name, form.elements[name]?.value || ''])),
+        }));
+    } catch (_) {}
+}
+
+function readTyped() {
+    try { return JSON.parse(sessionStorage.getItem(TYPED_KEY) || 'null') || {}; } catch (_) { return {}; }
+}
+
+function restoreTyped() {
+    const typed = readTyped();
+    const form = document.getElementById('checkoutForm');
+    const service = document.getElementById('serviceType');
+    if (!qrTable?.id && [...service.options].some(option => option.value === typed.service)) service.value = typed.service;
+    for (const name of typedFields) {
+        if (name !== 'sender_name' && form.elements[name] && !form.elements[name].value) form.elements[name].value = typed[name] || '';
+    }
+}
+
+// After the payment method is back, so its own reset does not clear the sender's name.
+function restoreTypedEvidence() {
+    const typed = readTyped();
+    if (typed.evidence !== 'manual' || !document.getElementById('paymentMethodId').value) return;
+    const manual = document.querySelector('[name="payment_evidence_mode"][value="manual"]');
+    if (manual.disabled) return;
+    manual.checked = true;
+    manual.dispatchEvent(new Event('change', {bubbles: true}));
+    document.getElementById('tishSenderName').value = typed.sender_name || '';
+}
+for (const type of ['input', 'change', 'click']) {
+    document.getElementById('checkoutForm').addEventListener(type, () => setTimeout(() => {
+        if (!checkoutSucceeded) saveTyped();
+    }));
+}
+
 // Runs before the availability check, so a missing field shows without waiting.
 document.addEventListener('submit', event => {
     if (event.target.id !== 'checkoutForm' || checkoutSubmitting || !CM.cartRows().length
@@ -919,7 +1002,7 @@ function restoreCustomerDetails() {
 
 document.getElementById('forgetDetails').addEventListener('click', () => {
     const form = document.getElementById('checkoutForm');
-    try { localStorage.removeItem(DETAILS_KEY); } catch (_) {}
+    try { localStorage.removeItem(DETAILS_KEY); sessionStorage.removeItem(TYPED_KEY); } catch (_) {}
     form.elements.name.value = '';
     form.elements.phone.value = '';
     document.getElementById('savedDetails').hidden = true;
@@ -1059,7 +1142,7 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
         });
 
         } catch (_) {}
-        try { tishClearPaymentDraft(); } catch (_) {}
+        try { tishClearPaymentDraft(); sessionStorage.removeItem(TYPED_KEY); } catch (_) {}
         saveCustomerDetails();
         try { CM.clearCart(); } catch (_) {}
         try { CM.toast(menuT('تم استلام طلبك بنجاح:') + ' ' + data.order_number); } catch (_) {}
@@ -1085,6 +1168,7 @@ document.getElementById('checkoutForm').addEventListener('submit', async e => {
 // slips through, tables and payment methods must never remain stuck loading.
 preselectQrTable();
 showLockedTable();
+restoreTyped();
 serviceFields();
 loadPayments();
 renderSummary();

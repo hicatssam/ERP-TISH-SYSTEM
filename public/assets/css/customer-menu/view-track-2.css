@@ -147,7 +147,7 @@ body#tishTrack .bottom-nav .nav-btn{height:63px!important}
 /* The compact labels use the actual menu ticket assets at their original compact proportions.
    Pending/refund/payment-review semantics are unchanged. */
 body#tishTrack .track-language .cm-language-switch{
- background:transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat!important;
  clip-path:none!important;background-blend-mode:normal!important;
 }
 body#tishTrack #label{
@@ -626,7 +626,7 @@ body#tishTrack #tishMainAlertsButton {
 
     color:#9e1b13;
     background:
-        url('/assets/tish-paper/light-1/category-ivory.webp')
+        url('/assets/tish-paper/light-2/category-ivory.webp')
         center/100% 100% no-repeat;
     border:0;
     cursor:pointer;
@@ -842,7 +842,7 @@ body#tishTrack #tishCloseRetry {
     border-radius:0;
 
     background:transparent
-        url('/assets/tish-paper/light-1/category-ivory.webp')
+        url('/assets/tish-paper/light-2/category-ivory.webp')
         center/100% 100% no-repeat!important;
 }
 
@@ -865,7 +865,7 @@ body#tishTrack #tishRetryDialog .tish-retry-mode {
     padding:12px 15px;
 
     background:transparent
-        url('/assets/tish-paper/light-1/category-ivory.webp')
+        url('/assets/tish-paper/light-2/category-ivory.webp')
         center/100% 100% no-repeat;
 
     color:#38251d;
@@ -959,7 +959,7 @@ body#tishTrack #tishRetryDialog {
         url('/assets/tish-paper/light-1/background.webp');
 
     --retry-ivory:
-        url('/assets/tish-paper/light-1/category-ivory.webp');
+        url('/assets/tish-paper/light-2/category-ivory.webp');
 
     --retry-red:
         url('/assets/tish-paper/light-1/nav-active.webp');
@@ -1470,7 +1470,7 @@ body #tishTrackBack.tish-track-back-link {
     font-weight:900;
     font-size:14px;
     line-height:1.3;
-    background:#eddfc5 url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
+    background:#eddfc5 url('/assets/tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat;
     border:0;
     border-radius:0;
     box-shadow:0 2px 4px #42261525;
@@ -1593,7 +1593,7 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
                 #tishLateProof {
                     padding:20px;
                     margin:0 0 14px;
-                    background:url('/assets/tish-paper/light-1/category-ivory.webp')
+                    background:url('/assets/tish-paper/light-2/category-ivory.webp')
                         center/100% 100% no-repeat;
                     color:#38251d;
                 }
@@ -1601,13 +1601,20 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
                 #tishLateProof form {
                     display:grid;
                     gap:10px;
+                    padding-top:12px;
                 }
 
-                #tishLateProof strong {
-                    font-size:1.05rem;
-                    font-weight:900;
+                #tishLateProof summary {
+                    min-height:36px;
+                    display:flex;
+                    align-items:center;
+                    font-weight:800;
                     color:#a4211e;
+                    text-decoration:underline;
+                    cursor:pointer;
+                    list-style:none;
                 }
+                #tishLateProof summary::-webkit-details-marker { display:none; }
 
                 #tishLateProof p,
                 #tishLateProof small {
@@ -1667,7 +1674,7 @@ html body.tish-paper.tish-paper-track #paymentBadge[data-payment-state="paid"]{
                     padding:18px;
                     margin:0 0 18px;
                     color:#38251d;
-                    background:url('/assets/tish-paper/light-1/category-ivory.webp')
+                    background:url('/assets/tish-paper/light-2/category-ivory.webp')
                         center/100% 100% no-repeat;
                     filter:drop-shadow(0 4px 3px #65412430);
                 }

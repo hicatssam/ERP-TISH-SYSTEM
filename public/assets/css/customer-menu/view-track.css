@@ -282,7 +282,7 @@
 
 #tishStatusOverlay .tish-status-actions button:last-child {
     background: transparent
-      url('/assets/tish-paper/light-1/category-ivory.webp')
+      url('/assets/tish-paper/light-2/category-ivory.webp')
       center / 100% 100% no-repeat !important;
     color: #252525 !important;
 }
@@ -333,7 +333,7 @@
     min-height: 58px !important;
     padding: 13px 18px 15px !important;
 
-    background: transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat !important;
+    background: transparent url('/assets/tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat !important;
     border: 0 !important;
     outline: 0 !important;
     border-radius: 0 !important;
@@ -349,7 +349,7 @@
 #tishStatusMini.tish-status-mini:active,
 #tishStatusMini.tish-status-mini:focus,
 #tishStatusMini.tish-status-mini:focus-visible{
-    background: transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat !important;
+    background: transparent url('/assets/tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat !important;
     border: 0 !important;
     outline: 0 !important;
     border-radius: 0 !important;

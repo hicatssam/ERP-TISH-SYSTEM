@@ -23,7 +23,7 @@ body.tish-paper.tish-checkout-page #checkoutForm #vehicleField input {
     appearance: none !important;
 
     background-color: transparent !important;
-    background-image: url('/assets/tish-paper/light-1/category-ivory.webp') !important;
+    background-image: url('/assets/tish-paper/light-2/category-ivory.webp') !important;
     background-position: center !important;
     background-size: 100% 100% !important;
     background-repeat: no-repeat !important;
@@ -75,7 +75,7 @@ body.tish-checkout-page #summaryItems .cart-row {
     box-shadow:none !important;
 
     background:transparent
-        url('/assets/tish-paper/light-1/category-ivory.webp')
+        url('/assets/tish-paper/light-2/category-ivory.webp')
         center/100% 100% no-repeat !important;
 }
 
@@ -136,7 +136,7 @@ body.tish-checkout-page #etaBanner:not([hidden]) {
     padding:18px 16px !important;
 
     background:transparent
-        url('/assets/tish-paper/light-1/category-ivory.webp')
+        url('/assets/tish-paper/light-2/category-ivory.webp')
         center/100% 100% no-repeat !important;
 
     color:#a91c13 !important;
@@ -237,13 +237,12 @@ body.tish-checkout-page .checkout-install {
     }
 
     #checkoutForm .tish-transfer-amount {
-        padding:14px 0;
-        border-top:1px dashed #baa88e;
+        padding-bottom:6px;
         border-bottom:1px dashed #baa88e;
-        margin:14px 0;
+        margin-bottom:8px;
     }
 
-    #checkoutForm .tish-transfer-amount strong {
+    #checkoutForm .tish-transfer-amount b {
         font-size:1.4rem;
         color:var(--primary,#a82420);
     }
@@ -280,7 +279,7 @@ body.tish-checkout-page .checkout-install {
             box-shadow:none!important;
             padding:14px 19px!important;
             background:transparent
-                url('/assets/tish-paper/light-1/category-ivory.webp')
+                url('/assets/tish-paper/light-2/category-ivory.webp')
                 center/100% 100% no-repeat!important;
             color:#38251d!important;
             font-size:1rem!important;
@@ -303,11 +302,6 @@ body.tish-checkout-page .checkout-install {
 
     #checkoutForm #tishEvidenceOptions {
         margin:16px 0;
-    }
-
-    #checkoutForm .tish-evidence-title {
-        font-weight:800;
-        margin-bottom:10px;
     }
 
     #checkoutForm .tish-evidence-option {
@@ -361,7 +355,7 @@ body.tish-checkout-page .checkout-install {
         border:0!important;
         border-radius:0!important;
         box-shadow:none!important;
-        background:transparent url('/assets/tish-paper/light-1/category-ivory.webp')
+        background:transparent url('/assets/tish-paper/light-2/category-ivory.webp')
             center/100% 100% no-repeat!important;
         color:#38251d!important;
         box-sizing:border-box!important;
@@ -403,7 +397,7 @@ body.tish-checkout-page .checkout-install {
         border-radius:0!important;
         box-shadow:none!important;
         padding:14px 20px!important;
-        background:transparent url('/assets/tish-paper/light-1/category-ivory.webp')
+        background:transparent url('/assets/tish-paper/light-2/category-ivory.webp')
             center/100% 100% no-repeat!important;
         color:#38251d!important;
         font-size:1rem!important;
@@ -416,12 +410,6 @@ body.tish-checkout-page .checkout-install {
         outline-offset:2px!important;
     }
 
-    body.tish-paper #checkoutForm #tishEvidenceNote {
-        color:#625044!important;
-        font-size:.78rem!important;
-        line-height:1.6!important;
-        padding:4px 5px!important;
-    }
 
         #uploadPreview:not([hidden]) {
             display:grid!important;
@@ -574,11 +562,9 @@ label.tish-proof-pill-v282:focus-within{
 
 /* TISH-CHECKOUT-COMPACT-V1 */
 .tish-notes-collapse{border:1px dashed rgba(118,96,82,.35);border-radius:12px;padding:8px 12px;background:rgba(255,255,255,.35)}
-.tish-notes-toggle{display:inline-flex;align-items:center;min-height:44px;padding:4px 20px;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;cursor:pointer;font-weight:700;font-size:.88rem;color:#a4211e;list-style:none}
+.tish-notes-toggle{display:inline-flex;align-items:center;min-height:44px;padding:4px 20px;background:url('/assets/tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat;cursor:pointer;font-weight:700;font-size:.88rem;color:#a4211e;list-style:none}
 .tish-notes-toggle::-webkit-details-marker{display:none}
 #checkoutForm .payment-methods{gap:8px}
-#checkoutForm #paymentAccountDetails{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.45)}
-#checkoutForm .submit-order{position:sticky;bottom:10px;z-index:20;box-shadow:0 8px 22px rgba(90,35,33,.22)}
 body.tish-checkout-page .bottom-nav,
 body.tish-checkout-page nav.bottom-nav,
 body.tish-checkout-page [data-bottom-nav]{display:none!important}

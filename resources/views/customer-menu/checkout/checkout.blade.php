@@ -121,20 +121,21 @@
 
    <section class="checkout-sheet checkout-payment" aria-labelledby="checkoutPaymentTitle">
    <h2 id="checkoutPaymentTitle">طريقة الدفع</h2>
+   <p class="pay-hint" id="paymentHint">اختر طريقة واحدة لتظهر لك خطوات الدفع.</p>
    <div class="payment-methods" id="paymentMethods">جاري تحميل طرق الدفع...</div>
+   <h3 class="pay-step" id="payStepTransfer" hidden><b>1</b><span></span></h3>
    <div id="paymentAccountDetails"></div>
+   <h3 class="pay-step" id="payStepProof" hidden><b>2</b><span>بعد التحويل، ارجع إلى هنا وأكّده بإحدى الطريقتين</span></h3>
 
    <input type="hidden" name="payment_method_id" id="paymentMethodId">
    <input type="hidden" name="payment_account_id" id="paymentAccountId">
 
    <div id="tishEvidenceOptions" hidden>
-        <div class="tish-evidence-title">طريقة إثبات التحويل</div>
-
         <label class="tish-proof-pill-v282 tish-evidence-option">
             <input type="radio"
                 name="payment_evidence_mode"
                 value="upload" checked disabled>
-            <span>إرفاق إشعار التحويل</span>
+            <span>أرفق صورة الإشعار</span>
         </label>
 
         <label class="tish-proof-pill-v282 tish-evidence-option">
@@ -144,9 +145,6 @@
             <span>أكتب اسم المحوّل</span>
         </label>
 
-        <p class="tish-payment-note" id="tishEvidenceNote">
-            سيتم التحقق من وصول الحوالة قبل اعتماد الدفع.
-        </p>
     </div>
 
     <div id="tishSenderField" hidden>
@@ -199,13 +197,14 @@
    <div id="paymentProofField" hidden>
     <label class="upload-field" for="paymentProofInput">
      <i class="fa-solid fa-cloud-arrow-up"></i>
-     <span>إرفاق إشعار إثبات الدفع (صورة أو PDF) <span class="required-star" id="proofRequiredStar" hidden>*</span></span>
+     <span>اضغط هنا لاختيار صورة الإشعار <span class="required-star" id="proofRequiredStar" hidden>*</span></span>
      <input type="file" id="paymentProofInput" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf" multiple>
     </label>
     <div class="upload-preview" id="uploadPreview" hidden></div>
-    <div id="tishProofCount" style="font-size:.78rem;color:#766052;padding:8px"></div>
+    <div id="tishProofCount"></div>
     <div id="tishProofError" role="alert" style="font-size:.8rem;color:#a52620"></div>
    </div>
+   <h3 class="pay-step" id="payStepSend" hidden><b>3</b><span>اضغط «تأكيد وإرسال الطلب» <small id="tishEvidenceNote">نتحقق من وصول المبلغ، ثم نبدأ التجهيز.</small></span></h3>
 
    </section>
    <section class="checkout-sheet checkout-receipt" aria-labelledby="checkoutSummaryTitle">
@@ -227,6 +226,7 @@
    </section>
    <div class="checkout-confirm">
    <div class="error" id="checkoutError" role="alert" tabindex="-1"></div>
+   <p class="checkout-next" id="checkoutNext" aria-live="polite" hidden></p>
    <button class="submit-order" id="checkoutSubmit" type="submit" disabled>تأكيد وإرسال الطلب</button>
    </div>
   </form>

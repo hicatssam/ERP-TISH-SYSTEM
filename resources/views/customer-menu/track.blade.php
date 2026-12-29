@@ -193,16 +193,15 @@
 
             {{-- TISH-LATE-PROOF-V276 --}}
             <section id="tishLateProof" hidden>
+                <p>وصلنا اسم المحوّل، ولا يلزمك شيء آخر.</p>
+                <details>
+                <summary>لديك صورة للإشعار؟ أرفقها هنا (اختياري)</summary>
                 <form id="tishLateProofForm"
                     method="POST"
                     enctype="multipart/form-data"
                     action="{{ route('customer-menu.payment-proof', ['token' => $order->public_token]) }}">
 
                     @csrf
-
-                    <strong>إرفاق إثبات التحويل</strong>
-
-                    <p>يمكنك إرفاق إشعار الدفع دون إنشاء طلب جديد.</p>
 
                     <label class="tish-late-proof-picker">
                         <i class="fa-solid fa-cloud-arrow-up"
@@ -222,6 +221,7 @@
                         إرسال إثبات الدفع
                     </button>
                 </form>
+                </details>
             </section>
 
             <div id="tishLateProofFeedback"
@@ -829,7 +829,11 @@
                 preparing:'طلبك على السماش 🔥',ready:'طلبك جاهز، بالعافية!',
                 completed:'بالعافية عليك!',cancelled:'تم إلغاء الطلب'
             })[state] || data.label || 'تحديث طلبك';
-            tishPopupDescription.textContent = data.customer_message || data.description || '';
+            // The first worry after a transfer is whether it was seen, so that is said first.
+            const checkingTransfer = state === 'received' && data.payment_review_state === 'pending_verification';
+            tishPopupDescription.textContent = data.customer_message || (checkingTransfer
+                ? menuT('وصلنا طلبك وبيانات التحويل. نتحقق من وصول المبلغ، ثم نبدأ التجهيز. لا تحوّل مرة أخرى.')
+                : data.description) || '';
             showTishEstimate(data);
             tishOverlay.classList.add('is-open');
             tishOverlay.setAttribute('aria-hidden','false');
@@ -1636,7 +1640,7 @@
         @php
             $receiptArtAssets = [
                 'background' => asset('assets/tish-paper/light-1/background.webp'),
-                'paper' => asset('assets/tish-paper/light-1/category-ivory.webp'),
+                'paper' => asset('assets/tish-paper/light-2/category-ivory.webp'),
                 'redTop' => asset('assets/tish-paper/decor/red-torn-top.svg'),
                 'redPrice' => asset('assets/tish-paper/light-1/price-ticket.webp'),
                 'lightning' => asset('assets/tish-paper/decor/lightning.svg'),
