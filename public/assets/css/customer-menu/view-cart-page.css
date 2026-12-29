@@ -22,7 +22,7 @@ html body #cartItems .cart-row {
   border:0 !important;
   border-radius:0 !important;
   overflow:visible !important;
-  background:transparent url('/assets/tish-paper/light-1/category-ivory.webp')
+  background:transparent url('/assets/tish-paper/light-2/category-ivory.webp')
     center/100% 100% no-repeat !important;
 }
 
@@ -140,7 +140,7 @@ html body #cartItems button[data-remove]::before {
   width:100% !important;
   height:100% !important;
   border-radius:0 !important;
-  background:#f5e3cb url('/assets/tish-paper/light-1/category-ivory.webp')
+  background:#f5e3cb url('/assets/tish-paper/light-2/category-ivory.webp')
     center/100% 100% no-repeat !important;
   clip-path:polygon(0 6%,19% 2%,37% 5%,56% 0,77% 4%,100% 2%,97% 30%,100% 54%,96% 82%,100% 96%,75% 99%,53% 95%,31% 100%,0 96%,4% 68%,0 39%) !important;
   filter:drop-shadow(0 3px 3px #46251d38);
@@ -244,7 +244,7 @@ body#tishCart .cart-reference-actions [data-cm-language-host]{display:flex;align
 body#tishCart .cart-reference-actions :is(.cm-language-switch,.cart-branch-link){
  display:inline-flex!important;position:static!important;inset:auto!important;align-items:center;justify-content:center;
  min-height:39px!important;min-width:0!important;width:auto!important;max-width:none!important;margin:0!important;padding:6px 9px!important;
- background:transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat!important;
  border:0!important;border-radius:0!important;box-shadow:none!important;
  font-size:clamp(10px,2.7vw,15px)!important;line-height:1.4!important;font-weight:900!important;
  text-decoration:none!important;white-space:nowrap;filter:drop-shadow(0 3px 2px #54362238);
@@ -754,7 +754,7 @@ html body#tishCart #cartItems
 
 html body#tishCart #cartItems [data-dec]{
     background:transparent
-       url('/assets/tish-paper/light-1/category-ivory.webp')
+       url('/assets/tish-paper/light-2/category-ivory.webp')
        center/100% 100% no-repeat!important;
 
     color:#a3160d!important;

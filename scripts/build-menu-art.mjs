@@ -50,3 +50,17 @@ for (const [file, [width, quality]] of Object.entries(files)) {
     console.log(`${file}: ${statSync(source).size} -> ${statSync(target).size}`);
 }
 console.log(`total: ${before} -> ${after}`);
+
+// The ivory paper is drawn over a black sheet, and its corner looked like a stain
+// under names, prices and buttons. In this copy the sheet behind is light paper too.
+const cleaned = join(art, 'light-2');
+mkdirSync(cleaned, { recursive: true });
+const ivory = join(art, 'paper/category-ivory.webp');
+const { data, info } = await sharp(ivory).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+for (let i = Math.round(info.height * 0.35) * info.width * 4; i < data.length; i += 4) {
+    const light = data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+    const part = Math.min(1, Math.max(0, (190 - light) / 50));
+    [226, 205, 178].forEach((tone, c) => { data[i + c] += (tone - 6 * part - data[i + c]) * part; });
+}
+await sharp(data, { raw: info }).webp({ quality: 65, alphaQuality: 60, effort: 6 }).toFile(join(cleaned, 'category-ivory.webp'));
+console.log(`light-2/category-ivory.webp: ${statSync(join(cleaned, 'category-ivory.webp')).size}`);

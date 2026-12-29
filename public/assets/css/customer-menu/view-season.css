@@ -140,6 +140,9 @@ body:has(>.season--lights) .tish-circle-card:not(.is-lit):not(#a)::after,.season
 html body#tishCart #cartItems .tish-cart-bag-art.tish-cart-bag-art--season{width:min(74vw,310px)!important;height:auto!important;aspect-ratio:520/470;margin-top:14px!important}
 .tish-cart-bag-art--season img:not(#a#b){position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important}
 
+/* The dishes in the basket wear the same wreath as on the menu. */
+body:has(>.season--christmas) .tc69-head>.tc69-thumb::after{content:'';position:absolute;inset:-4%;z-index:2;pointer-events:none;background:url('../../tish-paper/season/wreath-christmas.webp?v=1') center/100% 100% no-repeat}
+
 .season-greeting h1{color:#a81f17!important}
 .season-greeting [data-season-midnight]{min-height:50px}
 .season-count{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 6px}

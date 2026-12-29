@@ -38,7 +38,7 @@
  @include('customer-menu.partials.hours', ['closedOnly' => true])
  <div class="cart-again" id="cartAgain" role="status" hidden></div>
  <div class="shell">
-  <div class="tish-cart-items-heading" id="cartItemsHeading" hidden><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><h2>منتجات السلة</h2><a class="tc79-browse" href="{{ route('customer-menu.products', $location->code) }}"><i class="fa-solid fa-utensils" aria-hidden="true"></i>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Continue browsing' : 'كمّل تسوقك' }}</a></div>
+  <div class="tish-cart-items-heading" id="cartItemsHeading" hidden><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><h2>منتجات السلة</h2><a class="tc79-browse" href="{{ route('customer-menu.products', $location->code) }}"><i class="fa-solid fa-utensils" aria-hidden="true"></i>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Continue browsing' : 'أكمل تسوقك' }}</a></div>
   <div id="cartItems" aria-live="polite"></div>
   <section class="cart-suggest" id="cartSuggest" aria-labelledby="cartSuggestTitle" hidden>
    <h2 id="cartSuggestTitle">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Goes well with it' : 'هل ترغب في إضافة شيء معه؟' }}</h2>
@@ -48,9 +48,9 @@
   <div class="order-summary" aria-label="ملخص سلة الطلب">
    <div class="summary-row"><span>عدد الأصناف</span><span id="itemCount">0</span></div>
    <div class="cart-total"><strong>الإجمالي</strong><strong id="cartTotal" dir="ltr">0 {{ $menuCurrencySymbol }}</strong></div>
-   <p class="cart-note">قد تُضاف رسوم توصيل حسب نوع الطلب.<span class="tish-note-next-step">تظهر بعد اختيار طريقة الاستلام في الخطوة التالية.</span></p>
+   @if(\App\Models\SystemSetting::get('customer_menu_allow_delivery', false))<p class="cart-note">قد تُضاف رسوم توصيل حسب نوع الطلب.</p>@endif
   </div>
-  <button class="checkout-start" id="checkoutStart" type="button" disabled>إتمام الطلب</button>
+  <button class="checkout-start" id="checkoutStart" type="button" disabled>المتابعة إلى الدفع</button>
  </div>
 </main>
 </div>
@@ -72,7 +72,7 @@
 
 
 @include('customer-menu.partials.cart-ingredients-v5069')
-<script defer src="{{ asset('assets/js/customer-menu/tish-smart-cart-v5069.js') }}?v=5079"></script>
+<script defer src="{{ asset('assets/js/customer-menu/tish-smart-cart-v5069.js') }}?v=5084"></script>
 <script id="tish-cart-responsive-v5079">
 (()=>{
  function init(){

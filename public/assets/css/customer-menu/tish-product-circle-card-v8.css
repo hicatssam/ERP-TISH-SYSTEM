@@ -269,7 +269,7 @@ body.tish-paper .tish-circle-add {
   border:0;
   border-radius:0;
   color:var(--tish-circle-red);
-  background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat;
   font-family:inherit;
   font-size:clamp(.72rem,4cqw,1.06rem);
   font-weight:900;

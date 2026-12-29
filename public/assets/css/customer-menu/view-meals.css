@@ -5,7 +5,7 @@ html body #productGrid{scroll-margin-top:85px}
 #tishMealSchedule h2{margin:0 0 8px;font-size:clamp(18px,2.2vw,24px);font-weight:800;line-height:1.45}
 .tish-meals-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px 14px}
 .tish-meal-card{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:256px;padding:32px 10px 36px;color:#2c221a!important;font-size:12.5px;font-weight:600;line-height:1.5;text-align:center;text-decoration:none!important}
-.tish-meal-card::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:solid transparent;border-width:24px 14px 32px;border-image:url('/assets/tish-paper/light-1/category-ivory.webp') 26% 7% 32% fill stretch}
+.tish-meal-card::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border:solid transparent;border-width:24px 14px 32px;border-image:url('/assets/tish-paper/light-2/category-ivory.webp') 26% 7% 32% fill stretch}
 .tish-meal-card[data-state="open"]{color:#fff0d8!important}
 .tish-meal-card[data-state="open"]::before{border-image-source:url('/assets/tish-paper/light-1/category-red.webp')}
 .tish-meal-card[data-state="ended"]::before{filter:grayscale(.7) brightness(.95)}
@@ -28,7 +28,7 @@ html body #productGrid{scroll-margin-top:85px}
 .tish-meal-card[data-state="open"] .meal-digit{background:#fff3df;color:#a01a12}
 .meal-next bdi{white-space:nowrap}
 .tish-meal-card:focus-visible{outline:2px solid #a91f17;outline-offset:2px}
-.tish-meals-all{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:6px 20px;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;color:#a91f17!important;font-weight:800;text-decoration:none}
+.tish-meals-all{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:6px 20px;background:url('/assets/tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat;color:#a91f17!important;font-weight:800;text-decoration:none}
 /* Wide cards: picture and name in one row, what is left and the clock under them. */
 @media(min-width:700px){
  .tish-meal-card{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;justify-items:start;column-gap:22px;min-height:248px;padding:26px 24px 32px;font-size:15px}

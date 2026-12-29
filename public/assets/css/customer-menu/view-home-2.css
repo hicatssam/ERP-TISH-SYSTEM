@@ -132,7 +132,7 @@ body.tish-paper .tools .search::before {
     opacity: 1 !important;
 
     background-image:
-        url('/assets/tish-paper/light-1/category-ivory.webp') !important;
+        url('/assets/tish-paper/light-2/category-ivory.webp') !important;
     background-repeat: no-repeat !important;
     background-position: center top !important;
     background-size: 100% 175% !important;
@@ -284,7 +284,7 @@ html body.tish-paper.reference-home .reference-masthead .tish-drive-hero-actions
  min-width:70px!important;width:auto!important;min-height:40px!important;height:40px!important;
  margin:0 auto 0 0!important;padding:6px 12px!important;
  border:0!important;border-radius:0!important;box-shadow:none!important;
- background:transparent url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:transparent url('/assets/tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat!important;
  color:#27211d!important;filter:drop-shadow(0 3px 2px #54362235)!important;
  font:900 13px/1.3 "TISH Noto",Arial,sans-serif!important;pointer-events:auto!important;
 }

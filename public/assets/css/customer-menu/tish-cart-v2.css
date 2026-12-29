@@ -12,7 +12,7 @@ body.tish-paper.tish-cart-page .tish-cart-empty-paper{
  position:relative;min-height:360px;padding:20px 18px 32px;margin:8px 0 13px;
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
  text-align:center;color:var(--tish-paper-ink);
- background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
+ background:url('../../tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat;
  filter:drop-shadow(0 7px 5px #5a3b282d);
 }
 body.tish-paper.tish-cart-page .tish-cart-bag-art{position:relative;width:min(235px,70%);height:188px;margin:0 auto 0;display:grid;place-items:center}
@@ -57,7 +57,7 @@ body.tish-paper.tish-cart-page .cart-row .row-actions button[data-remove]{
 }
 body.tish-paper.tish-cart-page .order-summary{
  margin:5px 0 11px!important;padding:30px 25px 30px!important;
- background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:url('../../tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat!important;
  box-shadow:none!important;filter:drop-shadow(0 6px 4px #57351d29)
 }
 body.tish-paper.tish-cart-page .summary-row{

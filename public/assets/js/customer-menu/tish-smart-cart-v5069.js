@@ -119,7 +119,7 @@ function isolateCard(card){
   set(amount,{'font-family':'Arial, sans-serif','font-size':amount.classList.contains('tc69-subtotal')?'20px':'14px','font-weight':'700','line-height':'1.5','letter-spacing':'0',direction:'ltr','unicode-bidi':'isolate','white-space':'nowrap','font-variant-numeric':'tabular-nums',margin:'0',padding:'0','text-align':'end'});
  }
  const footer=card.querySelector('.tc69-footer');
- set(footer,{display:'flex','align-items':'center','justify-content':'space-between',gap:'8px','min-height':'34px',padding:'8px 3px 0','box-sizing':'border-box'});
+ set(footer,{display:footer?.hidden?'none':'flex','align-items':'center','justify-content':'space-between',gap:'8px','min-height':'34px',padding:'8px 3px 0','box-sizing':'border-box'});
 
 
  const removeKey=rm.dataset.tishCartRemove??rm.dataset.remove;
@@ -159,7 +159,8 @@ function decorate(card,x){
  if(typeof ing==='string'&&ing.trim()){
  const d=make('details','tc69-ingredients'),s=make('summary','',tr('مكونات الوجبة','Ingredients')),p=make('p','',ing.trim());d.append(s,p);d.open=opened.has(String(x.key));d.addEventListener('toggle',()=>{if(d.open)opened.add(String(x.key));else opened.delete(String(x.key))});content.append(d);
  }
- const footer=make('div','tc69-footer');footer.append(make('span','',tr('إجمالي الصنف','Item total')));const value=make('strong','tc69-subtotal',money(num(x.price)*q));value.dir='ltr';footer.append(value);
+ // One piece without add-ons costs what is written beside its name.
+ const footer=make('div','tc69-footer');if(q===1&&!extra)footer.hidden=true;footer.append(make('span','',tr('إجمالي الصنف','Item total')));const value=make('strong','tc69-subtotal',money(num(x.price)*q));value.dir='ltr';footer.append(value);
  card.replaceChildren(head,content,footer);card.dataset.tc69Signature=signature;card.dataset.tc69Kind=kind(p);
 }
 // The button is grey while an item cannot be ordered: name the item and say what to do.
@@ -170,7 +171,7 @@ function blockedNote(names){
   :tr('غير متاح الآن: '+names.join('، ')+'. احذفها من السلة لتكمل الطلب.','Not available right now: '+names.join(', ')+'. Remove them from your basket to continue.');
 }
 const reason=make('p','tc69-reason');reason.id='tc69Reason';reason.setAttribute('role','status');reason.hidden=true;
-const dock=make('div','tc69-dock'),details=make('details','tc69-summary'),label=make('summary','',tr('تفاصيل ملخص الطلب','Order breakdown')),breakdown=make('div','tc69-breakdown');
+const dock=make('div','tc69-dock'),details=make('details','tc69-summary'),label=make('summary','',tr('ملخص الطلب','Order summary')),breakdown=make('div','tc69-breakdown');
 details.append(label,breakdown);
 const note=summary.querySelector('.cart-note');
 const totalRow=total.closest('.cart-total');
@@ -181,7 +182,7 @@ if(window.matchMedia('(min-width:960px)').matches)details.open=true;
 if(note)dock.append(note);
 dock.append(reason,checkout);summary.after(dock);
 summary.hidden=true;summary.setAttribute('aria-hidden','true');
-checkout.textContent=tr('متابعة الطلب','Continue to checkout');
+checkout.textContent=tr('المتابعة إلى الدفع','Continue to payment');
 function measure(){
  const nav=document.querySelector('.bottom-nav,.tish-bottom-nav,.crisp-bottom-nav'),r=nav?.getBoundingClientRect();
  const bottom=r&&r.height&&r.bottom>=innerHeight-28?Math.max(0,innerHeight-r.top):76;
@@ -201,14 +202,17 @@ function paint(){
  sums[kind(CM.product?.(x.product_id))]+=(num(x.price)-extra)*q;sums.mods+=extra*q;
  }
  if(rows.length&&!root.querySelector('.tc69-group')){
- const keys=['meals','drinks','sides'];const frag=document.createDocumentFragment();
- for(const k of keys){const group=pairs.filter(([card])=>card.dataset.tc69Kind===k);if(!group.length)continue;
- const section=make('section','tc69-group'),h=make('h2','tc69-group-title',labels[k]);section.append(h);
+ // One kind of dishes needs no title of its own under the title of the page.
+ const keys=['meals','drinks','sides'].filter(k=>pairs.some(([card])=>card.dataset.tc69Kind===k));const frag=document.createDocumentFragment();
+ for(const k of keys){const group=pairs.filter(([card])=>card.dataset.tc69Kind===k);
+ const section=make('section','tc69-group');if(keys.length>1)section.append(make('h2','tc69-group-title',labels[k]));
  for(const [card] of group)section.append(card);frag.append(section);
  }root.replaceChildren(frag);
  }
  breakdown.replaceChildren();
- for(const [k,l] of [['meals',labels.meals],['mods',tr('الإضافات','Add-ons')],['drinks',labels.drinks],['sides',labels.sides]])if(sums[k]!==0)line(breakdown,l,money(sums[k]));
+ // A single part would only repeat the total under it.
+ const parts=[['meals',labels.meals],['mods',tr('الإضافات','Add-ons')],['drinks',labels.drinks],['sides',labels.sides]].filter(([k])=>sums[k]!==0);
+ if(parts.length>1)for(const [k,l] of parts)line(breakdown,l,money(sums[k]));
  const next=num(CM.cartTotal());total.textContent=money(next);
  count.textContent=String(rows.reduce((s,x)=>s+num(x.quantity),0));
  dock.hidden=!rows.length;if(!rows.length)checkout.disabled=true;

@@ -28,26 +28,14 @@
 @include('customer-menu.partials.season')
 @include('customer-menu.partials.brand-watermark')
 <div class="app crisp-menu-app">
-@include('customer-menu.partials.topbar', ['pageTitle' => 'المنيو الكامل', 'pageSubtitle' => $location->name, 'installSlot' => true])
+@include('customer-menu.partials.topbar', ['pageTitle' => match (request()->query('meal')) {
+    'breakfast' => \App\Support\CustomerMenuLanguage::isEnglish() ? 'Breakfast' : 'وجبات الفطور',
+    'lunch' => \App\Support\CustomerMenuLanguage::isEnglish() ? 'Lunch' : 'وجبات الغداء',
+    default => \App\Support\CustomerMenuLanguage::isEnglish() ? 'Full menu' : 'المنيو الكامل',
+}, 'pageSubtitle' => $location->name, 'installSlot' => true])
 
 <main class="menu-area" id="menu">
  <div class="shell">
-  <div class="tish-paper-products-header">
-   
-   {{-- TISH-UNIFIED-MENU-HEADER-V2912728 --}}
-   {{-- TISH-UNIFIED-MENU-HEADER-FULLWIDTH-V29127281 --}}
-
-   {{-- No cover here: the menu page opens on the items themselves. --}}
-
-   <div class="tish-paper-products-title">
-    <img src="{{ asset('assets/tish-paper/decor/lightning.svg') }}" alt="" aria-hidden="true" loading="lazy" decoding="async">
-    <h1>{{ match(request()->query('meal')) {
-        'breakfast' => \App\Support\CustomerMenuLanguage::isEnglish() ? 'Breakfast' : 'وجبات الفطور',
-        'lunch' => \App\Support\CustomerMenuLanguage::isEnglish() ? 'Lunch' : 'وجبات الغداء',
-        default => \App\Support\CustomerMenuLanguage::isEnglish() ? 'All products' : 'كل الأصناف',
-    } }}</h1>
-   </div>
-  </div>
   @include('customer-menu.partials.hours')
   <div class="tools">
    <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="searchInput" type="search" placeholder="{{ \App\Support\CustomerMenuCopy::searchPlaceholder() }}" autocomplete="off" value="{{ $initialSearch }}"></div>

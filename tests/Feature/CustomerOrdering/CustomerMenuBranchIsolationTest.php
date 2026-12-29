@@ -55,6 +55,27 @@ class CustomerMenuBranchIsolationTest extends TestCase
             ->assertSee(route('customer-menu.products', $branch->code));
     }
 
+    public function test_the_menu_page_has_one_title_and_it_follows_the_meal(): void
+    {
+        $branch = $this->branch();
+        foreach (['' => 'المنيو الكامل', 'breakfast' => 'وجبات الفطور', 'lunch' => 'وجبات الغداء'] as $meal => $title) {
+            $html = $this->get(route('customer-menu.products', array_filter([$branch->code, 'meal' => $meal])))->assertOk()->getContent();
+            preg_match_all('#<h1[^>]*>(.*?)</h1>#su', $html, $titles);
+            $this->assertSame([$title], array_map('trim', $titles[1]));
+        }
+    }
+
+    public function test_the_basket_speaks_of_delivery_fees_only_where_there_is_delivery(): void
+    {
+        $branch = $this->branch();
+        $note = 'قد تُضاف رسوم توصيل حسب نوع الطلب.</p>';
+        SystemSetting::set('customer_menu_allow_delivery', false);
+        $this->get(route('customer-menu.cart', $branch->code))->assertOk()
+            ->assertDontSee($note, false)->assertSee('المتابعة إلى الدفع');
+        SystemSetting::set('customer_menu_allow_delivery', true);
+        $this->get(route('customer-menu.cart', $branch->code))->assertOk()->assertSee($note, false);
+    }
+
     public function test_my_orders_uses_the_same_five_tab_bottom_navigation_as_other_menu_pages(): void
     {
         $branch = $this->branch();

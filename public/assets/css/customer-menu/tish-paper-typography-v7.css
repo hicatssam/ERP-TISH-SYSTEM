@@ -71,8 +71,7 @@ body.tish-paper .page-head p {
 }
 body.tish-paper .page-head p {margin-block-start:3px;}
 body.tish-paper .page-head > div:not(.tish-paper-sublogo) {min-width:0;}
-body.tish-paper .tish-paper-products-title h1 {line-height:1.27;}
-body.tish-paper :is(.cat,.tish-paper-products-pin,.cm-language-switch,.filter-square) {
+body.tish-paper :is(.cat,.cm-language-switch,.filter-square) {
   line-height:1.35;
 }
 body.tish-paper :is(.product-status,.product-ribbon,.tish-featured-badge) {

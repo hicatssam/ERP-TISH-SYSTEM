@@ -11,7 +11,7 @@ body.tish-paper.tish-favorites-page.cm-has-sticky-cart .menu-area {
 }
 .tish-favorites-page :is(.favorite-card,.favorite-empty) {
   position:relative;
-  background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
+  background:url('../../tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat;
   filter:drop-shadow(0 4px 4px #4b2c1d26);
 }
 .tish-favorites-page .favorite-card {

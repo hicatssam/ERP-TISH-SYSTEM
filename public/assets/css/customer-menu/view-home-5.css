@@ -44,7 +44,7 @@
 }
 
 /* The returning customer's last order */
-html body.tish-paper .tish-last-order{display:flex;align-items:center;gap:12px;min-height:64px;margin:0 0 14px;padding:12px 24px;background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;color:#40291b;text-decoration:none}
+html body.tish-paper .tish-last-order{display:flex;align-items:center;gap:12px;min-height:64px;margin:0 0 14px;padding:12px 24px;background:url('/assets/tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat;color:#40291b;text-decoration:none}
 html body.tish-paper .tish-last-order[hidden]{display:none}
 html body.tish-paper .tish-last-order i{flex:none;color:#ad190f;font-size:20px}
 html body.tish-paper .tish-last-order span{display:grid;min-width:0;text-align:start}

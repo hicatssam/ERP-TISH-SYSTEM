@@ -20,7 +20,7 @@ body.tish-paper.tish-cart-page .page-head .tish-paper-sublogo img{display:none!i
 body.tish-paper.tish-cart-page .page-head .page-back{
  order:3!important;flex:0 0 45px!important;width:45px!important;height:45px!important;
  border:0!important;border-radius:0!important;
- background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:url('../../tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat!important;
  color:var(--tish-paper-red)!important;font-size:1.15rem!important
 }
 body.tish-paper.tish-cart-page .page-head>div{
@@ -37,7 +37,7 @@ body.tish-paper.tish-cart-page .page-head p{
 body.tish-paper.tish-cart-page .page-head>a:last-child{
  order:2!important;margin:0!important;flex:0 0 auto!important;
  padding:10px 13px!important;min-height:39px;
- background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:url('../../tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat!important;
  color:var(--tish-paper-red)!important;font-weight:900!important;font-size:.82rem!important
 }
 body.tish-paper.tish-cart-page .tish-cart-items-heading{
@@ -58,7 +58,7 @@ body.tish-paper.tish-cart-page #cartItems .cart-row{
  min-height:132px!important;align-items:center!important;
  column-gap:12px!important;row-gap:8px!important;
  width:100%;margin:0!important;padding:21px 20px!important;
- background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:url('../../tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat!important;
  border:0!important;border-radius:0!important;box-shadow:none!important;
  filter:drop-shadow(0 5px 4px #563d292c)!important;overflow:visible
 }
@@ -115,7 +115,7 @@ body.tish-paper.tish-cart-page .order-summary{
  width:100%!important;margin:12px auto 10px!important;
  padding:29px 30px 33px!important;
  border:0!important;border-radius:0!important;box-shadow:none!important;
- background:url('../../tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat!important;
+ background:url('../../tish-paper/light-2/category-ivory.webp') center/100% 100% no-repeat!important;
  filter:drop-shadow(0 6px 5px #52382630)!important;
 }
 body.tish-paper.tish-cart-page .order-summary .summary-row{

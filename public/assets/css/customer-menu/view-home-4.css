@@ -725,3 +725,4 @@ html body.tish-paper
     padding:4px 2px 12px;
 }
 .tish-new-row>*{scroll-snap-align:start}
+.tish-new-row:has(>:only-child){justify-content:center}
