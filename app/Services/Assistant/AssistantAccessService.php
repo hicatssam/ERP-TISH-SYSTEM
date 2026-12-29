@@ -50,11 +50,47 @@ class AssistantAccessService
         ],
         'priorities' => [
             'label' => 'الأولويات والتنبيهات',
-            'description' => 'ملخص المشاكل التي تحتاج تدخلًا الآن.',
+            'description' => 'ملخص المشكلات التي تحتاج إلى تدخل الآن.',
         ],
         'reports' => [
             'label' => 'مركز التقارير',
             'description' => 'فتح التقارير المسموحة للمستخدم.',
+        ],
+        'summary' => [
+            'label' => 'ملخص اليوم والشهر',
+            'description' => 'المبيعات وطرق الدفع والخصومات وأفضل الأيام والساعات.',
+        ],
+        'profit' => [
+            'label' => 'الربح',
+            'description' => 'صافي ربح الشهر، وما ينقص لمعرفته.',
+        ],
+        'top_items' => [
+            'label' => 'الأصناف الأكثر مبيعًا',
+            'description' => 'كمية كل صنف ومبيعاته في الفترة.',
+        ],
+        'expenses' => [
+            'label' => 'المصروفات',
+            'description' => 'المصروفات حسب النوع، وما ينتظر الموافقة.',
+        ],
+        'given' => [
+            'label' => 'الخصومات والهدر',
+            'description' => 'الخصومات والضيافة والإلغاءات والهدر، ومن نفّذها.',
+        ],
+        'shopping' => [
+            'label' => 'قائمة الشراء',
+            'description' => 'المواد التي تحتاج إلى شراء، والكمية المقترحة.',
+        ],
+        'stock_item' => [
+            'label' => 'رصيد مادة',
+            'description' => 'الكمية المتوفرة من مادة، وكم يومًا تكفي.',
+        ],
+        'dish_cost' => [
+            'label' => 'تكلفة الأصناف',
+            'description' => 'تكلفة الصنف من وصفته، والأصناف التي تنقصها وصفة.',
+        ],
+        'feedback' => [
+            'label' => 'آراء الزبائن',
+            'description' => 'متوسط التقييم والشكاوى وأسبابها.',
         ],
     ];
 
@@ -93,8 +129,17 @@ class AssistantAccessService
         return $this->allowedIntents($user) !== [];
     }
 
+    /** @var array<int, list<string>> asked many times for one answer, and the same for all of it */
+    private array $allowed = [];
+
     /** @return list<string> */
     public function allowedIntents(User $user): array
+    {
+        return $this->allowed[$user->id] ??= $this->readAllowed($user);
+    }
+
+    /** @return list<string> */
+    private function readAllowed(User $user): array
     {
         if (! (bool) SystemSetting::get('assistant_enabled', true)
             || ($user->assistantSetting && ! $user->assistantSetting->enabled)) {
@@ -155,6 +200,11 @@ class AssistantAccessService
             'invoices' => 'invoices',
             'reports' => 'reports',
             'attendance', 'payroll' => 'employees',
+            'summary', 'top_items', 'given' => 'reports',
+            'profit', 'expenses' => 'finance',
+            'shopping', 'stock_item' => 'inventory',
+            'dish_cost' => 'recipes',
+            'feedback' => 'restaurant',
             default => null,
         };
 
@@ -182,7 +232,14 @@ class AssistantAccessService
             'invoices' => $user->can('invoices.view'),
             'attendance' => $user->can('attendance.view'),
             'payroll' => $user->can('payroll.view'),
-            'reports' => $user->can('reports.view'),
+            'reports', 'summary', 'given' => $user->can('reports.view'),
+            // The same permissions as the pages these answers come from.
+            'profit' => $user->canAny(['costing.view', 'accounting.reports.view', 'financial.reports.view']),
+            'top_items' => $user->canAny(['reports.view', 'financial.sales.view']),
+            'expenses' => $user->can('expenses.view'),
+            'shopping', 'stock_item' => $user->can('inventory.view'),
+            'dish_cost' => $user->can('inventory.view') && $user->can('recipes.cost.view'),
+            'feedback' => $user->can('restaurant_menu.manage'),
             default => false,
         };
     }

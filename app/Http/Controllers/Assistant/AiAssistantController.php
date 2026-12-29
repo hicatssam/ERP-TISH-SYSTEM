@@ -22,7 +22,7 @@ class AiAssistantController extends Controller
     {
         return view('assistant.index', [
             'suggestions' => $reader->suggestions($request->user()),
-            'configured' => trim((string) config('assistant.api_key')) !== '',
+            'configured' => AssistantPlanner::hasModel(),
             'assistantAvailable' => $access->canUse($request->user()),
             'allowedTopics' => $access->allowedIntents($request->user()),
             'topicDefinitions' => $access->topics(),
@@ -49,7 +49,8 @@ class AiAssistantController extends Controller
         );
 
         try {
-            // No ERP data leaves this server: only the user's question reaches the model.
+            // No ERP data leaves this server: only the user's question reaches the model, and
+            // the everyday questions are read here without it.
             $previousContext = $request->session()->get('erp_assistant_context');
             $plan = $planner->plan(
                 trim($data['question']),
@@ -67,19 +68,18 @@ class AiAssistantController extends Controller
             report($exception);
 
             return response()->json([
-                'message' => trim((string) config('assistant.api_key')) === ''
-                    ? 'المساعد غير مفعّل بعد. يلزم إعداد مفتاح مزود الذكاء على الخادم.'
-                    : 'تعذر الاتصال بخدمة الذكاء الآن. حاول لاحقًا.',
+                'message' => 'تعذر الاتصال بخدمة الذكاء الآن. حاول لاحقًا.',
             ], 503);
         }
 
-        $answer = $reader->answer($request->user(), $plan);
+        $answer = $reader->answer($request->user(), $plan + ['question' => trim($data['question'])]);
         if ($plan['intent'] !== 'unknown') {
             $request->session()->put('erp_assistant_context', [
                 'question' => trim($data['question']),
                 'intent' => $plan['intent'],
                 'period' => $plan['period'],
                 'focus' => $plan['focus'],
+                'subject' => $plan['subject'] ?? null,
                 'payroll_month' => $plan['payroll_month'] ?? null,
                 'payroll_year' => $plan['payroll_year'] ?? null,
             ]);

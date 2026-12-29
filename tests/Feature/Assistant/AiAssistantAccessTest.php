@@ -223,9 +223,13 @@ class AiAssistantAccessTest extends TestCase
         ])]);
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
-            'question' => 'كم طلب اليوم؟',
+            'question' => 'رتّب لي ما وصل من المنيو أولًا',
         ])->assertStatus(503)
             ->assertJsonPath('message', 'تعذر الاتصال بخدمة الذكاء الآن. حاول لاحقًا.');
+
+        // A question its words already explain is still answered, from the data of the user only.
+        $this->postJson(route('assistant.ask'), ['question' => 'كم طلب اليوم؟'])
+            ->assertOk()->assertJsonPath('message', 'الطلبات اليوم: 0.');
     }
 
     #[Test]
@@ -276,9 +280,77 @@ class AiAssistantAccessTest extends TestCase
         ])]);
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
-            'question' => 'كم طلب اليوم؟',
+            'question' => 'رتّب لي ما وصل من المنيو أولًا',
         ])->assertStatus(503)
             ->assertJsonPath('message', 'تعذر الاتصال بخدمة الذكاء الآن. حاول لاحقًا.');
+
+        // A question its words already explain is still answered, from the data of the user only.
+        $this->postJson(route('assistant.ask'), ['question' => 'كم طلب اليوم؟'])
+            ->assertOk()->assertJsonPath('message', 'الطلبات اليوم: 0.');
+    }
+
+    #[Test]
+    public function everyday_questions_need_no_key_and_nothing_leaves_the_server(): void
+    {
+        config(['assistant.api_key' => '']);
+        Http::fake();
+        $branch = $this->branch('A');
+        $user = $this->branchUser($branch, ['reports.view', 'inventory.view', 'financial.sales.view']);
+        $category = \App\Models\Category::query()->create(['name' => 'Materials', 'is_active' => true]);
+        foreach (['جبنة شيدر' => 4, 'جبنة موزاريلا' => 9, 'لحمة برجر' => 7] as $name => $quantity) {
+            $product = \App\Models\Product::query()->create(['category_id' => $category->id, 'name' => $name, 'sku' => 'M-'.$quantity,
+                'barcode' => app(\App\Services\ProductCodeService::class)->generateEan13(), 'base_selling_price' => 1, 'is_active' => true, 'unit' => 'kg', 'is_raw_material' => true]);
+            \App\Models\LocationProduct::query()->create(['location_id' => $branch->id, 'product_id' => $product->id, 'is_available' => true]);
+            \App\Models\Inventory::query()->create(['location_id' => $branch->id, 'product_id' => $product->id, 'quantity' => $quantity]);
+        }
+        $this->actingAs($user)->get(route('assistant.index'))->assertOk()->assertSee('ملخص اليوم')->assertDontSee('كم ربح هذا الشهر؟');
+        $ask = fn (string $question) => $this->postJson(route('assistant.ask'), ['question' => $question]);
+
+        $ask('كم باقي عندي جبنة شيدر؟')->assertOk()->assertJsonPath('message', 'جبنة شيدر: 4 كغ.')->assertJsonCount(0, 'rows');
+        $ask('كم عندي جبنة؟')->assertOk()->assertJsonCount(2, 'rows')->assertJsonPath('rows.0.label', 'جبنة شيدر');
+        $ask('مبيعات هذا الشهر')->assertOk()->assertJsonPath('message', 'المبيعات هذا الشهر: لا توجد.');
+        // A few words after it ask the same about another time.
+        $ask('والشهر الماضي؟')->assertOk()->assertJsonPath('message', 'المبيعات الشهر الماضي: لا توجد.');
+        foreach (['ملخص اليوم', 'ملخص الشهر الماضي', 'ما أكثر الأصناف مبيعًا هذا الشهر؟', 'خصومات وهدر هذا الشهر', 'ما المواد التي يجب شراؤها؟', 'ما حالة الطقس؟'] as $question) {
+            $ask($question)->assertOk();
+        }
+        // The profit and the expenses stay behind the permissions of their own pages.
+        $ask('كم ربح هذا الشهر؟')->assertForbidden();
+        $ask('كم مصروفات هذا الشهر؟')->assertForbidden();
+        $ask('كم تكلفة برجر؟')->assertForbidden();
+        $ask('ما رأي الزبائن؟')->assertForbidden();
+        Http::assertNothingSent();
+    }
+
+    #[Test]
+    public function every_question_the_assistant_offers_is_one_it_understands(): void
+    {
+        config(['assistant.api_key' => '']);
+        $source = file_get_contents(app_path('Services/Assistant/AssistantReadService.php'));
+        preg_match_all("/\\['(\\w+)', '([^']*\\p{Arabic}[^']*)'\\]/u", $source, $offers, PREG_SET_ORDER);
+        $this->assertGreaterThan(25, count($offers));
+        foreach ($offers as [, $intent, $question]) {
+            $this->assertSame($intent, app(\App\Services\Assistant\AssistantPlanner::class)->plan($question)['intent'], $question);
+        }
+        // The same in the words people speak with.
+        foreach (['شو أكثر الأصناف مبيعًا هالشهر' => 'top_items', 'كم ربحنا الشهر' => 'profit', 'وين المصاريف' => 'expenses', 'قديش ضايل لحمة' => 'stock_item',
+            'كم بعنا امبارح' => 'sales_compare', 'احذف الفاتورة 5' => 'unknown', 'سجل مصروف 50' => 'unknown'] as $question => $intent) {
+            $this->assertSame($intent, app(\App\Services\Assistant\AssistantPlanner::class)->plan($question)['intent'], $question);
+        }
+    }
+
+    #[Test]
+    public function the_figures_are_those_of_the_reports(): void
+    {
+        config(['assistant.api_key' => '']);
+        $branch = $this->branch('A');
+        $user = $this->branchUser($branch, ['reports.view', 'costing.view', 'expenses.view', 'inventory.view', 'recipes.cost.view', 'restaurant_menu.manage']);
+        $report = app(\App\Services\Reports\MonthReportService::class)->forMonth($branch->id, '2026-09', true);
+        $answer = $this->actingAs($user)->postJson(route('assistant.ask'), ['question' => 'كم ربح هذا الشهر؟'])->assertOk();
+        $this->assertSame('₪'.\App\Support\SmartNumber::format($report['sales']['total'], 2), $answer->json('rows.0.value'));
+        foreach (['كم مصروفات هذا الشهر؟', 'ما الأصناف التي بلا وصفة؟', 'ما رأي الزبائن هذا الشهر؟'] as $question) {
+            $this->postJson(route('assistant.ask'), ['question' => $question])->assertOk();
+        }
     }
 
     private function fakePlan(string $intent, string $period): void

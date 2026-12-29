@@ -113,7 +113,7 @@ Route::middleware(['auth', 'location.scope'])->group(function () {
         Route::get('/assistant', [AiAssistantController::class, 'index'])
             ->name('assistant.index');
         Route::post('/assistant/ask', [AiAssistantController::class, 'ask'])
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:20,1,assistant:')
             ->name('assistant.ask');
 
       require __DIR__ . '/procurement.php';
