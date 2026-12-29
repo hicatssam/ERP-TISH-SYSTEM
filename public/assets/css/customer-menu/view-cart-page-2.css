@@ -302,10 +302,25 @@ html[lang^="en"] body.tish-paper.tish-cart-page.tish-cart-v5069 .tc69-dock #cart
 }
 
 /* An earlier order put back, and what goes with the basket */
-html body.tish-cart-page .cart-again{width:min(680px,calc(100% - 32px));margin:0 auto 12px;padding:10px 14px;border:1px solid #d4b99199;border-radius:8px;background:#fff8ec;color:#40291b;font-size:14px;line-height:1.7;box-sizing:border-box}
+html body.tish-cart-page .cart-again{width:min(680px,calc(100% - 32px));margin:0 auto 14px;padding:12px 14px;border:1px solid #d4b99199;border-inline-start:4px solid #2f6b3a;border-radius:10px;background:#fff8ec;color:#40291b;font-size:14px;line-height:1.6;box-sizing:border-box}
+html body.tish-cart-page .cart-again.is-missing{border-inline-start-color:#ad190f}
 html body.tish-cart-page .cart-again[hidden],html body.tish-cart-page .cart-suggest[hidden]{display:none!important}
-html body.tish-cart-page .cart-again ul{margin:4px 0 0;padding-inline-start:18px}
-html body.tish-cart-page .cart-again a{color:#ad190f;font-weight:700}
+html body.tish-cart-page .cart-again header{display:flex;align-items:center;gap:9px}
+html body.tish-cart-page .cart-again header i{flex:none;color:#2f6b3a;font-size:19px}
+html body.tish-cart-page .cart-again.is-missing header i{color:#ad190f}
+html body.tish-cart-page .cart-again header strong{flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.5}
+html body.tish-cart-page .cart-again header button{flex:none;width:36px;height:36px;margin:-6px;padding:0;border:0;background:none;color:#7a5a40;font:inherit;font-size:22px;line-height:1;cursor:pointer}
+html body.tish-cart-page .cart-again p{margin:8px 0 0;color:#6b4c36}
+html body.tish-cart-page .cart-again ul{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+html body.tish-cart-page .cart-again li{display:flex;align-items:center;gap:11px;padding-top:8px;border-top:1px solid #d4b99166}
+html body.tish-cart-page .cart-again-photo{flex:none;display:grid;place-items:center;width:48px;height:48px;overflow:hidden;border-radius:50%;background:#ad190f;color:#fff0d8}
+html body.tish-cart-page .cart-again-photo:empty{display:none}
+html body.tish-cart-page .cart-again-photo img{display:block;width:100%;height:100%;object-fit:contain}
+html body.tish-cart-page .cart-again li div{min-width:0}
+html body.tish-cart-page .cart-again li b{display:block;font-weight:700}
+html body.tish-cart-page .cart-again li small{color:#6b4c36;font-size:13px}
+html body.tish-cart-page .cart-again a{color:#ad190f;font-size:13px;font-weight:700}
+html body.tish-cart-page .cart-again-photo *{color:inherit}
 html body.tish-cart-page .cart-suggest{min-width:0;margin:14px 0}
 html body.tish-cart-page .cart-suggest h2{margin:0 3px 8px;color:#40291b;font-size:16px;font-weight:800;line-height:1.5;text-align:start}
 html body.tish-cart-page .cart-suggest>div{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}

@@ -98,12 +98,23 @@ if (again) {
     const { added, missed } = CM.orderAgain(again);
     const box = document.getElementById('cartAgain');
     box.hidden = false;
-    box.innerHTML = `<strong>${added
+    // The same dish ordered twice is told once.
+    const rows = missed.filter((row, i) => missed.findIndex(other => other.name === row.name && other.reason === row.reason) === i);
+    box.classList.toggle('is-missing', !added);
+    box.innerHTML = `<header><i class="fa-solid ${added ? 'fa-check' : 'fa-clock'}" aria-hidden="true"></i><strong>${added
         ? (english ? 'Your earlier order is in the basket, at today\u2019s prices.' : 'أعدنا طلبك السابق إلى السلة بأسعار اليوم.')
-        : (english ? 'Nothing from that order can be ordered right now.' : 'أصناف طلبك السابق غير متوفرة الآن.')}</strong>`
-        + (missed.length ? `<ul>${missed.map(row => `<li>${CM.esc(row.name)}: ${row.reason || row.id === null
-            ? CM.esc(row.reason || (english ? 'no longer on the menu' : 'لم يعد متوفرًا في المنيو'))
-            : `<a href="${CM.esc(window.TishMenuData.cart.productUrl.replace(/0$/, row.id))}">${english ? 'its options changed, choose again' : 'تغيّرت خياراته، اختره من جديد'}</a>`}</li>`).join('')}</ul>` : '');
+        : (english ? 'Nothing from that order can be ordered right now.' : 'أصناف طلبك السابق غير متوفرة الآن.')}</strong>
+        <button type="button" data-close-again aria-label="${english ? 'Close' : 'إغلاق'}">×</button></header>`
+        + (rows.length && added ? `<p>${english ? 'Not added:' : 'أصناف لم تُضف:'}</p>` : '')
+        + (rows.length ? `<ul>${rows.map(row => {
+            const p = row.id === null ? null : CM.product(row.id);
+            // What the customer can do about it: when it is back, or its new options.
+            const why = row.reason || !p
+                ? `<small>${CM.esc(p ? CM.stateLabel(p) : (english ? 'No longer on the menu' : 'لم يعد متوفرًا في المنيو'))}</small>`
+                : `<a href="${CM.esc(window.TishMenuData.cart.productUrl.replace(/0$/, row.id))}">${english ? 'Its options changed, choose again' : 'تغيّرت خياراته، اختره من جديد'}</a>`;
+            return `<li><span class="cart-again-photo">${p ? CM.image(p) : ''}</span><div><b>${CM.esc(row.name)}</b>${why}</div></li>`;
+        }).join('')}</ul>` : '');
+    box.querySelector('[data-close-again]').addEventListener('click', () => { box.hidden = true; });
 }
 
 renderCart();

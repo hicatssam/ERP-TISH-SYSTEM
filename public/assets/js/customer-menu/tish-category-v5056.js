@@ -69,6 +69,11 @@ const start=()=>{
     cursor:not-allowed;
 }
 
+#tvStage .tv-image-fallback{
+    position:absolute;
+    inset:16% 0 38%;
+}
+
 #tvSections .tv-card .tv-addon-disc .tv-image-fallback{
     display:grid;
     place-items:center;
@@ -165,7 +170,9 @@ const start=()=>{
  const photo=(p,s)=>variant(p,s)?.cutout_image||variant(p,s)?.image||p.cutoutImage||p.image||'';
  // The copy the menu cards already downloaded; enough for every thumbnail.
  const smallPhoto=p=>p?.cutoutImage||p?.imageSmall||p?.image||'';
- function image(parent,src,fallback,label){const img=mk('img');img.alt=label||'';img.draggable=false;img.decoding='async';if(src){img.src=src;img.onerror=()=>{if(fallback&&img.getAttribute('src')!==fallback){img.src=fallback;}else{img.remove();parent.append(mk('span','tv-image-fallback','—'));}};parent.append(img);}else parent.append(mk('span','tv-image-fallback','—'));}
+ // Without a picture the disc carries the restaurant's mark, and never looks broken.
+ function noPicture(){const box=mk('span','tv-image-fallback'),logo=mk('img');logo.src='/assets/tish-paper/light-1/logo-disc-small.webp';logo.alt='';logo.draggable=false;logo.style.cssText='width:58%;max-width:110px;height:auto;border-radius:50%;pointer-events:none';logo.onerror=()=>logo.remove();box.append(logo);return box;}
+ function image(parent,src,fallback,label){const img=mk('img');img.alt=label||'';img.draggable=false;img.decoding='async';if(src){img.src=src;img.onerror=()=>{if(fallback&&img.getAttribute('src')!==fallback){img.src=fallback;}else{img.remove();parent.append(noPicture());}};parent.append(img);}else parent.append(noPicture());}
  function urlFor(p,normal=false){const u=new URL(location.href);u.pathname=u.pathname.replace(/\/product\/\d+\/?$/,'/product/'+encodeURIComponent(p.id));u.searchParams.set('tish3d',normal?'0':'1');u.hash='';return u;}
  // One read-only availability request for the entire branch; fail closed when the contract is missing.
  async function refresh(force=false){
