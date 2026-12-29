@@ -537,9 +537,9 @@ final class TishCentralAddonLinksController extends Controller
 
                 $cfg['tish_central_link']=$f['key'];
 
-                $centralImage=$source->configuration['tish_central_image']??null;
+                $centralImage=\App\Support\AddonPicture::existing($source->configuration['tish_central_image']??null);
 
-                if (self::validCentralImage($centralImage)) {
+                if ($centralImage!==null) {
 
                     if (self::imageIdentity($m)
                         !=self::imageIdentity($source)) {
@@ -565,27 +565,13 @@ final class TishCentralAddonLinksController extends Controller
     }
 
 
-    private static function validCentralImage($path): bool
-    {
-        return is_string($path) &&
-            preg_match(
-                '~^/assets/tish-paper/builder/[a-zA-Z0-9_-]+\.png$~D',
-                $path
-            ) === 1 &&
-            is_file(public_path(ltrim($path,'/')));
-    }
-
     private static function centralImagePath(Modifier $m): ?string
     {
         $cfg=$m->configuration??[];
 
-        $path=$cfg['tish_central_image']
+        return \App\Support\AddonPicture::existing($cfg['tish_central_image']
             ?? $cfg['tish_builder_layer']['image']
-            ?? null;
-
-        return self::validCentralImage($path)
-            ? $path
-            : null;
+            ?? null);
     }
 
     private static function withCentralImage(

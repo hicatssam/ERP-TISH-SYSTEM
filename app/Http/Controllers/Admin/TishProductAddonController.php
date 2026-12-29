@@ -333,15 +333,9 @@ final class TishProductAddonController extends Controller
 
             if (is_array($layer)) {
 
-                $image=(string)($layer['image'] ?? '');
+                $image=\App\Support\AddonPicture::existing($layer['image'] ?? null);
 
-                if (
-                    !preg_match(
-                        '~^/assets/tish-paper/builder/[a-zA-Z0-9_-]+\.(png|webp)$~D',
-                        $image
-                    )
-                    || !is_file(public_path(ltrim($image,'/')))
-                ) {
+                if ($image===null) {
 
                     self::reject(
                         'صورة الإضافة الأصلية غير متاحة.'

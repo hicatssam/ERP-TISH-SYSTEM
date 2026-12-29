@@ -294,7 +294,7 @@ trait ResolvesCustomerMenuBranding
                                     'name' => CustomerMenuLanguage::name($modifier->name, $modifier->name_ar),
                                     'price_delta' => (float) $modifier->price_delta,
                                     // TISH-MENU-ADDON-IMAGES-V26
-                                    'image_url' => self::tishPublicModifierImage($modifier),
+                                    'image_url' => \App\Support\AddonPicture::for($modifier),
 
                                     'allow_quantity' => (bool) $modifier->allow_quantity,
                                     'max_quantity' => max(1, (int) $modifier->max_quantity),
@@ -723,46 +723,4 @@ trait ResolvesCustomerMenuBranding
     {
         return PublicImageUrl::url($path);
     }
-
-
-    private static function tishPublicModifierImage(
-        \App\Models\Modifier $modifier
-    ): ?string {
-
-        $cfg = $modifier->configuration ?? [];
-
-        if (!is_array($cfg)) {
-            return null;
-        }
-
-        $paths = [
-            $cfg['tish_central_image'] ?? null,
-            $cfg['tish_builder_layer']['image'] ?? null,
-        ];
-
-        foreach ($paths as $path) {
-
-            if (!is_string($path)) {
-                continue;
-            }
-
-            if (!preg_match(
-                '~^/assets/tish-paper/builder/[a-zA-Z0-9_-]+\.(png|webp|jpg|jpeg)$~D',
-                $path
-            )) {
-                continue;
-            }
-
-            if (!is_file(
-                public_path(ltrim($path,'/'))
-            )) {
-                continue;
-            }
-
-            return asset(ltrim($path,'/'));
-        }
-
-        return null;
-    }
-
 }
