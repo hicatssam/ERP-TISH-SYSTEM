@@ -626,7 +626,8 @@ html body.tish-category-viewer #tvStage:focus-visible {
         height:clamp(350px,31vw,450px)!important;
     }
     html body.tish-category-viewer #tvStage .tv-slide {
-        width:min(82%,420px)!important;
+        /* Never taller than the stage, which would cut the disc at its top and bottom. */
+        width:min(82%,calc(clamp(350px,31vw,450px) - 24px))!important;
     }
     html body.tish-category-viewer #tvSections .tv-rail {gap:12px}
 }
@@ -712,3 +713,18 @@ html body.tish-category-viewer
     filter:none!important;
 }
 
+
+/* The moving dish: it fills the same torn disc, and its name moves to a paper strip under it. */
+html body.tish-category-viewer .tv-motion{
+ position:absolute;inset:0;z-index:3;width:100%;height:100%;object-fit:cover;background:transparent;border:0;
+ opacity:0;transition:opacity .45s ease;pointer-events:none;
+}
+html body.tish-category-viewer .tv-moving .tv-motion{opacity:1}
+html body.tish-category-viewer .tv-motion-name{
+ position:absolute;z-index:7;left:50%;bottom:-2.5%;max-width:72%;padding:5px 26px 8px;box-sizing:border-box;
+ background:url('/assets/tish-paper/light-1/category-ivory.webp') center/100% 100% no-repeat;
+ color:#40291b;font-size:clamp(14px,4vw,18px);font-weight:800;line-height:1.35;text-align:center;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+ opacity:0;transform:translate(-50%,10px);transition:opacity .35s ease,transform .35s ease;
+}
+html body.tish-category-viewer .tv-moving .tv-motion-name{opacity:1;transform:translate(-50%,0)}

@@ -10,6 +10,7 @@ use App\Models\PaymentMethod;
 use App\Models\RestaurantMenuItem;
 use App\Models\RestaurantTable;
 use App\Models\SystemSetting;
+use App\Support\DishMotion;
 use App\Support\DishPhoto;
 use App\Support\PublicImageUrl;
 use App\Support\CustomerMenuLanguage;
@@ -352,6 +353,7 @@ trait ResolvesCustomerMenuBranding
                     'image_srcset' => $imageSrcset = PublicImageUrl::srcset($image),
                     'image_small' => PublicImageUrl::small($image, $imageSrcset),
                     'cutout_image' => $cutouts->cutoutUrl($cutoutSource),
+                    'motion' => DishMotion::url($product),
                     'category_id' => $product->category?->id,
                     'category' => CustomerMenuLanguage::name($product->category?->name, $product->category?->name_ar) ?: (CustomerMenuLanguage::isEnglish() ? 'Other' : 'أخرى'),
                     'category_icon' => $product->category?->icon_key

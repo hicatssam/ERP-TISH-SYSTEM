@@ -451,6 +451,8 @@
                 @endif
             </div>
 
+            @include('admin.products._motion')
+
             <div class="form-group">
                 <label class="form-label">وقت التحضير المتوقع (دقائق)</label>
                 <input
@@ -485,5 +487,5 @@ function toggleProductLocations(checked) {
 @endpush
 
 @push('scripts')
-<script src="{{ asset('assets/js/product-form.js') }}?v=1"></script>
+<script src="{{ asset('assets/js/product-form.js') }}?v=2"></script>
 @endpush

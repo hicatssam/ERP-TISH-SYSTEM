@@ -14,6 +14,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\ModuleService;
 use App\Services\ProductCodeService;
+use App\Services\Restaurant\DishMotionService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -180,9 +181,10 @@ class ProductController extends Controller
         ));
     }
 
-    public function store(StoreProductRequest $request)
+    public function store(StoreProductRequest $request, DishMotionService $motions)
     {
         $data = $request->validated();
+        $motions->validate($request);
 
         // TISH-DESCRIPTION-EN-SAVE-V2
         $data['description_en'] = $request->validate([
@@ -217,6 +219,7 @@ class ProductController extends Controller
         if ($request->hasFile('image')) {
             $data['image'] = $this->storeProductImage($request->file('image'));
         }
+        $data = array_merge($data, $motions->changes($request));
 
         $product = DB::transaction(function () use ($data, $locationIds) {
             $product = new Product();
@@ -320,11 +323,12 @@ class ProductController extends Controller
         ));
     }
 
-    public function update(UpdateProductRequest $request, Product $product)
+    public function update(UpdateProductRequest $request, Product $product, DishMotionService $motions)
     {
         $user = $request->user();
         $this->ensureProductAccess($product, $user);
         $data = $request->validated();
+        $motions->validate($request);
 
         // TISH-DESCRIPTION-EN-SAVE-V2
         $data['description_en'] = $request->validate([
@@ -369,6 +373,8 @@ class ProductController extends Controller
         } else {
             unset($data['image']);
         }
+        $oldMotion = $product->motion;
+        $data = array_merge($data, $motions->changes($request, $product));
 
         DB::transaction(function () use ($product, $data, $isAdmin, $locationIds, $user) {
             // Its dated quantities are opened and closed with the switch, as on the stock pages.
@@ -407,6 +413,9 @@ class ProductController extends Controller
             $oldProduct = new Product();
             $oldProduct->image = $oldImage;
             $this->deleteProductImage($oldProduct);
+        }
+        if ($oldMotion !== $product->motion) {
+            $motions->forget($oldMotion);
         }
 
         return redirect()->route('products.show', [$product, 'return_query' => $this->productListReturnQuery($request)])->with('success', 'تم تحديث المنتج بنجاح.');

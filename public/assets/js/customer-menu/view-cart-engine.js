@@ -29,6 +29,7 @@ window.CustomerMenu = (function () {
         imageSmall: x.image_small ?? x.image ?? '',
         cutoutImage: x.cutout_image ?? '',
         photo: x.photo ?? null,
+        motion: x.motion ?? '',
         category: String(x.category_id ?? x.category?.id ?? 'uncategorized'),
         category_name: x.category ?? '',
         price: Number(x.price ?? 0),

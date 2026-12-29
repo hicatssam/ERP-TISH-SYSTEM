@@ -267,8 +267,43 @@ const start=()=>{
      el.style.zIndex=String(20-Math.round(d*8));
    }
  }
+ /* The dish in front comes alive inside its disc: the still picture first, then a short silent
+    video over it. Nothing is fetched for the dishes beside it, on a data saver or a very slow line. */
+ let motionStop=()=>{};
+ function motionAllowed(){const line=navigator.connection;return !reduce()&&!line?.saveData&&!/2g$/.test(line?.effectiveType||'');}
+ function startMotion(){
+   motionStop();
+   const p=current(),slide=stage.querySelector('.tv-slide[data-offset="0"]');
+   if(!p?.motion||!slide||!motionAllowed())return;
+   const face=slide.querySelector('.tv-disc-face'),still=face.querySelector('.tv-card-art img');
+   let video=null,timer=0,watcher=null,ended=false;
+   const begin=()=>{
+     if(ended||video||!slide.isConnected)return;
+     video=mk('video','tv-motion');
+     video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.preload='auto';
+     video.disablePictureInPicture=true;video.tabIndex=-1;
+     for(const [key,value] of [['muted',''],['playsinline',''],['aria-hidden','true']])video.setAttribute(key,value);
+     video.addEventListener('playing',()=>slide.classList.add('tv-moving'),{once:true});
+     video.addEventListener('error',()=>{if(!ended)motionStop();},{once:true});
+     video.src=p.motion;face.append(video);
+     const name=mk('div','tv-motion-name',p.name);name.setAttribute('aria-hidden','true');slide.append(name);
+     // It rests while the customer reads further down the page.
+     const play=()=>video.play()?.catch?.(()=>{});
+     if('IntersectionObserver' in window){watcher=new IntersectionObserver(([seen])=>{if(ended)return;if(seen.isIntersecting)play();else video.pause();},{threshold:.25});watcher.observe(slide);}
+     else play();
+   };
+   // The page and the still picture come first.
+   const wait=()=>{if(!ended)timer=setTimeout(begin,500);};
+   const afterStill=()=>{if(!still||still.complete)wait();else{still.addEventListener('load',wait,{once:true});still.addEventListener('error',wait,{once:true});}};
+   if(document.readyState==='complete')afterStill();else window.addEventListener('load',afterStill,{once:true});
+   motionStop=()=>{
+     if(ended)return;ended=true;clearTimeout(timer);watcher?.disconnect();slide.classList.remove('tv-moving');
+     if(video){video.pause();video.removeAttribute('src');video.load();video.remove();}
+     slide.querySelector('.tv-motion-name')?.remove();
+   };
+ }
  function stageRender(){
- stage.replaceChildren();
+ motionStop();stage.replaceChildren();
  const offsets=list.length===1?[0]:[-1,0,1];
  for(const offset of offsets){
    const p=list[wrap(index+offset)],s=stateFor(p),el=mk('div','tv-slide');
@@ -295,7 +330,7 @@ const start=()=>{
    }else{el.setAttribute('aria-hidden','true');}
    stage.append(el);
  }
- positions();stickerKeys.clear();stickers();
+ positions();stickerKeys.clear();stickers();startMotion();
 
 }
 function updateHeroBadge(){

@@ -20,7 +20,7 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'brand_id', 'name', 'name_ar', 'sku', 'barcode',
-        'description', 'description_en', 'ingredients_ar', 'ingredients_en', 'image', 'prep_time_minutes', 'unit', 'unit_id', 'product_type',
+        'description', 'description_en', 'ingredients_ar', 'ingredients_en', 'image', 'motion', 'motion_enabled', 'prep_time_minutes', 'unit', 'unit_id', 'product_type',
         'base_selling_price', 'is_active', 'tracks_batch', 'tracks_expiry', 'is_raw_material',
         'pack_unit', 'pack_size',
     ];
@@ -31,6 +31,7 @@ class Product extends Model
             'product_type' => ProductType::class,
             'base_selling_price' => 'decimal:2',
             'is_active' => 'boolean',
+            'motion_enabled' => 'boolean',
             'tracks_batch' => 'boolean',
             'tracks_expiry' => 'boolean',
             'is_raw_material' => 'boolean',

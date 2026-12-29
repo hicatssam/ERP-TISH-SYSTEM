@@ -14,7 +14,54 @@
         return '';
     }
 
+    // Shows the chosen motion in the same round shape before it is saved.
+    function setUpMotion(box) {
+        const disc = box.querySelector('[data-motion-disc]');
+        const choice = box.querySelector('[data-motion-choice]');
+        const file = box.querySelector('[data-motion-file]');
+        const error = box.querySelector('[data-motion-error]');
+        let address = '';
+
+        function show(source, isVideo) {
+            disc.replaceChildren();
+            if (!source) {
+                disc.textContent = 'بدون حركة';
+                return;
+            }
+            const view = document.createElement(isVideo ? 'video' : 'img');
+            if (isVideo) {
+                view.muted = view.loop = view.autoplay = view.playsInline = true;
+            } else {
+                view.alt = '';
+            }
+            view.src = source;
+            disc.append(view);
+        }
+
+        function refresh() {
+            if (address) URL.revokeObjectURL(address);
+            address = '';
+            const chosen = file.files?.[0];
+            const message = chosen && chosen.size > 40 * 1024 * 1024
+                ? 'حجم الصورة المتحركة يجب ألا يتجاوز 40 ميجابايت.' : '';
+            file.setCustomValidity(message);
+            error.textContent = message;
+            error.hidden = !message;
+            if (chosen && !message) {
+                address = URL.createObjectURL(chosen);
+                show(address, chosen.type.startsWith('video/'));
+            } else {
+                show(choice.selectedOptions[0]?.dataset.src, true);
+            }
+        }
+
+        choice.addEventListener('change', () => { file.value = ''; refresh(); });
+        file.addEventListener('change', refresh);
+        show(choice.selectedOptions[0]?.dataset.src, true);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-product-motion]').forEach(setUpMotion);
         document.querySelectorAll('.product-form-shell').forEach(shell => {
             const form = shell.closest('form');
             const input = shell.querySelector('[data-product-image]');
