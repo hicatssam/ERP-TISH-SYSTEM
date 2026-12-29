@@ -110,7 +110,6 @@
         '#tishFollowupBtn' => $tishPosAllowed('followup.view'),
         '#rbReceiptsBtn' => $tishPosAllowed('receipts.search'),
         '#rbPaidReceiptsBtn' => $tishPosAllowed('receipts.search'),
-        '#rbManageAvailabilityBtn' => $tishPosAllowed('availability.manage'),
 
         '#tishFastCashAction' => $tishCanCash,
         '#rbQuickCashBtn' => $tishCanCash,
@@ -135,6 +134,10 @@
         '#rbQueuedCancelConfirm' => $tishPosAllowed('kitchen.cancel_line'),
         '#rbTransferConfirm' => $tishPosAllowed('tables.transfer'),
     ];
+
+    // The same rule as the server's: menuAvailability().
+    $tishCanControlMenu = $tishPosAllowed('availability.manage')
+        && (\App\Support\PosPermissions::granular($tishPosActor) || $tishPosActor->can('restaurant_menu.manage'));
 
     foreach ($tishPosUiRules as $selector => $allowed) {
         if (! $allowed) {
@@ -591,16 +594,6 @@
                     
                     <button type="button" class="rb-btn rb-btn-light" id="rbReceiptsBtn">فواتير سابقة</button>
                     <button type="button" class="rb-btn rb-btn-light" id="rbPaidReceiptsBtn">الفواتير المدفوعة</button>
-                    @if(
-            $tishPosActor->isAdmin() ||
-            (
-                \App\Support\PosPermissions::granular($tishPosActor)
-                ? $tishPosAllowed('availability.manage')
-                : $tishPosActor->can('restaurant_menu.manage')
-            )
-        )
-                        <button type="button" class="rb-btn rb-btn-light" id="rbManageAvailabilityBtn">توفر الأصناف</button>
-                    @endif
                     <button type="button" class="rb-btn rb-btn-light" id="rbFullscreenBtn" aria-pressed="false" hidden>ملء الشاشة</button>
                 </div>
             </details>
@@ -740,6 +733,10 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                         <h2>اختر المنتجات</h2>
                         <p>اضغط على أي صنف لإضافته مباشرة إلى الطلب الحالي.</p>
                     </div>
+
+                    @if($tishCanControlMenu)
+                        <button type="button" id="rbManageAvailabilityBtn">التحكم في المنيو</button>
+                    @endif
 
                     <div class="rb-menu-location-pill">
                         <span class="rb-menu-location-dot"></span>
@@ -3144,29 +3141,31 @@ window.tishCollectionV72 = (() => {
         </div>
     </div>
     </main>
-@can('restaurant_menu.manage')
+@if($tishCanControlMenu)
 <div class="rb-modal" id="rbMenuAvailabilityModal" hidden aria-hidden="true">
     <div class="rb-modal-backdrop" data-close-menu-availability></div>
     <div class="rb-modal-dialog rb-draft-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="rbMenuAvailabilityTitle">
         <div class="rb-modal-head">
-            <h2 id="rbMenuAvailabilityTitle">توفر أصناف الفرع</h2>
+            <h2 id="rbMenuAvailabilityTitle">التحكم في المنيو</h2>
             <button type="button" class="rb-modal-close" data-close-menu-availability aria-label="إغلاق">×</button>
         </div>
         <div class="rb-modal-body">
-            <p>عند نفاد مكوّن، أوقف الأصناف المتأثرة إلى أن يعود متوفرًا. هذا لا يغيّر كمية المخزون.</p>
-            <label for="rbMenuAvailabilitySearch">البحث عن صنف</label>
-            <input id="rbMenuAvailabilitySearch" type="search" class="rb-control" maxlength="100" placeholder="اسم المنتج أو الرمز">
-            <div id="rbMenuAvailabilityResults" aria-live="polite"></div>
-            <label for="rbMenuAvailabilityReason">سبب التغيير</label>
-            <textarea id="rbMenuAvailabilityReason" rows="2" minlength="8" maxlength="500" class="rb-control" placeholder="مثل: نفاد خبز البرغر في المطبخ"></textarea>
+            <p><b>للبيع:</b> إيقافه يوقف الصنف عند الكاشير والزبون. <b>في المنيو:</b> إيقافه يخفيه عن الزبون فقط. لا يتغير المخزون.</p>
+            <input id="rbMenuAvailabilitySearch" type="search" class="rb-control" maxlength="100" placeholder="ابحث عن صنف" aria-label="البحث عن صنف">
+            <div class="rb-availability-filters" id="rbMenuAvailabilityFilters" role="group" aria-label="عرض الأصناف">
+                <button type="button" data-show="all" aria-pressed="true">الكل</button>
+                <button type="button" data-show="stopped" aria-pressed="false">موقوف</button>
+                <button type="button" data-show="hidden" aria-pressed="false">مخفي عن الزبون</button>
+            </div>
             <p id="rbMenuAvailabilityError" role="alert" hidden></p>
+            <div id="rbMenuAvailabilityResults"></div>
         </div>
         <div class="rb-modal-foot">
             <button type="button" class="rb-btn rb-btn-light" data-close-menu-availability>إغلاق</button>
         </div>
     </div>
 </div>
-@endcan
+@endif
 <div class="rb-modal" id="rbQueuedCancelModal" hidden aria-hidden="true">
     <div class="rb-modal-backdrop" data-close-queued-cancel></div>
     <div class="rb-modal-dialog rb-draft-preview-dialog" role="dialog" aria-modal="true"
@@ -3583,8 +3582,6 @@ window.tishCollectionV72 = (() => {
 .rb-pos #rbQueuedCancelModal #rbQueuedCancelError[hidden]{display:none!important}
 .rb-pos #rbMenuAvailabilityModal .rb-modal-body{display:grid;gap:10px;max-height:65dvh;overflow:auto}
 .rb-pos #rbMenuAvailabilityResults{display:grid;gap:8px}
-.rb-pos .rb-availability-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--rb-border);border-radius:8px}
-.rb-pos .rb-availability-entry button{min-height:44px;min-width:95px;border:1px solid var(--rb-border);border-radius:8px;background:var(--rb-orange-soft);cursor:pointer;font-weight:850}
 .rb-pos #rbMenuAvailabilityError{color:var(--rb-danger);font-weight:800}
 .rb-pos #rbMenuAvailabilityError[hidden]{display:none!important}
 /* POS split-payment controls: readable and touch-friendly at checkout. */
@@ -6499,10 +6496,21 @@ body.rb-pos-mode {
 .rb-pos #rbProductOptionsModal .rb-option-choice small{font-size:12px;white-space:nowrap}
 .rb-pos #rbProductOptionsModal .rb-option-choice:has(input:checked){outline:1px solid var(--rb-orange);background:var(--rb-orange-soft)}
 .rb-pos #rbProductOptionsModal .rb-option-choice:focus-within{outline:2px solid var(--rb-orange)}
-.rb-pos .rb-availability-entry{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.rb-pos .rb-availability-entry{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--rb-border);border-radius:10px}
 .rb-pos .rb-availability-name{overflow-wrap:anywhere;font-weight:750}
-.rb-pos .rb-availability-status{font-size:12px;font-weight:800;padding:4px 7px;border-radius:6px;background:#fee2e2;color:#991b1b}
-.rb-pos .rb-availability-status[data-available=yes]{background:#dcfce7;color:#166534}
+.rb-pos #rbMenuAvailabilityResults h3{margin:8px 0 0;font-size:13px}
+.rb-availability-switch{display:grid;justify-items:center;gap:3px;min-width:66px;min-height:48px;padding:4px;border:0;background:none;color:inherit;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.rb-availability-switch i{position:relative;width:42px;height:24px;border-radius:12px;background:#b42336}
+.rb-availability-switch i::after{content:"";position:absolute;top:3px;right:21px;width:18px;height:18px;border-radius:50%;background:#fff;transition:right .15s}
+.rb-availability-switch[aria-checked=true] i{background:#16803c}
+.rb-availability-switch[aria-checked=true] i::after{right:3px}
+.rb-availability-switch:disabled{opacity:.4;cursor:default}
+.rb-availability-switch[aria-busy=true]{opacity:.55}
+.rb-availability-filters{display:flex;flex-wrap:wrap;gap:6px}
+.rb-availability-filters button{min-height:42px;padding:4px 14px;border:1px solid var(--rb-border);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.rb-availability-filters button::after{content:" " attr(data-count)}
+.rb-availability-filters button[aria-pressed=true]{background:var(--rb-orange);border-color:var(--rb-orange);color:#fff}
+#rbManageAvailabilityBtn{min-height:40px;padding:4px 14px;border:1px solid var(--rb-orange);border-radius:10px;background:#fff;color:var(--rb-orange);font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
 @media(max-width:820px){
  .rb-pos .rb-pos-more-tools[open]{display:block}
  .rb-pos .rb-pos-more-tools-items{flex-wrap:nowrap}
@@ -6683,9 +6691,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const qrOrdersUrl = @json(route('restaurant.pos.qr-orders'));
     const draftOrdersUrl = @json(route('restaurant.pos.drafts'));
     const receiptSearchUrl = @json(route('restaurant.pos.receipt-search'));
-    const managerAvailabilityUrl = @json(auth()->user()?->can('restaurant_menu.manage')
+    const managerAvailabilityUrl = @json($tishCanControlMenu
         ? route('restaurant.pos.menu-availability') : null);
-    const managerAvailabilitySetUrl = @json(auth()->user()?->can('restaurant_menu.manage')
+    const managerAvailabilitySetUrl = @json($tishCanControlMenu
         ? route('restaurant.pos.menu-availability.set') : null);
     const queuedLinesUrlPattern = @json(route('restaurant.pos.orders.queued-lines', ['order' => '__ORDER__']));
     const queuedCancelUrlPattern = @json(route('restaurant.pos.orders.cancel-queued-line', ['order' => '__ORDER__']));
@@ -7226,9 +7234,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuAvailabilityModal = document.getElementById('rbMenuAvailabilityModal');
     const menuAvailabilitySearch = document.getElementById('rbMenuAvailabilitySearch');
     const menuAvailabilityResults = document.getElementById('rbMenuAvailabilityResults');
-    const menuAvailabilityReason = document.getElementById('rbMenuAvailabilityReason');
     const menuAvailabilityError = document.getElementById('rbMenuAvailabilityError');
-    let availabilitySearchTimer = null;
     let availabilityRequest = 0;
     let availabilityBusy = false;
     const existingOrderSearch = document.getElementById('rbExistingOrderSearch');
@@ -13833,88 +13839,122 @@ async function submitOrder(action) {
     document.getElementById('rbV6OrdersBtn')?.addEventListener('click', () => openDrawer('all'));
     receiptsBtn.addEventListener('click', () => openDrawer('receipts'));
     document.getElementById('rbPaidReceiptsBtn').addEventListener('click', () => openDrawer('receipts', '', true));
-    async function searchManageAvailability() {
-        if (!menuAvailabilityModal || menuAvailabilityModal.hidden) return;
-        const current = ++availabilityRequest;
-        menuAvailabilityResults.textContent = 'جار تحميل الأصناف...';
-        const url = new URL(managerAvailabilityUrl, window.location.origin);
-        url.searchParams.set('location_id', String(locationId));
-        url.searchParams.set('q', menuAvailabilitySearch.value.trim());
-        try {
-            const response = await fetch(url, {headers:{Accept:'application/json'},credentials:'same-origin'});
-            if (!response.ok) throw new Error('تعذر تحميل توفر الأصناف.');
-            const data = await response.json();
-            if (current !== availabilityRequest || menuAvailabilityModal.hidden) return;
-            menuAvailabilityResults.replaceChildren();
-            (data.products || []).forEach(item => {
+    let menuControlItems = [], menuControlShow = 'all';
+
+    function menuSwitch(item, field, label) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rb-availability-switch';
+        button.setAttribute('role', 'switch');
+        button.setAttribute('aria-checked', String(item[field]));
+        button.setAttribute('aria-label', `${label}: ${item.name}`);
+        button.innerHTML = `<i aria-hidden="true"></i><span>${label}</span>`;
+        button.disabled = field === 'in_menu' && !item.can_hide;
+        button.addEventListener('click', () => changeMenuItem(item, field, button));
+        return button;
+    }
+
+    function paintMenuControl() {
+        const plain = text => String(text).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+        const term = plain(menuAvailabilitySearch.value.trim());
+        const counts = {all: menuControlItems.length, stopped: 0, hidden: 0};
+        menuControlItems.forEach(item => { counts.stopped += !item.available; counts.hidden += !item.in_menu; });
+        document.querySelectorAll('#rbMenuAvailabilityFilters button').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.show === menuControlShow));
+            button.dataset.count = counts[button.dataset.show];
+        });
+        const groups = new Map();
+        menuControlItems.filter(item => (menuControlShow === 'all' || (menuControlShow === 'stopped' ? !item.available : !item.in_menu))
+            && plain(item.name + ' ' + item.category).includes(term))
+            .forEach(item => groups.set(item.category, [...(groups.get(item.category) || []), item]));
+        menuAvailabilityResults.replaceChildren();
+        groups.forEach((items, category) => {
+            const title = document.createElement('h3');
+            title.textContent = category;
+            menuAvailabilityResults.append(title);
+            items.forEach(item => {
                 const row = document.createElement('div');
                 row.className = 'rb-availability-entry';
-                const label = document.createElement('span');
-                label.className = 'rb-availability-name';
-                label.textContent = item.name;
-                const status = document.createElement('span');
-                status.className = 'rb-availability-status';
-                status.dataset.available = item.available ? 'yes' : 'no';
-                status.textContent = item.available ? 'متاح' : 'متوقف';
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.textContent = item.available ? 'إيقاف' : 'إعادة إتاحة';
-                button.addEventListener('click', async () => {
-                    if (availabilityBusy) return;
-                    const reason = menuAvailabilityReason.value.trim();
-                    if (reason.length < 8) {
-                        menuAvailabilityError.textContent = 'اكتب سبب التغيير بثمانية أحرف على الأقل.';
-                        menuAvailabilityError.hidden = false;
-                        return;
-                    }
-                    availabilityBusy = true;
-                    button.disabled = true;
-                    menuAvailabilityError.hidden = true;
-                    try {
-                        const updated = await fetch(managerAvailabilitySetUrl, {
-                            method:'POST',
-                            headers:{Accept:'application/json','Content-Type':'application/json',
-                                'X-CSRF-TOKEN':form.querySelector('[name="_token"]').value},
-                            credentials:'same-origin',
-                            body:JSON.stringify({location_id:locationId,product_id:item.id,
-                                is_available:!item.available,reason}),
-                        });
-                        const result = await updated.json();
-                        if (!updated.ok || !result.ok) throw new Error(
-                            Object.values(result.errors || {}).flat()[0] || result.message || 'تعذر تحديث الصنف.');
-                        menuAvailabilityReason.value = '';
-                        try {sessionStorage.removeItem(catalogStorageKey);} catch (_) {}
-                        completeCatalog = false;
-                        allProducts = [];
-                        loadCatalog(1, false, true);
-                        await searchManageAvailability();
-                        statusMessage(result.message, 'success');
-                    } catch (error) {
-                        menuAvailabilityError.textContent = error.message || 'تعذر تحديث توفر الصنف.';
-                        menuAvailabilityError.hidden = false;
-                    } finally {
-                        availabilityBusy = false;
-                        button.disabled = false;
-                    }
-                });
-                row.append(label, status, button);
-                menuAvailabilityResults.appendChild(row);
+                const name = document.createElement('span');
+                name.className = 'rb-availability-name';
+                name.textContent = item.name;
+                row.append(name, menuSwitch(item, 'available', 'للبيع'), menuSwitch(item, 'in_menu', 'في المنيو'));
+                menuAvailabilityResults.append(row);
             });
-            if (!menuAvailabilityResults.children.length)
-                menuAvailabilityResults.textContent = 'لا توجد أصناف مطابقة.';
+        });
+        if (!groups.size) menuAvailabilityResults.textContent = 'لا توجد أصناف هنا.';
+    }
+
+    async function loadMenuControl() {
+        const current = ++availabilityRequest;
+        if (!menuControlItems.length) menuAvailabilityResults.textContent = 'جار تحميل الأصناف...';
+        const url = new URL(managerAvailabilityUrl, window.location.origin);
+        url.searchParams.set('location_id', String(locationId));
+        try {
+            const response = await fetch(url, {headers:{Accept:'application/json'},credentials:'same-origin'});
+            if (!response.ok) throw new Error('تعذر تحميل الأصناف.');
+            const data = await response.json();
+            if (current !== availabilityRequest || menuAvailabilityModal.hidden) return;
+            menuControlItems = data.products || [];
+            paintMenuControl();
         } catch (error) {
-            if (current === availabilityRequest)
-                menuAvailabilityResults.textContent = error.message || 'تعذر البحث.';
+            if (current === availabilityRequest) menuAvailabilityResults.textContent = error.message || 'تعذر تحميل الأصناف.';
         }
     }
+
+    async function changeMenuItem(item, field, button) {
+        if (availabilityBusy) return;
+        availabilityBusy = true;
+        button.setAttribute('aria-busy', 'true');
+        menuAvailabilityError.hidden = true;
+        const next = !item[field];
+        try {
+            const updated = await fetch(managerAvailabilitySetUrl, {
+                method:'POST',
+                headers:{Accept:'application/json','Content-Type':'application/json',
+                    'X-CSRF-TOKEN':form.querySelector('[name="_token"]').value},
+                credentials:'same-origin',
+                body:JSON.stringify({location_id:locationId,product_id:item.id,
+                    [field === 'available' ? 'is_available' : 'show_in_menu']:next}),
+            });
+            const result = await updated.json();
+            if (!updated.ok || !result.ok) throw new Error(
+                Object.values(result.errors || {}).flat()[0] || result.message || 'تعذر تحديث الصنف.');
+            item[field] = next;
+            // The row stays under the finger; the lists are sorted again on the next filter or opening.
+            button.setAttribute('aria-checked', String(next));
+            const chip = document.querySelector(`#rbMenuAvailabilityFilters [data-show="${field === 'available' ? 'stopped' : 'hidden'}"]`);
+            chip.dataset.count = menuControlItems.filter(other => !other[field]).length;
+            if (field === 'available') {
+                try {sessionStorage.removeItem(catalogStorageKey);} catch (_) {}
+                completeCatalog = false;
+                allProducts = [];
+                loadCatalog(1, false, true);
+            }
+            statusMessage(`${item.name}: ${result.message}`, 'success');
+        } catch (error) {
+            menuAvailabilityError.textContent = error.message || 'تعذر تحديث الصنف.';
+            menuAvailabilityError.hidden = false;
+        } finally {
+            availabilityBusy = false;
+            button.removeAttribute('aria-busy');
+        }
+    }
+    document.getElementById('rbMenuAvailabilityFilters')?.addEventListener('click', event => {
+        const button = event.target.closest('[data-show]');
+        if (!button) return;
+        menuControlShow = button.dataset.show;
+        paintMenuControl();
+    });
     manageAvailabilityBtn?.addEventListener('click', () => {
         if (!menuAvailabilityModal) return;
-        menuAvailabilityReason.value = '';
+        menuControlShow = 'all';
+        menuAvailabilitySearch.value = '';
         menuAvailabilityError.hidden = true;
         menuAvailabilityModal.hidden = false;
         menuAvailabilityModal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-        searchManageAvailability();
+        void loadMenuControl();
         menuAvailabilitySearch.focus();
     });
     menuAvailabilityModal?.querySelectorAll('[data-close-menu-availability]').forEach(button =>
@@ -13924,10 +13964,7 @@ async function submitOrder(action) {
             availabilityRequest++;
             document.body.style.overflow = '';
         }));
-    menuAvailabilitySearch?.addEventListener('input', () => {
-        clearTimeout(availabilitySearchTimer);
-        availabilitySearchTimer = setTimeout(searchManageAvailability, 250);
-    });
+    menuAvailabilitySearch?.addEventListener('input', paintMenuControl);
 
     existingOrderSearch.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return;

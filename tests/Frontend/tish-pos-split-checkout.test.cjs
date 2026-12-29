@@ -274,14 +274,16 @@ test('POS permits privileged cancellation of a queued unpaid KDS line without le
 });
 
 test('POS manager availability popup is explicit, permission-scoped and refreshes catalog', () => {
- assert.match(view, /@can\('restaurant_menu\.manage'\)/);
+ // The button, the window and the addresses follow one rule, the server's.
+ assert.match(view, /\$tishCanControlMenu = \$tishPosAllowed\('availability\.manage'\)/);
+ assert.equal(view.match(/@if\(\$tishCanControlMenu\)/g).length, 2);
+ assert.equal(view.match(/@json\(\$tishCanControlMenu/g).length, 2);
  assert.match(view, /id="rbManageAvailabilityBtn"/);
  assert.match(view, /id="rbMenuAvailabilityModal"/);
  assert.match(view, /route\('restaurant\.pos\.menu-availability'\)/);
  assert.match(view, /route\('restaurant\.pos\.menu-availability\.set'\)/);
- assert.match(view, /async function searchManageAvailability\(\)/);
- assert.match(view, /reason\.length < 8/);
- assert.match(view, /is_available:!item\.available/);
+ assert.match(view, /async function changeMenuItem\(/);
+ assert.match(view, /'is_available' : 'show_in_menu'\]:next/);
  assert.match(view, /sessionStorage\.removeItem\(catalogStorageKey\)/);
  assert.match(view, /loadCatalog\(1, false, true\)/);
  assert.match(view, /manageAvailabilityBtn\?\.addEventListener\('click'/);

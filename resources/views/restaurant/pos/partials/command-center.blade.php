@@ -44,7 +44,7 @@
         ],
         [
             'group'=>'التشغيل',
-            'label'=>'توفر الأصناف',
+            'label'=>'التحكم في المنيو',
             'icon'=>'□',
             'target'=>'rbManageAvailabilityBtn',
             'allowed'=>$v2Can('availability.manage')

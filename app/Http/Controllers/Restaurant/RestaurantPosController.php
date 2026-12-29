@@ -865,9 +865,10 @@ if (!$actor->isAdmin() &&
         $query = \App\Models\RestaurantMenuItem::query()
             ->where('location_id', $location->id)
             ->where('is_active', true)
-            ->where('show_in_pos', true)
+            // What the manager took off both screens is not offered back here.
+            ->where(fn ($shown) => $shown->where('show_in_pos', true)->orWhere('show_in_qr', true))
             ->whereHas('product', fn ($product) => $product->where('is_active', true))
-            ->with(['product:id,name,name_ar']);
+            ->with(['product:id,name,name_ar,category_id', 'product.category:id,name,name_ar']);
         if (! empty($data['q'])) {
             $term = trim($data['q']);
             $query->where(function ($builder) use ($term): void {
@@ -879,7 +880,7 @@ if (!$actor->isAdmin() &&
                         ->orWhere('sku', 'like', "%{$term}%"));
             });
         }
-        $menu = $query->orderBy('sort_order')->orderBy('id')->limit(40)->get();
+        $menu = $query->orderBy('sort_order')->orderBy('id')->limit(500)->get();
         $available = \App\Models\LocationProduct::query()
             ->where('location_id', $location->id)
             ->whereIn('product_id', $menu->pluck('product_id'))
@@ -890,7 +891,11 @@ if (!$actor->isAdmin() &&
                 'id' => (int) $item->product_id,
                 'name' => $item->display_name_ar ?: $item->display_name
                     ?: $item->product?->name_ar ?: $item->product?->name,
+                'category' => $item->product?->category?->name_ar ?: $item->product?->category?->name ?: 'أخرى',
                 'available' => (bool) ($available[$item->product_id] ?? false),
+                'in_menu' => (bool) $item->show_in_qr,
+                // Sold through the menu only: hiding it there would leave nowhere to bring it back from.
+                'can_hide' => (bool) $item->show_in_pos,
             ])->all(),
         ]);
     }
@@ -916,45 +921,50 @@ if (!$actor->isAdmin() &&
 
         $data = $request->validate([
             'product_id' => ['required', 'integer', 'min:1'],
-            'is_available' => ['required', 'boolean'],
-            'reason' => ['required', 'string', 'min:8', 'max:500'],
+            'is_available' => ['required_without:show_in_menu', 'boolean'],
+            'show_in_menu' => ['required_without:is_available', 'prohibits:is_available', 'boolean'],
+            'reason' => ['nullable', 'string', 'max:500'],
         ]);
         $location = $this->context->resolveLocation(
             $request->user(), $request->integer('location_id') ?: null
         );
         $productId = (int) $data['product_id'];
-        abort_unless(\App\Models\RestaurantMenuItem::query()
-            ->where('location_id', $location->id)
-            ->where('product_id', $productId)
-            ->where('is_active', true)
-            ->where('show_in_pos', true)
-            ->whereHas('product', fn ($product) => $product->where('is_active', true))
-            ->exists(), 404);
+        // Selling stops everywhere; showing concerns the customers' menu alone.
+        $forMenu = array_key_exists('show_in_menu', $data);
+        $value = (bool) ($forMenu ? $data['show_in_menu'] : $data['is_available']);
 
-        $available = (bool) $data['is_available'];
         \Illuminate\Support\Facades\DB::transaction(function () use (
-            $location, $productId, $available, $data, $request
+            $location, $productId, $forMenu, $value, $data, $request
         ): void {
-            $row = \App\Models\LocationProduct::query()
+            $item = \App\Models\RestaurantMenuItem::query()
+                ->where('location_id', $location->id)
+                ->where('product_id', $productId)
+                ->where('is_active', true)
+                ->where(fn ($shown) => $shown->where('show_in_pos', true)->when(! $forMenu, fn ($q) => $q->orWhere('show_in_qr', true)))
+                ->whereHas('product', fn ($product) => $product->where('is_active', true))
+                ->lockForUpdate()->first();
+            abort_unless($item !== null, 404);
+            $row = $forMenu ? $item : \App\Models\LocationProduct::query()
                 ->where('location_id', $location->id)
                 ->where('product_id', $productId)
                 ->lockForUpdate()->firstOrFail();
-            $before = (bool) $row->is_available;
-            if ($before === $available) return;
-            $row->update(['is_available' => $available]);
+            $field = $forMenu ? 'show_in_qr' : 'is_available';
+            $before = (bool) $row->{$field};
+            if ($before === $value) return;
+            $row->update([$field => $value]);
             // Mandatory operational audit: never silently hide/reopen menu.
             \App\Models\ActivityLog::query()->create([
                 'user_id' => $request->user()->id,
-                'action' => 'restaurant.pos.menu_availability_changed',
+                'action' => $forMenu ? 'restaurant.pos.menu_visibility_changed' : 'restaurant.pos.menu_availability_changed',
                 'module' => 'restaurant',
-                'record_type' => 'location_products',
+                'record_type' => $row->getTable(),
                 'record_id' => $row->id,
-                'old_values' => ['is_available' => $before],
-                'new_values' => ['is_available' => $available],
+                'old_values' => [$field => $before],
+                'new_values' => [$field => $value],
                 'metadata' => [
                     'location_id' => $location->id,
                     'product_id' => $productId,
-                    'reason' => trim($data['reason']),
+                    'reason' => trim((string) ($data['reason'] ?? '')) ?: null,
                 ],
                 'created_at' => now(),
             ]);
@@ -963,8 +973,11 @@ if (!$actor->isAdmin() &&
         return response()->json([
             'ok' => true,
             'product_id' => $productId,
-            'is_available' => $available,
-            'message' => $available ? 'تمت إعادة إتاحة الصنف في هذا الفرع.' : 'تم إيقاف الصنف مؤقتًا في هذا الفرع.',
+            $forMenu ? 'show_in_menu' : 'is_available' => $value,
+            'message' => match (true) {
+                $forMenu => $value ? 'الصنف ظاهر في منيو الزبون.' : 'اختفى الصنف من منيو الزبون فقط.',
+                default => $value ? 'تمت إعادة إتاحة الصنف في هذا الفرع.' : 'تم إيقاف الصنف مؤقتًا في هذا الفرع.',
+            },
         ]);
     }
 

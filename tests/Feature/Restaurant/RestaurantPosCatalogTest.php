@@ -146,6 +146,58 @@ class RestaurantPosCatalogTest extends TestCase
     }
 
     #[Test]
+    public function cashier_with_only_the_pos_permission_controls_selling_and_the_customer_menu(): void
+    {
+        $branch = $this->branch('POS-MENU');
+        $cashier = $this->cashier($branch);
+        foreach (['use', 'availability.manage'] as $action) {
+            $cashier->givePermissionTo(Permission::findOrCreate('restaurant_pos.'.$action, 'web'));
+        }
+        $product = $this->product($this->category(), 'POS-MENU-ITEM');
+        $this->onMenu($branch, $product, 1);
+        $this->atBranch($branch, $product, true);
+        $item = \App\Models\RestaurantMenuItem::query()->where('product_id', $product->id)->firstOrFail();
+        $item->update(['show_in_qr' => true, 'show_in_pos' => true]);
+        $this->assertFalse($cashier->can('restaurant_menu.manage'));
+
+        $this->actingAs($cashier)->get(route('restaurant.pos.index', ['location_id' => $branch->id]))->assertOk()
+            ->assertSee('id="rbManageAvailabilityBtn"', false)->assertSee('id="rbMenuAvailabilityModal"', false);
+
+        $send = fn (array $change) => $this->postJson(route('restaurant.pos.menu-availability.set'),
+            ['location_id' => $branch->id, 'product_id' => $product->id] + $change);
+        $list = fn () => $this->getJson(route('restaurant.pos.menu-availability', ['location_id' => $branch->id]))->assertOk();
+
+        // Hidden from the customers alone: the cashier still sells it, and can bring it back.
+        $send(['show_in_menu' => false])->assertOk();
+        $this->assertFalse($item->fresh()->show_in_qr);
+        $this->assertTrue($item->fresh()->show_in_pos);
+        $list()->assertJsonPath('products.0.in_menu', false)->assertJsonPath('products.0.available', true);
+        $this->getJson(route('restaurant.pos.cart-availability', ['location_id' => $branch->id, 'ids' => [$product->id]]))
+            ->assertOk()->assertJsonCount(0, 'unavailable_ids');
+        $send(['show_in_menu' => true])->assertOk();
+        $this->assertTrue($item->fresh()->show_in_qr);
+        $this->assertDatabaseCount('activity_logs', 2);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'restaurant.pos.menu_visibility_changed', 'user_id' => $cashier->id]);
+
+        // One change at a time, and nothing without a change.
+        $send(['show_in_menu' => false, 'is_available' => false])->assertStatus(422);
+        $send([])->assertStatus(422);
+
+        // Sold through the menu only: hiding it there would leave it nowhere.
+        $item->update(['show_in_pos' => false]);
+        $list()->assertJsonPath('products.0.can_hide', false);
+        $send(['show_in_menu' => false])->assertNotFound();
+        $send(['is_available' => false])->assertOk();
+
+        // Taken off both screens by the manager: not the cashier's to bring back.
+        $item->update(['show_in_qr' => false]);
+        $list()->assertJsonCount(0, 'products');
+        $send(['is_available' => true])->assertNotFound();
+        $other = $this->branch('POS-MENU-OTHER');
+        $this->postJson(route('restaurant.pos.menu-availability.set'), ['location_id' => $other->id, 'product_id' => $product->id, 'is_available' => true])->assertForbidden();
+    }
+
+    #[Test]
     public function cashier_without_menu_manage_cannot_change_availability(): void
     {
         $branch = $this->branch('CASHIER-AV');
