@@ -10,7 +10,7 @@
 <form method="POST" action="{{ route('roles.discount-limits') }}" class="rd-card" id="discountLimits">
     @csrf
     <h2>حد الخصم لكل دور</h2>
-    <p>أكبر خصم بيقدر يعمله الموظف بدون مدير. إذا تركت الخانتين فاضيات، بيمشي الحد العام: {{ $discountDefaults['percentage'] }}% أو {{ $discountDefaults['fixed'] }} ₪.</p>
+    <p>أكبر خصم يستطيع الموظف منحه دون الرجوع إلى المدير. إذا تركت الخانتين فارغتين، يُطبَّق الحد العام: {{ $discountDefaults['percentage'] }}% أو {{ $discountDefaults['fixed'] }} ₪.</p>
     @if($errors->has('limits') || $errors->has('limits.*'))<p class="rd-error" role="alert">{{ $errors->first('limits') ?: $errors->first('limits.*') }}</p>@endif
     @foreach($discountRoles as $role)
         @php($name = $roleLabels[$role->name] ?? $role->name)
@@ -19,7 +19,7 @@
             @if($role->name === 'Branch Manager')
                 <span class="rd-free">بدون حد</span>
             @elseif($role->permissions->contains('name', 'restaurant_pos.discount.approve'))
-                <span class="rd-free">بدون حد، لأن صلاحية «اعتماد الخصم» مفعّلة لهالدور. <a href="{{ route('roles.edit', $role) }}">الغيها من هون</a> ليصير إله حد.</span>
+                <span class="rd-free">بدون حد، لأن صلاحية «اعتماد الخصم» مفعّلة لهذا الدور. <a href="{{ route('roles.edit', $role) }}">ألغِها من هنا</a> ليُطبَّق عليه حد.</span>
             @else
                 @php($hasLimitBoxes = true)
                 <label>نسبة % <input type="number" inputmode="decimal" name="limits[{{ $role->id }}][percentage]" min="0" max="100" step="0.01" placeholder="{{ $discountDefaults['percentage'] }}"

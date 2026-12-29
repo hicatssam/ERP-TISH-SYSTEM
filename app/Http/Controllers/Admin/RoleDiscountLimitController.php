@@ -18,9 +18,9 @@ final class RoleDiscountLimitController extends Controller
             'limits.*.percentage' => ['nullable', 'required_with:limits.*.fixed', 'numeric', 'min:0', 'max:100'],
             'limits.*.fixed' => ['nullable', 'required_with:limits.*.percentage', 'numeric', 'min:0', 'max:100000'],
         ], [
-            'limits.*.*.required_with' => 'اكتب النسبة والمبلغ الثابت مع بعض، أو اترك الخانتين فاضيات.',
-            'limits.*.*.numeric' => 'اكتب رقم صحيح.', 'limits.*.*.min' => 'الحد ما بيكون أقل من صفر.',
-            'limits.*.percentage.max' => 'النسبة ما بتزيد عن 100%.', 'limits.*.fixed.max' => 'المبلغ كبير كثير.',
+            'limits.*.*.required_with' => 'اكتب النسبة والمبلغ الثابت معًا، أو اترك الخانتين فارغتين.',
+            'limits.*.*.numeric' => 'اكتب رقمًا صحيحًا.', 'limits.*.*.min' => 'لا يمكن أن يكون الحد أقل من صفر.',
+            'limits.*.percentage.max' => 'لا يمكن أن تزيد النسبة على 100%.', 'limits.*.fixed.max' => 'المبلغ كبير جدًا.',
         ])['limits'];
 
         $actor = $request->user();
@@ -54,6 +54,6 @@ final class RoleDiscountLimitController extends Controller
             ]);
         }
 
-        return redirect()->route('roles.index')->with('success', 'تم حفظ حدود الخصم، وبتشتغل من العملية الجاي. الكاشير يحدّث صفحته ليشوف الحد الجديد.');
+        return redirect()->route('roles.index')->with('success', 'تم حفظ حدود الخصم، وتُطبَّق من العملية التالية. يحدّث الكاشير صفحته ليظهر له الحد الجديد.');
     }
 }

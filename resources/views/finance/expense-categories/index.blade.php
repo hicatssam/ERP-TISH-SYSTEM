@@ -1,12 +1,12 @@
 @extends('layouts.app')
-@section('title','أنواع المصاريف')
-@section('page-title','أنواع المصاريف')
+@section('title','أنواع المصروفات')
+@section('page-title','أنواع المصروفات')
 
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-heading">أنواع المصاريف</h1>
-        <p class="page-subheading">كل نوع إله سطر لحاله بقائمة الدخل.</p>
+        <h1 class="page-heading">أنواع المصروفات</h1>
+        <p class="page-subheading">لكل نوع سطر مستقل في قائمة الدخل.</p>
     </div>
     <div style="display:flex;gap:.5rem"><button type="button" class="btn btn-gold" data-open-dialog="category-add-dialog">إضافة نوع</button><a class="btn btn-ghost" href="{{ route('costing.expenses.index') }}">رجوع</a></div>
 </div>

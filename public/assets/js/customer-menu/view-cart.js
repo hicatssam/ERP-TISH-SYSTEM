@@ -99,11 +99,11 @@ if (again) {
     const box = document.getElementById('cartAgain');
     box.hidden = false;
     box.innerHTML = `<strong>${added
-        ? (english ? 'Your earlier order is in the basket, at today\u2019s prices.' : 'رجّعنا طلبك السابق للسلة، بأسعار اليوم.')
-        : (english ? 'Nothing from that order can be ordered right now.' : 'أصناف طلبك السابق مش متوفرة هلا.')}</strong>`
+        ? (english ? 'Your earlier order is in the basket, at today\u2019s prices.' : 'أعدنا طلبك السابق إلى السلة بأسعار اليوم.')
+        : (english ? 'Nothing from that order can be ordered right now.' : 'أصناف طلبك السابق غير متوفرة الآن.')}</strong>`
         + (missed.length ? `<ul>${missed.map(row => `<li>${CM.esc(row.name)}: ${row.reason || row.id === null
-            ? CM.esc(row.reason || (english ? 'no longer on the menu' : 'ما عاد موجود بالمنيو'))
-            : `<a href="${CM.esc(window.TishMenuData.cart.productUrl.replace(/0$/, row.id))}">${english ? 'its options changed, choose again' : 'تغيّرت خياراته، اختاره من جديد'}</a>`}</li>`).join('')}</ul>` : '');
+            ? CM.esc(row.reason || (english ? 'no longer on the menu' : 'لم يعد متوفرًا في المنيو'))
+            : `<a href="${CM.esc(window.TishMenuData.cart.productUrl.replace(/0$/, row.id))}">${english ? 'its options changed, choose again' : 'تغيّرت خياراته، اختره من جديد'}</a>`}</li>`).join('')}</ul>` : '');
 }
 
 renderCart();

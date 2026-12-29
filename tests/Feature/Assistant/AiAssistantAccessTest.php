@@ -148,8 +148,8 @@ class AiAssistantAccessTest extends TestCase
 
         $this->actingAs($user)->get(route('assistant.index'))
             ->assertOk()
-            ->assertDontSee('شو المنتجات اللي قربت تخلص؟');
-        $this->postJson(route('assistant.ask'), ['question' => 'شو المنتجات اللي قربت تخلص؟'])
+            ->assertDontSee('ما المنتجات التي قاربت على النفاد؟');
+        $this->postJson(route('assistant.ask'), ['question' => 'ما المنتجات التي قاربت على النفاد؟'])
             ->assertForbidden();
     }
 
@@ -175,7 +175,7 @@ class AiAssistantAccessTest extends TestCase
             ->assertDontSee('المخزون والنواقص');
 
         $this->actingAs($user)->postJson(route('assistant.ask'), [
-            'question' => 'شو المنتجات اللي قربت تخلص؟',
+            'question' => 'ما المنتجات التي قاربت على النفاد؟',
         ])->assertForbidden();
     }
 

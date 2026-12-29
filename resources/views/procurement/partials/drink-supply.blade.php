@@ -4,13 +4,13 @@
     <input type="hidden" name="token" value="{{ $token }}">
     <input type="hidden" name="location_id" value="{{ $drinksLocation->id }}">
     <div class="card"><div class="card-body">
-        <p class="ds-hint">اكتب كم حبة وصلت من كل مشروب، وتنزاد على الموجود. السعر اختياري، والمشروب الذي لم يصل يبقى فارغاً.
+        <p class="ds-hint">اكتب عدد الحبات المستلمة من كل مشروب، وتُضاف إلى الموجود. السعر اختياري، والمشروب الذي لم يصل يبقى فارغاً.
             @if($locations->count() > 1)<b>يدخل إلى: {{ $drinksLocation->name }}</b>@endif</p>
         <div class="ds-list">
             @foreach($drinks as $drink)
                 <div class="ds-row">
                     <div class="ds-name"><b>{{ $drink['name'] }}</b><small>الموجود <span dir="ltr">{{ \App\Support\StockUnit::number($drink['quantity']) }}</span></small></div>
-                    <label><small>كم حبة وصلت</small>
+                    <label><small>عدد الحبات المستلمة</small>
                         <input class="form-input" type="number" min="1" max="99999" step="1" inputmode="numeric" name="drinks[{{ $drink['id'] }}][quantity]" value="{{ old('drinks.'.$drink['id'].'.quantity') }}" data-came="{{ $drink['quantity'] }}"></label>
                     <label><small>سعر الحبة ₪ (اختياري)</small>
                         <input class="form-input" type="number" min="0" step="0.0001" inputmode="decimal" name="drinks[{{ $drink['id'] }}][unit_price]" value="{{ old('drinks.'.$drink['id'].'.unit_price') }}"

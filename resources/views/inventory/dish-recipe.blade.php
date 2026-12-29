@@ -24,7 +24,7 @@
 @section('content')
 @include('inventory.partials.ui', ['ivLocationId' => $dish?->location_id ?? $location->id])
 <div class="iv dr">
-    <div class="iv-head"><div><h1>{{ $dish?->displayName() ?? ($product->name_ar ?: $product->name) }}</h1><p>{{ $dish ? 'مواد صنف واحد. أول ما تحفظ، كل بيعة بتخصمها من المخزون.' : 'مواد خلطة كاملة، وكم بتطلع. بعدها كل تحضير بخطوة واحدة.' }}</p></div>
+    <div class="iv-head"><div><h1>{{ $dish?->displayName() ?? ($product->name_ar ?: $product->name) }}</h1><p>{{ $dish ? 'مواد صنف واحد. بعد الحفظ، تُخصم من المخزون مع كل عملية بيع.' : 'مواد خلطة كاملة والكمية الناتجة عنها. بعد ذلك يتم كل تحضير بخطوة واحدة.' }}</p></div>
         <a class="btn btn-ghost" href="{{ $dish ? route('inventory.menu', ['location_id' => $dish->location_id]) : route('inventory.prepared', ['location_id' => $location->id]) }}">{{ $dish ? 'كل الأصناف' : 'كل التحضيرات' }}</a></div>
 
     @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
@@ -40,18 +40,18 @@
         @csrf @method('PUT')
         @if($dish)<input type="hidden" name="size" value="{{ $size?->id }}">
         @else<input type="hidden" name="location_id" value="{{ $location->id }}">
-        <label class="iv-row" style="padding:14px;border-bottom:1px solid var(--border)"><strong>الخلطة بتطلع</strong><input class="form-input" style="width:120px;min-height:46px" type="number" name="yield" min="0.001" step="any" inputmode="decimal" required value="{{ old('yield', $yield) }}"><span>{{ $unit }}</span></label>@endif
+        <label class="iv-row" style="padding:14px;border-bottom:1px solid var(--border)"><strong>الكمية الناتجة</strong><input class="form-input" style="width:120px;min-height:46px" type="number" name="yield" min="0.001" step="any" inputmode="decimal" required value="{{ old('yield', $yield) }}"><span>{{ $unit }}</span></label>@endif
         <div class="iv-row" style="padding:14px;border-bottom:1px solid var(--border)">
             <div class="dr-pick" style="flex:2 1 240px"><input class="form-input" type="search" id="drSearch" placeholder="ابحث عن مادة وأضفها" autocomplete="off" aria-label="أضف مادة" style="min-height:46px"><div class="dr-list" hidden></div></div>
             @if($copies->isNotEmpty())
-            <select class="form-select" id="drCopy" aria-label="انسخ من صنف ثاني" style="flex:1 1 180px;min-height:46px"><option value="">{{ $dish ? 'انسخ من صنف ثاني' : 'انسخ من خلطة ثانية' }}</option>
+            <select class="form-select" id="drCopy" aria-label="انسخ من صنف آخر" style="flex:1 1 180px;min-height:46px"><option value="">{{ $dish ? 'انسخ من صنف آخر' : 'انسخ من خلطة أخرى' }}</option>
                 @foreach($copies as $copy)<option value="{{ $copy['id'] }}">{{ $copy['name'] }}</option>@endforeach
             </select>
             @endif
         </div>
-        <div class="dr-row dr-heads" aria-hidden="true"><span>المادة</span><span>الكمية</span><span>الوحدة</span><span>هدر %</span><span>{{ $sees ? 'الكلفة' : '' }}</span><span></span></div>
+        <div class="dr-row dr-heads" aria-hidden="true"><span>المادة</span><span>الكمية</span><span>الوحدة</span><span>هدر %</span><span>{{ $sees ? 'التكلفة' : '' }}</span><span></span></div>
         <div id="drRows"></div>
-        <p class="iv-empty" id="drNone">{{ $dish ? 'أضف الخبز واللحم والصوص والعلبة، كل شي بيطلع مع الصنف.' : 'أضف كل مواد الخلطة.' }}</p>
+        <p class="iv-empty" id="drNone">{{ $dish ? 'أضف الخبز واللحم والصوص والعلبة، وكل ما يخرج مع الصنف.' : 'أضف كل مواد الخلطة.' }}</p>
         <div class="dr-foot">
             <div aria-live="polite">@if($sees)<strong class="iv-num" id="drCost"></strong> <span class="iv-muted" id="drShare"></span>@endif</div>
             <div class="iv-row"><button class="btn {{ $dish ? 'btn-outline' : 'btn-gold' }}" name="next" value="0">حفظ</button>@if($dish)<button class="btn btn-gold" name="next" value="1">حفظ والصنف التالي</button>@endif</div>
@@ -125,7 +125,7 @@
             button.type = 'button'; button.dataset.add = one.id; button.textContent = one.name; unit.className = 'iv-muted'; unit.textContent = one.unit; button.append(unit);
             return button;
         }));
-        if (words.length && !list.children.length) { const none = document.createElement('p'); none.className = 'iv-muted'; none.style.padding = '10px'; none.textContent = 'ما في مادة بهذا الاسم.'; list.append(none); }
+        if (words.length && !list.children.length) { const none = document.createElement('p'); none.className = 'iv-muted'; none.style.padding = '10px'; none.textContent = 'لا توجد مادة بهذا الاسم.'; list.append(none); }
         list.hidden = !list.children.length;
     };
     const choose = (id) => { search.value = ''; find(); changed = true; add(id)?.querySelector('[data-qty]').focus(); };

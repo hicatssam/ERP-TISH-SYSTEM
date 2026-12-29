@@ -129,7 +129,7 @@
             if (Date.now() - start > MAX_WAIT_MS) {
                 return reject(new Error(
                     'product-modal.js: window.menuCartAPI غير موجود. ' +
-                    'تأكد أنك ضفت السطر: window.menuCartAPI = { items, map, cart, renderCart, showToast, $ }; ' +
+                    'تأكد من إضافة السطر: window.menuCartAPI = { items, map, cart, renderCart, showToast, $ }; ' +
                     'داخل السكربت الأساسي بصفحة المنيو.'
                 ));
             }
@@ -260,7 +260,7 @@
             });
 
             renderCart();
-            showToast('تمت الإضافة', `${item.name} صار في طلبك`, '+');
+            showToast('تمت الإضافة', `أُضيف ${item.name} إلى طلبك`, '+');
             closeProductModal();
         });
 

@@ -82,7 +82,7 @@
 
         <section class="iv-panel dy-panel"><h2>المواد @if($stockPages)<a class="iv-noprint" href="{{ route('inventory.shopping', $here) }}">قائمة الشراء</a>@endif</h2>
             @foreach($day['dearer'] as $row)
-                <div class="dy-row"><span>{{ $row['name'] }}<small class="iv-bad">{{ $row['text'] }}</small><small>{{ $row['supplier'] }}</small></span><b class="iv-tag iv-bad">غلي سعرها</b></div>
+                <div class="dy-row"><span>{{ $row['name'] }}<small class="iv-bad">{{ $row['text'] }}</small><small>{{ $row['supplier'] }}</small></span><b class="iv-tag iv-bad">ارتفع سعرها</b></div>
             @endforeach
             @if($toBuy?->isNotEmpty())
                 <div class="dy-row"><span>للشراء الآن<small>{{ $toBuy->take(8)->implode('، ') }}{{ $toBuy->count() > 8 ? '…' : '' }}</small></span><b class="iv-num iv-warn">{{ $toBuy->count() }}</b></div>

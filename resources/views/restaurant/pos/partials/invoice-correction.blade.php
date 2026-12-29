@@ -19,7 +19,7 @@
                 <div data-c="options" class="rb-correct-options" hidden></div>
                 <fieldset data-c="made" hidden>
                     <legend>الكمية المحذوفة</legend>
-                    <label><input type="radio" name="rbCorrectMade" value="1"> سُجّلت بالغلط ولم تُحضّر — ترجع موادها للمخزون</label>
+                    <label><input type="radio" name="rbCorrectMade" value="1"> سُجّلت بالخطأ ولم تُحضّر — ترجع موادها للمخزون</label>
                     <label><input type="radio" name="rbCorrectMade" value="0"> حُضّرت فعلًا — تبقى موادها مستهلكة</label>
                 </fieldset>
             </section>
@@ -46,7 +46,7 @@
                 <strong data-c="difference"></strong>
                 <fieldset data-c="settle" hidden>
                     <label><input type="radio" name="rbCorrectSettle" value="collect"> دفع الفرق الآن</label>
-                    <label><input type="radio" name="rbCorrectSettle" value="leave"> مشي الزبون — يبقى غير مدفوع</label>
+                    <label><input type="radio" name="rbCorrectSettle" value="leave"> غادر الزبون — يبقى غير مدفوع</label>
                 </fieldset>
                 <label data-c="settleVia" hidden><span></span><select></select></label>
             </section>
@@ -56,7 +56,7 @@
             <section>
                 <h3>سبب التصحيح</h3>
                 <div class="rb-correct-chips" data-c="chips">
-                    @foreach(['خطأ في الكمية', 'صنف مسجل بالغلط', 'صنف ناقص', 'طريقة الدفع غلط', 'خصم منسي'] as $why)
+                    @foreach(['خطأ في الكمية', 'صنف مسجّل بالخطأ', 'صنف ناقص', 'طريقة الدفع خاطئة', 'خصم منسي'] as $why)
                         <button type="button">{{ $why }}</button>
                     @endforeach
                 </div>
@@ -208,7 +208,7 @@
         $.before.textContent = money(invoice.total);
         $.after.textContent = totals ? money(totals.total) : '…';
         $.result.dataset.kind = back ? 'back' : short ? 'short' : 'same';
-        $.difference.textContent = back ? `رجّع للزبون ${money(totals.give_back)}`
+        $.difference.textContent = back ? `أعِد إلى الزبون ${money(totals.give_back)}`
             : short ? `ناقص ${money(totals.short)}` : totals ? 'لا فرق في المبلغ' : 'جار الحساب…';
         $.settle.hidden = !short;
         const collects = short && picked('rbCorrectSettle') === 'collect';
@@ -220,7 +220,7 @@
             via.dataset.kind = kind;
             options(via, list, (list.find(method => method.via === invoice.payments[0]?.via) || list.find(method => method.cash) || {}).via);
         }
-        $.settleVia.querySelector('span').textContent = back ? 'كيف رجّعت المبلغ؟' : 'كيف دفع الفرق؟';
+        $.settleVia.querySelector('span').textContent = back ? 'كيف أُعيد المبلغ؟' : 'كيف دفع الفرق؟';
 
         const cash = key => invoice.methods.some(method => method.via === key && method.cash);
         const usesCash = (!$.settleVia.hidden && cash(via.value)) || movedPayments().some(row =>
@@ -398,7 +398,7 @@
     dialog.querySelector('form').addEventListener('submit', async event => {
         event.preventDefault();
         if (busy || checking || !totals || $.save.hidden || $.save.disabled) return;
-        const problem = lowered() && picked('rbCorrectMade') === null ? 'حدد: هل الكمية المحذوفة تحضّرت أم سُجّلت بالغلط؟'
+        const problem = lowered() && picked('rbCorrectMade') === null ? 'حدد: هل الكمية المحذوفة حُضّرت أم سُجّلت بالخطأ؟'
             : totals.short > 0 && !picked('rbCorrectSettle') ? 'حدد: هل دفع الزبون الفرق أم يبقى غير مدفوع؟'
             : $.reason.value.trim().length < 5 ? 'اكتب سبب التصحيح.' : '';
         fail(problem);
@@ -419,7 +419,7 @@
             const data = await ask(url, {...body, key: attempt.key});
             $.body.hidden = $.save.hidden = true;
             const say = [`تم تصحيح الفاتورة. الإجمالي ${money(data.total)}`];
-            if (data.refunded > 0) say.push(`رجّع للزبون ${money(data.refunded)}`);
+            if (data.refunded > 0) say.push(`أعِد إلى الزبون ${money(data.refunded)}`);
             if (data.collected > 0) say.push(`استلم من الزبون ${money(data.collected)}`);
             if (data.remaining > 0) say.push(`يبقى غير مدفوع ${money(data.remaining)}`);
             const print = make('a', {href: data.print_url, textContent: 'طباعة الفاتورة المصححة'});

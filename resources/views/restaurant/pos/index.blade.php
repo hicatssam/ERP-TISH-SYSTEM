@@ -8285,7 +8285,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         unifiedEditClose();
 
-        statusMessage(cart.size ? 'تم إغلاق الطلب ورجعت سلة البيع السابقة.' : 'تم إغلاق الطلب. الشاشة جاهزة لطلب جديد.');
+        statusMessage(cart.size ? 'تم إغلاق الطلب واستُعيدت سلة البيع السابقة.' : 'تم إغلاق الطلب. الشاشة جاهزة لطلب جديد.');
     }
 
     async function unifiedEditLoad(endpoint, orderId) {

@@ -209,7 +209,7 @@ class DispatchTishMealPush extends Command
 
                 $body = $lang === 'en'
                     ? "Meal service ends soon. Order your TISH favorites."
-                    : "وقت انتهاء الوجبة قرب! لحّق وجبتك المفضلة.";
+                    : "اقترب وقت انتهاء الوجبة! اطلب وجبتك المفضلة الآن.";
             }
 
             $title = $eventSettings['title_'.$lang] ?: $title;
@@ -271,8 +271,8 @@ class DispatchTishMealPush extends Command
             ],
             'breakfast_closing' => [
                 'ar' => [
-                    'لسه في وقت تفطر معنا!',
-                    'باقي نصف ساعة على انتهاء الفطور. لحّق وجبتك المفضلة.',
+                    'ما زال هناك وقت للفطور معنا!',
+                    'بقي نصف ساعة على انتهاء الفطور. اطلب وجبتك المفضلة الآن.',
                 ],
                 'en' => [
                     'Still time for breakfast!',
@@ -281,8 +281,8 @@ class DispatchTishMealPush extends Command
             ],
             'lunch_opening' => [
                 'ar' => [
-                    'وقت الغدا وصل 🍔',
-                    'شو عبالك اليوم؟ وجبات تش جاهزة لطلباتكم.',
+                    'حان وقت الغداء 🍔',
+                    'ماذا ترغب أن تأكل اليوم؟ وجبات تش جاهزة لطلباتكم.',
                 ],
                 'en' => [
                     'Lunch is served!',
@@ -291,8 +291,8 @@ class DispatchTishMealPush extends Command
             ],
             'lunch_closing' => [
                 'ar' => [
-                    'لحّق وجبتك المفضلة!',
-                    'باقي نصف ساعة على انتهاء الغداء. مستنيين طلبك!',
+                    'اطلب وجبتك المفضلة قبل فوات الوقت!',
+                    'بقي نصف ساعة على انتهاء الغداء. ننتظر طلبك!',
                 ],
                 'en' => [
                     'Last call for lunch!',

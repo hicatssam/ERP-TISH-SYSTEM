@@ -163,10 +163,10 @@ class MenuSeasonTest extends TestCase
     public function test_one_button_brings_the_original_back_at_once_and_keeps_the_dates(): void
     {
         $page = fn () => $this->actingAs($this->admin)->get(route('restaurant.menu.season.index'))->assertOk();
-        $page()->assertDontSee('ارجع للتصميم الأصلي هلا');
+        $page()->assertDontSee('العودة إلى التصميم الأصلي الآن');
         $this->save('christmas', '2026-12-20', '2027-01-06');
         $this->save('new_year', '2026-12-30', '2027-01-02');
-        $page()->assertSee('ارجع للتصميم الأصلي هلا');
+        $page()->assertSee('العودة إلى التصميم الأصلي الآن');
         $this->actingAs($this->cashier)->post(route('restaurant.menu.season.original'))->assertForbidden();
         $this->assertSame('christmas', $this->seen());
 
@@ -175,7 +175,7 @@ class MenuSeasonTest extends TestCase
             $this->at($time);
             $this->assertNull($this->seen(), $time);
         }
-        $page()->assertDontSee('ارجع للتصميم الأصلي هلا')->assertSee('value="2027-01-06"', false);
+        $page()->assertDontSee('العودة إلى التصميم الأصلي الآن')->assertSee('value="2027-01-06"', false);
     }
 
     public function test_a_preview_is_only_on_the_managers_own_screen(): void
@@ -198,7 +198,7 @@ class MenuSeasonTest extends TestCase
         $this->save('christmas', '2026-12-20', '2027-06-10')->assertSessionHasErrors('to');
         $this->save('halloween', '2026-12-20', '2026-12-21')->assertSessionHasErrors('look');
         $this->assertNull(MenuSeason::live());
-        $this->actingAs($this->admin)->get(route('restaurant.menu.season.index'))->assertOk()->assertSee('الزبون شايف هلا التصميم الأصلي')->assertSee('value="2027-01-03"', false);
+        $this->actingAs($this->admin)->get(route('restaurant.menu.season.index'))->assertOk()->assertSee('يظهر للزبون الآن التصميم الأصلي')->assertSee('value="2027-01-03"', false);
         $this->save('christmas', '2026-12-20', '2027-01-07');
         $this->actingAs($this->admin)->get(route('restaurant.menu.season.index'))->assertSee('ظاهر للزبائن');
     }

@@ -42,21 +42,21 @@
               'iPhone allows notifications only after the menu is on your home screen: tap Share, then “Add to Home Screen”, and open the menu from its new icon.'),
             '',t('فهمت','Got it')
         ]:asking?[
-            t('بدك توصلك عروض تش؟','Want TISH offers too?'),
+            t('هل ترغب في استلام عروض تش؟','Want TISH offers too?'),
             t('عروض مثل عرض الخميس والأصناف الجديدة، مرتين في الأسبوع كحد أقصى وبدون إزعاج في الليل.',
               'Offers and new items, twice a week at most and never at night.'),
-            t('نعم، ابعتولي العروض','Yes, send me offers'),
+            t('نعم، أرسلوا لي العروض','Yes, send me offers'),
             t('لا، التذكيرات تكفي','No, reminders are enough')
         ]:active?[
             t('إشعارات تش مفعّلة','TISH notifications are on'),
             offers
-                ?t('توصلك تذكيرات الوجبات، والعروض والأصناف الجديدة.','You get meal reminders, offers and new items.')
-                :t('توصلك تذكيرات الوجبات فقط، بدون العروض.','You get meal reminders only, without offers.'),
+                ?t('تصلك تذكيرات الوجبات، والعروض والأصناف الجديدة.','You get meal reminders, offers and new items.')
+                :t('تصلك تذكيرات الوجبات فقط، بدون العروض.','You get meal reminders only, without offers.'),
             t('إلغاء كل الإشعارات','Turn everything off'),
             t('إغلاق','Close')
         ]:[
-            t('خليك قريب من تش!','Stay close to TISH!'),
-            t('توصلك عروض تش والأصناف الجديدة (مرتين في الأسبوع كحد أقصى) وتذكير الفطور والغداء. يمكنك الإلغاء بأي وقت.',
+            t('ابقَ على تواصل مع تش!','Stay close to TISH!'),
+            t('تصلك عروض تش والأصناف الجديدة (مرتين في الأسبوع كحد أقصى) وتذكير الفطور والغداء. يمكنك الإلغاء في أي وقت.',
               'Get TISH offers and new items (twice a week at most) and breakfast and lunch reminders. Turn them off anytime.'),
             t('نعم، فعّلها','Yes, enable notifications'),
             t('لاحقًا','Maybe later')
@@ -214,7 +214,7 @@
             await save(sub,wanted);
             dismiss();
             notify(wanted
-                ?t('تمام! بتوصلك عروض تش.','Done! TISH offers are on.')
+                ?t('تم! ستصلك عروض تش.','Done! TISH offers are on.')
                 :t('توقفت العروض. تذكيرات الوجبات مستمرة.','Offers are off. Meal reminders stay on.'));
         }catch(error){
             message.textContent=error.message;

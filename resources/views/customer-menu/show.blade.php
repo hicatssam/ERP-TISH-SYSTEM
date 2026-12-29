@@ -340,7 +340,7 @@
    <div class="reference-section-head">
     <div class="reference-section-copy">
      <i class="fa-solid fa-star reference-section-icon"></i>
-     <div><h2 id="newTitle">نزل جديد</h2><p>أصناف أضفناها قبل أيام</p></div>
+     <div><h2 id="newTitle">جديد المنيو</h2><p>أصناف أضفناها قبل أيام</p></div>
     </div>
    </div>
    <div class="tish-new-row" id="newGrid"></div>
@@ -348,7 +348,7 @@
 
   <section class="reference-section catalog-section" id="menuCatalog" aria-labelledby="catalogTitle">
    <div class="reference-section-head">
-    <div><h2 id="catalogTitle">كل الأصناف</h2><p id="catalogSubtitle">كل اللي بتحبه بمكان واحد</p></div>
+    <div><h2 id="catalogTitle">كل الأصناف</h2><p id="catalogSubtitle">كل ما تحبه في مكان واحد</p></div>
     <a class="reference-see-all" href="{{ route('customer-menu.products', $location->code) }}">المنيو كامل <i class="fa-solid fa-chevron-left"></i></a>
    </div>
    <div class="grid" id="productGrid"></div>

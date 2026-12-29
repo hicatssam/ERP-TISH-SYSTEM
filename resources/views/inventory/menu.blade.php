@@ -44,7 +44,7 @@
 <div class="iv">
     <div class="iv-head">
         <div><h1>خصم المنيو من المخزون</h1>
-            <p>الصنف الذي لا وصفة له يُباع عادي، لكن خبزه ولحمه لا يُخصمان من المخزون.@if($costs) الكلفة من الوصفة بأسعار اليوم، والنسبة هي حصة المواد من سعر البيع.@endif</p></div>
+            <p>الصنف الذي لا وصفة له يُباع كالمعتاد، لكن خبزه ولحمه لا يُخصمان من المخزون.@if($costs) التكلفة من الوصفة بأسعار اليوم، والنسبة هي حصة المواد من سعر البيع.@endif</p></div>
         @if($locations->count() > 1)
             <select class="form-select" style="width:auto" aria-label="الموقع" onchange="location.href='{{ route('inventory.menu') }}?location_id='+this.value">
                 @foreach($locations as $option)<option value="{{ $option->id }}" @selected($option->id === $location->id)>{{ $option->name }}</option>@endforeach
@@ -66,7 +66,7 @@
         <details class="iv-panel mn-group" @if($open || $fix->isEmpty()) open @endif>
             <summary>{{ $title }} <span class="iv-muted">({{ $rows->count() }})</span></summary>
             <table class="iv-table mn-table">
-                <thead><tr><th>الصنف</th>@if($costs)<th>كلفته وسعره</th>@endif<th>بيع آخر {{ $days }} يوماً</th><th></th></tr></thead>
+                <thead><tr><th>الصنف</th>@if($costs)<th>تكلفته وسعره</th>@endif<th>بيع آخر {{ $days }} يوماً</th><th></th></tr></thead>
                 <tbody>
                 @foreach($rows as $row)
                     <tr data-menu="{{ $row['product_id'] }}">
@@ -74,7 +74,7 @@
                             @if($row['reason'])<div class="iv-muted">{{ $row['reason'] }}</div>@endif</td>
                         @if($costs)<td class="mn-cost">@foreach($row['costs'] as $line)
                             <div>@if($line['size']){{ $line['size'] }}: @endif
-                                @if($line['cost'] === null)<span class="iv-warn">كلفته ناقصة</span> <span class="iv-muted">بلا سعر: {{ implode('، ', array_slice($line['missing'], 0, 3)) }}{{ count($line['missing']) > 3 ? '…' : '' }}</span>
+                                @if($line['cost'] === null)<span class="iv-warn">تكلفته ناقصة</span> <span class="iv-muted">بلا سعر: {{ implode('، ', array_slice($line['missing'], 0, 3)) }}{{ count($line['missing']) > 3 ? '…' : '' }}</span>
                                 @else<span class="iv-num">₪{{ $fmt($line['cost']) }}</span> من <span class="iv-num">₪{{ $fmt($line['price']) }}</span>
                                     @if($line['share'] !== null)<b class="iv-num {{ $line['share'] > 40 ? 'iv-bad' : ($line['share'] > 33 ? 'iv-warn' : 'iv-good') }}">{{ $line['share'] }}%</b>@endif
                                 @endif</div>@endforeach</td>@endif

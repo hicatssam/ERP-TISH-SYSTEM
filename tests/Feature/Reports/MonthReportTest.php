@@ -58,7 +58,7 @@ class MonthReportTest extends TestCase
         // Six dishes at 4, and the fuel; the decoration of the place is beside it.
         $this->assertSame([21.0, 900.0, 20.0], [(float) $report['profit']['books']['net'], $report['setup'], $report['expenses']->sum('amount')]);
         $this->assertSame([24.0, 65.0, null], [$report['usage']['cost'], $report['usage']['known'], $report['estimate']]);
-        $this->assertSame(['الرواتب مش مسجّلة'], array_column($report['missing'], 'text'));
+        $this->assertSame(['الرواتب غير مسجّلة'], array_column($report['missing'], 'text'));
         $this->assertSame(65.0, $report['categories']->sum('amount'));
         $this->get(route('reports.month'))->assertSee('₪21')->assertSee('صافي الربح');
     }
@@ -106,11 +106,11 @@ class MonthReportTest extends TestCase
         $this->sale();
         $clerk = $this->person('موظف');
         $clerk->givePermissionTo(['reports.view', 'reports.export']);
-        $this->actingAs($clerk)->get(route('reports.month'))->assertOk()->assertSee('₪35')->assertDontSee('صافي الربح')->assertDontSee('كلفة المواد')->assertDontSee('المسجّل بالدفاتر');
+        $this->actingAs($clerk)->get(route('reports.month'))->assertOk()->assertSee('₪35')->assertDontSee('صافي الربح')->assertDontSee('تكلفة المواد')->assertDontSee('المسجّل في الدفاتر');
         foreach (['xlsx', 'pdf', 'print'] as $format) {
             $this->get(route('reports.native.export', ['report' => 'month', 'format' => $format]))->assertOk();
         }
-        $this->get(route('reports.native.export', ['report' => 'month', 'format' => 'print']))->assertDontSee('كلفة المواد')->assertDontSee('صافي الربح');
+        $this->get(route('reports.native.export', ['report' => 'month', 'format' => 'print']))->assertDontSee('تكلفة المواد')->assertDontSee('صافي الربح');
         $this->actingAs($this->admin)->get(route('reports.native.export', ['report' => 'month', 'format' => 'print']))->assertSee('صافي الربح');
         $this->actingAs($this->person('بلا صلاحية'))->get(route('reports.month'))->assertForbidden();
     }

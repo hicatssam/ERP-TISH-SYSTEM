@@ -105,6 +105,6 @@ class RoleDiscountLimitTest extends TestCase
         $page = fn () => $this->actingAs($this->admin->fresh())->get(route('roles.index'))->assertOk();
         $page()->assertSee('حد الخصم لكل دور')->assertSee("limits[{$this->role->id}][percentage]", false)->assertSee('value="20"', false);
         $this->role->givePermissionTo('restaurant_pos.discount.approve');
-        $page()->assertDontSee("limits[{$this->role->id}][percentage]", false)->assertSee('مفعّلة لهالدور');
+        $page()->assertDontSee("limits[{$this->role->id}][percentage]", false)->assertSee('مفعّلة لهذا الدور');
     }
 }

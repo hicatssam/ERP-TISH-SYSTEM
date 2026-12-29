@@ -981,7 +981,7 @@ window.CustomerMenu = (function () {
         saveCart();
         addedToast(mealEnglish
         ? 'Added to your basket. Enjoy!'
-        : 'تمت الإضافة للسلة، صحتين وعافية!');
+        : 'تمت الإضافة للسلة، بالهناء والشفاء!');
         return true;
     }
 

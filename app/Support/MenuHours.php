@@ -87,9 +87,9 @@ final class MenuHours
     {
         $english = CustomerMenuLanguage::isEnglish();
         // Open around the clock: there is no closing time worth telling.
-        if ($from->diffInHours($end) >= 24) return $english ? 'Open now' : 'فاتحين هلا';
+        if ($from->diffInHours($end) >= 24) return $english ? 'Open now' : 'مفتوح الآن';
 
-        return ($english ? 'Open now, until ' : 'فاتحين هلا لغاية ').self::clock($end);
+        return ($english ? 'Open now, until ' : 'مفتوح الآن حتى ').self::clock($end);
     }
 
     private static function closedText(CarbonImmutable $start, CarbonImmutable $from): string
@@ -97,11 +97,11 @@ final class MenuHours
         $english = CustomerMenuLanguage::isEnglish();
         $day = match ((int) $from->startOfDay()->diffInDays($start->startOfDay())) {
             0 => '',
-            1 => $english ? 'tomorrow ' : 'بكرا ',
+            1 => $english ? 'tomorrow ' : 'غدًا ',
             default => $english ? $start->format('l').' ' : self::DAYS[$start->isoWeekday()].' ',
         };
 
-        return $english ? 'Closed now, opens '.$day.'at '.self::clock($start) : 'مسكّرين هلا، بنفتح '.$day.'الساعة '.self::clock($start);
+        return $english ? 'Closed now, opens '.$day.'at '.self::clock($start) : 'مغلق الآن، نفتح '.$day.'الساعة '.self::clock($start);
     }
 
     private static function clock(CarbonImmutable $time): string

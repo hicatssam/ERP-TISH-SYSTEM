@@ -220,8 +220,8 @@ final class MealPushAdminController extends Controller
                 $body = $en
                     ? 'We are closed on Friday '.$closure->format('d/m').
                       '. See you Saturday!'
-                    : 'زبائن تش الغاليين، الجمعة '.$closure->format('d/m').
-                      ' عطلتنا الأسبوعية. بنستناكم السبت!';
+                    : 'زبائن تش الكرام، الجمعة '.$closure->format('d/m').
+                      ' عطلتنا الأسبوعية. ننتظركم يوم السبت!';
             } else {
                 $title = $en
                     ? 'TISH is closed today'
@@ -229,7 +229,7 @@ final class MealPushAdminController extends Controller
 
                 $body = $en
                     ? 'We are closed today. See you again soon!'
-                    : 'زبائننا الغاليين، بنعتذر عن استقبال طلباتكم اليوم. بنشوفكم قريبًا!';
+                    : 'زبائننا الكرام، نعتذر عن استقبال طلباتكم اليوم. نراكم قريبًا!';
             }
 
             $delivery = \Illuminate\Support\Facades\DB::table(

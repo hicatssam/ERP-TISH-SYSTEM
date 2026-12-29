@@ -192,7 +192,7 @@
 
     announce.addEventListener('click', () => {
         field('title_ar').value = ('جديد في تش: ' + product.selectedOptions[0].dataset.name).slice(0, 60);
-        field('body_ar').value = 'نزل على المنيو اليوم. كن أول من يجربه!';
+        field('body_ar').value = 'متوفر في المنيو من اليوم. كن أول من يجربه!';
         preview();
     });
 

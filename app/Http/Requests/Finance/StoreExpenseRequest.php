@@ -43,7 +43,7 @@ class StoreExpenseRequest extends FormRequest
             'expense_date.before_or_equal' => 'لا يمكن تسجيل مصروف بتاريخ مستقبلي.',
             'amount.required' => 'اكتب المبلغ.',
             'expense_category_id.required' => 'اختر نوع المصروف.',
-            'source.*' => 'اختر من وين اندفع المبلغ.',
+            'source.*' => 'اختر مصدر دفع المبلغ.',
         ];
     }
 
@@ -59,7 +59,7 @@ class StoreExpenseRequest extends FormRequest
             'drawer' => PaymentMethod::query()->active()->where('type', 'cash')->orderBy('sort_order')->orderBy('id')->first(),
         };
         if ($from !== 'owner' && ! $method) {
-            throw ValidationException::withMessages(['source' => 'اختر من وين اندفع المبلغ.']);
+            throw ValidationException::withMessages(['source' => 'اختر مصدر دفع المبلغ.']);
         }
 
         return [

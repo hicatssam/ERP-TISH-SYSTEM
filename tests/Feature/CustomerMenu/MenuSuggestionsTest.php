@@ -91,7 +91,7 @@ class MenuSuggestionsTest extends TestCase
         // A section that was not on the form keeps its own default.
         $this->assertSame($this->names('hot', 'cold'), array_keys($this->offered('breakfast')));
 
-        $this->actingAs($this->admin)->get(route('products.addons.index'))->assertOk()->assertSee('شو بينعرض مع كل صنف؟')->assertSee('1 مختلف');
+        $this->actingAs($this->admin)->get(route('products.addons.index'))->assertOk()->assertSee('ما الذي يُعرض مع كل صنف؟')->assertSee('1 مختلف');
         // Nothing ticked at all is a choice too, and it is not replaced by the default.
         $this->save(['sections' => [$this->sections['burger']->id => ['']]])->assertSessionHasNoErrors();
         $this->assertSame([], $this->offered('burger'));

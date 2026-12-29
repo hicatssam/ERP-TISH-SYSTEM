@@ -20,7 +20,7 @@ class CustomerMenuBranchEntryTest extends TestCase
             ->assertRedirect(route('customer-menu.show', ['location' => $a->code, 'branch_selected' => 1]));
 
         $this->get(route('customer-menu.index', ['choose' => 1]))->assertOk()
-            ->assertSee('من أي فرع بدك تطلب؟')->assertSee($a->name)->assertSee($b->name)
+            ->assertSee('من أي فرع تريد أن تطلب؟')->assertSee($a->name)->assertSee($b->name)
             ->assertSee('شارع النصر')->assertDontSee('فرع متوقف')->assertDontSee('مصنع')
             ->assertSee(route('customer-menu.show', ['location' => $b->code, 'branch_selected' => 1]), false);
     }

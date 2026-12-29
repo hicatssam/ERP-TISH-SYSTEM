@@ -143,7 +143,7 @@ class ProfitabilityController extends Controller
             metadata: $data,
         );
 
-        return back()->with('success', 'تم تسجيل كلفة ₪'.number_format($amount, 2)." لـ {$orders->count()} طلب بالدفاتر.");
+        return back()->with('success', 'تم تسجيل تكلفة ₪'.number_format($amount, 2)." لـ {$orders->count()} طلب في الدفاتر.");
     }
 
     private function locationIds(Request $request)

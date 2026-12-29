@@ -34,11 +34,11 @@ class AssistantReadService
     public function suggestions(User $user): array
     {
         return collect([
-            ['low_stock', 'شو المنتجات اللي قربت تخلص؟'],
+            ['low_stock', 'ما المنتجات التي قاربت على النفاد؟'],
             ['sales_compare', 'مبيعات اليوم مقارنة بالأمس'],
             ['transfers', 'كم حوالة تنتظر التحقق؟'],
             ['payroll', 'ما صافي دورة الرواتب الأخيرة؟'],
-            ['priorities', 'هل عندنا مشاكل تحتاج تدخل الآن؟'],
+            ['priorities', 'هل توجد مشكلات تحتاج إلى تدخل الآن؟'],
         ])->filter(fn (array $row) => $this->allowed($user, $row[0]))
             ->map(fn (array $row) => $row[1])->values()->all();
     }

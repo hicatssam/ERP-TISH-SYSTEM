@@ -156,7 +156,7 @@ class EveryReportAgreesTest extends TestCase
         // Moving a payment to its right method gives nothing back to the customer.
         $fifth = ['date_from' => '2026-12-05', 'date_to' => '2026-12-05'];
         $this->assertSame(['المقبوض ₪' => 65.0, 'المرتجع للزبائن ₪' => 0.0, 'الصافي ₪' => 65.0], $this->summary('payments', $fifth));
-        $this->assertContains('نُقلت لطريقة دفع ثانية', array_column($this->rows('payments', $fifth), 5));
+        $this->assertContains('نُقلت إلى طريقة دفع أخرى', array_column($this->rows('payments', $fifth), 5));
         foreach (['xlsx', 'pdf'] as $format) {
             foreach (['payments', 'collections', 'payment-method-sales', 'product-sales'] as $type) {
                 $this->get(route('reports.export.'.$format, ['type' => $type] + self::DECEMBER))->assertOk();
@@ -213,11 +213,11 @@ class EveryReportAgreesTest extends TestCase
         $this->at('2026-12-31 23:00');
         // 35 sold and 3 more, less 12 for the dishes, 5 of gas and 100 of salary.
         $page = $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()
-            ->assertSee('نفس رقم قائمة الدخل')->assertSee('79.00')->assertDontSee('المبيعات المسجّلة بالدفاتر');
+            ->assertSee('نفس رقم قائمة الدخل')->assertSee('79.00')->assertDontSee('المبيعات المسجّلة في الدفاتر');
         $books = $page->viewData('summary')['books'];
         $this->assertSame([38.0, 12.0, 105.0, -79.0], [(float) $books['revenue'], $books['cost'], $books['other'], (float) $books['net']]);
         $statement = $this->get(route('accounting.books.statements', ['from' => '2026-12-01', 'to' => '2026-12-31']))->assertOk()
-            ->assertDontSee('بلا كلفة مسجّلة')->viewData('report');
+            ->assertDontSee('بلا تكلفة مسجّلة')->viewData('report');
         $this->assertSame(-7900, $statement['income']['net']);
 
         // Whoever may not read the books sees the same profit, without what salaries cost.
@@ -229,14 +229,14 @@ class EveryReportAgreesTest extends TestCase
 
         // A sale the books do not know is said, not hidden.
         DB::table('invoices')->update(['total_amount' => 40]);
-        $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()->assertSee('مبيعات الفواتير أكثر من المبيعات المسجّلة بالدفاتر بـ ₪5.00');
+        $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()->assertSee('مبيعات الفواتير أكثر من المبيعات المسجّلة في الدفاتر بـ ₪5.00');
 
         // A dish without a cost makes the profit look better than it is, and both pages say so.
         OrderItem::query()->orderBy('id')->first()->update(['cost_snapshotted_at' => null]);
         $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()
-            ->assertSee('غير معروف، الكلفة ناقصة')->assertDontSee('79.00')->assertDontSee('نفس رقم قائمة الدخل');
+            ->assertSee('غير معروف، التكلفة ناقصة')->assertDontSee('79.00')->assertDontSee('نفس رقم قائمة الدخل');
         $this->get(route('accounting.books.statements', ['from' => '2026-12-01', 'to' => '2026-12-31']))->assertOk()
-            ->assertSee('بلا كلفة مسجّلة')->assertSee('غير معروف، الكلفة ناقصة')->assertDontSee('صافي نتيجة الفترة');
+            ->assertSee('بلا تكلفة مسجّلة')->assertSee('غير معروف، التكلفة ناقصة')->assertDontSee('صافي نتيجة الفترة');
     }
 
     private function costInBooks(): float
@@ -254,7 +254,7 @@ class EveryReportAgreesTest extends TestCase
         $this->assertSame(8.0, $this->costInBooks());
 
         $page = $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()
-            ->assertSee('غير معروف، الكلفة ناقصة')->assertDontSee('غير مسجّلة بالدفاتر');
+            ->assertSee('غير معروف، التكلفة ناقصة')->assertDontSee('غير مسجّلة في الدفاتر');
         // The statement takes no coming day, so the link stops at today.
         $page->assertSee(route('accounting.books.statements', ['from' => '2026-12-01', 'to' => '2026-12-10']));
         $this->assertSame([8.0, 8.0], [(float) $page->viewData('summary')['cogs'], (float) $page->viewData('summary')['books']['cost']]);
@@ -279,7 +279,7 @@ class EveryReportAgreesTest extends TestCase
         DB::table('accounting_journal_lines')->whereIn('accounting_journal_id', (clone $journals)->pluck('id'))->delete();
         $journals->delete();                                                // as orders were left before
         $this->at('2026-12-20 12:00');
-        $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()->assertSee('₪24.00 معروفة، لكنها غير مسجّلة بالدفاتر');
+        $this->actingAs($this->admin)->get(route('costing.profitability', self::DECEMBER))->assertOk()->assertSee('₪24.00 معروفة، لكنها غير مسجّلة في الدفاتر');
 
         $viewer = $this->person('محاسب الأصناف');
         $viewer->givePermissionTo(Permission::findOrCreate('costing.view', 'web'));
@@ -290,7 +290,7 @@ class EveryReportAgreesTest extends TestCase
         $this->post(route('costing.post-costs'), self::DECEMBER)->assertRedirect();
         $this->assertSame(24.0, $this->costInBooks());
         $this->assertSame(['2026-12-10'], DB::table('accounting_journals')->where('source_type', 'order_costs')->pluck('entry_date')->map(fn ($day) => substr($day, 0, 10))->unique()->values()->all());
-        $this->get(route('costing.profitability', self::DECEMBER))->assertOk()->assertDontSee('غير مسجّلة بالدفاتر')->assertSee('نفس رقم قائمة الدخل');
+        $this->get(route('costing.profitability', self::DECEMBER))->assertOk()->assertDontSee('غير مسجّلة في الدفاتر')->assertSee('نفس رقم قائمة الدخل');
     }
 
     #[Test]

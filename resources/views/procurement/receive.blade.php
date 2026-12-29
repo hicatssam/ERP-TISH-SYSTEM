@@ -42,7 +42,7 @@
 @include('inventory.partials.ui')
 <div class="page-header">
     <h1 class="page-heading">استلام بضاعة من مورد</h1>
-    <p class="page-subheading">اكتب ما وصل كما في فاتورة المورد. بحفظة واحدة تدخل الكمية إلى المخزون وتُسجَّل الفاتورة.</p>
+    <p class="page-subheading">اكتب ما وصل كما في فاتورة المورد. عند الحفظ تدخل الكمية إلى المخزون وتُسجَّل الفاتورة.</p>
 </div>
 @if($errors->any())
     <div class="alert alert-error" role="alert" style="margin-bottom:1rem">
@@ -144,7 +144,7 @@
     }));
     const after = (input) => {
         const came = Number(input.value);
-        input.closest('.ds-row').querySelector('.ds-after').textContent = came > 0 ? `يصير ${Number((Number(input.dataset.came) + came).toFixed(3))}` : '';
+        input.closest('.ds-row').querySelector('.ds-after').textContent = came > 0 ? `يصبح ${Number((Number(input.dataset.came) + came).toFixed(3))}` : '';
     };
     form.querySelectorAll('[data-came]').forEach((input) => { after(input); input.addEventListener('input', () => after(input)); });
     form.addEventListener('submit', () => {

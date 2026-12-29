@@ -84,7 +84,7 @@ final class PosShiftService
             throw ValidationException::withMessages(['expense_category_id' => 'اختر نوع المصروف.']);
         }
         if (! $session) {
-            throw ValidationException::withMessages(['amount' => 'افتح ورديتك أولًا حتى ينخصم المصروف من درجك.']);
+            throw ValidationException::withMessages(['amount' => 'افتح ورديتك أولًا حتى يُخصم المصروف من درجك.']);
         }
         $expense = $this->expenses->record([
             'location_id' => $location->id,
@@ -97,7 +97,7 @@ final class PosShiftService
             'request_key' => $data['request_key'],
         ], $user);
 
-        return $expense->statusValue() === 'posted' ? 'تم تسجيل المصروف وخصمه من درجك.' : 'تم خصمه من درجك، ووصل المدير للموافقة.';
+        return $expense->statusValue() === 'posted' ? 'تم تسجيل المصروف وخصمه من درجك.' : 'تم خصمه من درجك، وأُرسل إلى المدير للموافقة.';
     }
 
     /** Unpaid invoices of the branch, whoever sold them. Sales on a customer's account are not waiting for a shift. */

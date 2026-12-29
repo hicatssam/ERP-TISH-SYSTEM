@@ -31,7 +31,7 @@
 @include('inventory.partials.ui', ['ivLocationId' => $location->id])
 <div class="iv">
     <div class="iv-head">
-        <div><h1>استهلاك المواد</h1><p>كم المفروض انصرف من كل مادة حسب المبيعات والوصفات، وكم انخصم فعلًا، وشو طلع بالجرد.</p></div>
+        <div><h1>استهلاك المواد</h1><p>الكمية المتوقع استهلاكها من كل مادة حسب المبيعات والوصفات، والكمية المخصومة فعلًا، ونتيجة الجرد.</p></div>
         <form class="iv-row iv-noprint" method="GET">
             @if($locations->count() > 1)<select class="form-select us-date" name="location_id" aria-label="الموقع">
                 @foreach($locations as $option)<option value="{{ $option->id }}" @selected($option->id === $location->id)>{{ $option->name }}</option>@endforeach
@@ -45,17 +45,17 @@
     @if($costs)
     <div class="iv-stats">
         <div class="iv-stat"><span>مبيعات الأصناف</span><strong class="iv-num">{{ $money($revenue) }}</strong></div>
-        <div class="iv-stat"><span>كلفتها حسب الوصفات</span><strong class="iv-num">{{ $money($cost) }}</strong><span>للأصناف المعروفة كلفتها فقط</span></div>
-        <div class="iv-stat"><span>الكلفة معروفة لـ</span><strong class="iv-num {{ $percent >= 100 ? 'iv-good' : 'iv-warn' }}">{{ $percent }}%</strong><span>من المبيعات</span></div>
+        <div class="iv-stat"><span>تكلفتها حسب الوصفات</span><strong class="iv-num">{{ $money($cost) }}</strong><span>للأصناف المعروفة تكلفتها فقط</span></div>
+        <div class="iv-stat"><span>التكلفة معروفة لـ</span><strong class="iv-num {{ $percent >= 100 ? 'iv-good' : 'iv-warn' }}">{{ $percent }}%</strong><span>من المبيعات</span></div>
         <div class="iv-stat"><span>حصة المواد من البيع</span><strong class="iv-num">{{ $known > 0 ? round($cost / $known * 100).'%' : '—' }}</strong><span>للمعروف فقط</span></div>
     </div>
     @if($unpriced->isNotEmpty() || $noRecipe->isNotEmpty())
-    <section class="iv-panel us-panel"><h2>شو ناقص لتنعرف الكلفة كاملة</h2>
+    <section class="iv-panel us-panel"><h2>ما ينقص لمعرفة التكلفة كاملة</h2>
         @foreach($unpriced->take(8) as $row)
-            <div class="us-row"><span><a href="{{ route('inventory.item', ['product' => $row['product_id'], 'location_id' => $location->id]) }}">{{ $row['name'] }}</a><small>بلا سعر شراء</small></span><span class="iv-muted">بأصناف انباعت بـ <b class="iv-num">{{ $money($row['revenue']) }}</b></span></div>
+            <div class="us-row"><span><a href="{{ route('inventory.item', ['product' => $row['product_id'], 'location_id' => $location->id]) }}">{{ $row['name'] }}</a><small>بلا سعر شراء</small></span><span class="iv-muted">في أصناف مباعة بقيمة <b class="iv-num">{{ $money($row['revenue']) }}</b></span></div>
         @endforeach
         @foreach($noRecipe->take(8) as $row)
-            <div class="us-row"><span><a href="{{ route('inventory.menu', ['location_id' => $location->id]) }}">{{ $row['name'] }}</a><small>{{ $row['problem'] }}</small></span><span class="iv-muted">انباع بـ <b class="iv-num">{{ $money($row['revenue']) }}</b></span></div>
+            <div class="us-row"><span><a href="{{ route('inventory.menu', ['location_id' => $location->id]) }}">{{ $row['name'] }}</a><small>{{ $row['problem'] }}</small></span><span class="iv-muted">بيع بقيمة <b class="iv-num">{{ $money($row['revenue']) }}</b></span></div>
         @endforeach
     </section>
     @endif
@@ -65,21 +65,21 @@
         @if($materials->isEmpty())<div class="iv-empty"><strong>لا توجد مبيعات بوصفات في هذه الأيام</strong></div>
         @else
         <table class="iv-table us-table">
-            <thead><tr><th>المادة</th><th>حسب الوصفات</th><th>انخصم بالنظام</th><th>هدر مسجّل</th><th>فرق الجرد</th>@if($costs)<th>الكلفة</th>@endif</tr></thead>
+            <thead><tr><th>المادة</th><th>حسب الوصفات</th><th>المخصوم في النظام</th><th>هدر مسجّل</th><th>فرق الجرد</th>@if($costs)<th>التكلفة</th>@endif</tr></thead>
             <tbody>@foreach($materials as $row)
                 @php $missing = round($row['expected'] - $row['deducted'], 3); $count = $counted[$row['product_id']] ?? null; @endphp
                 <tr>
                     <td><a href="{{ route('inventory.item', ['product' => $row['product_id'], 'location_id' => $location->id]) }}" style="color:inherit;font-weight:700;text-decoration:none">{{ $row['name'] }}</a></td>
                     <td data-label="حسب الوصفات">{{ $qty($row['expected'], $row['unit']) }}</td>
-                    <td data-label="انخصم">{{ $qty($row['deducted'], $row['unit']) }}@if($missing > 0.001)<div class="iv-muted iv-warn">{{ $qty($missing, $row['unit']) }} ما انخصمت</div>@endif</td>
+                    <td data-label="المخصوم">{{ $qty($row['deducted'], $row['unit']) }}@if($missing > 0.001)<div class="iv-muted iv-warn">{{ $qty($missing, $row['unit']) }} لم تُخصم</div>@endif</td>
                     <td data-label="هدر">{{ $row['wasted'] > 0 ? $qty($row['wasted'], $row['unit']) : '—' }}</td>
                     <td data-label="الجرد">@if($count)<span class="{{ $count['quantity'] < 0 ? 'iv-bad' : 'iv-good' }}">{{ $count['quantity'] < 0 ? 'ناقص' : 'زائد' }} {{ $qty(abs($count['quantity']), $row['unit']) }}</span>@else<span class="iv-muted">بدون فرق</span>@endif</td>
-                    @if($costs)<td data-label="الكلفة">{{ $row['cost'] === null ? 'بلا سعر' : $money($row['cost']) }}</td>@endif
+                    @if($costs)<td data-label="التكلفة">{{ $row['cost'] === null ? 'بلا سعر' : $money($row['cost']) }}</td>@endif
                 </tr>
             @endforeach</tbody>
         </table>
         @endif
     </section>
-    <p class="iv-muted">«ما انخصمت» يعني انباعت أصناف قبل ما تجهز وصفتها. هالصفحة للعرض فقط، وما بتغيّر الرصيد.</p>
+    <p class="iv-muted">«لم تُخصم» تعني أن أصنافًا بيعت قبل تجهيز وصفتها. هذه الصفحة للعرض فقط، ولا تغيّر الرصيد.</p>
 </div>
 @endsection

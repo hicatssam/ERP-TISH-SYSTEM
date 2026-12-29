@@ -40,9 +40,9 @@ class StaffDoorController extends Controller
         ActivityLogger::log($request->user()->id, 'staff_door.'.$action, 'auth', 'system_settings');
 
         return redirect()->route('settings.staff-door')->with('success', match ($action) {
-            'on' => 'اشتغلت الحماية. احفظ رابط الموظفين في مكان آمن.',
-            'off' => 'توقفت الحماية، وصفحة الدخول مفتوحة للجميع.',
-            'renew' => 'صار في رابط جديد، والقديم توقف.',
+            'on' => 'تم تفعيل الحماية. احفظ رابط الموظفين في مكان آمن.',
+            'off' => 'تم إيقاف الحماية، وصفحة الدخول مفتوحة للجميع.',
+            'renew' => 'تم إنشاء رابط جديد، وتوقف الرابط القديم.',
         });
     }
 }

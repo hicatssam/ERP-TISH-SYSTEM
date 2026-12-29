@@ -39,13 +39,13 @@ class MonthReportService
         $books = $report['profit']['books'];
 
         return array_values(array_filter([
-            $books === null ? ['text' => 'العملة الأساسية بالدفاتر تحتاج ضبط', 'route' => 'costing.profitability'] : null,
-            $usage['known'] < $usage['revenue'] ? ['text' => 'كلفة أصناف انباعت بـ ₪'.SmartNumber::format($usage['revenue'] - $usage['known'], 2).' مش معروفة: ناقصها وصفة أو سعر مادة', 'route' => 'inventory.usage'] : null,
+            $books === null ? ['text' => 'العملة الأساسية في الدفاتر تحتاج إلى ضبط', 'route' => 'costing.profitability'] : null,
+            $usage['known'] < $usage['revenue'] ? ['text' => 'تكلفة أصناف مباعة بقيمة ₪'.SmartNumber::format($usage['revenue'] - $usage['known'], 2).' غير معروفة: تنقصها وصفة أو سعر مادة', 'route' => 'inventory.usage'] : null,
             $usage['known'] >= $usage['revenue'] && $report['profit']['missing_cost_items'] > 0
-                ? ['text' => number_format($report['profit']['missing_cost_items']).' سطر بيع انباع قبل ما تجهز وصفته أو سعره', 'route' => 'inventory.usage'] : null,
-            $report['unposted'] >= 0.01 ? ['text' => 'كلفة ₪'.SmartNumber::format($report['unposted'], 2).' معروفة ومش مسجّلة بالدفاتر', 'route' => 'costing.profitability'] : null,
-            $report['expenses']->isEmpty() ? ['text' => 'ما في ولا مصروف مسجّل: إيجار، كهرباء، محروقات', 'route' => 'costing.expenses.index'] : null,
-            $report['salaries'] ? null : ['text' => 'الرواتب مش مسجّلة', 'route' => 'payroll.index'],
+                ? ['text' => number_format($report['profit']['missing_cost_items']).' سطر بيع سُجّل قبل تجهيز وصفته أو سعره', 'route' => 'inventory.usage'] : null,
+            $report['unposted'] >= 0.01 ? ['text' => 'تكلفة ₪'.SmartNumber::format($report['unposted'], 2).' معروفة وغير مسجّلة في الدفاتر', 'route' => 'costing.profitability'] : null,
+            $report['expenses']->isEmpty() ? ['text' => 'لا يوجد أي مصروف مسجّل: إيجار، كهرباء، محروقات', 'route' => 'costing.expenses.index'] : null,
+            $report['salaries'] ? null : ['text' => 'الرواتب غير مسجّلة', 'route' => 'payroll.index'],
         ]));
     }
 

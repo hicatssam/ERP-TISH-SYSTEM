@@ -461,7 +461,7 @@ final class TishCentralAddonLinksController extends Controller
         $known = \App\Models\Category::query()->whereKey(array_keys($categories))->pluck('id')->flip();
         MenuSuggestions::save(['categories' => array_intersect_key($categories, $known->all()) + MenuSuggestions::rules()['categories'], 'products' => $products]);
 
-        return redirect()->to(route('products.addons.index').'#menu-sections')->with('menu_sections_status', 'تم الحفظ. صار المنيو يعرض هذه الأقسام مع الأصناف.');
+        return redirect()->to(route('products.addons.index').'#menu-sections')->with('menu_sections_status', 'تم الحفظ. أصبح المنيو يعرض هذه الأقسام مع الأصناف.');
     }
 
     public function store(Request $request)

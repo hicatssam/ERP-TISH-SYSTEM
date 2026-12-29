@@ -135,7 +135,7 @@ class MenuDeductionTest extends TestCase
         $this->assertSame('as_is', $this->row($water)['state']);
         foreach ([[$none, 'لا توجد له وصفة'], [$draft, 'وصفته مكتوبة، وتنتظر الاعتماد'], [$bare, 'وصفته بلا مكوّنات'],
             [$archived, 'وصفته مؤرشفة'], [$deleted, 'وصفته محذوفة'], [$yield, 'ناتج الوصفة غير صحيح'],
-            [$gone, 'في وصفته مادة موقوفة: Old cheese'], [$wrong, 'وصفته جاهزة، لكنه مضبوط على البيع من رصيده']] as [$dish, $reason]) {
+            [$gone, 'توجد في وصفته مادة موقوفة: Old cheese'], [$wrong, 'وصفته جاهزة، لكنه مضبوط على البيع من رصيده']] as [$dish, $reason]) {
             $row = $this->row($dish);
             $this->assertSame(['fix', $reason], [$row['state'], $row['reason']], $dish->display_name_ar);
         }

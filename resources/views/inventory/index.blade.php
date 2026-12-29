@@ -46,7 +46,7 @@
     $chips = [
         'all' => ['الكل', $summary['total']], 'buy' => ['يحتاج شراء', $summary['buy']], 'out' => ['نفد', $summary['out']],
         'low' => ['قارب على النفاد', $summary['low']], 'available' => ['متوفر', $summary['available']],
-        'dearer' => ['غلي سعرها', $summary['dearer']], 'unknown_cost' => ['بلا تكلفة', $summary['unknown_cost']], 'negative' => ['بالسالب', $summary['negative']],
+        'dearer' => ['ارتفع سعرها', $summary['dearer']], 'unknown_cost' => ['بلا تكلفة', $summary['unknown_cost']], 'negative' => ['رصيد سالب', $summary['negative']],
         'expired' => ['منتهي الصلاحية', $summary['expired']], 'undated' => ['بلا تاريخ صلاحية', $summary['undated']],
         'mismatch' => ['الدفعات لا تطابق', $summary['mismatch']], 'missing' => ['لم يدخل بعد', $summary['missing']],
     ];

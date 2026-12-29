@@ -104,7 +104,7 @@
                 <label class="mb-field">نص الشارة<input type="text" name="badge_text" id="mbBadgeText" maxlength="30" placeholder="خصم 30%"></label>
             </div>
 
-            <label class="mb-field">الوصف<input type="text" name="subtitle" id="mbSubtitle" maxlength="200" placeholder="على أول طلب إلك اليوم"></label>
+            <label class="mb-field">الوصف<input type="text" name="subtitle" id="mbSubtitle" maxlength="200" placeholder="على أول طلب لك اليوم"></label>
             <div style="padding:12px 14px;margin-bottom:14px;background:var(--mb-bg);border:1px solid var(--mb-border);border-radius:12px">
                 <strong style="display:block;font-size:.87rem;margin-bottom:8px">ترجمة الإعلان للإنجليزية (اختياري)</strong>
                 <small style="display:block;margin-bottom:10px;color:var(--mb-muted);font-size:.75rem">

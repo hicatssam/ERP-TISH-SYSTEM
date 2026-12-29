@@ -118,7 +118,7 @@ class DaySummaryService
             $day['waste']->isNotEmpty() ? 'هدر وتلف: '.$money($sum('waste')) : null,
             $short >= 0.01 ? 'نقص الجرد: '.$money($short) : null,
             abs($drawer) >= 0.01 ? ($drawer < 0 ? 'نقص الصندوق: ' : 'زيادة الصندوق: ').$money(abs($drawer)) : null,
-            $day['dearer']->isNotEmpty() ? 'غلي سعرها: '.$day['dearer']->pluck('name')->take(3)->implode('، ') : null,
+            $day['dearer']->isNotEmpty() ? 'ارتفع سعرها: '.$day['dearer']->pluck('name')->take(3)->implode('، ') : null,
             $toBuy->isNotEmpty() ? "مواد للشراء: {$toBuy->count()}" : null,
         ]);
 

@@ -106,8 +106,8 @@ class PreparedMaterialTest extends TestCase
         $before = [$this->stock(), DB::table('stock_movements')->count()];
         $response = $this->made(30)->assertSessionHasErrors('quantity');    // 24 of mayonnaise of 20, 3.3 of spice of 2
         $message = $response->getSession()->get('errors')->first('quantity');
-        $this->assertStringContainsString('مايونيز: بدها 24 والموجود 20', $message);
-        $this->assertStringContainsString('بهار: بدها 3.3 والموجود 2', $message);
+        $this->assertStringContainsString('مايونيز: المطلوب 24 والموجود 20', $message);
+        $this->assertStringContainsString('بهار: المطلوب 3.3 والموجود 2', $message);
         $this->assertSame([$before, 0], [[$this->stock(), DB::table('stock_movements')->count()], ProductionOrder::query()->count()]);
         // The press that failed may be pressed again once the quantity is right.
         $this->made(5)->assertSessionHasNoErrors();
@@ -129,7 +129,7 @@ class PreparedMaterialTest extends TestCase
         LocationProduct::query()->updateOrCreate(['location_id' => $this->branch->id, 'product_id' => $this->sauce->id], ['minimum_stock_level' => 1, 'is_available' => true]);
         $this->actingAs($this->admin)->get(route('inventory.shopping'))->assertOk()->assertViewHas('rows', fn ($rows): bool => $rows->contains('product_id', $this->sauce->id));
         $this->mix();
-        $page = $this->get(route('inventory.shopping'))->assertOk()->assertSee('للتحضير عندكم');
+        $page = $this->get(route('inventory.shopping'))->assertOk()->assertSee('للتحضير داخل المطعم');
         $this->assertSame([false, [$this->sauce->id]], [$page->viewData('rows')->contains('product_id', $this->sauce->id), $page->viewData('toMake')->pluck('product_id')->all()]);
 
         // The mayonnaise that only goes into the sauce is used too, so it is bought in time.

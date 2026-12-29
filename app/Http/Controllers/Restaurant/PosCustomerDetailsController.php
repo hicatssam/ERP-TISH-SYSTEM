@@ -42,7 +42,7 @@ final class PosCustomerDetailsController extends Controller
             'address' => ['nullable', 'string', 'max:500'],
         ], [
             'name.required' => 'اكتب اسم العميل.',
-            'phone.unique' => 'رقم الجوال مسجّل لعميل ثاني في نفس الفرع.',
+            'phone.unique' => 'رقم الجوال مسجّل لعميل آخر في الفرع نفسه.',
         ]);
 
         DB::transaction(function () use ($request, $customer, $data): void {

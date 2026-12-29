@@ -19,6 +19,7 @@ final class CustomerMenuCopy
     public static function homeSubtitle(): string
     {
         return self::localized('customer_menu_subtitle', 'customer_menu_subtitle_en', '', [
+            'ماذا ترغب أن تأكل اليوم؟' => 'What would you like today?',
             'شو بتحب تأكل اليوم؟' => 'What would you like today?',
             'برجر وفرايز ومشروبات… على ذوقك' => 'Burgers, fries and drinks, your way',
             'اختر طلبك وسنجهزه لك' => "Choose your order and we'll prepare it for you",

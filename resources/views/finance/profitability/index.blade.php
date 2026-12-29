@@ -5,7 +5,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-heading">الربحية والتكلفة</h1>
-        <p class="page-subheading">ربح الفترة ومن وين إجا، وربح كل صنف.</p>
+        <p class="page-subheading">ربح الفترة ومصادره، وربح كل صنف.</p>
     </div>
     <div class="page-header-actions">
         @can('expenses.view')
@@ -66,21 +66,21 @@
 @endif
 @if($books && abs($books['gap']) >= 0.01)
     <div class="alert alert-warning" style="margin-bottom:1rem">
-        مبيعات الفواتير {{ $books['gap'] > 0 ? 'أكثر' : 'أقل' }} من المبيعات المسجّلة بالدفاتر بـ ₪{{ number_format(abs($books['gap']),2) }}، والربح محسوب من الدفاتر.
+        مبيعات الفواتير {{ $books['gap'] > 0 ? 'أكثر' : 'أقل' }} من المبيعات المسجّلة في الدفاتر بـ ₪{{ number_format(abs($books['gap']),2) }}، والربح محسوب من الدفاتر.
         السبب مبيعات لم تُسجّل فيها، أو فواتير أُلغيت أو تعدّلت بعد نهاية فترتها.
     </div>
 @endif
 
 @if($unpostedCost >= 0.01)
     <div class="alert alert-warning" style="margin-bottom:1rem">
-        كلفة أصناف مباعة بقيمة ₪{{ number_format($unpostedCost,2) }} معروفة، لكنها غير مسجّلة بالدفاتر.
+        تكلفة أصناف مباعة بقيمة ₪{{ number_format($unpostedCost,2) }} معروفة، لكنها غير مسجّلة في الدفاتر.
         @can('costing.backfill')
             <form method="POST" action="{{ route('costing.post-costs') }}" style="margin-top:.5rem">
                 @csrf
                 @if($locationId)<input type="hidden" name="location_id" value="{{ $locationId }}">@endif
                 <input type="hidden" name="date_from" value="{{ $from }}">
                 <input type="hidden" name="date_to" value="{{ $to }}">
-                <button class="btn btn-outline btn-sm">تسجيلها بالدفاتر</button>
+                <button class="btn btn-outline btn-sm">تسجيلها في الدفاتر</button>
             </form>
         @endcan
     </div>
@@ -88,7 +88,7 @@
 
 <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:1rem">
     <div class="stat-card"><div class="stat-info"><div class="stat-label">المبيعات</div><div class="stat-value">₪{{ number_format($summary['net_sales'],2) }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">كلفة الأصناف المباعة</div><div class="stat-value">₪{{ number_format($summary['cogs'],2) }}</div><div class="stat-label">الكلفة معروفة لـ {{ number_format($summary['cost_coverage_percent'],1) }}% من المبيعات</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">تكلفة الأصناف المباعة</div><div class="stat-value">₪{{ number_format($summary['cogs'],2) }}</div><div class="stat-label">التكلفة معروفة لـ {{ number_format($summary['cost_coverage_percent'],1) }}% من المبيعات</div></div></div>
     <div class="stat-card"><div class="stat-info"><div class="stat-label">ربح الأصناف قبل المصروفات</div><div class="stat-value">₪{{ number_format($summary['gross_profit_costed'],2) }}</div><div class="stat-label">هامش {{ number_format($summary['gross_margin_costed'],1) }}%{{ $summary['is_cost_complete'] ? '' : ' للمعروف فقط' }}</div></div></div>
     @if($books)
         <div class="stat-card"><div class="stat-info">
@@ -99,7 +99,7 @@
             @else
                 <div class="stat-label">صافي الربح</div>
                 <div class="stat-value">غير معروف</div>
-                <div class="stat-label">الكلفة ناقصة</div>
+                <div class="stat-label">التكلفة ناقصة</div>
             @endif
         </div></div>
     @endif
@@ -107,7 +107,7 @@
 
 @if($books)
     <div class="card" style="margin-bottom:1rem">
-        <div class="card-header"><span class="card-title">{{ $summary['is_profit_reliable'] ? 'كيف انحسب صافي الربح' : 'المسجّل بالدفاتر حتى الآن' }}</span>
+        <div class="card-header"><span class="card-title">{{ $summary['is_profit_reliable'] ? 'كيف حُسب صافي الربح' : 'المسجّل في الدفاتر حتى الآن' }}</span>
             @can('accounting.reports.view')<a class="btn btn-ghost btn-sm" href="{{ route('accounting.books.statements', array_filter(['location_id' => $locationId, 'from' => min($from, \App\Support\BusinessTime::today()), 'to' => min($to, \App\Support\BusinessTime::today())])) }}">قائمة الدخل</a>@endcan
         </div>
         <div class="table-wrap" style="border:0;border-radius:0">
@@ -118,7 +118,7 @@
                 @if($summary['is_profit_reliable'])
                     <tr><th>{{ $books['net'] < 0 ? 'الخسارة' : 'صافي الربح' }}</th><th dir="ltr" style="text-align:left">₪{{ number_format(abs($books['net']),2) }}</th></tr>
                 @else
-                    <tr><th>صافي الربح</th><th style="text-align:left">غير معروف، الكلفة ناقصة</th></tr>
+                    <tr><th>صافي الربح</th><th style="text-align:left">غير معروف، التكلفة ناقصة</th></tr>
                 @endif
             </tbody></table>
         </div>
@@ -317,7 +317,7 @@
     <div class="card-header"><span class="card-title">الربحية حسب الموقع</span></div>
     <div class="table-wrap" style="border:0;border-radius:0">
         <table class="data-table">
-            <thead><tr><th>الموقع</th><th>المبيعات</th><th>كلفة الأصناف</th><th>المصروفات والرواتب والهدر</th><th>صافي الربح</th><th>الكلفة المعروفة</th></tr></thead>
+            <thead><tr><th>الموقع</th><th>المبيعات</th><th>تكلفة الأصناف</th><th>المصروفات والرواتب والهدر</th><th>صافي الربح</th><th>التكلفة المعروفة</th></tr></thead>
             <tbody>
             @foreach($locationBreakdown as $row)
                 <tr>

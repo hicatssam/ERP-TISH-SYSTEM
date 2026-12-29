@@ -10,11 +10,11 @@
 <div class="page-header">
     <div>
         <h1 class="page-heading">{{ $setup ? 'تأسيس المشروع' : 'المصروفات' }}</h1>
-        <p class="page-subheading">{{ $setup ? 'كل اللي اندفع لتجهيز المطعم. ما بينخصم من ربح أي شهر.' : 'محروقات وكهرباء وإيجار وغيرها، وبتدخل بحساب الربح لحالها.' }}</p>
+        <p class="page-subheading">{{ $setup ? 'كل ما دُفع لتجهيز المطعم. لا يُخصم من ربح أي شهر.' : 'محروقات وكهرباء وإيجار وغيرها، وتدخل في حساب الربح تلقائيًا.' }}</p>
     </div>
     <div class="page-header-actions">
         @can('expense_categories.manage')
-            <a class="btn btn-ghost btn-sm" href="{{ route('costing.expense-categories.index') }}">أنواع المصاريف</a>
+            <a class="btn btn-ghost btn-sm" href="{{ route('costing.expense-categories.index') }}">أنواع المصروفات</a>
         @endcan
         @can('expenses.create')
             <button type="button" class="btn btn-gold" data-open-dialog="expense-create-dialog">+ مصروف جديد</button>
@@ -37,7 +37,7 @@
 @endcan
 
 <nav aria-label="نوع القائمة" style="display:flex;gap:.5rem;margin-bottom:1rem">
-    <a class="btn {{ $setup ? 'btn-outline' : 'btn-gold' }}" href="{{ $kindUrl(null) }}" @if(! $setup) aria-current="page" @endif>مصاريف الشهر</a>
+    <a class="btn {{ $setup ? 'btn-outline' : 'btn-gold' }}" href="{{ $kindUrl(null) }}" @if(! $setup) aria-current="page" @endif>مصروفات الشهر</a>
     <a class="btn {{ $setup ? 'btn-gold' : 'btn-outline' }}" href="{{ $kindUrl('setup') }}" @if($setup) aria-current="page" @endif>تأسيس المشروع</a>
 </nav>
 
@@ -104,8 +104,8 @@
 @include('reports.partials.native-actions', ['nativeReport' => 'expenses'])
 
 <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:1rem">
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">{{ $setup ? 'مجموع التأسيس' : 'مجموع المصاريف' }}</div><div class="stat-value">{{ $money($total) }}</div></div></div>
-    <div class="stat-card"><div class="stat-info"><div class="stat-label">منها من جيب صاحب المشروع</div><div class="stat-value">{{ $money($owner) }}</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">{{ $setup ? 'مجموع التأسيس' : 'مجموع المصروفات' }}</div><div class="stat-value">{{ $money($total) }}</div></div></div>
+    <div class="stat-card"><div class="stat-info"><div class="stat-label">منها بتمويل صاحب المشروع</div><div class="stat-value">{{ $money($owner) }}</div></div></div>
 </div>
 
 @if($kinds->isNotEmpty())
@@ -126,7 +126,7 @@
     <div class="card-header"><span class="card-title">التفصيل</span><span>{{ number_format($expenses->total()) }} سجل</span></div>
     <div class="table-wrap" style="border:0;border-radius:0">
         <table class="data-table">
-            <thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>الملاحظة</th><th>من وين اندفع</th><th>سجّله</th><th>الحالة</th><th></th></tr></thead>
+            <thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>الملاحظة</th><th>مصدر الدفع</th><th>سجّله</th><th>الحالة</th><th></th></tr></thead>
             <tbody>
             @forelse($expenses as $expense)
                 <tr>
@@ -140,7 +140,7 @@
                     <td><a class="btn btn-ghost btn-sm" href="{{ route('costing.expenses.show', $expense) }}">فتح</a></td>
                 </tr>
             @empty
-                <tr><td colspan="8"><div class="empty-state"><h3>{{ $setup ? 'ما تسجّل إشي للتأسيس لسا' : 'ما في مصاريف بهذه الأيام' }}</h3></div></td></tr>
+                <tr><td colspan="8"><div class="empty-state"><h3>{{ $setup ? 'لم يُسجَّل شيء للتأسيس بعد' : 'لا توجد مصروفات في هذه الأيام' }}</h3></div></td></tr>
             @endforelse
             </tbody>
         </table>

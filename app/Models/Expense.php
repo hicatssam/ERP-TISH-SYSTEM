@@ -91,7 +91,7 @@ class Expense extends Model
     public function paidFrom(): string
     {
         return match (true) {
-            $this->paid_by_owner => 'من جيب صاحب المشروع',
+            $this->paid_by_owner => 'من مال صاحب المشروع',
             $this->cash_session_id !== null => 'درج '.($this->cashSession?->employee?->full_name ?? 'الكاشير'),
             default => $this->paymentMethod?->name_ar ?: ($this->paymentMethod?->name ?? 'غير محددة'),
         };

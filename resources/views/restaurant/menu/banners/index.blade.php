@@ -498,7 +498,7 @@
     </div>
 
     @can('settings.manage')
-        <p class="alert alert-info">إعلانات المنيو صارت كلها بشاشة وحدة: <a href="{{ route('banners.index') }}" style="text-decoration:underline">إعلانات المنيو الإلكتروني</a>. الإعلانات المفعّلة هون بتضل ظاهرة للزبون كمان.</p>
+        <p class="alert alert-info">أصبحت إعلانات المنيو كلها في شاشة واحدة: <a href="{{ route('banners.index') }}" style="text-decoration:underline">إعلانات المنيو الإلكتروني</a>. الإعلانات المفعّلة هنا تبقى ظاهرة للزبون أيضًا.</p>
     @endcan
     <div class="menu-banner-list">
         @forelse($banners as $banner)

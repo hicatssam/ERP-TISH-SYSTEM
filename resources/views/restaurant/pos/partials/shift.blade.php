@@ -15,7 +15,7 @@
         <header><h2 id="rbSpendTitle">مصروف من الدرج</h2><button type="button" data-spend-close aria-label="إغلاق">×</button></header>
         <p data-spend-text role="status" aria-live="polite"></p>
         <label><span>المبلغ</span><input type="number" name="amount" inputmode="decimal" min="0.01" step="0.01" autocomplete="off"></label>
-        <label><span>على شو؟</span><select name="expense_category_id"><option value="">اختر</option>
+        <label><span>نوع المصروف</span><select name="expense_category_id"><option value="">اختر</option>
             @foreach($spends as $kind)<option value="{{ $kind->id }}">{{ $kind->name }}</option>@endforeach
         </select></label>
         <label><span>ملاحظة (اختياري)</span><input type="text" name="description" maxlength="500" autocomplete="off"></label>
@@ -147,7 +147,7 @@
         const ends = state.working;
         dialog.querySelector('h2').textContent = ends ? 'تسجيل انصراف' : 'تسجيل حضور';
         $('text').textContent = ends
-            ? `بدأ دوامك ${state.since}.${unpaid.count ? ' الفواتير غير المدفوعة تنتقل للكاشير التالي.' : ''}${state.spent > 0 ? ` طلع من درجك مصاريف ${money(state.spent)}، وهي محسوبة.` : ''}`
+            ? `بدأ دوامك ${state.since}.${unpaid.count ? ' الفواتير غير المدفوعة تنتقل للكاشير التالي.' : ''}${state.spent > 0 ? ` خرجت من درجك مصروفات بقيمة ${money(state.spent)}، وهي محسوبة.` : ''}`
             : 'يُسجَّل وقت حضورك الآن وتبدأ ورديتك.';
         const asks = ends ? state.asks_closing : state.asks_opening;
         $('cash').hidden = !asks;
@@ -188,7 +188,7 @@
             $('text').textContent = '';
             const lines = [...data.messages];
             if (data.closed) {
-                if (data.closed.expenses > 0) lines.push(`مصاريف من الدرج ${money(data.closed.expenses)}`);
+                if (data.closed.expenses > 0) lines.push(`مصروفات من الدرج ${money(data.closed.expenses)}`);
                 lines.push(`المتوقع ${money(data.closed.expected)} — الموجود ${money(data.closed.actual)}`);
                 if (Math.abs(data.closed.variance) > 0.004)
                     lines.push(`${data.closed.variance > 0 ? 'زيادة' : 'عجز'} ${money(Math.abs(data.closed.variance))}`);
@@ -235,7 +235,7 @@
         spendForm.reset();
         key = newKey();
         say('');
-        spend.querySelector('[data-spend-text]').textContent = 'بينخصم من ورديتك، وبيوصل المدير.';
+        spend.querySelector('[data-spend-text]').textContent = 'يُخصم من ورديتك، ويُرسل إلى المدير.';
         spend.showModal();
         field('amount').focus();
     });
@@ -243,7 +243,7 @@
         event.preventDefault();
         if (busy) return;
         if (!(Number(field('amount').value) > 0)) { say('اكتب المبلغ.'); field('amount').focus(); return; }
-        if (!field('expense_category_id').value) { say('اختر على شو المصروف.'); field('expense_category_id').focus(); return; }
+        if (!field('expense_category_id').value) { say('اختر نوع المصروف.'); field('expense_category_id').focus(); return; }
         const send = spend.querySelector('[data-spend-submit]');
         busy = send.disabled = true;
         say('');
@@ -252,7 +252,7 @@
                 description: field('description').value, request_key: key});
             spendForm.reset();
             key = newKey();
-            spend.querySelector('[data-spend-text]').textContent = `${data.message} مجموع مصاريف ورديتك ${money(state.spent)}.`;
+            spend.querySelector('[data-spend-text]').textContent = `${data.message} مجموع مصروفات ورديتك ${money(state.spent)}.`;
         } catch (error) {
             say(error.message);
         } finally {

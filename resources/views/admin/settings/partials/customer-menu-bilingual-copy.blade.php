@@ -93,6 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const fallback = {
         'أهلاً بك': 'Welcome',
         'اطلب مباشرة': 'Order directly',
+        'ماذا ترغب أن تأكل اليوم؟': 'What would you like today?',
         'شو بتحب تأكل اليوم؟': 'What would you like today?',
         'اختر طلبك وسنجهزه لك': "Choose your order and we'll prepare it for you",
     };

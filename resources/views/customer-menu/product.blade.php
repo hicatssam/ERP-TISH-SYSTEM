@@ -155,7 +155,7 @@
    <div class="tish-addons-heading">
     <span class="tish-addons-eyebrow"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'MAKE IT A MEAL' : 'كمّل وجبتك' }}</span>
     <h2 id="tishCompleteTitle">{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Complete your order' : 'كمّل طلبك!' }}</h2>
-    <p>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Goes well with it.' : 'أصناف بتلبق مع اختيارك.' }}</p>
+    <p>{{ \App\Support\CustomerMenuLanguage::isEnglish() ? 'Goes well with it.' : 'أصناف تناسب اختيارك.' }}</p>
    </div>
    <?php foreach ($addOnGroups as $addOnGroup): ?>
     <?php

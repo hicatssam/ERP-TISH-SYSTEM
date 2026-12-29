@@ -8,7 +8,7 @@
         ['procurement.receive', 'استلام بضاعة', \App\Http\Controllers\Procurement\QuickReceiptController::allows($ivUser)],
         ['inventory.entry', 'الجرد', $ivUser->can('inventory.count')],
         ['inventory.prepared', 'التحضير', \App\Http\Controllers\Inventory\PreparedMaterialController::allows($ivUser)],
-        ['inventory.menu', 'خصم المنيو وكلفته', \App\Http\Controllers\Inventory\MenuDeductionController::allows($ivUser)],
+        ['inventory.menu', 'خصم المنيو وتكلفته', \App\Http\Controllers\Inventory\MenuDeductionController::allows($ivUser)],
         ['inventory.usage', 'استهلاك المواد', \App\Http\Controllers\Inventory\MenuDeductionController::allows($ivUser)],
         ['inventory.movements', 'الحركات', $ivUser->can('inventory.view')],
         ['inventory.expiry.index', 'الصلاحية', $ivUser->can('inventory.view')],

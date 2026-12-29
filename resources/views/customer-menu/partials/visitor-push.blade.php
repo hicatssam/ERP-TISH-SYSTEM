@@ -6,7 +6,7 @@
     <span class="tvp-bell">🔔</span>
     <span class="tvp-ring tvp-ring-right">))</span>
 </div>
-    <h2 id="tvpTitle">خليك قريب من تش!</h2>
+    <h2 id="tvpTitle">ابقَ على تواصل مع تش!</h2>
     <p id="tvpDescription"></p>
     <button type="button" id="tvpEnable"></button>
     <button type="button" id="tvpOffers" hidden></button>

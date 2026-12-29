@@ -176,7 +176,7 @@ class MenuDeductionService
         return match (true) {
             $items->isEmpty() => 'وصفته بلا مكوّنات',
             (float) $recipe->yield_quantity <= 0 => 'ناتج الوصفة غير صحيح',
-            $gone !== null => 'في وصفته مادة موقوفة: '.($gone->ingredient?->name_ar ?: $gone->ingredient?->name ?: 'محذوفة'),
+            $gone !== null => 'توجد في وصفته مادة موقوفة: '.($gone->ingredient?->name_ar ?: $gone->ingredient?->name ?: 'محذوفة'),
             default => 'كميات وصفته صفر',
         };
     }

@@ -48,26 +48,26 @@ class MenuHoursTest extends TestCase
         $this->save()->assertSessionHasNoErrors();
         // 2026-12-24 is a Thursday.
         foreach ([
-            '2026-12-24 09:59' => 'مسكّرين هلا، بنفتح الساعة 10 ص',
-            '2026-12-24 10:00' => 'فاتحين هلا لغاية 2 ص',
-            '2026-12-25 01:59' => 'فاتحين هلا لغاية 2 ص',
-            '2026-12-25 02:00' => 'مسكّرين هلا، بنفتح بكرا الساعة 10 ص',
-            '2026-12-26 03:00' => 'مسكّرين هلا، بنفتح الساعة 10 ص',
+            '2026-12-24 09:59' => 'مغلق الآن، نفتح الساعة 10 ص',
+            '2026-12-24 10:00' => 'مفتوح الآن حتى 2 ص',
+            '2026-12-25 01:59' => 'مفتوح الآن حتى 2 ص',
+            '2026-12-25 02:00' => 'مغلق الآن، نفتح غدًا الساعة 10 ص',
+            '2026-12-26 03:00' => 'مغلق الآن، نفتح الساعة 10 ص',
         ] as $time => $text) {
             $this->assertSame($text, $this->textAt($time), $time);
         }
         $this->at('2026-12-25 01:00');
         $status = MenuHours::status($this->branch->id);
-        $this->assertSame([3600000, 'مسكّرين هلا، بنفتح بكرا الساعة 10 ص'], [$status['change_ms'], $status['after']]);
+        $this->assertSame([3600000, 'مغلق الآن، نفتح غدًا الساعة 10 ص'], [$status['change_ms'], $status['after']]);
 
         // One day a week: the day is named.
         $closed = ['start' => '10:00', 'end' => '22:30'];
         $this->save([1 => $closed + ['open' => '1']] + array_fill_keys([2, 3, 4, 5, 6, 7], $closed));
-        $this->assertSame('مسكّرين هلا، بنفتح الاثنين الساعة 10 ص', $this->textAt('2026-12-24 12:00'));
-        $this->assertSame('فاتحين هلا لغاية 10:30 م', $this->textAt('2026-12-28 12:00'));
+        $this->assertSame('مغلق الآن، نفتح الاثنين الساعة 10 ص', $this->textAt('2026-12-24 12:00'));
+        $this->assertSame('مفتوح الآن حتى 10:30 م', $this->textAt('2026-12-28 12:00'));
         // Around the clock has no closing time.
         $this->save(array_fill_keys(range(1, 7), ['open' => '1', 'start' => '00:00', 'end' => '00:00']));
-        $this->assertSame('فاتحين هلا', $this->textAt('2026-12-24 12:00'));
+        $this->assertSame('مفتوح الآن', $this->textAt('2026-12-24 12:00'));
     }
 
     public function test_the_menu_says_it_and_the_basket_only_when_closed(): void
@@ -75,7 +75,7 @@ class MenuHoursTest extends TestCase
         $this->save();
         auth()->logout();
         $this->at('2026-12-24 12:00');
-        foreach (['show', 'products'] as $page) $this->get(route('customer-menu.'.$page, $this->branch->code))->assertSee('فاتحين هلا لغاية 2 ص');
+        foreach (['show', 'products'] as $page) $this->get(route('customer-menu.'.$page, $this->branch->code))->assertSee('مفتوح الآن حتى 2 ص');
         $this->get(route('customer-menu.show', [$this->branch->code, 'lang' => 'en']))->assertSee('Open now, until 2 AM');
         foreach (['cart', 'checkout'] as $page) {
             $this->at('2026-12-24 12:00');

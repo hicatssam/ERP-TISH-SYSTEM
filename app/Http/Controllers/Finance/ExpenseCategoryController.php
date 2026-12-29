@@ -69,7 +69,7 @@ class ExpenseCategoryController extends Controller
         $account = fn (string $type): string => in_array($type, ['setup', 'payroll'], true) ? $type : 'expense';
         if ($account($data['classification']) !== $account((string) $expenseCategory->classification?->value)) {
             if ($expenseCategory->expenses()->withTrashed()->whereIn('status', ['posted', 'void'])->exists()) {
-                throw ValidationException::withMessages(['classification' => 'على هذا النوع مصاريف مسجّلة. أضف نوعًا جديدًا بدل نقله.']);
+                throw ValidationException::withMessages(['classification' => 'توجد مصروفات مسجّلة على هذا النوع. أضف نوعًا جديدًا بدلًا من نقله.']);
             }
             $data['accounting_account_id'] = null;
         }

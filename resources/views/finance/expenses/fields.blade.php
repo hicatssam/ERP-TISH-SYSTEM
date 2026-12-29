@@ -16,17 +16,17 @@
     <div class="form-group"><label class="form-label" for="expense-amount">المبلغ ₪ *</label><input id="expense-amount" class="form-input" type="number" inputmode="decimal" step="0.01" min="0.01" name="amount" required autofocus value="{{ old('amount',$expense->amount) }}"></div>
     <div class="form-group"><label class="form-label" for="expense-kind">نوع المصروف *</label><select id="expense-kind" class="form-input" name="expense_category_id" required>
         <option value="">اختر النوع</option>
-        @foreach(['مصاريف الشهر' => $monthKinds, 'تأسيس المشروع' => $setupKinds] as $group => $kinds)
+        @foreach(['مصروفات الشهر' => $monthKinds, 'تأسيس المشروع' => $setupKinds] as $group => $kinds)
             @if($kinds->isNotEmpty())<optgroup label="{{ $group }}">
                 @foreach($kinds as $category)<option value="{{ $category->id }}" @selected((int)old('expense_category_id',$expense->expense_category_id) === (int)$category->id)>{{ $category->name }}</option>@endforeach
             </optgroup>@endif
         @endforeach
-    </select><small>التأسيس ما بينخصم من ربح الشهر.</small></div>
-    <div class="form-group"><label class="form-label" for="expense-source">من وين اندفع؟ *</label><select id="expense-source" class="form-input" name="source" required>
+    </select><small>لا تُخصم تكاليف التأسيس من ربح الشهر.</small></div>
+    <div class="form-group"><label class="form-label" for="expense-source">مصدر الدفع *</label><select id="expense-source" class="form-input" name="source" required>
         <option value="">اختر</option>
-        @foreach($drawers as $drawer)<option value="drawer:{{ $drawer->id }}" @selected($source === 'drawer:'.$drawer->id)>درج {{ $drawer->employee?->full_name ?? 'الكاشير' }} (ينخصم من ورديته){{ $locations->count() > 1 ? ' — '.$drawer->location?->name : '' }}</option>@endforeach
+        @foreach($drawers as $drawer)<option value="drawer:{{ $drawer->id }}" @selected($source === 'drawer:'.$drawer->id)>درج {{ $drawer->employee?->full_name ?? 'الكاشير' }} (يُخصم من ورديته){{ $locations->count() > 1 ? ' — '.$drawer->location?->name : '' }}</option>@endforeach
         @foreach($paymentMethods as $method)<option value="method:{{ $method->id }}" @selected($source === 'method:'.$method->id)>{{ $method->name_ar ?: $method->name }}{{ $method->type === 'cash' ? ' من خزينة الفرع' : '' }}</option>@endforeach
-        <option value="owner" @selected($source === 'owner')>من جيب صاحب المشروع</option>
+        <option value="owner" @selected($source === 'owner')>من مال صاحب المشروع</option>
     </select></div>
     <div class="form-group"><label class="form-label" for="expense-date">التاريخ *</label><input id="expense-date" class="form-input" type="date" name="expense_date" max="{{ \App\Support\BusinessTime::today() }}" required value="{{ old('expense_date',$expense->expense_date?->toDateString() ?? \App\Support\BusinessTime::today()) }}"></div>
     <div class="form-group"><label class="form-label" for="expense-note">ملاحظة</label><input id="expense-note" class="form-input" name="description" maxlength="3000" value="{{ old('description',$expense->description) }}" placeholder="مثلًا: سولار للمولد"></div>

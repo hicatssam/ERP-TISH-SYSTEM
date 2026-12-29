@@ -70,7 +70,7 @@ class PreparedMaterialController extends Controller
     {
         abort_unless(self::allows($request->user()), 403);
         $data = $request->validate(['product_id' => ['required', 'integer'], 'quantity' => ['required', 'numeric', 'min:0.001', 'max:9999'], 'token' => ['required', 'string', 'max:64']],
-            ['quantity.*' => 'اكتب كم حضّرتم.']);
+            ['quantity.*' => 'اكتب الكمية التي تم تحضيرها.']);
         $location = $this->location($request);
         $recipe = self::recipes()->with(['product', 'items.ingredient'])->where('product_id', $data['product_id'])->firstOrFail();
         $quantity = round((float) $data['quantity'], 3);
@@ -88,8 +88,8 @@ class PreparedMaterialController extends Controller
             throw $error;
         }
 
-        return to_route('inventory.prepared', ['location_id' => $location->id])->with('success', 'انضاف '.SmartNumber::format($quantity, 3).' '.StockUnit::label($recipe->product->unit)
-            .' «'.($recipe->product->name_ar ?: $recipe->product->name).'» للمخزون، وانخصمت موادها.');
+        return to_route('inventory.prepared', ['location_id' => $location->id])->with('success', 'أُضيف '.SmartNumber::format($quantity, 3).' '.StockUnit::label($recipe->product->unit)
+            .' «'.($recipe->product->name_ar ?: $recipe->product->name).'» إلى المخزون، وخُصمت موادها.');
     }
 
     public function edit(Request $request, Product $product, DishRecipeService $dishes): View
@@ -109,7 +109,7 @@ class PreparedMaterialController extends Controller
     {
         $location = $this->authorizeRecipe($request, $product);
         $data = $request->validate(['yield' => ['required', 'numeric', 'min:0.001', 'max:9999']] + DishRecipeService::rules(),
-            ['yield.*' => 'اكتب كم بتطلع الخلطة.'] + DishRecipeService::messages());
+            ['yield.*' => 'اكتب الكمية الناتجة عن الخلطة.'] + DishRecipeService::messages());
         DB::transaction(fn () => $recipes->approve($recipes->create(['product_id' => $product->id, 'name' => $product->name_ar ?: $product->name,
             'yield_quantity' => $data['yield'], 'items' => array_values($data['items'])], $request->user()), $request->user()));
 
@@ -133,10 +133,10 @@ class PreparedMaterialController extends Controller
             $name = $item->ingredient?->name_ar ?: $item->ingredient?->name;
 
             return $need <= 0 ? "{$name}: الكمية أصغر من أن تُخصم" : ($need > $free
-                ? "{$name}: بدها ".SmartNumber::format($need, 3).' والموجود '.SmartNumber::format($free, 3).' '.StockUnit::label($item->ingredient?->unit) : null);
+                ? "{$name}: المطلوب ".SmartNumber::format($need, 3).' والموجود '.SmartNumber::format($free, 3).' '.StockUnit::label($item->ingredient?->unit) : null);
         })->filter();
         if ($short->isNotEmpty()) {
-            throw ValidationException::withMessages(['quantity' => 'ما تسجّل شي. '.$short->implode('، ').'. عدّ المادة أو استلمها بالنظام أولاً.']);
+            throw ValidationException::withMessages(['quantity' => 'لم يُسجَّل شيء. '.$short->implode('، ').'. عدّ المادة أو استلمها بالنظام أولاً.']);
         }
     }
 

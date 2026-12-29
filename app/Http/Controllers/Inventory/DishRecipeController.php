@@ -48,7 +48,7 @@ class DishRecipeController extends Controller
         $still = $dishes->save($menuItem, isset($data['size']) ? (int) $data['size'] : null, array_values($data['items']), $request->user());
 
         $left = $menu->rows($menuItem->location()->firstOrFail())->filter(fn (array $row): bool => $row['state'] === MenuDeductionService::FIX && ! $row['can_switch'] && $row['id'] !== $menuItem->id);
-        $message = "تم حفظ وصفة «{$menuItem->displayName()}»، ومن الآن تُخصم موادها.".($left->isNotEmpty() ? " باقي {$left->count()} صنف بلا وصفة." : ' كل أصناف المنيو جاهزة.');
+        $message = "تم حفظ وصفة «{$menuItem->displayName()}»، ومن الآن تُخصم موادها.".($left->isNotEmpty() ? " بقي {$left->count()} صنف بلا وصفة." : ' كل أصناف المنيو جاهزة.');
 
         return ($request->boolean('next') && $left->isNotEmpty() ? to_route('inventory.menu.recipe', $left->first()['id']) : to_route('inventory.menu', ['location_id' => $menuItem->location_id]))
             ->with('success', $message)->with('warning', $still);

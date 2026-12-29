@@ -174,7 +174,7 @@ class DailyCashReconciliationController extends Controller
             $opening = $prior?->actual_closing ?? $data['opening_balance'];
             $live = $this->cash->forDay((int) $data['location_id'], $data['date']);
             if ($live['waiting_expenses']) {
-                throw ValidationException::withMessages(['cash' => 'في مصروف طلع من الدرج وينتظر موافقة المدير. وافق عليه من صفحة المصروفات ثم أقفل اليوم.']);
+                throw ValidationException::withMessages(['cash' => 'يوجد مصروف خرج من الدرج وينتظر موافقة المدير. وافق عليه من صفحة المصروفات ثم أقفل اليوم.']);
             }
             if ($live['unclassified_expenses'] || $live['foreign_cash_supplier_payments']
                 || $live['unclassified_cash_payroll'] || $live['foreign_cash_payroll']) {
@@ -220,7 +220,7 @@ class DailyCashReconciliationController extends Controller
             Location::query()->whereKey($reconciliation->location_id)->lockForUpdate()->firstOrFail();
             $locked = DailyCashReconciliation::query()->lockForUpdate()->findOrFail($reconciliation->id);
             if ($date !== \App\Support\BusinessTime::today()) {
-                throw ValidationException::withMessages(['date' => 'إعادة الفتح ممكنة ليوم اليوم فقط. صحّح الأيام السابقة بحركة موثقة في يوم لاحق.']);
+                throw ValidationException::withMessages(['date' => 'إعادة الفتح ممكنة لليوم الحالي فقط. صحّح الأيام السابقة بحركة موثقة في يوم لاحق.']);
             }
             $old = $locked->attributesToArray();
             $locked->delete();
@@ -235,7 +235,7 @@ class DailyCashReconciliationController extends Controller
         );
 
         return redirect()->route('daily-cash.index', ['location_id' => $reconciliation->location_id, 'date' => $date])
-            ->with('success', 'رجع صندوق اليوم مفتوحًا، والبيع النقدي شغّال.');
+            ->with('success', 'أُعيد فتح صندوق اليوم، والبيع النقدي متاح.');
     }
 
     /** Closing today stops cash sales until midnight, so it waits for the cashiers to finish. */
@@ -249,7 +249,7 @@ class DailyCashReconciliationController extends Controller
         if ($open->isNotEmpty()) {
             $names = $open->map(fn (CashSession $session) => $session->employee?->full_name)->filter()->unique()->implode('، ');
             throw ValidationException::withMessages([
-                'date' => 'في وردية كاشير مفتوحة'.($names !== '' ? " ({$names})" : '').'. أغلق الوردية أولًا، لأن إقفال اليوم يوقف البيع النقدي حتى منتصف الليل.',
+                'date' => 'توجد وردية كاشير مفتوحة'.($names !== '' ? " ({$names})" : '').'. أغلق الوردية أولًا، لأن إقفال اليوم يوقف البيع النقدي حتى منتصف الليل.',
             ]);
         }
     }

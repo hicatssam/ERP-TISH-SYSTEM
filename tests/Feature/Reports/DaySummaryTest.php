@@ -296,13 +296,13 @@ class DaySummaryTest extends TestCase
         $this->assertSame([['لحم', -1.0, 'كغ', -5.0], ['خبز', 2.0, 'قطعة', 4.0]],
             $day['counts']['differences']->map(fn (array $row): array => array_values(array_replace(['title' => 0, 'quantity' => 0, 'unit' => 0, 'amount' => 0], $row)))->all());
         $this->assertSame([2, 3, 2], [$day['counts']['done'], $day['counts']['asked'], $day['counts']['counted']]);
-        $this->assertSame([['زيت', 'صار ₪45 للكغ بدل ₪40، أغلى 12.5%', 'أبو خالد']], $day['dearer']->map(fn (array $row): array => array_values($row))->all());
+        $this->assertSame([['زيت', 'أصبح ₪45 للكغ بدل ₪40، أغلى 12.5%', 'أبو خالد']], $day['dearer']->map(fn (array $row): array => array_values($row))->all());
         // Its links open the same movements.
         $page = fn (string $group) => $this->get(route('inventory.movements', ['group' => $group, 'date_from' => '2026-12-24', 'date_to' => '2026-12-24',
             'location_id' => $this->branch->id]))->assertOk();
         $page('waste')->assertSee('لحم');
         $notice = app(DaySummaryService::class)->notice($this->branch->id, '2026-12-24');
-        $this->assertStringContainsString('هدر وتلف: ₪10. نقص الجرد: ₪5. غلي سعرها: زيت.', $notice['message']);
+        $this->assertStringContainsString('هدر وتلف: ₪10. نقص الجرد: ₪5. ارتفع سعرها: زيت.', $notice['message']);
 
         $meat->delete();
         $this->assertSame('لحم', $this->day()['waste'][0]['title']);

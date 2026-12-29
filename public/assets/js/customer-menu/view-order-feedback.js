@@ -49,7 +49,7 @@
             if (!response.ok) throw new Error(String(response.status));
             sent = true;
             form.hidden = true;
-            message.textContent = say(rating > 3 ? 'شكرًا! رأيك وصل للمدير.' : 'آسفين إنه ما كان مضبوط. رأيك وصل للمدير وراح نصلّحه.');
+            message.textContent = say(rating > 3 ? 'شكرًا! وصل رأيك إلى المدير.' : 'نعتذر عمّا حدث. وصل رأيك إلى المدير وسنعمل على إصلاحه.');
         } catch (error) {
             message.textContent = say('تعذر إرسال التقييم. جرّب مرة ثانية.');
             button.disabled = false;

@@ -828,7 +828,7 @@ class ReportController extends Controller
                 break;
 
             case 'cash-sessions':
-                $columns = ['الفرع', 'الموظف', 'الرصيد الافتتاحي', 'المستلم', 'الفعلي', 'الفرق', 'الحالة', 'التاريخ', 'المرتجع', 'المصروف', 'المفروض بالدرج', 'وقت الإغلاق'];
+                $columns = ['الفرع', 'الموظف', 'الرصيد الافتتاحي', 'المستلم', 'الفعلي', 'الفرق', 'الحالة', 'التاريخ', 'المرتجع', 'المصروف', 'المتوقع في الدرج', 'وقت الإغلاق'];
                 $query   = CashSession::with(['location', 'employee'])
                     ->whereIn('location_id', $locationIds)
                     ->where('created_at', '>=', $utcStart)->where('created_at', '<', $end)
@@ -1353,7 +1353,7 @@ class ReportController extends Controller
                 match ($row->kind) {
                     'refund' => 'مرتجع للزبون',
                     'correction' => 'فرق تصحيح المبلغ',
-                    'moved' => 'نُقلت لطريقة دفع ثانية',
+                    'moved' => 'نُقلت إلى طريقة دفع أخرى',
                     default => $this->paymentStatusLabel($row->status),
                 },
                 ArabicDate::date(CarbonImmutable::parse($row->moved_at, config('app.timezone')), false),

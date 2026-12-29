@@ -11,7 +11,7 @@
         </h1>
 
         <p class="page-subheading">
-            إدارة البنرات الإعلانية اللي بتظهر بأعلى صفحة المنيو (حسب الفرع أو لكل الفروع)
+            إدارة الإعلانات التي تظهر أعلى صفحة المنيو (حسب الفرع أو لكل الفروع)
         </p>
     </div>
 
@@ -33,7 +33,7 @@
 @endunless
 
 @if($otherBanners)
-<p class="alert alert-info" style="margin-bottom:1rem">في كمان {{ $otherBanners }} إعلان مفعّل من الشاشة القديمة، <a href="{{ route('restaurant.menu.banners.index') }}" style="text-decoration:underline">افتحها من هون</a>.</p>
+<p class="alert alert-info" style="margin-bottom:1rem">يوجد أيضًا {{ $otherBanners }} إعلان مفعّل من الشاشة القديمة، <a href="{{ route('restaurant.menu.banners.index') }}" style="text-decoration:underline">افتحها من هنا</a>.</p>
 @endif
 
 @if(session('success'))
@@ -44,7 +44,7 @@
 
 @if($errors->any())
     <div class="alert alert-danger" style="margin-bottom:1rem">
-        <strong>فيه أخطاء لازم تنتبه لها:</strong>
+        <strong>توجد أخطاء تحتاج إلى مراجعة:</strong>
         <ul style="margin:0.4rem 0 0;padding-inline-start:1.2rem">
             @foreach($errors->all() as $error)
                 <li>{{ $error }}</li>

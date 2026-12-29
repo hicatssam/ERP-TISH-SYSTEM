@@ -80,7 +80,7 @@
     function render(){
         document.getElementById('tishMealPushTitle')
             .textContent=t(
-                'خليك قريب من تش!',
+                'ابقَ على تواصل مع تش!',
                 'Stay close to TISH!'
             );
 
@@ -237,7 +237,7 @@
                 try{localStorage.setItem(key,'yes');}catch(_){}
 
                 message.textContent=t(
-                    'تم الاشتراك بنجاح! بنستناك على الفطور والغدا.',
+                    'تم الاشتراك بنجاح! ننتظرك على الفطور والغداء.',
                     'Subscribed successfully!'
                 );
             }

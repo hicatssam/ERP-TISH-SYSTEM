@@ -87,7 +87,7 @@ class NewMenuItemTest extends TestCase
         $this->press(['do' => 'hide'])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertFalse($this->menu()['Fresh']);
         $this->assertTrue($item->fresh()->isNew());
-        $this->actingAs($this->admin)->get(route('restaurant.menu.index'))->assertOk()->assertSee('متوقفة')->assertSee('شغّل القسم');
+        $this->actingAs($this->admin)->get(route('restaurant.menu.index'))->assertOk()->assertSee('متوقفة')->assertSee('تشغيل القسم');
 
         $this->press(['do' => 'show']);
         $this->assertTrue($this->menu()['Fresh']);

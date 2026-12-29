@@ -32,10 +32,10 @@ final class MenuSeasonController extends Controller
             'look' => ['required', Rule::in(array_keys(MenuSeason::LOOKS))], 'on' => ['required', 'boolean'],
             'from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
             'ar' => ['nullable', 'string', 'max:50'], 'en' => ['nullable', 'string', 'max:50'], 'falling' => ['nullable', 'boolean'], 'lights' => ['nullable', 'boolean'],
-        ], ['to.after_or_equal' => 'آخر يوم لازم يكون بعد أول يوم.'], ['ar' => 'جملة الترحيب', 'en' => 'جملة الترحيب بالإنجليزي']);
+        ], ['to.after_or_equal' => 'يجب أن يكون آخر يوم بعد أول يوم.'], ['ar' => 'جملة الترحيب', 'en' => 'جملة الترحيب بالإنجليزي']);
         // A look left on by mistake would never bring the menu back.
         if (strtotime($data['to']) - strtotime($data['from']) > 60 * 86400) {
-            return back()->withInput()->withErrors(['to' => 'المدة أطول من 60 يوم. اختر آخر يوم أقرب.']);
+            return back()->withInput()->withErrors(['to' => 'المدة أطول من 60 يومًا. اختر آخر يوم أقرب.']);
         }
         $season = ['on' => (bool) $data['on'], 'falling' => (bool) ($data['falling'] ?? false), 'lights' => (bool) ($data['lights'] ?? false),
             // Left empty on purpose: the menu says nothing.
@@ -45,10 +45,10 @@ final class MenuSeasonController extends Controller
         $label = MenuSeason::LOOKS[$data['look']]['label'];
 
         return redirect()->route('restaurant.menu.season.index')->with('success', match (MenuSeason::state($season)) {
-            'live' => 'تصميم '.$label.' ظاهر للزبائن هلا، وبيرجع الأصلي لحاله بعد '.$data['to'].'.',
-            'waiting' => 'محفوظ. تصميم '.$label.' بيبدأ لحاله يوم '.$data['from'].' وبيخلص بعد '.$data['to'].'.',
-            'over' => 'محفوظ، بس التاريخ انتهى فما رح يظهر. غيّر آخر يوم.',
-            default => 'توقف تصميم '.$label.'، ورجع المنيو الأصلي.',
+            'live' => 'تصميم '.$label.' ظاهر للزبائن الآن، ويعود التصميم الأصلي تلقائيًا بعد '.$data['to'].'.',
+            'waiting' => 'تم الحفظ. تصميم '.$label.' يبدأ تلقائيًا يوم '.$data['from'].' وينتهي بعد '.$data['to'].'.',
+            'over' => 'تم الحفظ، لكن التاريخ انتهى فلن يظهر التصميم. غيّر آخر يوم.',
+            default => 'توقف تصميم '.$label.'، وعاد المنيو الأصلي.',
         });
     }
 
@@ -57,6 +57,6 @@ final class MenuSeasonController extends Controller
         MenuSeason::stopAll();
         MenuSeason::stopPreview($request);
 
-        return redirect()->route('restaurant.menu.season.index')->with('success', 'رجع المنيو للتصميم الأصلي. التواريخ والجمل محفوظة إذا بدك تشغّل تصميم موسمي مرة ثانية.');
+        return redirect()->route('restaurant.menu.season.index')->with('success', 'عاد المنيو إلى التصميم الأصلي. التواريخ والجمل محفوظة إذا أردت تشغيل تصميم موسمي مرة أخرى.');
     }
 }

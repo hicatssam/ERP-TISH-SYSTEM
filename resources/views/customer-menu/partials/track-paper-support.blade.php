@@ -43,13 +43,13 @@
         : null;
     $supportMessage = $supportEnglish
         ? 'Hello TISH, I would like to ask about order #'.$tishSupportOrderNumberV401.'.'
-        : 'مرحباً TISH، بدي أستفسر عن طلبي رقم #'.$tishSupportOrderNumberV401.'.';
+        : 'مرحباً TISH، أود الاستفسار عن طلبي رقم #'.$tishSupportOrderNumberV401.'.';
     
     if (!$tishSupportOrderNumberV401) {
 
         $supportMessage = $supportEnglish
             ? 'Hello TISH, I would like some assistance.'
-            : 'مرحباً TISH، بدي أستفسر عن المنيو والطلبات.';
+            : 'مرحباً TISH، أود الاستفسار عن المنيو والطلبات.';
     }
 
     $supportWhatsAppUrl = $supportWhatsApp
@@ -67,7 +67,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 12h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2Zm18 0h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2ZM20 19c0 2-2 3-5 3h-2"/></svg>
     </div>
     <h2 class="tish-support-title" id="tishSupportTitle">{{ $supportEnglish ? 'Customer support' : 'الدعم الفني' }}</h2>
-    <p class="tish-support-copy">{{ $supportEnglish ? 'Need help with your order? Contact us through your preferred channel.' : 'عندك استفسار عن طلبك؟ تواصل معنا بالطريقة اللي بتناسبك.' }}</p>
+    <p class="tish-support-copy">{{ $supportEnglish ? 'Need help with your order? Contact us through your preferred channel.' : 'هل لديك استفسار عن طلبك؟ تواصل معنا بالطريقة التي تناسبك.' }}</p>
     <div class="tish-support-links">
         @if($supportWhatsAppUrl)
             <a class="tish-support-link" href="{{ $supportWhatsAppUrl }}" target="_blank" rel="noopener noreferrer">

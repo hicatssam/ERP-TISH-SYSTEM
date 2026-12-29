@@ -126,7 +126,7 @@ class PurchasePriceService
             $month = round(($daily["{$receipt->location_id}:{$product->id}"] ?? 0.0) * 30 * ($rise['price'] - $rise['before']));
 
             return ($product->name_ar ?: $product->name).' '.self::describe($rise, StockUnit::label($product->unit))
-                .($month >= 1 ? "، حوالي ₪{$month} زيادة بالشهر." : '.');
+                .($month >= 1 ? "، بزيادة نحو ₪{$month} شهريًا." : '.');
         })->values();
     }
 
@@ -139,7 +139,7 @@ class PurchasePriceService
 
         $this->notifier->send(
             type: 'purchase_price_rise',
-            title: $rises->count() === 1 ? 'مادة غلي سعرها' : "{$rises->count()} مواد غلي سعرها",
+            title: $rises->count() === 1 ? 'مادة ارتفع سعرها' : "{$rises->count()} مواد ارتفع سعرها",
             message: $rises->implode(' ')." المورد: {$receipt->supplier->name}.",
             url: route('goods-receipts.show', $receipt),
             priority: 'high',
@@ -152,7 +152,7 @@ class PurchasePriceService
     /** «صار ₪45 للكغ بدل ₪40، أغلى 12.5%» */
     public static function describe(array $rise, string $unit): string
     {
-        return 'صار ₪'.self::money($rise['price'])." لل{$unit} بدل ₪".self::money($rise['before'])."، أغلى {$rise['percent']}%";
+        return 'أصبح ₪'.self::money($rise['price'])." لل{$unit} بدل ₪".self::money($rise['before'])."، أغلى {$rise['percent']}%";
     }
 
     /** Cheap pieces need their agorot: 0.1429, but 45 and 12.5. */

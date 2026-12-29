@@ -21,7 +21,7 @@
 <div class="card"><div class="card-body">
     <div class="details-grid">
         <div><strong>البائع:</strong> {{ $expense->payee ?: '—' }}</div>
-        <div><strong>من وين اندفع:</strong> {{ $expense->paidFrom() }}</div>
+        <div><strong>مصدر الدفع:</strong> {{ $expense->paidFrom() }}</div>
         <div><strong>رقم الفاتورة:</strong> {{ $expense->reference_number ?: '—' }}</div>
         <div><strong>سجّله:</strong> {{ $expense->creator?->display_name ?? 'غير مسجل' }}</div>
         <div><strong>تاريخ الإنشاء:</strong> {{ $expense->created_at?->copy()?->timezone(\App\Support\ArabicDate::timezone())?->format('d/m/Y H:i') }}</div>
@@ -30,7 +30,7 @@
     <div><strong>الملاحظة:</strong><p style="margin-top:.5rem;white-space:pre-wrap">{{ $expense->description }}</p></div>
 
     @if($expense->rejection_reason)<div class="alert alert-danger" style="margin-top:1rem"><strong>سبب الرفض:</strong> {{ $expense->rejection_reason }}</div>@endif
-    @if($expense->void_reason)<div class="alert alert-warning" style="margin-top:1rem"><strong>سبب الإلغاء:</strong> {{ $expense->void_reason }}@if(! $expense->entered_by_mistake && ! $expense->paid_by_owner && $expense->payment_method_id)<div>المبلغ اندفع فعلًا، ومسجّل كذمة لازم ترجع.</div>@endif</div>@endif
+    @if($expense->void_reason)<div class="alert alert-warning" style="margin-top:1rem"><strong>سبب الإلغاء:</strong> {{ $expense->void_reason }}@if(! $expense->entered_by_mistake && ! $expense->paid_by_owner && $expense->payment_method_id)<div>دُفع المبلغ فعلًا، وهو مسجّل ذمةً يجب استردادها.</div>@endif</div>@endif
 </div></div>
 
 @php $status = $expense->statusValue(); @endphp
@@ -50,8 +50,8 @@
         <form method="POST" action="{{ route('costing.expenses.void',$expense) }}" style="display:grid;gap:.75rem">@csrf
             <strong>إلغاء المصروف</strong>
             @if($expense->payment_method_id)
-                <label><input type="radio" name="mistake" value="1" required> تسجّل بالغلط، وما طلع مصاري</label>
-                <label><input type="radio" name="mistake" value="0" required> المبلغ اندفع فعلًا، ولازم يرجع</label>
+                <label><input type="radio" name="mistake" value="1" required> سُجّل بالخطأ، ولم يُدفع أي مبلغ</label>
+                <label><input type="radio" name="mistake" value="0" required> دُفع المبلغ فعلًا، ويجب استرداده</label>
             @else
                 <input type="hidden" name="mistake" value="1">
             @endif

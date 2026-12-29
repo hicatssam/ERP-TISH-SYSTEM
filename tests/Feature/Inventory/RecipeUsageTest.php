@@ -90,8 +90,8 @@ class RecipeUsageTest extends TestCase
         $this->assertSame([['صوص', 30.0]], $usage['unpriced']->map(fn (array $row): array => [$row['name'], $row['revenue']])->all());
 
         $this->actingAs($this->admin)->get(route('inventory.usage', ['date_from' => '2026-12-01', 'date_to' => '2026-12-31']))->assertOk()
-            ->assertSee('57%')->assertSee('بلا سعر شراء')->assertSee('0.5 كغ ما انخصمت');
-        $this->get(route('inventory.menu'))->assertOk()->assertSee('كلفته ناقصة');
+            ->assertSee('57%')->assertSee('بلا سعر شراء')->assertSee('0.5 كغ لم تُخصم');
+        $this->get(route('inventory.menu'))->assertOk()->assertSee('تكلفته ناقصة');
         $this->assertSame($before, [DB::table('stock_movements')->count(), DB::table('order_inventory_consumptions')->count(), (string) Inventory::query()->where('product_id', $this->meat->id)->value('quantity')]);
     }
 
@@ -113,8 +113,8 @@ class RecipeUsageTest extends TestCase
         $this->sale();
         $keeper = $this->person('أمين المخزن');
         $keeper->givePermissionTo('inventory.view');
-        $this->actingAs($keeper)->get(route('inventory.menu'))->assertOk()->assertDontSee('كلفته وسعره');
-        $this->get(route('inventory.usage'))->assertOk()->assertSee('لحم')->assertDontSee('كلفتها حسب الوصفات')->assertDontSee('₪');
+        $this->actingAs($keeper)->get(route('inventory.menu'))->assertOk()->assertDontSee('تكلفته وسعره');
+        $this->get(route('inventory.usage'))->assertOk()->assertSee('لحم')->assertDontSee('تكلفتها حسب الوصفات')->assertDontSee('₪');
         $this->actingAs($this->person('بلا صلاحية'))->get(route('inventory.usage'))->assertForbidden();
     }
 }

@@ -373,7 +373,7 @@ class ExpenseWorkflowService
     private function assertStillCorrectable(Expense $expense): void
     {
         if ($expense->cash_session_id && ! CashSession::query()->lockForUpdate()->findOrFail($expense->cash_session_id)->isOpen()) {
-            throw ValidationException::withMessages(['reason' => 'وردية هذا المصروف انقفلت وانعدّ درجها. اختر «المبلغ اندفع فعلًا».']);
+            throw ValidationException::withMessages(['reason' => 'أُغلقت وردية هذا المصروف وعُدّ درجها. اختر «دُفع المبلغ فعلًا».']);
         }
         if ($expense->payment_method_id) {
             app(CashDayGuard::class)->forMethod((int) $expense->location_id, $expense->paymentMethod, $expense->expense_date->toDateString());

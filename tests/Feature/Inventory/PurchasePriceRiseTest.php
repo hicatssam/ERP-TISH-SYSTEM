@@ -96,9 +96,9 @@ class PurchasePriceRiseTest extends TestCase
         $this->usedDaily($meat, 2);
 
         // Another supplier counts as well: what matters is what was paid.
-        $this->buy('ملحمة 2', $meat, 45)->assertSessionHas('success', fn (string $text): bool => str_contains($text, 'Meat صار ₪45 للكغ بدل ₪40، أغلى 12.5%'));
+        $this->buy('ملحمة 2', $meat, 45)->assertSessionHas('success', fn (string $text): bool => str_contains($text, 'Meat أصبح ₪45 للكغ بدل ₪40، أغلى 12.5%'));
         $this->assertCount(1, $this->told());
-        $this->assertMatchesRegularExpression('/^Meat صار ₪45 للكغ بدل ₪40، أغلى 12\.5%، حوالي ₪(29\d|30\d) زيادة بالشهر\. المورد: ملحمة 2\.$/u', $this->told()[0]);
+        $this->assertMatchesRegularExpression('/^Meat أصبح ₪45 للكغ بدل ₪40، أغلى 12\.5%، بزيادة نحو ₪(29\d|30\d) شهريًا\. المورد: ملحمة 2\.$/u', $this->told()[0]);
 
         // The same price again, a small change and a fall are not news.
         foreach ([45, 46.5, 41] as $price) {
@@ -120,7 +120,7 @@ class PurchasePriceRiseTest extends TestCase
         $this->travel(1)->days();
         $this->buy('مورد', $cups, 0.3, ['unit' => 'base', 'factor' => 1, 'quantity' => 50]);
 
-        $this->assertSame(['Cups صار ₪0.15 للقطعة بدل ₪0.1429، أغلى 5%. المورد: مورد.', 'Cups صار ₪0.3 للقطعة بدل ₪0.15، أغلى 100%. المورد: مورد.'], $this->told()->all());
+        $this->assertSame(['Cups أصبح ₪0.15 للقطعة بدل ₪0.1429، أغلى 5%. المورد: مورد.', 'Cups أصبح ₪0.3 للقطعة بدل ₪0.15، أغلى 100%. المورد: مورد.'], $this->told()->all());
         $this->get(route('inventory.item', ['product' => $cups, 'location_id' => $this->branch->id]))->assertOk()
             ->assertSeeInOrder(['أسعار الشراء', '₪0.3', '+100%', 'كرتونة ₪105', '+5%', 'كرتونة ₪100']);
     }
@@ -144,13 +144,13 @@ class PurchasePriceRiseTest extends TestCase
         $this->buy('مورد', $milk, 4);
 
         $this->assertSame([$meat->id => [40.0, 44.0]], $risen());
-        $this->get(route('inventory.index'))->assertOk()->assertSeeInOrder(['غلي سعرها', '<b>1</b>'], false)->assertSee('صار ₪44 للكغ بدل ₪40، أغلى 10%');
+        $this->get(route('inventory.index'))->assertOk()->assertSeeInOrder(['ارتفع سعرها', '<b>1</b>'], false)->assertSee('أصبح ₪44 للكغ بدل ₪40، أغلى 10%');
         $this->get(route('inventory.index', ['stock' => 'dearer']))->assertOk()
             ->assertViewHas('paginator', fn ($rows): bool => collect($rows->items())->pluck('name')->all() === ['Meat']);
 
         $this->travel(35)->days();
         $this->assertSame([], $risen());
-        $this->get(route('inventory.index'))->assertOk()->assertDontSee('غلي سعرها');
+        $this->get(route('inventory.index'))->assertOk()->assertDontSee('ارتفع سعرها');
     }
 
     #[Test]
@@ -194,7 +194,7 @@ class PurchasePriceRiseTest extends TestCase
 
         $this->post(route('goods-receipts.post', $receipt))->assertSessionHasNoErrors();
 
-        $this->assertSame(['Meat صار ₪50 للكغ بدل ₪40، أغلى 25%. المورد: مورد.'], $this->told()->all());
+        $this->assertSame(['Meat أصبح ₪50 للكغ بدل ₪40، أغلى 25%. المورد: مورد.'], $this->told()->all());
         $this->assertCount(1, $this->told($people['purchase_orders.approve']));
         $this->assertCount(0, $this->told($people['inventory.view']));
         $this->assertSame(2, GoodsReceipt::query()->where('status', 'posted')->count());

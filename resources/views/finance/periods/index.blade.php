@@ -16,7 +16,7 @@
     <div>
         <h1 class="page-heading">الفترات المالية</h1>
         <p class="page-subheading">
-            الشهر الحالي ينفتح تلقائيًا مع أول حركة مالية فيه، ويُغلق بعد نهايته.
+            الشهر الحالي يُفتح تلقائيًا مع أول حركة مالية فيه، ويُغلق بعد نهايته.
         </p>
     </div>
     @can('financial.periods.open')<button type="button" class="btn btn-gold" data-open-dialog="period-create-dialog">فتح فترة مالية</button>@endcan

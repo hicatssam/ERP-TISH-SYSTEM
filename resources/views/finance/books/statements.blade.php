@@ -39,10 +39,10 @@
             <tr><th>مجموع الإيرادات</th><th><span dir="ltr">{{ number_format($report['income']['revenue'] / 100, 2) }}</span></th></tr>
             @foreach($report['rows'] as $row)@if($row['account']->type === 'expense')<tr><td>{{ $row['account']->code }} · {{ $row['account']->name }}</td><td><span dir="ltr">{{ number_format(($row['period_debit'] - $row['period_credit']) / 100, 2) }}</span></td></tr>@endif @endforeach
             <tr><th>مجموع المصروفات</th><th><span dir="ltr">{{ number_format($report['income']['expenses'] / 100, 2) }}</span></th></tr>
-            <tr><th>{{ $linesWithoutCost > 0 ? 'الفرق المسجّل بالدفاتر' : 'صافي نتيجة الفترة' }}</th><th><span dir="ltr">{{ number_format($report['income']['net'] / 100, 2) }} {{ $report['currency']->code }}</span></th></tr>
-            @if($linesWithoutCost > 0)<tr><th>صافي الربح</th><th>غير معروف، الكلفة ناقصة</th></tr>@endif
+            <tr><th>{{ $linesWithoutCost > 0 ? 'الفرق المسجّل في الدفاتر' : 'صافي نتيجة الفترة' }}</th><th><span dir="ltr">{{ number_format($report['income']['net'] / 100, 2) }} {{ $report['currency']->code }}</span></th></tr>
+            @if($linesWithoutCost > 0)<tr><th>صافي الربح</th><th>غير معروف، التكلفة ناقصة</th></tr>@endif
         </tbody></table></div>
-        @if($linesWithoutCost > 0)<p class="page-subheading" style="margin-top:.5rem">في {{ number_format($linesWithoutCost) }} سطر مبيعات بلا كلفة مسجّلة، فالفرق المسجّل أعلى من الربح الحقيقي.</p>@endif
+        @if($linesWithoutCost > 0)<p class="page-subheading" style="margin-top:.5rem">يوجد {{ number_format($linesWithoutCost) }} سطر مبيعات بلا تكلفة مسجّلة، فالفرق المسجّل أعلى من الربح الحقيقي.</p>@endif
     </div></div>
     <div class="card"><div class="card-header"><span class="card-title">المركز المالي · حتى {{ $to }}</span></div><div class="card-body"><div class="table-wrap"><table class="data-table" style="display:table;width:100%;min-width:0"><tbody>
         <tr><th>الأصول</th><th><span dir="ltr">{{ number_format($report['position']['assets'] / 100, 2) }}</span></th></tr>

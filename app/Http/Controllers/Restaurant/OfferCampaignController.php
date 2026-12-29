@@ -46,8 +46,8 @@ final class OfferCampaignController extends Controller
 
         return $this->back($location, match ($data['when']) {
             'now' => 'تم. يبدأ إرسال العرض خلال دقيقة.',
-            'later' => 'تم حفظ العرض، ويُرسل وحده في موعده.',
-            default => 'تم حفظ العرض، ويُرسل وحده كل '.OfferCampaigns::DAYS[$offer->weekday].' الساعة '.$offer->send_time.'.',
+            'later' => 'تم حفظ العرض، ويُرسل تلقائيًا في موعده.',
+            default => 'تم حفظ العرض، ويُرسل تلقائيًا كل '.OfferCampaigns::DAYS[$offer->weekday].' الساعة '.$offer->send_time.'.',
         });
     }
 
@@ -64,7 +64,7 @@ final class OfferCampaignController extends Controller
             'cancel' => $offer->update(['status' => 'cancelled']),
         };
 
-        return $this->back($location, ['pause' => 'توقف العرض مؤقتًا.', 'resume' => 'رجع العرض يعمل.', 'cancel' => 'أُلغي العرض ولن يُرسل.'][$action]);
+        return $this->back($location, ['pause' => 'توقف العرض مؤقتًا.', 'resume' => 'عاد العرض إلى العمل.', 'cancel' => 'أُلغي العرض ولن يُرسل.'][$action]);
     }
 
     /** Sends one offer to the phone the manager is holding, and to no customer. */

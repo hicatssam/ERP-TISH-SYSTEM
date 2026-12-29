@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 /** Customers' opinions about the orders they received from the menu. */
 final class OrderFeedback
 {
-    public const REASONS = ['taste' => 'الطعم', 'late' => 'التأخير', 'packaging' => 'التغليف', 'missing' => 'صنف ناقص أو غلط', 'service' => 'التعامل'];
+    public const REASONS = ['taste' => 'الطعم', 'late' => 'التأخير', 'packaging' => 'التغليف', 'missing' => 'صنف ناقص أو خاطئ', 'service' => 'التعامل'];
 
     /** Up to this rating something went wrong; the reasons are asked for and counted. */
     public const COMPLAINT = 3;
@@ -139,7 +139,7 @@ final class OrderFeedback
         try {
             $code = $this->sender->deliver($phone->endpoint, $phone->p256dh, $phone->auth_secret, [
                 'title' => 'كيف كان طلبك من تش؟',
-                'body' => 'اضغط وقيّمه بثانية، رأيك بيوصل للمدير مباشرة.',
+                'body' => 'اضغط لتقييمه في ثوانٍ، ويصل رأيك إلى المدير مباشرة.',
                 'url' => route('customer-menu.track', $order->public_token, false).'?rate=1',
                 'tag' => 'tish-feedback-'.$order->id,
                 'type' => 'feedback',

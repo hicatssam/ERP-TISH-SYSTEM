@@ -142,25 +142,25 @@ class NativeReportController extends Controller
             case 'month':
                 $d = app(MonthReportController::class)->data($request);
                 $r = $d['report'];
-                $sums = [['المبيعات', $r['sales']['total']], ['عدد الفواتير', $r['sales']['invoices']], ['متوسط الفاتورة', $r['sales']['average']], ['المبيعات بالفترة المقابلة من الشهر الماضي', $r['before']],
+                $sums = [['المبيعات', $r['sales']['total']], ['عدد الفواتير', $r['sales']['invoices']], ['متوسط الفاتورة', $r['sales']['average']], ['المبيعات في الفترة المقابلة من الشهر الماضي', $r['before']],
                     ['لم يُدفع بعد', $r['sales']['remaining']]];
                 $sections = [$this->section('ملخص '.$d['title'], ['البند', 'القيمة'], $sums)];
                 if ($d['withProfit'] && $r['profit']['books']) {
                     $sections[] = $this->section('الربح', ['البند', 'المبلغ'], $r['profit']['books']['lines']->map(fn ($line) => [$line['name'], $line['amount']])
-                        ->push(['صافي الربح', $r['profit']['is_profit_reliable'] ? $r['profit']['books']['net'] : 'غير معروف، الكلفة ناقصة'])
+                        ->push(['صافي الربح', $r['profit']['is_profit_reliable'] ? $r['profit']['books']['net'] : 'غير معروف، التكلفة ناقصة'])
                         ->when($r['estimate'] !== null, fn ($rows) => $rows->push(['تقدير الربح من وصفات وأسعار اليوم', $r['estimate']]))
-                        ->push(['مجموع تأسيس المشروع (مش مخصوم من الربح)', $r['setup']]));
-                    $sections[] = $this->section('المصاريف حسب النوع', ['النوع', 'المبلغ'], $r['expenses']->map(fn ($row) => [$row['name'], $row['amount']]));
+                        ->push(['مجموع تأسيس المشروع (غير مخصوم من الربح)', $r['setup']]));
+                    $sections[] = $this->section('المصروفات حسب النوع', ['النوع', 'المبلغ'], $r['expenses']->map(fn ($row) => [$row['name'], $row['amount']]));
                 }
 
                 return array_merge($sections, [
-                    $this->section('الأصناف', array_merge(['الصنف', 'التصنيف', 'الكمية', 'المبيعات'], $d['withProfit'] ? ['كلفة المواد'] : []), $r['dishes']->map(fn ($dish) => array_merge(
+                    $this->section('الأصناف', array_merge(['الصنف', 'التصنيف', 'الكمية', 'المبيعات'], $d['withProfit'] ? ['تكلفة المواد'] : []), $r['dishes']->map(fn ($dish) => array_merge(
                         [$dish['name'], $dish['category'], $dish['quantity'], $dish['revenue']], $d['withProfit'] ? [$dish['cost'] ?? $dish['problem']] : []))),
                     $this->section('المبيعات كل يوم', ['التاريخ', 'الفواتير', 'المبيعات'], $r['days']->map(fn ($day) => [$day['date'], $day['invoices'], $day['amount']])),
                     $this->section('ساعات البيع', ['الساعة', 'الفواتير', 'المبيعات'], $r['hours']->where('invoices', '>', 0)->map(fn ($row) => [sprintf('%02d:00', $row['hour']), $row['invoices'], $row['amount']])),
                     $this->section('ما دخل الصندوق والحسابات', ['الطريقة', 'المبلغ'], $r['money']->map(fn ($row) => [$row['name'], $row['amount']])),
-                    $this->section('مين باع', ['الاسم', 'الفواتير', 'المبيعات'], $r['sellers']->map(fn ($row) => [$row['name'], $row['invoices'], $row['amount']])),
-                    $this->section('خصومات وإلغاءات وهدر', ['النوع', 'البيان', 'السبب', 'مين', 'المبلغ'], collect(['discounts' => 'خصم', 'free' => 'ضيافة', 'cancelled' => 'طلب ملغى', 'removed' => 'صنف محذوف', 'waste' => 'هدر'])
+                    $this->section('المبيعات حسب البائع', ['الاسم', 'الفواتير', 'المبيعات'], $r['sellers']->map(fn ($row) => [$row['name'], $row['invoices'], $row['amount']])),
+                    $this->section('خصومات وإلغاءات وهدر', ['النوع', 'البيان', 'السبب', 'المستخدم', 'المبلغ'], collect(['discounts' => 'خصم', 'free' => 'ضيافة', 'cancelled' => 'طلب ملغى', 'removed' => 'صنف محذوف', 'waste' => 'هدر'])
                         ->flatMap(fn ($name, $list) => $r['given'][$list]->map(fn ($row) => [$name, $row['title'], $row['reason'], $row['by'], $row['amount']]))),
                 ]);
 
@@ -168,9 +168,9 @@ class NativeReportController extends Controller
                 $d = app(ExpenseController::class)->reportData($request);
                 $period = $d['from'] || $d['to'] ? ' · '.($d['from'] ?? '…').' إلى '.($d['to'] ?? '…') : '';
                 return [
-                    $this->section(($d['setup'] ? 'تأسيس المشروع حسب النوع' : 'المصاريف حسب النوع').$period, ['النوع', 'العدد', 'المبلغ', 'منه من جيب صاحب المشروع'], $d['kinds']->values()
+                    $this->section(($d['setup'] ? 'تأسيس المشروع حسب النوع' : 'المصروفات حسب النوع').$period, ['النوع', 'العدد', 'المبلغ', 'منه بتمويل صاحب المشروع'], $d['kinds']->values()
                         ->map(fn ($r) => [$r['name'], $r['count'], $r['amount'], $r['owner']])->push(['المجموع', $d['kinds']->sum('count'), $d['total'], $d['owner']])),
-                    $this->section('التفصيل', ['التاريخ', 'النوع', 'الوصف', 'المبلغ', 'من وين اندفع', 'سجّله', 'الحالة'], $d['query']
+                    $this->section('التفصيل', ['التاريخ', 'النوع', 'الوصف', 'المبلغ', 'مصدر الدفع', 'سجّله', 'الحالة'], $d['query']
                         ->with(['category', 'creator', 'paymentMethod', 'cashSession.employee'])->orderBy('expense_date')->orderBy('id')->get()->map(fn ($r) => [
                             $r->expense_date?->format('Y-m-d'), $r->category?->name, $r->description, (float) $r->amount, $r->paidFrom(),
                             $r->creator?->display_name, $r->status?->label(),
@@ -202,8 +202,8 @@ class NativeReportController extends Controller
                         ->filter(fn ($r) => in_array($r['account']->type, ['revenue', 'expense'], true))
                         ->map(fn ($r) => [$r['account']->code . ' · ' . $r['account']->name, $r['account']->type,
                             ($r['account']->type === 'revenue' ? $r['period_credit'] - $r['period_debit'] : $r['period_debit'] - $r['period_credit']) / 100, $d['currency']->code])),
-                    $this->section($data['linesWithoutCost'] > 0 ? 'قائمة الدخل (صافي الربح غير معروف، الكلفة ناقصة)' : 'قائمة الدخل',
-                        ['الإيرادات', 'المصروفات', $data['linesWithoutCost'] > 0 ? 'الفرق المسجّل بالدفاتر' : 'الصافي', 'العملة'], [[
+                    $this->section($data['linesWithoutCost'] > 0 ? 'قائمة الدخل (صافي الربح غير معروف، التكلفة ناقصة)' : 'قائمة الدخل',
+                        ['الإيرادات', 'المصروفات', $data['linesWithoutCost'] > 0 ? 'الفرق المسجّل في الدفاتر' : 'الصافي', 'العملة'], [[
                         $d['income']['revenue'] / 100, $d['income']['expenses'] / 100, $d['income']['net'] / 100, $d['currency']->code,
                     ]]),
                     $this->section('المركز المالي', ['الأصول', 'الالتزامات', 'حقوق الملكية', 'الأرباح المتراكمة', 'الالتزامات وحقوق الملكية', 'فرق التوازن', 'العملة'], [[

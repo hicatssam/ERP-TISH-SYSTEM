@@ -19,13 +19,13 @@
     <div class="sd-card">
         <h2>{{ $on ? 'الحماية شغالة' : 'الحماية متوقفة' }}</h2>
         @if($on)
-            <p>صفحة الدخول ولوحة التحكم تفتح فقط من الأجهزة المسموحة. أي جهاز ثاني يشوف «الصفحة غير موجودة».</p>
+            <p>صفحة الدخول ولوحة التحكم تفتح فقط من الأجهزة المسموحة. أي جهاز آخر تظهر له «الصفحة غير موجودة».</p>
             <label for="sdLink"><strong>رابط الموظفين</strong></label>
             <div class="sd-link">
                 <input id="sdLink" class="form-control" readonly value="{{ $link }}">
                 <button type="button" class="btn btn-primary" id="sdCopy">نسخ الرابط</button>
             </div>
-            <p>افتحه مرة واحدة على كل جهاز جديد، وبعدها الجهاز يدخل عادي. لا تنشره، وابعثه للموظف فقط.</p>
+            <p>افتحه مرة واحدة على كل جهاز جديد، وبعدها يدخل الجهاز كالمعتاد. لا تنشره، وأرسله إلى الموظف فقط.</p>
         @else
             <p>أي شخص يكتب رابط الموقع تظهر له صفحة الدخول. عند تشغيل الحماية:</p>
             <ul>
@@ -51,7 +51,7 @@
         </div>
         <div class="sd-card">
             <h2>إيقاف الحماية</h2>
-            <p>صفحة الدخول ترجع تظهر للجميع.</p>
+            <p>تعود صفحة الدخول للظهور للجميع.</p>
             <form method="POST" action="{{ route('settings.staff-door.update') }}">
                 @csrf
                 <button class="btn btn-outline" name="action" value="off">إيقاف الحماية</button>

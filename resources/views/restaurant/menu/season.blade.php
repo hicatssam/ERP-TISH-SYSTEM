@@ -5,10 +5,10 @@
 @section('content')
 <div class="sn-page">
     <div class="sn-card sn-now">
-        <strong>{{ $live ? 'الزبون شايف هلا تصميم '.$looks[$live]['label'] : 'الزبون شايف هلا التصميم الأصلي' }}</strong>
-        <p>التصميم الموسمي بيبدأ وبيخلص لحاله حسب التاريخ. ألوان المنيو وصوره وإعداداته الأصلية ما بتتغير، وبترجع لحالها بعد آخر يوم.</p>
+        <strong>{{ $live ? 'يظهر للزبون الآن تصميم '.$looks[$live]['label'] : 'يظهر للزبون الآن التصميم الأصلي' }}</strong>
+        <p>يبدأ التصميم الموسمي وينتهي تلقائيًا حسب التاريخ. لا تتغير ألوان المنيو وصوره وإعداداته الأصلية، وتعود تلقائيًا بعد آخر يوم.</p>
         @if(collect($seasons)->contains('on', true))
-            <form method="POST" action="{{ route('restaurant.menu.season.original') }}" class="sn-original">@csrf<button class="sn-btn">ارجع للتصميم الأصلي هلا</button><span>بيطفي كل التصاميم الموسمية فورًا</span></form>
+            <form method="POST" action="{{ route('restaurant.menu.season.original') }}" class="sn-original">@csrf<button class="sn-btn">العودة إلى التصميم الأصلي الآن</button><span>يوقف كل التصاميم الموسمية فورًا</span></form>
         @endif
         @if($previewing)<a class="sn-link" href="{{ $menu }}?season=off">إنهاء المعاينة على جهازي</a>@endif
     </div>
@@ -17,7 +17,7 @@
         @php
             $mine = old('look') === $key;
             $value = fn (string $name) => $mine ? old($name) : $season[$name];
-            $states = ['live' => 'ظاهر للزبائن', 'waiting' => 'بيبدأ لحاله '.$season['from'], 'over' => 'انتهى', 'off' => 'متوقف'];
+            $states = ['live' => 'ظاهر للزبائن', 'waiting' => 'يبدأ تلقائيًا '.$season['from'], 'over' => 'انتهى', 'off' => 'متوقف'];
         @endphp
         <form method="POST" action="{{ route('restaurant.menu.season.update') }}" class="sn-card sn-card--{{ $key }}">
             @csrf
@@ -31,13 +31,13 @@
                 <label>جملة الترحيب (اختياري)<input name="ar" maxlength="50" placeholder="مثال: {{ $looks[$key]['ar'] }}" value="{{ $value('ar') }}"></label>
                 <label>جملة الترحيب بالإنجليزي (اختياري)<input name="en" maxlength="50" dir="ltr" placeholder="{{ $looks[$key]['en'] }}" value="{{ $value('en') }}"></label>
             </div>
-            <p class="sn-hint">إذا تركت الجملة فاضية ما بيظهر أي نص للزبون.</p>
-            <label class="sn-check"><input type="checkbox" name="falling" value="1" @checked($mine ? old('falling') : $season['falling'])> {{ $key === 'christmas' ? 'ثلج خفيف' : 'قصاصات احتفال' }} عند فتح الصفحة (بيوقف لحاله، وما بيظهر بصفحة الدفع)</label>
-            <label class="sn-check"><input type="checkbox" name="lights" value="1" @checked($mine ? old('lights') : $season['lights'])> أضواء بتطفي وتشتغل حوالين بطاقات الأصناف</label>
+            <p class="sn-hint">إذا تركت الجملة فارغة فلن يظهر أي نص للزبون.</p>
+            <label class="sn-check"><input type="checkbox" name="falling" value="1" @checked($mine ? old('falling') : $season['falling'])> {{ $key === 'christmas' ? 'ثلج خفيف' : 'قصاصات احتفال' }} عند فتح الصفحة (يتوقف تلقائيًا، ولا يظهر في صفحة الدفع)</label>
+            <label class="sn-check"><input type="checkbox" name="lights" value="1" @checked($mine ? old('lights') : $season['lights'])> أضواء متحركة حول بطاقات الأصناف</label>
             <div class="sn-actions">
                 <button class="sn-btn" name="on" value="1">{{ $season['on'] ? 'حفظ' : 'تشغيل بهذه التواريخ' }}</button>
-                @if($season['on'])<button class="sn-btn sn-btn--light" name="on" value="0">إيقاف والرجوع للأصلي</button>@endif
-                <a class="sn-link" href="{{ $menu }}?season={{ $key }}" target="_blank" rel="noopener">معاينة على جهازي بس</a>
+                @if($season['on'])<button class="sn-btn sn-btn--light" name="on" value="0">إيقاف والعودة إلى الأصلي</button>@endif
+                <a class="sn-link" href="{{ $menu }}?season={{ $key }}" target="_blank" rel="noopener">معاينة على جهازي فقط</a>
             </div>
         </form>
     @endforeach

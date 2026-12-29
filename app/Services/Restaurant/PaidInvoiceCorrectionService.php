@@ -387,7 +387,7 @@ final class PaidInvoiceCorrectionService
             }
             $used = OrderInventoryConsumption::query()->where('order_id', $order->id)->where('order_item_id', $id)
                 ->whereNull('restored_at')->whereNull('wasted_at')->value('order_quantity');
-            $this->must($used !== null, "لا يوجد سجل مخزون للصنف «{$line['item']->product_name}». اختر «انعمل فعلًا» أو راجع المخزون.");
+            $this->must($used !== null, "لا يوجد سجل مخزون للصنف «{$line['item']->product_name}». اختر «حُضّرت فعلًا» أو راجع المخزون.");
             // Materials kept by an earlier correction stay used.
             $target = round((float) $used + $line['to'] - $line['from'], 3);
             if ($target > 0) {

@@ -108,11 +108,11 @@
         <button type="button" class="iv-chip" data-se-filter="left" aria-pressed="false">لم تُجرد <b id="seLeft">{{ $shelf->count() }}</b></button>
         <button type="button" class="iv-chip" data-se-filter="edited" aria-pressed="false">كتبتها <b id="seTyped">0</b></button>
         <button type="button" class="iv-chip" data-se-filter="empty" aria-pressed="false">بلا رصيد <b>{{ $shelf->where('quantity', '<=', 0)->count() }}</b></button>
-        @if($shelf->where('repair', true)->isNotEmpty())<button type="button" class="iv-chip" data-se-filter="repair" aria-pressed="false">صلاحيتها تحتاج ضبط <b>{{ $shelf->where('repair', true)->count() }}</b></button>@endif
+        @if($shelf->where('repair', true)->isNotEmpty())<button type="button" class="iv-chip" data-se-filter="repair" aria-pressed="false">صلاحيتها تحتاج إلى ضبط <b>{{ $shelf->where('repair', true)->count() }}</b></button>@endif
         @if($rows->count() > $shelf->count())<button type="button" class="iv-chip" data-se-filter="dish" aria-pressed="false" title="وجبات تُحضّر عند الطلب، ولا تُعدّ على الرف">وجبات المنيو <b>{{ $rows->count() - $shelf->count() }}</b></button>@endif
         <button type="button" class="iv-chip" data-se-filter="cost" aria-pressed="false">بلا تكلفة <b>{{ $shelf->where('cost', '<=', 0)->count() }}</b></button>
     </div>
-    <p class="iv-muted" id="seDailyHint" hidden>عدّ قصير كل يوم للمواد الأغلى استهلاكاً، ليبان أي نقص في يومه.@if($canSetUp) اضغط النجمة بجانب أي مادة لتضيفها إلى جرد اليوم أو تشيلها منه.@endif</p>
+    <p class="iv-muted" id="seDailyHint" hidden>عدّ قصير كل يوم للمواد الأغلى استهلاكاً، ليظهر أي نقص في يومه.@if($canSetUp) اضغط النجمة بجانب أي مادة لتضيفها إلى جرد اليوم أو تزيلها منه.@endif</p>
     <div class="se-progress" role="progressbar" aria-label="تقدم الجرد" aria-valuemin="0" aria-valuemax="{{ $shelf->count() }}" id="seProgress"><i></i></div>
 </div>
 

@@ -95,7 +95,7 @@ class OneStepExpensesTest extends TestCase
 
         // One branch: the form already carries it.
         $this->get(route('costing.expenses.index'))->assertOk()->assertSee('name="location_id" value="'.$this->branch->id.'"', false);
-        $page = $this->get(route('costing.expenses.index'))->assertOk()->assertSee('₪230')->assertSee('من جيب صاحب المشروع');
+        $page = $this->get(route('costing.expenses.index'))->assertOk()->assertSee('₪230')->assertSee('من مال صاحب المشروع');
         $this->assertSame([150.0, 80.0], $page->viewData('kinds')->pluck('amount')->values()->all());
         $this->assertSame(30.0, $page->viewData('owner'));
         $this->get(route('accounting.books.statements', ['from' => '2026-12-01', 'to' => '2026-12-24']))->assertOk()->assertSee('مصروف محروقات')->assertSee('مصروف كهرباء');
@@ -169,11 +169,11 @@ class OneStepExpensesTest extends TestCase
         $closed = $this->actingAs($this->cashier->fresh())->postJson(route('restaurant.pos.shift.end'), ['location_id' => $this->branch->id, 'actual_cash' => 90, 'unpaid_seen' => 0])
             ->assertOk()->json('closed');
         $this->assertEquals(['expected' => 90, 'expenses' => 45, 'actual' => 90, 'variance' => 0], $closed);
-        $this->actingAs($this->admin)->get(route('cash-sessions.report', $session))->assertOk()->assertSee('مصاريف من الدرج')->assertSee('45.00');
+        $this->actingAs($this->admin)->get(route('cash-sessions.report', $session))->assertOk()->assertSee('مصروفات من الدرج')->assertSee('45.00');
 
         // The day waits for the expense nobody has agreed to yet.
         $day = ['location_id' => $this->branch->id, 'date' => '2026-12-24', 'opening_balance' => 100, 'actual_closing' => 90];
-        $this->post(route('daily-cash.close'), $day)->assertSessionHasErrors(['cash' => 'في مصروف طلع من الدرج وينتظر موافقة المدير. وافق عليه من صفحة المصروفات ثم أقفل اليوم.']);
+        $this->post(route('daily-cash.close'), $day)->assertSessionHasErrors(['cash' => 'يوجد مصروف خرج من الدرج وينتظر موافقة المدير. وافق عليه من صفحة المصروفات ثم أقفل اليوم.']);
         $this->post(route('costing.expenses.review', Expense::query()->where('status', 'submitted')->sole()), ['decision' => 'approve'])->assertSessionHasNoErrors();
 
         // A counted drawer does not change afterwards.

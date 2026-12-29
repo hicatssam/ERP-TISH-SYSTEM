@@ -54,7 +54,7 @@ class ExpenseAccountService
                     'type' => $setup ? 'asset' : 'expense', 'is_active' => true, 'is_system' => true]);
             }
         }
-        abort_if($setup, 422, 'عدد أنواع التأسيس وصل الحد.');
+        abort_if($setup, 422, 'بلغ عدد أنواع التأسيس الحد الأقصى.');
 
         return $general;
     }

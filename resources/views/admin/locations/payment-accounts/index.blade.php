@@ -67,7 +67,7 @@
 
 @if($errors->any())
     <div class="alert alert-danger" style="margin-bottom:1rem">
-        <strong>فيه أخطاء لازم تنتبه لها:</strong>
+        <strong>توجد أخطاء تحتاج إلى مراجعة:</strong>
         <ul style="margin:0.4rem 0 0;padding-inline-start:1.2rem">
             @foreach($errors->all() as $error)
                 <li>{{ $error }}</li>

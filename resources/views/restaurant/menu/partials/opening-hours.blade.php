@@ -5,11 +5,11 @@
     $hoursOld = is_array(old('hours'));
 @endphp
 <details class="mh-card" @if(! $hours['on'] || $hoursOld) open @endif>
-    <summary><strong>ساعات دوام المطعم</strong><span>{{ $hoursNow['text'] ?? 'مش ظاهرة للزبون' }}</span></summary>
+    <summary><strong>ساعات دوام المطعم</strong><span>{{ $hoursNow['text'] ?? 'غير ظاهرة للزبون' }}</span></summary>
     <form method="POST" action="{{ route('restaurant.menu.hours.update') }}">
         @csrf
         <input type="hidden" name="location_id" value="{{ $location->id }}">
-        <p>بتظهر للزبون أول المنيو، وقبل الدفع إذا كنتوا مسكّرين. ما بتمنع إرسال الطلب.</p>
+        <p>تظهر للزبون في أول المنيو، وقبل الدفع إذا كان المطعم مغلقًا. لا تمنع إرسال الطلب.</p>
         @if($errors->has('hours') || $errors->has('hours.*'))<p class="mh-error" role="alert">{{ $errors->first('hours') ?: $errors->first('hours.*') }}</p>@endif
         @foreach(\App\Support\MenuHours::DAYS as $day => $name)
             @php($row = $hoursOld ? (array) old("hours.$day") : $hours['days'][$day])
@@ -19,8 +19,8 @@
                 <label>إلى <input type="time" name="hours[{{ $day }}][end]" required value="{{ $row['end'] ?? '' }}" aria-label="{{ $name }}: وقت الإغلاق"></label>
             </div>
         @endforeach
-        <small>إذا بتسكّروا بعد نص الليل، اكتب الوقت عادي. مثال: من 10:00 إلى 02:00.</small>
-        <label class="mh-on"><input type="checkbox" name="hours_on" value="1" @checked($hoursOld ? old('hours_on') : $hours['on'])> أظهرها للزبون بالمنيو</label>
+        <small>إذا كان الإغلاق بعد منتصف الليل، فاكتب الوقت كما هو. مثال: من 10:00 إلى 02:00.</small>
+        <label class="mh-on"><input type="checkbox" name="hours_on" value="1" @checked($hoursOld ? old('hours_on') : $hours['on'])> إظهارها للزبون في المنيو</label>
         <button>حفظ ساعات الدوام</button>
     </form>
 </details>

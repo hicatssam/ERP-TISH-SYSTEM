@@ -90,7 +90,7 @@ class DishRecipeService
                 $key = $service->value.':'.$option?->id;
                 try {
                     if (collect($this->engine->planFor($order->setRelation('items', collect([$line]))))->contains('source', 'product')) {
-                        $faults["{$key}:itself"] = 'في الوصفة مادة موقوفة، أو كميتها أصغر من أن تُخصم.';
+                        $faults["{$key}:itself"] = 'توجد في الوصفة مادة موقوفة، أو كميتها أصغر من أن تُخصم.';
                     }
                 } catch (ValidationException $error) {
                     $faults[$key] = (string) collect($error->errors())->flatten()->first();
@@ -144,7 +144,7 @@ class DishRecipeService
     public static function messages(): array
     {
         return ['items.required' => 'أضف مادة واحدة على الأقل.', 'items.*.quantity.*' => 'اكتب كمية كل مادة.',
-            'items.*.ingredient_product_id.distinct' => 'في مادة مكررة. خلّيها سطر واحد.', 'items.*.ingredient_product_id.*' => 'في الوصفة مادة موقوفة. احذفها أو فعّلها.'];
+            'items.*.ingredient_product_id.distinct' => 'توجد مادة مكررة. اجمعها في سطر واحد.', 'items.*.ingredient_product_id.*' => 'توجد في الوصفة مادة موقوفة. احذفها أو فعّلها.'];
     }
 
     /** @return array<int, array{id:int, quantity:float, waste:float}> for one dish, whatever the recipe was written for */

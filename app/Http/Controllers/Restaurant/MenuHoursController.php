@@ -30,6 +30,6 @@ final class MenuHoursController extends Controller
         MenuHours::save((int) $location->id, ['on' => $on, 'days' => $days]);
 
         return redirect()->route('restaurant.menu.meal-schedules.index', ['location_id' => $location->id])
-            ->with('success', $on ? 'محفوظ. الزبون شايف هلا: '.(MenuHours::status((int) $location->id)['text'] ?? '') : 'محفوظ. ساعات الدوام مش ظاهرة للزبون.');
+            ->with('success', $on ? 'تم الحفظ. يظهر للزبون الآن: '.(MenuHours::status((int) $location->id)['text'] ?? '') : 'تم الحفظ. ساعات الدوام غير ظاهرة للزبون.');
     }
 }

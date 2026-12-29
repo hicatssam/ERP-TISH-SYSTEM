@@ -84,7 +84,7 @@ class ReportCentreTest extends TestCase
     {
         CashSession::query()->create(['employee_id' => $this->cashier->employee_id, 'location_id' => $this->branch->id, 'opening_balance' => 100, 'opened_at' => now(), 'status' => 'open']);
         $line = $this->line('cash-sessions');
-        $this->assertSame(['—', '—', '—', '—'], [$line['الفعلي'], $line['الفرق'], $line['المفروض بالدرج'], $line['وقت الإغلاق']]);
+        $this->assertSame(['—', '—', '—', '—'], [$line['الفعلي'], $line['الفرق'], $line['المتوقع في الدرج'], $line['وقت الإغلاق']]);
         $page = $this->get(route('reports.show', 'monthly-sales'))->assertOk();
         $this->assertSame('2026-01-01', $page->viewData('dateFrom'));
         $this->assertSame('2026-12-01', $this->get(route('reports.show', 'daily-sales'))->viewData('dateFrom'));

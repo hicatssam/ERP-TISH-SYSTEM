@@ -44,6 +44,6 @@ final class OrderFeedbackController extends Controller
         $this->feedback->setAsks((int) $location->id, $on);
 
         return redirect()->route('restaurant.menu.feedback.index', ['location_id' => $location->id])
-            ->with('success', $on ? 'صار الزبون يُسأل بعد ساعة من استلام طلبه.' : 'توقف سؤال الزبائن بالإشعار.');
+            ->with('success', $on ? 'سيُسأل الزبون بعد ساعة من استلام طلبه.' : 'توقف سؤال الزبائن بالإشعار.');
     }
 }

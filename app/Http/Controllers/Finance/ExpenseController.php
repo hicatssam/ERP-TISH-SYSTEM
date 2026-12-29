@@ -146,7 +146,7 @@ class ExpenseController extends Controller
         if ($data['decision'] === 'approve') {
             if ($request->user()->can('expenses.post')) {
                 $this->workflow->settle($expense, $request->user());
-                return back()->with('success', 'تمت الموافقة، والمصروف دخل الحسابات.');
+                return back()->with('success', 'تمت الموافقة، وسُجّل المصروف في الحسابات.');
             }
             $this->workflow->approve($expense, $request->user());
             return back()->with('success', 'تم اعتماد المصروف.');

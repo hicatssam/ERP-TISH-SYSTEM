@@ -46,7 +46,7 @@
     @if($canClose && $date === \App\Support\BusinessTime::today())
         <form method="POST" action="{{ route('daily-cash.reopen', $closed) }}" style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-bottom:1rem">@csrf
             <button class="btn btn-outline">إعادة فتح اليوم</button>
-            <span style="color:var(--text-muted)">الدفع النقدي متوقف حتى منتصف الليل. إذا رجع البيع، أعد فتح اليوم وعدّ الصندوق مرة ثانية آخر الدوام.</span>
+            <span style="color:var(--text-muted)">الدفع النقدي متوقف حتى منتصف الليل. إذا استؤنف البيع، فأعد فتح اليوم وعدّ الصندوق مرة أخرى في نهاية الدوام.</span>
         </form>
     @endif
 @elseif($hasLaterClose || $needsMissingDays)
@@ -57,7 +57,7 @@
 @endif
 @if(! $closed && $live['waiting_expenses'])
     <div class="alert alert-banner alert-banner-warning" style="margin-bottom:1rem">
-        {{ $live['waiting_expenses'] }} مصروف طلع من الدرج وينتظر موافقتك قبل الإقفال.
+        {{ $live['waiting_expenses'] }} مصروف خرج من الدرج وينتظر موافقتك قبل الإقفال.
         @can('expenses.view')<a href="{{ route('costing.expenses.index') }}">فتح المصروفات</a>@endcan
     </div>
 @endif

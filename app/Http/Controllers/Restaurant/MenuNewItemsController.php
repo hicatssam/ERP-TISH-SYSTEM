@@ -9,7 +9,7 @@ use App\Services\Restaurant\RestaurantContextService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** The «نزل جديد» row of the customer menu: hide it, or end it for one item or for all. */
+/** The «جديد المنيو» row of the customer menu: hide it, or end it for one item or for all. */
 final class MenuNewItemsController extends Controller
 {
     private const SHOWN = 'customer_menu_show_new';
@@ -39,10 +39,10 @@ final class MenuNewItemsController extends Controller
         }
 
         return redirect()->to(route('restaurant.menu.index', ['location_id' => $location->id]).'#rmNew')->with('success', match ($data['do']) {
-            'show' => 'قسم «نزل جديد» رجع يظهر للزبائن.',
-            'hide' => 'قسم «نزل جديد» توقف عند الزبائن. الأصناف نفسها باقية في المنيو.',
-            'end' => 'الصنف ما عاد معلّم «جديد»، وباقي في المنيو.',
-            'end_all' => 'ولا صنف معلّم «جديد» هلا. الأصناف باقية في المنيو.',
+            'show' => 'عاد قسم «جديد المنيو» للظهور للزبائن.',
+            'hide' => 'توقف عرض قسم «جديد المنيو» للزبائن. الأصناف نفسها باقية في المنيو.',
+            'end' => 'لم يعد الصنف مميزًا بعلامة «جديد»، وهو باقٍ في المنيو.',
+            'end_all' => 'لا توجد الآن أصناف بعلامة «جديد». الأصناف باقية في المنيو.',
         });
     }
 }

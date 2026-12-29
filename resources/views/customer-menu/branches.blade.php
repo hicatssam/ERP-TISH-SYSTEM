@@ -18,8 +18,8 @@
         <img src="{{ asset('assets/tish-paper/brand/logo-disc.webp') }}" alt="">
         <span>{{ $branding['name'] }}</span>
     </div>
-    <h1>من أي فرع بدك تطلب؟</h1>
-    <p>اختر الفرع المناسب إلك، وبعدها تصفّح المنيو وابدأ طلبك.</p>
+    <h1>من أي فرع تريد أن تطلب؟</h1>
+    <p>اختر الفرع المناسب لك، ثم تصفّح المنيو وابدأ طلبك.</p>
     @if($branches->isNotEmpty())
         <input type="search" class="branch-search" data-branch-search placeholder="ابحث عن فرع أو منطقة" aria-label="ابحث عن فرع أو منطقة">
         <div class="branch-grid">

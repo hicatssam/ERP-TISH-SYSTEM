@@ -378,12 +378,12 @@
                     </div>
                     <div id="tishFeedbackMore" hidden>
                         <fieldset id="tishFeedbackReasons" hidden>
-                            <legend>شو اللي ما كان مضبوط؟</legend>
+                            <legend>ما الذي لم يكن مناسبًا؟</legend>
                             @foreach(\App\Services\Restaurant\OrderFeedback::REASONS as $key => $reason)
                                 <label><input type="checkbox" name="reasons" value="{{ $key }}"><span>{{ $reason }}</span></label>
                             @endforeach
                         </fieldset>
-                        <textarea name="note" rows="2" maxlength="500" placeholder="بدك تحكيلنا شي؟ (اختياري)" aria-label="ملاحظتك"></textarea>
+                        <textarea name="note" rows="2" maxlength="500" placeholder="هل ترغب في إضافة ملاحظة؟ (اختياري)" aria-label="ملاحظتك"></textarea>
                         <button type="submit" class="action">إرسال التقييم</button>
                     </div>
                 </form>

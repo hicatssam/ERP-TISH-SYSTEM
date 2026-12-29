@@ -124,7 +124,7 @@
         @can('supplier_invoices.view')<a class="btn btn-ghost btn-sm" href="{{ route('supplier-invoices.index') }}">فواتير الموردين</a>@endcan
         @can('purchase_orders.view')<a class="btn btn-ghost btn-sm" href="{{ route('purchase-orders.index') }}">أوامر الشراء</a>@endcan
         @can('goods_receipts.view')<a class="btn btn-ghost btn-sm" href="{{ route('goods-receipts.index') }}">استلام المشتريات</a>@endcan
-        @can('expenses.view')<a class="btn btn-ghost btn-sm" href="{{ route('costing.expenses.index') }}">المصاريف التشغيلية</a>@endcan
+        @can('expenses.view')<a class="btn btn-ghost btn-sm" href="{{ route('costing.expenses.index') }}">المصروفات التشغيلية</a>@endcan
         @can('accounting.books.view')<a class="btn btn-ghost btn-sm" href="{{ route('accounting.books.journals') }}">القيود المحاسبية</a>@endcan
     </nav>
     @if($sourceAccount)

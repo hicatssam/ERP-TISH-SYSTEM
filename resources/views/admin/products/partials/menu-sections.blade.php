@@ -4,8 +4,8 @@
     $sectionName = fn ($category) => $category->name_ar ?: $category->name;
 @endphp
 <section class="ac-panel ms-panel" id="menu-sections">
-    <h2>شو بينعرض مع كل صنف؟</h2>
-    <p class="ms-help">علّم الأقسام اللي بتظهر للزبون تحت أصناف كل قسم. قسم بدون أي علامة ما بيعرض شي، زي المشروبات. الأصناف المربوطة بوجبة معينة بتضل زي ما هي.</p>
+    <h2>ما الذي يُعرض مع كل صنف؟</h2>
+    <p class="ms-help">حدّد الأقسام التي تظهر للزبون تحت أصناف كل قسم. القسم الذي لا يُحدَّد له شيء لا يعرض أي إضافات، مثل المشروبات. الأصناف المرتبطة بوجبة معينة تبقى كما هي.</p>
     @if(session('menu_sections_status'))<p class="ms-done" role="status">{{ session('menu_sections_status') }}</p>@endif
     @if($errors->hasAny(['sections', 'sections.*', 'own.*', 'items.*']))<p class="ms-done" role="alert">{{ $errors->first() }}</p>@endif
     <form method="POST" action="{{ route('products.addons.central.store') }}" data-confirm-bypass="1">
@@ -23,7 +23,7 @@
                 </div>
                 @php($different = $category->products->whereIn('id', array_keys($menuSections['products']))->count())
                 <details @if($different) open @endif>
-                    <summary>صنف مختلف عن باقي القسم؟ <small>{{ $different ? $different.' مختلف' : 'كلهم زي القسم' }}</small></summary>
+                    <summary>صنف مختلف عن باقي القسم؟ <small>{{ $different ? $different.' مختلف' : 'كلها مثل القسم' }}</small></summary>
                     @foreach($category->products as $product)
                         @php($own = $menuSections['products'][$product->id] ?? null)
                         <div class="ms-item">
