@@ -99,12 +99,14 @@ class MonthReportService
     /** Sales by day, weekday, hour and by who took the order. */
     private function when(int $locationId, array $range, string $from, string $to): array
     {
+        // Thousands of invoices: the two zones are read once.
+        [$utc, $zone] = [new \DateTimeZone('UTC'), new \DateTimeZone(BusinessTime::timezone())];
         $rows = Invoice::query()->where('invoices.status', 'active')->leftJoin('orders', fn ($join) => $join->on('orders.id', '=', 'invoices.order_id')->where('invoices.order_type', 'order'))
             ->where('invoices.location_id', $locationId)->where('invoices.issued_at', '>=', $range[0])->where('invoices.issued_at', '<', $range[1])
             ->toBase()->get(['invoices.issued_at', 'invoices.total_amount', 'orders.created_by', 'orders.order_source'])
-            ->map(function (object $row): object {
-                $time = BusinessTime::local(CarbonImmutable::parse($row->issued_at, 'UTC'));
-                [$row->day, $row->hour, $row->amount] = [$time->toDateString(), $time->hour, (float) $row->total_amount];
+            ->map(function (object $row) use ($utc, $zone): object {
+                $time = (new \DateTimeImmutable($row->issued_at, $utc))->setTimezone($zone);
+                [$row->day, $row->hour, $row->amount] = [$time->format('Y-m-d'), (int) $time->format('G'), (float) $row->total_amount];
 
                 return $row;
             });

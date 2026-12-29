@@ -45,7 +45,7 @@ class ProfitabilityController extends Controller
             'summary' => $summary,
             'unpostedCost' => (float) $this->profitability->unpostedCosts($locationIds, $from->toDateString(), $to->toDateString())->sum(),
             'products' => $this->profitability->products($locationIds, $from, $to),
-            'locationBreakdown' => $this->profitability->locations($locationIds, $from, $to),
+            'locationBreakdown' => $this->profitability->locations($locationIds, $from, $to, $summary),
             'expenseBreakdown' => $this->profitability->expensesByCategory($locationIds, $from, $to),
             'locations' => ($user->isAdmin() || $user->can('costing.view_all_locations'))
                 ? Location::query()->active()->orderBy('name')->get()

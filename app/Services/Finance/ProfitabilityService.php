@@ -121,96 +121,47 @@ class ProfitabilityService
 
         $costQuery = $this->costedItemsQuery($ids, $fromDate, $toDate);
 
-        $costedNetSales = (float) (clone $costQuery)
-            ->whereRaw(self::COSTED)
-            ->sum(DB::raw('COALESCE(order_items.net_revenue_snapshot, order_items.line_total)'));
+        // One reading of the sold lines answers all of these.
+        $net = 'COALESCE(order_items.net_revenue_snapshot, order_items.line_total)';
+        $costed = self::COSTED;
+        $full = "orders.payment_arrangement = 'complimentary'";
+        $notFull = "(orders.payment_arrangement IS NULL OR orders.payment_arrangement != 'complimentary')";
+        $given = "({$full} OR order_items.is_complimentary = 1)";
+        $sum = fn (string $when, string $value): string => "SUM(CASE WHEN {$when} THEN {$value} ELSE 0 END)";
+        $lines = (clone $costQuery)->toBase()->selectRaw(implode(', ', [
+            $sum($costed, $net).' AS costed_net',
+            $sum($costed, 'order_items.cost_total_snapshot').' AS cogs',
+            $sum("NOT {$costed}", '1').' AS missing_items',
+            $sum("NOT {$costed}", $net).' AS missing_revenue',
+            $sum("{$given} AND {$costed}", 'order_items.cost_total_snapshot').' AS given_cost',
+            $sum("{$given} AND NOT {$costed}", '1').' AS given_missing',
+            $sum('order_items.is_complimentary = 1', 'order_items.discount_amount').' AS given_lines',
+            "COUNT(DISTINCT CASE WHEN {$given} AND {$notFull} THEN orders.id END) AS given_partly",
+            $sum("{$notFull} AND order_items.is_complimentary = 0", 'order_items.discount_amount').' AS line_discounts',
+            'COUNT(order_items.id) AS items',
+        ]))->first();
+        $soldOrders = DB::table('orders')
+            ->whereIn('id', (clone $costQuery)->select('orders.id')->distinct())
+            ->selectRaw(implode(', ', [
+                $sum($full, 'orders.discount_amount').' AS full_value',
+                $sum($full, '1').' AS full_count',
+                $sum($notFull, 'orders.discount_amount').' AS discounts',
+            ]))->first();
 
-        $cogs = (float) (clone $costQuery)
-            ->whereRaw(self::COSTED)
-            ->sum('order_items.cost_total_snapshot');
-
-        $missingCostItems = (int) (clone $costQuery)
-            ->whereRaw('NOT '.self::COSTED)
-            ->count('order_items.id');
-
-        $missingCostRevenue = (float) (clone $costQuery)
-            ->whereRaw('NOT '.self::COSTED)
-            ->sum(DB::raw('COALESCE(order_items.net_revenue_snapshot, order_items.line_total)'));
-
+        $costedNetSales = (float) $lines->costed_net;
+        $cogs = (float) $lines->cogs;
+        $missingCostItems = (int) $lines->missing_items;
+        $missingCostRevenue = (float) $lines->missing_revenue;
 
         // TISH-FIN-HOSPITALITY-V1
         // TISH-FIN-COST-QUALITY-V2
-        $hospitalityQuery = (clone $costQuery)
-            ->where(function ($q) {
-                $q->where(
-                    'orders.payment_arrangement',
-                    'complimentary'
-                )->orWhere(
-                    'order_items.is_complimentary',
-                    true
-                );
-            });
-
-        $hospitalityCost = (float) (clone $hospitalityQuery)
-            ->whereRaw(self::COSTED)
-            ->sum('order_items.cost_total_snapshot');
-
-        $hospitalityMissing = (int) (clone $hospitalityQuery)
-            ->whereRaw('NOT '.self::COSTED)
-            ->count('order_items.id');
-
-        $hospitalityOrders = (clone $costQuery)
-            ->select('orders.id')
-            ->distinct();
-
-        $fullOrders = DB::table('orders')
-            ->whereIn('id', clone $hospitalityOrders)
-            ->where('payment_arrangement', 'complimentary');
-
-        $lineHospitality = (float) (clone $costQuery)
-            ->where('order_items.is_complimentary', true)
-            ->sum('order_items.discount_amount');
-
-        $fullValue = (float) (clone $fullOrders)
-            ->sum('discount_amount');
-
-        $fullCount = (clone $fullOrders)->count();
-
-        $partialCount = (clone $hospitalityQuery)
-            ->where(function ($q) {
-                $q->whereNull('orders.payment_arrangement')
-                  ->orWhere(
-                      'orders.payment_arrangement',
-                      '!=',
-                      'complimentary'
-                  );
-            })
-            ->distinct()
-            ->count('orders.id');
-
-        $ordinaryDiscounts = (float) DB::table('orders')
-            ->whereIn('id', clone $hospitalityOrders)
-            ->where(function ($q) {
-                $q->whereNull('payment_arrangement')
-                  ->orWhere(
-                      'payment_arrangement',
-                      '!=',
-                      'complimentary'
-                  );
-            })
-            ->sum('discount_amount');
-
-        $ordinaryDiscounts += (float) (clone $costQuery)
-            ->where(function ($q) {
-                $q->whereNull('orders.payment_arrangement')
-                  ->orWhere(
-                      'orders.payment_arrangement',
-                      '!=',
-                      'complimentary'
-                  );
-            })
-            ->where('order_items.is_complimentary', false)
-            ->sum('order_items.discount_amount');
+        $hospitalityCost = (float) $lines->given_cost;
+        $hospitalityMissing = (int) $lines->given_missing;
+        $lineHospitality = (float) $lines->given_lines;
+        $fullValue = (float) $soldOrders->full_value;
+        $fullCount = (int) $soldOrders->full_count;
+        $partialCount = (int) $lines->given_partly;
+        $ordinaryDiscounts = (float) $soldOrders->discounts + (float) $lines->line_discounts;
 
         
         // TISH-FIN-WASTE-V1
@@ -247,8 +198,7 @@ class ProfitabilityService
             ->where('created_at', '<', $end)
             ->count();
 
-        $totalCostItems = (clone $costQuery)
-            ->count('order_items.id');
+        $totalCostItems = (int) $lines->items;
 
         $itemCoverage = $totalCostItems > 0
             ? 100 * ($totalCostItems - $missingCostItems)
@@ -374,7 +324,8 @@ class ProfitabilityService
             });
     }
 
-    public function locations(Collection|array $locationIds, CarbonInterface $from, CarbonInterface $to): Collection
+    /** @param ?array<string, mixed> $whole the summary of all these branches, when it is already worked out */
+    public function locations(Collection|array $locationIds, CarbonInterface $from, CarbonInterface $to, ?array $whole = null): Collection
     {
         $ids = $this->normalizeLocationIds($locationIds);
 
@@ -387,8 +338,8 @@ class ProfitabilityService
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return $locations->map(function (Location $location) use ($from, $to) {
-            $summary = $this->summary([$location->id], $from, $to);
+        return $locations->map(function (Location $location) use ($from, $to, $ids, $whole) {
+            $summary = $whole !== null && $ids === [$location->id] ? $whole : $this->summary([$location->id], $from, $to);
 
             return (object) array_merge([
                 'location_id' => $location->id,
