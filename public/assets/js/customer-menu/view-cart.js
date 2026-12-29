@@ -34,10 +34,7 @@ const CM = window.CustomerMenu;
           </article>`;
         }).join('')
         : `<section class="tish-cart-empty-paper" aria-label="السلة فارغة">
-          <div class="tish-cart-bag-art" aria-hidden="true">
-            <img class="tish-cart-bag-illustration" src="/assets/tish-paper/decor/kraft-cart-bag.webp" width="274" height="336" alt="" loading="eager">
-            <span class="tish-cart-spark spark-one"></span><span class="tish-cart-spark spark-two"></span>
-          </div>
+          ${emptyBag()}
           <h2 class="tish-cart-empty-title">السلة فارغة.</h2>
           <a class="tish-cart-browse" href="${window.TishMenuData.cart.productsUrl}">تصفح المنيو</a>
         </section>`;
@@ -47,6 +44,21 @@ const CM = window.CustomerMenu;
     document.getElementById('cartTotal').textContent = CM.money(CM.cartTotal());
     renderSuggestions(rows);
     document.getElementById('checkoutStart').disabled = !rows.length || CM.blockedRows().length > 0;
+}
+
+/* The empty bag; between the season's dates it is dressed for it, with the gifts standing in front. */
+function emptyBag() {
+    const season = document.querySelector('.season');
+    const look = ['christmas', 'new_year'].find(name => season?.classList.contains(`season--${name}`));
+    if (!look) return `<div class="tish-cart-bag-art" aria-hidden="true">
+            <img class="tish-cart-bag-illustration" src="/assets/tish-paper/decor/kraft-cart-bag.webp" width="274" height="336" alt="" loading="eager">
+            <span class="tish-cart-spark spark-one"></span><span class="tish-cart-spark spark-two"></span>
+          </div>`;
+    return `${season.classList.contains('season--lights') ? '<i class="season-string" aria-hidden="true"></i>' : ''}
+          <div class="tish-cart-bag-art tish-cart-bag-art--season" aria-hidden="true">
+            <img class="tish-cart-bag-illustration" src="/assets/tish-paper/season/bag-${look}.webp?v=1" width="520" height="470" alt="" loading="eager">
+            <img class="season-gifts" src="/assets/tish-paper/season/gifts-${look}.webp?v=1" width="520" height="470" alt="" loading="eager">
+          </div>`;
 }
 
 /* What goes with the basket, by the manager's rules. A section the customer

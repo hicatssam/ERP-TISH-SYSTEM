@@ -136,6 +136,10 @@ body:has(>.season--lights) .tish-circle-card:not(.is-lit):not(#a)::after,.season
 .cat:nth-child(3n+2) .season-string::after{animation-delay:-1.2s}
 .cat:nth-child(3n) .season-string::after{animation-delay:0s}
 
+/* The empty basket: the dressed bag hops, the gifts stay on the ground in front of it. */
+html body#tishCart #cartItems .tish-cart-bag-art.tish-cart-bag-art--season{width:min(74vw,310px)!important;height:auto!important;aspect-ratio:520/470;margin-top:14px!important}
+.tish-cart-bag-art--season img:not(#a#b){position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important}
+
 .season-greeting h1{color:#a81f17!important}
 .season-greeting [data-season-midnight]{min-height:50px}
 .season-count{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 6px}

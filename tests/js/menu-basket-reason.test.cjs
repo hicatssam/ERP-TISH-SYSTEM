@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const read = file => readFileSync(resolve(__dirname, '../../public/assets/js/customer-menu', file), 'utf8');
 
 /* The basket page's own script, with items named by their key and a reason (or '') for each. */
-function basket(reasons) {
+function basket(reasons, season = '') {
   const nodes = {}, rows = Object.keys(reasons).map(key => ({ key, product_id: key, name: key, price: 5, quantity: 1 }));
   const node = id => nodes[id] ??= { draws: 0, set innerHTML(html) { this.html = html; this.draws++; }, addEventListener(type, run) { this[type] = run; }, querySelector: () => ({}) };
   const window = { location: { href: '' }, TishMenuData: { cart: { productsUrl: '/products', checkoutUrl: '/checkout', suggest: { sections: {}, withheld: {} } } }, CustomerMenu: {
@@ -17,7 +17,7 @@ function basket(reasons) {
     blockedRows: () => rows.filter(row => reasons[row.product_id]), esc: String, money: String,
   } };
   let second;
-  vm.runInNewContext(read('view-cart.js'), { window, document: { getElementById: node, addEventListener() {} }, setInterval: run => { second = run; } });
+  vm.runInNewContext(read('view-cart.js'), { window, document: { getElementById: node, addEventListener() {}, querySelector: selector => selector === '.season' && season ? { classList: { contains: name => season.split(' ').includes(name) } } : null }, setInterval: run => { second = run; } });
   return { list: nodes.cartItems, button: nodes.checkoutStart, window, reasons, second: () => second() };
 }
 
@@ -69,4 +69,13 @@ test('the line above the button names the items and says what to do', () => {
   assert.equal(note(['حلقات بصل', 'برجر']), 'غير متاح الآن: حلقات بصل، برجر. احذفها من السلة لتكمل الطلب.');
   assert.equal(note(['Rings'], true), '“Rings” is not available right now. Remove it from your basket to continue.');
   assert.match(smart, /dock\.append\(reason,checkout\)/);
+});
+test('the empty bag is dressed only between the dates of a season, with lights only when they are on', () => {
+  const plain = basket({}).list.html;
+  assert.ok(plain.includes('kraft-cart-bag.webp') && !plain.includes('/season/') && !plain.includes('season-string'));
+  const lit = basket({}, 'season season--christmas season--lights').list.html;
+  assert.ok(lit.includes('season/bag-christmas.webp') && lit.includes('season/gifts-christmas.webp') && lit.includes('season-string'));
+  assert.ok(!lit.includes('kraft-cart-bag.webp'));
+  const dark = basket({}, 'season season--new_year').list.html;
+  assert.ok(dark.includes('season/bag-new_year.webp') && !dark.includes('season-string'));
 });
