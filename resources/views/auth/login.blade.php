@@ -1440,6 +1440,8 @@
         })();
     </script>
 
+{{-- Whoever left, the talk with the assistant leaves with them: it holds figures of the business. --}}
+<script>try { sessionStorage.removeItem('erp-assistant-chat'); } catch (_) {}</script>
 <script id="tish-login-history-v2">
 (() => {
     // A browser may restore an old login DOM without an HTTP request (BFCache).

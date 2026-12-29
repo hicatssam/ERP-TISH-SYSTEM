@@ -3540,6 +3540,7 @@ document.addEventListener('DOMContentLoaded',function(){
         });
     </script>
 
+    @include('layouts.partials.assistant-float')
     @stack('scripts')
 
 

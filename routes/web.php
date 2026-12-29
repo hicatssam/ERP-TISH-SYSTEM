@@ -112,6 +112,8 @@ Route::middleware(['auth', 'location.scope'])->group(function () {
 
         Route::get('/assistant', [AiAssistantController::class, 'index'])
             ->name('assistant.index');
+        Route::get('/assistant/start', [AiAssistantController::class, 'start'])
+            ->name('assistant.start');
         Route::post('/assistant/ask', [AiAssistantController::class, 'ask'])
             ->middleware('throttle:20,1,assistant:')
             ->name('assistant.ask');

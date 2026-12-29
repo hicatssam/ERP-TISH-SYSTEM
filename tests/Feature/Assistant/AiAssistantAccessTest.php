@@ -382,6 +382,27 @@ class AiAssistantAccessTest extends TestCase
         ]);
     }
 
+    #[Test]
+    public function the_floating_button_is_on_the_panel_for_whom_the_assistant_answers(): void
+    {
+        $branch = $this->branch('A');
+        $user = $this->branchUser($branch, ['reports.view', 'orders.view']);
+        $this->actingAs($user)->get(route('orders.index'))->assertOk()->assertSee('id="assistantFloat"', false);
+        // Its own page is the same talk already.
+        $this->get(route('assistant.index'))->assertOk()->assertDontSee('id="assistantFloat"', false)->assertSee('data-assistant-form', false);
+        $this->getJson(route('assistant.start'))->assertOk()->assertJsonFragment(['ملخص اليوم'])->assertDontSee('كم ربح هذا الشهر؟');
+
+        AssistantUserSetting::query()->create(['user_id' => $user->id, 'enabled' => false]);
+        $this->actingAs($user->fresh())->get(route('orders.index'))->assertOk()->assertDontSee('id="assistantFloat"', false);
+        $this->getJson(route('assistant.start'))->assertForbidden();
+    }
+
+    #[Test]
+    public function a_guest_gets_no_ready_questions(): void
+    {
+        $this->getJson(route('assistant.start'))->assertUnauthorized();
+    }
+
     private function branchUser(Location $branch, array $permissions): User
     {
         $user = User::factory()->create();

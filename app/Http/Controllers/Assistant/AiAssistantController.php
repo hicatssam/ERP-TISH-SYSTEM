@@ -32,6 +32,14 @@ class AiAssistantController extends Controller
         ]);
     }
 
+    /** The ready questions of this user, asked for when the floating window opens. */
+    public function start(Request $request, AssistantReadService $reader, AssistantAccessService $access): JsonResponse
+    {
+        abort_unless($access->canUse($request->user()), 403, 'لا توجد صلاحيات مفعّلة للمساعد على حسابك.');
+
+        return response()->json(['suggestions' => $access->showSuggestions() ? $reader->suggestions($request->user()) : []]);
+    }
+
     public function ask(
         Request $request,
         AssistantPlanner $planner,
