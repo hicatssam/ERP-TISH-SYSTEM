@@ -1656,7 +1656,8 @@
 @if($invoice)
 {{-- Two copies of the invoice in one print job, each on its own page. The kitchen ticket stays single. --}}
 <?php ob_start(); ?>
-<section class="receipt customer-copy" data-document="invoice" data-density="{{ $invoiceDensity }}">
+<section class="receipt customer-copy" data-document="invoice" data-density="{{ $invoiceDensity }}"
+    data-number="{{ $order->order_number }}" data-customer="{{ $customerName }}" data-phone="{{ $order->customer?->phone ?: $order->guest_phone }}">
 
 {{-- TISH-COMPACT-INVOICE-V510580 --}}
 

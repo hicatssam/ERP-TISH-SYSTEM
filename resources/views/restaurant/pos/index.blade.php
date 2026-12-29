@@ -11670,6 +11670,7 @@ function openCheckout(action = 'bill_payment') {
             </details>
             <div class="rb-receipt-actions">
                 ${print(order.print_url, 'طباعة الفاتورة')}
+                ${order.print_url ? `<button type="button" data-invoice-share="${escapeHtml(order.print_url)}">صورة / واتساب</button>` : ''}
                 ${print(order.kitchen_print_url, 'المطبخ')}
                 ${print(order.combined_print_url, 'الورقتين')}
                 ${order.open_url ? `<button type="button" class="is-main" data-unified-edit-url="${escapeHtml(order.open_url)}" data-unified-edit-order="${order.id}">فتح وتحصيل</button>` : ''}
@@ -12368,6 +12369,9 @@ function openPosPrint(url, onClose = () => {}) {
 
         return false;
     }
+
+    // An invoice also offers its picture; see invoice-share.
+    window.tishOfferInvoicePicture?.(target.href);
 
     // Enable the existing automatic printing mechanism.
     target.searchParams.delete('preview');
@@ -14915,6 +14919,7 @@ async function submitOrder(action) {
 @include('restaurant.pos.partials.live-alerts')
 {{-- TISH-POS-ORDER-PREVIEW-V289 --}}
 @include('restaurant.pos.partials.order-preview')
+@include('restaurant.pos.partials.invoice-share')
 
 <style>
 /* TISH-POS-TOOLBAR-CLEAN-V2895 */
@@ -16420,6 +16425,8 @@ function tishConvertVisibleTimeV3811(value){
         };
 
         active=job;
+
+        window.tishOfferInvoicePicture?.(url.href);
 
         notify('جار تجهيز فاتورة الكاشير...');
 

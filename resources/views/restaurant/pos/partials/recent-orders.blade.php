@@ -599,6 +599,8 @@
                        data-pos-print aria-label="إعادة طباعة فاتورة الطلب {{ $order->order_number }}">
                         <span aria-hidden="true">🖨</span> إعادة طباعة الفاتورة
                     </a>
+                    <button type="button" class="rb-reprint-link" data-invoice-share="{{ route('restaurant.pos.orders.invoice-print', $order) }}"
+                            aria-label="صورة فاتورة الطلب {{ $order->order_number }} للواتساب">صورة / واتساب</button>
                 @endif
 
                 @if($order->kitchenTickets->contains(fn ($ticket) => $ticket->statusValue() !== 'cancelled')
@@ -1192,6 +1194,7 @@
         note: '<path d="M4 4h16v12H9l-5 4V4zM9 10h6M12 7v6"/>',
         edit: '<path d="m15 5 4 4M4 20l5-1L20 8l-4-4L5 15l-1 5z"/>',
         print: '<path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',
+        share: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 3 3 4-5 4 5"/>',
         kitchen: '<path d="M7 11a4 4 0 1 1 2-7 4 4 0 0 1 6 0 4 4 0 1 1 2 7v9H7v-9zM7 16h10"/>',
         cancel: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
         line: '<path d="M4 6h9M4 12h7M4 18h7m3-5 6 6m0-6-6 6"/>'
@@ -1227,6 +1230,9 @@
         if (text.includes('تعديل ومتابعة الطلب'))
             return 'edit';
 
+        if (el.hasAttribute('data-invoice-share'))
+            return 'share';
+
         if (text.includes('إعادة طباعة الفاتورة'))
             return 'print';
 
@@ -1249,6 +1255,7 @@
             note: 'ملاحظة',
             edit: 'تعديل الطلب',
             print: 'طباعة الفاتورة',
+            share: 'صورة / واتساب',
             kitchen: 'فاتورة المطبخ',
             cancel: 'إلغاء الطلب',
             line: 'إلغاء عنصر'
@@ -1330,13 +1337,13 @@
 
             const orderedActionsV50962 = [
                 ...['open','payment','append','note',
-                    'edit','print','kitchen','complete']
+                    'edit','print','share','kitchen','complete']
                     .flatMap(type => actions.filter(
                         el => kind(el) === type
                     )),
                 ...actions.filter(el =>
                     !['open','payment','append','note','edit',
-                      'print','kitchen','complete','cancel','line']
+                      'print','share','kitchen','complete','cancel','line']
                         .includes(kind(el))
                 ),
                 ...actions.filter(el =>

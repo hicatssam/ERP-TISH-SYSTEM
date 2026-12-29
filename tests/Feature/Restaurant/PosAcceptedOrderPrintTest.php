@@ -95,6 +95,18 @@ class PosAcceptedOrderPrintTest extends TestCase
         $list()->assertDontSee($ticket, false);
     }
 
+    public function test_the_invoice_page_tells_the_cashier_whose_whatsapp_gets_its_picture(): void
+    {
+        $order = $this->qrOrder(with: ['guest_name' => 'سارة', 'guest_phone' => '0599123456']);
+        $urls = $this->accept($order)->assertOk()->json('print_urls');
+        $this->get($urls[0])->assertOk()
+            ->assertSee('data-number="'.$order->order_number.'" data-customer="سارة" data-phone="0599123456"', false);
+
+        $this->get(route('restaurant.pos.index'))->assertOk()->assertSee('id="tishInvoiceShare"', false);
+        $this->get(route('restaurant.pos.index', ['recent_orders_only' => 1]))->assertOk()
+            ->assertSee('data-invoice-share="'.route('restaurant.pos.orders.invoice-print', $order).'"', false);
+    }
+
     private function give(string ...$names): void
     {
         foreach ($names as $name) {
