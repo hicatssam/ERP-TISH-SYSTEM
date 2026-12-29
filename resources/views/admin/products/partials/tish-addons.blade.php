@@ -48,10 +48,10 @@
 
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
 
-                @if(!empty($item->configuration['tish_builder_layer']['image']))
+                @if($addonPicture = \App\Support\AddonPicture::for($item))
 
                     <img
-                        src="{{ $item->configuration['tish_builder_layer']['image'] }}"
+                        src="{{ $addonPicture }}"
                         alt=""
                         style="width:70px;height:60px;object-fit:contain">
 
@@ -91,7 +91,7 @@
 
                     {{ (float)$item->ingredientAdjustments->first()->quantity_delta }}
 
-                    {{ $item->ingredientAdjustments->first()->unit_snapshot }}
+                    {{ \App\Support\StockUnit::label($item->ingredientAdjustments->first()->unit_snapshot) }}
 
                 </p>
 

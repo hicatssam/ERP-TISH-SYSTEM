@@ -133,6 +133,8 @@ final class TishProductAddonController extends Controller
                 $layer=$m->configuration['tish_builder_layer']
                     ?? null;
 
+                if (is_array($layer)) $layer['image']=\App\Support\AddonPicture::existing($layer['image'] ?? null);
+
                 return is_array($layer)
                     ? [(string)$m->id=>$layer]
                     : [];

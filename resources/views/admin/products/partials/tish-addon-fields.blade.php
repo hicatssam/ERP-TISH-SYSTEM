@@ -80,7 +80,7 @@
 
                         {{ $raw->name_ar ?: $raw->name }}
 
-                        — {{ $raw->getRawOriginal('unit') ?: 'وحدة المخزون' }}
+                        — {{ \App\Support\StockUnit::label($raw->getRawOriginal('unit')) ?: 'وحدة المخزون' }}
 
                     </option>
 
@@ -113,9 +113,9 @@
 
     </div>
 
-    @if(!empty($layer['image']))
+    @if($addonPicture = $addonItem ? \App\Support\AddonPicture::for($addonItem) : null)
 
-        <img src="{{ $layer['image'] }}"
+        <img src="{{ $addonPicture }}"
             alt="الطبقة الحالية"
             style="max-width:100px;max-height:90px;object-fit:contain">
 
