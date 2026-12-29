@@ -7,9 +7,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="manifest" href="{{ route('orders-app.manifest') }}">
 <title>طلبات TISH</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('assets/css/customer-menu/tish-fonts-v1.css') }}?v=4">
 <style>
 :root{font-family:'Cairo',Tahoma,sans-serif;color:#1d293b;background:#f5f6f8;font-synthesis:none}
 *{box-sizing:border-box}body{margin:0;font-size:13px}button,input{font:inherit}button{cursor:pointer}

@@ -184,6 +184,7 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('assets/js/vendor/apexcharts-3.54.1.min.js') }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const financeEl = document.getElementById('financeChart');

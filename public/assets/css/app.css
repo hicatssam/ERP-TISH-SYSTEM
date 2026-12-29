@@ -180,7 +180,7 @@ input, select, textarea, button { font-family: inherit; }
   margin-bottom: 1rem;
 }
 .auth-logo-text .logo-ar {
-  font-family: 'Amiri', serif;
+  font-family: inherit;
   font-size: 2rem;
   font-weight: 700;
   color: #fff;
@@ -279,7 +279,7 @@ input, select, textarea, button { font-family: inherit; }
 .brand-text-logo { text-align: center; }
 .brand-ar {
   display: block;
-  font-family: 'Amiri', serif;
+  font-family: inherit;
   font-size: 1.4rem;
   font-weight: 700;
   color: var(--text);

@@ -270,7 +270,7 @@
                 <div class="rm-card-main">
                     <div class="rm-card-image">
                         @if($image)
-                            <img src="{{ $image }}" alt="{{ $name }}" loading="lazy"
+                            <img src="{{ \App\Support\PublicImageUrl::small($image, \App\Support\PublicImageUrl::srcset($image)) }}" alt="{{ $name }}" loading="lazy" decoding="async"
                                  onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
                             <div class="rm-placeholder" hidden aria-hidden="true">
                                 <svg viewBox="0 0 24 24">
@@ -409,6 +409,7 @@
             @if($image)
                 <img src="{{ $image }}"
                      alt="{{ $name }}"
+                     loading="lazy"
                      onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
                 <span hidden>لا توجد صورة</span>
             @else
