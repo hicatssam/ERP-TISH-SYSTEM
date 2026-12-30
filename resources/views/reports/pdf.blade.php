@@ -18,7 +18,7 @@
         'monthly-sales' => [2, 3, 4, 5],
         'branch-sales' => [2, 3, 4, 5],
         'product-sales' => [2],
-        'cash-sessions' => [2, 3, 4, 5],
+        'cash-sessions' => [2, 3, 4, 5, 8, 9, 10],
         'outstanding' => [2, 3, 4],
         'payment-method-sales' => [2, 3, 4],
         'sales-channel-sales' => [2, 3, 4, 5, 6, 7],

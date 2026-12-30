@@ -460,4 +460,23 @@ class SendScheduledReportsTest extends TestCase
             Carbon::setTestNow(null);
         }
     }
+
+    #[Test]
+    public function the_chosen_hour_is_the_restaurants_and_not_the_servers(): void
+    {
+        \App\Models\SystemSetting::set('timezone', 'Asia/Gaza');
+        Mail::fake();
+        try {
+            $this->dueSchedule(['frequency' => 'weekly', 'day_of_week' => 1, 'hour' => 1]);
+            // Sunday 23:00 on the server is already Monday, two in the morning, in Gaza; one o'clock was 22:00.
+            foreach ([[23, 0], [22, 1], [22, 0]] as [$hour, $mails]) {
+                Mail::fake();
+                Carbon::setTestNow(Carbon::create(2026, 8, 2, $hour, 0, 0, 'UTC'));
+                $this->artisan('reports:send-scheduled')->assertExitCode(0);
+                Mail::assertSent(ScheduledReportMail::class, $mails);
+            }
+        } finally {
+            Carbon::setTestNow(null);
+        }
+    }
 }

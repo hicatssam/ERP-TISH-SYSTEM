@@ -947,40 +947,4 @@ class OrderController extends Controller
             ]);
         }
     }
-
-
-
-    public function liveList(Request $request)
-{
-    $user = $request->user();
-
-    $query = Order::query()
-        ->with([
-            'location',
-            'customer',
-            'creator',
-        ]);
-
-    if (! $user->isAdmin()) {
-        $locationId = $user->primaryLocation()?->id;
-
-        abort_unless($locationId, 403);
-
-        $query->where('location_id', $locationId);
-    }
-
-    if ($request->filled('status')) {
-        $query->where('status', $request->status);
-    }
-
-    $orders = $query
-        ->latest()
-        ->paginate(25)
-        ->withQueryString();
-
-    return view(
-        'sales.orders.partials.table',
-        compact('orders')
-    );
-}
 }

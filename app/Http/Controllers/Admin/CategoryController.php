@@ -95,31 +95,9 @@ class CategoryController extends Controller
 
     public function show(Request $request, Category $category)
     {
-        $user = $request->user();
-        $this->ensureCategoryAccess($category, $user);
+        $this->ensureCategoryAccess($category, $request->user());
 
-        if ($user->isAdmin()) {
-            $category->load('products');
-        } else {
-            $location = $this->managedBranch($user);
-
-            $category->load([
-                'products' => function (Relation $products) use ($location) {
-                    $this->constrainProductsToLocation(
-                        $products,
-                        (int) $location->id
-                    )->with([
-                        'locationProducts' => fn (Relation $locationProducts) =>
-                            $this->constrainLocationProducts(
-                                $locationProducts,
-                                (int) $location->id
-                            ),
-                    ]);
-                },
-            ]);
-        }
-
-        return view('admin.categories.show', compact('category'));
+        return redirect()->route('products.index', ['category_id' => $category->id]);
     }
 
     public function edit(Request $request, Category $category)

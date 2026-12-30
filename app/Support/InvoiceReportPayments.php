@@ -12,8 +12,8 @@ final class InvoiceReportPayments
         $accounts = [];
         $details = [];
 
-        $currency = app(\App\Services\PrintThemeService::class)
-            ->settings()['currency_symbol'] ?? '₪';
+        $currency = once(static fn (): string => (string) (app(\App\Services\PrintThemeService::class)
+            ->settings()['currency_symbol'] ?? '₪'));
 
         $money = static fn ($amount) =>
             number_format((float) $amount, 2).' '.$currency;

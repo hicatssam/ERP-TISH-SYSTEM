@@ -35,16 +35,16 @@ class SalesChannelController extends Controller
 
         $channels = SalesChannel::query()
             ->withCount([
-                'orders as orders_count' => fn ($query) => $query->whereNotIn('status', ['cancelled']),
+                'orders as orders_count' => fn ($query) => $query->whereIn('status', ['confirmed', 'completed']),
             ])
             ->withSum([
-                'orders as gross_sales' => fn ($query) => $query->whereNotIn('status', ['cancelled']),
+                'orders as gross_sales' => fn ($query) => $query->whereIn('status', ['confirmed', 'completed']),
             ], 'subtotal')
             ->withSum([
-                'orders as total_channel_discounts' => fn ($query) => $query->whereNotIn('status', ['cancelled']),
+                'orders as total_channel_discounts' => fn ($query) => $query->whereIn('status', ['confirmed', 'completed']),
             ], 'channel_discount_amount')
             ->withSum([
-                'orders as net_revenue' => fn ($query) => $query->whereNotIn('status', ['cancelled']),
+                'orders as net_revenue' => fn ($query) => $query->whereIn('status', ['confirmed', 'completed']),
             ], 'channel_net_revenue')
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = trim($request->string('search')->toString());
@@ -142,7 +142,7 @@ class SalesChannelController extends Controller
                     $row['order']?->order_number ?? $row['voucher']?->number, $row['order']?->sales_channel_reference, $row['branch'],
                     max(0, $row['amount']), max(0, -$row['amount']), $row['balance']])->all(),
                 [$to, 'رصيد آخر الفترة', '', '', '', $statement['for_channel'], $statement['for_us'], $statement['closing']],
-            ], ['التاريخ', 'البيان', 'الطلب / السند', 'رقمه عند القناة', 'الفرع', 'للقناة', 'لنا', 'الرصيد (موجب: للقناة)'], 'كشف حساب'), "{$file}.xlsx"),
+            ], ['التاريخ', 'البيان', 'الطلب / السند', 'رقمه عند القناة', 'الفرع', 'للقناة', 'للمطعم', 'الرصيد (موجب: للقناة)'], 'كشف حساب'), "{$file}.xlsx"),
             // On the screen the statement is part of the channel's own page.
             default => redirect()->to(route('settings.sales-channels.show', ['salesChannel' => $salesChannel]
                 + $request->only(['from', 'to', 'location_id'])).'#channel-statement'),
@@ -180,7 +180,7 @@ class SalesChannelController extends Controller
     {
         $this->authorize('view', $salesChannel);
 
-        $baseOrders = $salesChannel->orders()->whereNotIn('status', ['cancelled']);
+        $baseOrders = $salesChannel->orders()->whereIn('status', ['confirmed', 'completed']);
         $stats = [
             'orders_count' => (clone $baseOrders)->count(),
             'gross_sales' => (float) (clone $baseOrders)->sum('subtotal'),
@@ -338,15 +338,16 @@ class SalesChannelController extends Controller
         $groupBy = $filters['group_by'] ?? 'monthly';
         $firstOrder = filled($filters['date_from'] ?? null) ? BusinessTime::dayBounds($filters['date_from'])[0]
             : CarbonImmutable::parse(Order::withTrashed()->min('created_at') ?? 'now');
-        $periodExpression = BusinessTime::localSql('orders.created_at', $firstOrder, now()->addDay(),
+        $periodExpression = BusinessTime::localSql(Order::SOLD_AT, $firstOrder, now()->addDay(),
             ['daily' => 'day', 'yearly' => 'year'][$groupBy] ?? 'month');
 
         $query = Order::query()
             ->join('sales_channels', 'sales_channels.id', '=', 'orders.sales_channel_id')
+            ->withInvoiceDate()
             ->whereIn('orders.status', ['confirmed', 'completed'])
             ->when(! $request->user()->isAdmin() && ! $request->user()->can('financial.global.view'),
                 fn ($q) => $q->where('orders.location_id', $request->user()->primaryLocation()?->id ?? 0))
-            ->tap(fn ($q) => BusinessTime::betweenDays($q, 'orders.created_at', $filters['date_from'] ?? null, $filters['date_to'] ?? null))
+            ->tap(fn ($q) => BusinessTime::betweenDays($q, DB::raw(Order::SOLD_AT), $filters['date_from'] ?? null, $filters['date_to'] ?? null))
             ->when($filters['sales_channel_id'] ?? null, fn ($q, $id) => $q->where('orders.sales_channel_id', $id))
             ->select([
                 'sales_channels.id as sales_channel_id',

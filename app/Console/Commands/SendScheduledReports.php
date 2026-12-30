@@ -92,9 +92,11 @@ class SendScheduledReports extends Command
      */
     private function periodStart(ReportSchedule $schedule, Carbon $now): Carbon
     {
+        $local = $now->copy()->setTimezone(\App\Support\BusinessTime::timezone());
+
         return match ($schedule->frequency) {
-            'monthly' => $now->copy()->startOfMonth(),
-            default   => $now->copy()->startOfDay(), // daily and weekly
+            'monthly' => $local->startOfMonth()->utc(),
+            default   => $local->startOfDay()->utc(), // daily and weekly
         };
     }
 }

@@ -15,6 +15,15 @@ class Order extends Model
 {
     use HasFactory, SoftDeletes, HasSalesChannel;
 
+    /** When the sale counts, as in the sales reports: the day of its invoice. Needs withInvoiceDate(). */
+    public const SOLD_AT = 'COALESCE(sale_invoice.issued_at, orders.created_at)';
+
+    public function scopeWithInvoiceDate(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->leftJoin('invoices as sale_invoice', fn ($join) => $join->on('sale_invoice.order_id', '=', 'orders.id')
+            ->where('sale_invoice.order_type', 'order')->where('sale_invoice.status', 'active')->whereNull('sale_invoice.deleted_at'));
+    }
+
     protected $fillable = [
         'order_number', 'public_token', 'public_request_token',
         'public_request_id', 'public_order_meta',

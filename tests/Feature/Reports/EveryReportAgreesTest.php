@@ -13,11 +13,13 @@ use App\Models\PayrollItem;
 use App\Models\PayrollPayment;
 use App\Models\PayrollPeriod;
 use App\Models\Product;
+use App\Models\SalesChannel;
 use App\Models\SystemSetting;
 use App\Services\Finance\ExpenseWorkflowService;
 use App\Services\Finance\GeneralLedgerIntegrationService;
 use App\Services\ModuleService;
 use App\Services\Payments\PaymentService;
+use App\Support\BusinessTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -323,5 +325,57 @@ class EveryReportAgreesTest extends TestCase
             $this->assertCount($count * 2, $statement->viewData('statement')['rows'], $day); // the invoice and its payment
         }
         $this->get(route('procurement.dashboard'))->assertOk();
+    }
+
+    #[Test]
+    public function the_cashier_centre_takeaway_and_channel_reports_agree_with_the_sales(): void
+    {
+        $this->december();
+        $partner = SalesChannel::query()->create(['name' => 'سنبل', 'slug' => 'sonbol', 'type' => 'delivery_app', 'is_active' => true,
+            'commission_type' => 'percentage', 'commission_value' => 7, 'commission_base' => 'net_sales']);
+        $this->at('2026-12-20 23:50');
+        $late = $this->sale(['sales_channel_id' => $partner->id]);          // asked for before midnight, invoiced after it
+        DB::table('invoices')->where('order_id', $late->id)->update(['issued_at' => BusinessTime::dayBounds('2026-12-21')[0]->addMinutes(10)]);
+        $this->at('2026-12-31 23:55');
+        $this->actingAs($this->admin);
+        $sales = $this->summary('daily-sales')['إجمالي المبيعات ₪'];
+        $this->assertSame([270.0, 270.0], [$sales, $this->summary('sales-channel-sales')['إجمالي المبيعات ₪']]);
+        $this->assertContains(['سنبل', 1, '35', '0', '35', '0', '2.45', '32.55'], $this->rows('sales-channel-sales'));
+
+        $centre = fn (): array => $this->get(route('restaurant.pos.report-center', ['from' => '2026-12-01', 'to' => '2026-12-31']))->assertOk()->viewData('summary');
+        $this->assertSame([9, 1, $sales], [$centre()['approved_count'], $centre()['cancelled'], (float) $centre()['order_value']]);
+        $takeaway = collect(range(1, 31))->sum(fn (int $day): float => $this->get(route('restaurant.takeaway-report.index',
+            ['location_id' => $this->branch->id, 'date' => sprintf('2026-12-%02d', $day)]))->assertOk()->viewData('totals')['sales_total']);
+        $this->assertSame($sales, round($takeaway, 2));                      // after discounts, and nothing for a free meal
+
+        // A sale belongs to the day of its invoice on every page.
+        foreach (['2026-12-20' => 0.0, '2026-12-21' => 35.0] as $day => $sold) {
+            $days = ['date_from' => $day, 'date_to' => $day];
+            $this->assertSame([$sold, $sold], [$this->summary('daily-sales', $days)['إجمالي المبيعات ₪'], $this->summary('sales-channel-sales', $days)['إجمالي المبيعات ₪']], $day);
+            $this->assertSame($sold, (float) $this->get(route('settings.sales-channels.report', $days + ['group_by' => 'daily']))->viewData('rows')->sum('gross_sales'), $day);
+        }
+
+        // A busy month is still added up.
+        $row = (array) DB::table('orders')->where('id', $late->id)->first();
+        unset($row['id']);
+        foreach (array_chunk(range(1, 1100), 100) as $some) {
+            DB::table('orders')->insert(array_map(fn (int $n): array => array_merge($row, ['order_number' => "B$n", 'public_token' => null, 'public_request_token' => null, 'public_request_id' => null]), $some));
+        }
+        $this->assertSame(1109, $centre()['approved_count']);
+    }
+
+    #[Test]
+    public function every_report_prints_and_a_long_one_says_where_it_stopped(): void
+    {
+        $this->december();
+        $rows = $this->rows('payments');
+        foreach (['orders', 'inventory', 'stock-movements', 'low-stock', 'stock-transfers', 'payments', 'invoices', 'cash-sessions', 'daily-sales', 'monthly-sales',
+            'branch-sales', 'product-sales', 'collections', 'outstanding', 'activity-logs', 'payment-method-sales', 'sales-channel-sales'] as $type) {
+            $this->get(route('reports.print', ['type' => $type] + self::DECEMBER))->assertOk()->assertDontSee('سجل فقط من أصل');
+        }
+        $this->get(route('reports.print', ['type' => 'payments'] + self::DECEMBER))->assertOk()->assertSee($rows[0][1])->assertSee('مرتجع للزبون')->assertSee('فرق تصحيح المبلغ');
+        config(['reports.print_row_cap' => 2]);
+        $this->get(route('reports.print', ['type' => 'payments'] + self::DECEMBER))->assertOk()->assertSee('سجل فقط من أصل')->assertViewHas('rows', fn ($printed): bool => count($printed) === 2);
+        $this->get(route('reports.print', ['type' => 'invoices'] + self::DECEMBER))->assertOk();
     }
 }

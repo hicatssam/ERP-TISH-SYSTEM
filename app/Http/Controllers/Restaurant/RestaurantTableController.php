@@ -76,7 +76,7 @@ class RestaurantTableController extends Controller
 
         $tables = RestaurantTable::query()
             ->forLocation($location->id)
-            ->with(['activeSession.orders'])
+            ->with(['activeSession.orders.kitchenTickets'])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()

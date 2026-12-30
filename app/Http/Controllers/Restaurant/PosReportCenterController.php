@@ -101,14 +101,16 @@ class PosReportCenterController extends Controller
         // Limit reporting work and authorize every included order.
 
         $orders=$query
+            ->select(['id','location_id','order_source','restaurant_service_type','status',
+                'payment_arrangement','total_amount','discount_amount','created_by'])
             ->orderBy('id')
-            ->limit(1001)
+            ->limit(20001)
             ->get();
 
         $summary=null;
         $services=collect();
 
-        if($orders->count()<=1000){
+        if($orders->count()<=20000){
 
             $gate=Gate::forUser($actor);
 

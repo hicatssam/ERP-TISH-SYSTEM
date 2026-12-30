@@ -96,7 +96,7 @@ class TakeawayDailyReportController extends Controller
                 MAX(products.sku) as sku,
                 MAX(products.base_selling_price) as base_selling_price,
                 SUM(order_items.quantity) as sold_quantity,
-                SUM(order_items.line_total) as sales_total,
+                SUM(CASE WHEN orders.subtotal > 0 THEN order_items.line_total * 1.0 * orders.total_amount / orders.subtotal ELSE 0 END) as sales_total,
                 COUNT(DISTINCT order_items.order_id) as orders_count
             ')
             ->get()

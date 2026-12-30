@@ -146,7 +146,7 @@ class PayrollSettlementService
             );
 
             $proofPath = $proof
-                ? $proof->store('payroll/payment-proofs', 'public')
+                ? $proof->store('payroll/payment-proofs', 'local')
                 : null;
 
             $payment = PayrollPayment::create([

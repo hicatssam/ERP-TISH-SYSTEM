@@ -227,7 +227,7 @@ class DeliveryTaskController extends Controller
         $drivers = $user->can('delivery.assign')
             ? User::query()
                 ->where('is_active', true)
-                ->role('Delivery Driver')
+                ->whereHas('roles', fn ($role) => $role->where('name', 'Delivery Driver'))
                 ->whereHas(
                     'employee.locations',
                     fn ($locations) => $locations

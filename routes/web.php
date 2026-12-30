@@ -93,10 +93,11 @@ Route::get('/staff/{key}', [\App\Http\Controllers\Admin\StaffDoorController::cla
     ->name('staff-door');
 
 Route::get('/', HomeController::class)->name('home');
-Route::view('/about', 'pages.about')->name('about');
-Route::view('/services', 'pages.services')->name('services');
-Route::view('/details', 'pages.details')->name('details');
-Route::view('/contact', 'pages.contact')->name('contact');
+// Pages of the starter template, never written for the restaurant.
+Route::redirect('/about', '/menu')->name('about');
+Route::redirect('/services', '/menu')->name('services');
+Route::redirect('/details', '/menu')->name('details');
+Route::redirect('/contact', '/menu')->name('contact');
 
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->middleware('auth');
 
@@ -516,8 +517,6 @@ Route::middleware('can:customers.view')->group(function () {
         // ─── Orders ────────────────────────────────────────────────────────
         // ─── Orders ────────────────────────────────────────────────────────
         Route::middleware('can:orders.view')->group(function (): void {
-            Route::get('/orders/live/list', [OrderController::class, 'liveList'])
-                ->name('orders.live-list');
             Route::get('orders', [OrderController::class, 'index'])
                 ->name('orders.index');
             Route::get('orders/{order}', [OrderController::class, 'show'])

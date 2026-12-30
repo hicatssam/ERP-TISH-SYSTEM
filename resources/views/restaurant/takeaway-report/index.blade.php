@@ -56,7 +56,7 @@
 
         <div class="stat-card">
             <div class="stat-info">
-                <div class="stat-value">{{ number_format($totals['sold_quantity'], 3) }}</div>
+                <div class="stat-value">{{ \App\Support\SmartNumber::format($totals['sold_quantity'], 3) }}</div>
                 <div class="stat-label">إجمالي الكمية المباعة</div>
             </div>
         </div>
@@ -70,8 +70,8 @@
 
         <div class="stat-card">
             <div class="stat-info">
-                <div class="stat-value">{{ number_format($totals['sales_total'], 2) }}</div>
-                <div class="stat-label">إجمالي مبيعات Take Away</div>
+                <div class="stat-value">{{ \App\Support\SmartNumber::format($totals['sales_total'], 2) }}</div>
+                <div class="stat-label">مبيعات Take Away بعد الخصم</div>
             </div>
         </div>
     </div>
@@ -94,7 +94,7 @@
                         <th>سعر الوحدة</th>
                         <th>الكمية المباعة</th>
                         <th>عدد الطلبات</th>
-                        <th>إجمالي المبيعات</th>
+                        <th>المبيعات بعد الخصم</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -111,12 +111,12 @@
                                 @endif
                             </td>
                             <td dir="ltr">{{ $row['sku'] ?: '—' }}</td>
-                            <td>{{ number_format($row['unit_price'], 2) }}</td>
+                            <td>{{ \App\Support\SmartNumber::format($row['unit_price'], 2) }}</td>
                             <td>
-                                <strong>{{ number_format($row['sold_quantity'], 3) }}</strong>
+                                <strong>{{ \App\Support\SmartNumber::format($row['sold_quantity'], 3) }}</strong>
                             </td>
                             <td>{{ $row['orders_count'] }}</td>
-                            <td>{{ number_format($row['sales_total'], 2) }}</td>
+                            <td>{{ \App\Support\SmartNumber::format($row['sales_total'], 2) }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -136,9 +136,9 @@
                     <tfoot>
                         <tr>
                             <th colspan="4">الإجمالي</th>
-                            <th>{{ number_format($totals['sold_quantity'], 3) }}</th>
+                            <th>{{ \App\Support\SmartNumber::format($totals['sold_quantity'], 3) }}</th>
                             <th>{{ $totals['orders_count'] }}</th>
-                            <th>{{ number_format($totals['sales_total'], 2) }}</th>
+                            <th>{{ \App\Support\SmartNumber::format($totals['sales_total'], 2) }}</th>
                         </tr>
                     </tfoot>
                 @endif

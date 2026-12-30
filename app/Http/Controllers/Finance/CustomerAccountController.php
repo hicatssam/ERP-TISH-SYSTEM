@@ -246,7 +246,7 @@ class CustomerAccountController extends Controller
         }
 
         $proofPath = $request->hasFile('payment_proof')
-            ? $request->file('payment_proof')->store('customer-payment-proofs', 'public')
+            ? $request->file('payment_proof')->store('customer-payment-proofs', 'local')
             : null;
 
         $data['payment_proof_path'] = $proofPath;

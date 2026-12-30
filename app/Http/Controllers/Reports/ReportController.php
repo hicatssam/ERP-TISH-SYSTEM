@@ -134,7 +134,7 @@ class ReportController extends Controller
             );
 
         $cakeMode = $this->cakeReportMode($request, $type);
-        [$columns, $data, $summary] = $this->buildReportData($type, $locationIds, $dateFrom, $dateTo, true, $cakeMode);
+        [$columns, $data, $summary] = $this->buildReportData($type, $locationIds, $dateFrom, $dateTo, $cakeMode);
 
         $rowFormatter = fn ($row) => $this->formatRowForExport($type, $row, $cakeMode);
 
@@ -149,6 +149,9 @@ class ReportController extends Controller
 
     /** Maximum rows written to a PDF export (configurable via EXPORT_PDF_ROW_CAP). */
     private const PDF_ROW_CAP = 500;
+
+    /** Maximum rows of a browser print; a month of stock movements would freeze the browser. */
+    private const PRINT_ROW_CAP = 3000;
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Export: Excel  (chunked via FromQuery — does not load all rows at once)
@@ -409,14 +412,12 @@ class ReportController extends Controller
          * paginate = false => نحصل على كامل الصفوف للطباعة.
          */
         $cakeMode = $this->cakeReportMode($request, $type);
-        [$columns, $rows, $summary] = $this->buildReportData(
-            $type,
-            $locationIds,
-            $dateFrom,
-            $dateTo,
-            false,
-            $cakeMode
-        );
+        [$columns, $query] = $this->buildExportQuery($type, $locationIds, $dateFrom, $dateTo, $cakeMode);
+        $summary = $this->buildReportSummary($type, $locationIds, $dateFrom, $dateTo, $cakeMode);
+        $total = $this->countExportRows(clone $query);
+        $cap = (int) config('reports.print_row_cap', self::PRINT_ROW_CAP);
+        $truncated = $total > $cap;
+        $rows = $query->limit($cap)->get();
 
         /*
          * وحّد نوع البيانات دائماً إلى Collection ثم استخدم نفس mapper
@@ -438,9 +439,6 @@ class ReportController extends Controller
         /*
          * في الطباعة العادية لا يوجد truncation.
          */
-        $total     = $rows->count();
-        $truncated = false;
-        $cap       = $total;
         $pdfMode   = false;
 
         return view('reports.print', compact(
@@ -671,9 +669,10 @@ class ReportController extends Controller
                 $columns = ['قناة البيع', 'عدد الطلبات', 'المجموع الفرعي', 'خصم الطلب', 'المبلغ النهائي', 'خصم القناة', 'العمولة', 'صافي إيراد القناة'];
                 $query = Order::query()
                     ->leftJoin('sales_channels', 'sales_channels.id', '=', 'orders.sales_channel_id')
+                    ->withInvoiceDate()
                     ->whereIn('orders.location_id', $locationIds)
                     ->whereIn('orders.status', ['confirmed', 'completed'])
-                    ->where('orders.created_at', '>=', $utcStart)->where('orders.created_at', '<', $end)
+                    ->where(DB::raw(Order::SOLD_AT), '>=', $utcStart)->where(DB::raw(Order::SOLD_AT), '<', $end)
                     ->selectRaw("COALESCE(sales_channels.name, 'بدون قناة') as channel_name")
                     ->selectRaw('COUNT(orders.id) as order_count, SUM(orders.total_amount) as total_sales')
                     ->selectRaw('SUM(COALESCE(orders.subtotal, 0)) as gross_subtotal')
@@ -1284,13 +1283,12 @@ class ReportController extends Controller
         Collection $locationIds,
         string $dateFrom,
         string $dateTo,
-        bool $paginate,
         string $cakeMode = 'all'
     ): array {
         [$columns, $query] = $this->buildExportQuery($type, $locationIds, $dateFrom, $dateTo, $cakeMode);
         $summary = $this->buildReportSummary($type, $locationIds, $dateFrom, $dateTo, $cakeMode);
         $perPage = $type === 'cake-production' ? 100 : 25;
-        $data = $paginate ? $query->paginate($perPage)->withQueryString() : $query->get();
+        $data = $query->paginate($perPage)->withQueryString();
 
         return [$columns, $data, $summary];
     }
@@ -1405,7 +1403,7 @@ class ReportController extends Controller
                 $row->product?->name_ar ?: ($row->product?->name ?? '—'),
                 $row->location?->name ?? '—',
                 \App\Support\SmartNumber::format((float) ($row->available_quantity ?? 0), 3, '.', ''),
-                $row->minimum_stock_level ?? '—',
+                $row->minimum_stock_level === null ? '—' : \App\Support\SmartNumber::format((float) $row->minimum_stock_level, 3, '.', ''),
             ],
             'stock-movements' => [
                 $row->product?->name_ar ?: ($row->product?->name ?? '—'),
@@ -1478,7 +1476,7 @@ class ReportController extends Controller
                 $row->product?->name_ar ?: ($row->product?->name ?? '—'),
                 $row->location?->name ?? '—',
                 \App\Support\SmartNumber::format((float) ($row->quantity ?? 0), 3, '.', ''),
-                $row->minimum_stock_level ?? '—',
+                $row->minimum_stock_level === null ? '—' : \App\Support\SmartNumber::format((float) $row->minimum_stock_level, 3, '.', ''),
             ],
             'payment-method-sales' => [
                 $row->payment_method_name ?? 'غير محدد',

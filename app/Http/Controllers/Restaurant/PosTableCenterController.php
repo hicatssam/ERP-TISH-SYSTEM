@@ -73,6 +73,8 @@ final class PosTableCenterController extends Controller
             ->with([
                 'activeSession.orders.invoice',
                 'activeSession.orders.payments',
+                'activeSession.orders.kitchenTickets',
+                'activeSession.orders.creator',
                 'activeSession.diningGroup',
             ])
             ->orderBy('sort_order')
@@ -422,7 +424,7 @@ final class PosTableCenterController extends Controller
                             : null,
 
                         'kitchen_statuses'=>$actor->can('view',$order)
-                            ? $order->kitchenTickets()
+                            ? $order->kitchenTickets
                                 ->pluck('status')
                                 ->map(fn($status) =>
                                     $status instanceof \BackedEnum

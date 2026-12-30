@@ -162,7 +162,8 @@ class ReportSchedule extends Model
             return false;
         }
 
-        $at = $at ?? Carbon::now();
+        // The hour and the day are those of the restaurant, whatever clock the server keeps.
+        $at = ($at ?? Carbon::now())->copy()->setTimezone(BusinessTime::timezone());
 
         if ($at->hour !== $this->hour) {
             return false;

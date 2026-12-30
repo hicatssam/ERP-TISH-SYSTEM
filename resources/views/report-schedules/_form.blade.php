@@ -104,7 +104,7 @@ $old = fn(string $field, $fallback = null) => old($field, $schedule?->{$field} ?
         @endfor
     </select>
     <p style="font-size:.75rem;color:var(--text-muted);margin-top:.3rem">
-        يعمل المجدول بتوقيت النظام ({{ config('app.timezone') }}). تأكد من ضبط الساعة وفق التوقيت المحلي المناسب.
+        الساعة بتوقيت المطعم. الساعة الآن {{ \App\Support\BusinessTime::now()->format('H:i') }}.
     </p>
     @error('hour')<div class="invalid-feedback">{{ $message }}</div>@enderror
 </div>
