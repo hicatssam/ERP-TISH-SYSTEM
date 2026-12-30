@@ -24,11 +24,11 @@
     @forelse($channels as $channel)
         <tr>
             <td><div class="sc-channel"><span class="sc-logo">@if($channel->logo_url)<img src="{{ $channel->logo_url }}" alt="">@else{{ mb_substr($channel->name,0,2) }}@endif</span><span><strong>{{ $channel->name }}</strong><small>{{ $channel->type->label() }} · {{ $channel->slug }}</small></span></div></td>
-            <td><strong>{{ $channel->discountLabel() }}</strong><small class="sc-sub">القناة تتحمل {{ number_format((float)$channel->discount_funded_by_channel,0) }}%</small></td>
-            <td>{{ $channel->commissionLabel() }}<small class="sc-sub">{{ $channel->commission_base->label() }}</small></td>
+            <td><strong>{{ $channel->discountLabel() }}</strong>@if((float) $channel->discount_value > 0)<small class="sc-sub">القناة تتحمل {{ \App\Support\SmartNumber::format((float) $channel->discount_funded_by_channel, 2) }}%</small>@endif</td>
+            <td>{{ $channel->commissionLabel() }}@if((float) $channel->discount_value > 0)<small class="sc-sub">{{ $channel->commission_base->label() }}</small>@endif</td>
             <td>{{ number_format($channel->orders_count) }}</td>
-            <td>₪{{ number_format((float)($channel->gross_sales ?? 0),2) }}</td>
-            <td class="sc-net">₪{{ number_format((float)($channel->net_revenue ?? 0),2) }}</td>
+            <td>₪{{ \App\Support\SmartNumber::format((float) (($channel->gross_sales ?? 0)), 2) }}</td>
+            <td class="sc-net">₪{{ \App\Support\SmartNumber::format((float) (($channel->net_revenue ?? 0)), 2) }}</td>
             <td><span class="badge {{ $channel->is_active ? 'badge-active' : 'badge-inactive' }}">{{ $channel->is_active ? 'مفعلة' : 'معطلة' }}</span></td>
             <td><div class="sc-actions">
                 @can('view',$channel)<a class="btn btn-ghost btn-sm" href="{{ route('settings.sales-channels.show',$channel) }}">عرض</a>@endcan

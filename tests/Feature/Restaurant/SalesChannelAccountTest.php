@@ -123,12 +123,12 @@ class SalesChannelAccountTest extends TestCase
         $this->assertSame(-1.9, $this->book('2450'));
         $this->assertSame(67.0, $this->book('1000'));
         $this->get(route('settings.sales-channels.show', $this->partner))->assertOk()
-            ->assertSeeInOrder(['إجمالي العمولات', '₪4.90', 'المدفوع للقناة', '₪3.00', 'الباقي عليك للقناة', '₪1.90'])->assertSee('SN-2');
+            ->assertSeeInOrder(['إجمالي العمولات', '₪4.9', 'المدفوع للقناة', '₪3<', 'الباقي عليك للقناة', '₪1.9'], false)->assertSee('SN-2');
 
         $this->post(route('settings.sales-channels.pay', $this->partner), $this->payment(['amount' => 1.91]))->assertSessionHasErrors('amount');
 
         app(AccountingBookService::class)->reverseVoucher(AccountingVoucher::query()->first(), 'سُجّل بالخطأ', $this->admin->fresh());
-        $this->get(route('settings.sales-channels.show', $this->partner))->assertOk()->assertSeeInOrder(['الباقي عليك للقناة', '₪4.90']);
+        $this->get(route('settings.sales-channels.show', $this->partner))->assertOk()->assertSeeInOrder(['الباقي عليك للقناة', '₪4.9']);
     }
 
     #[Test]
@@ -146,6 +146,27 @@ class SalesChannelAccountTest extends TestCase
             ->assertSee('id="tishSalesChannel"', false)->assertSeeInOrder(['Counter</option>', 'سنبل</option>'], false);
         $this->partner->update(['is_active' => false]);
         $this->get(route('restaurant.pos.index', ['location_id' => $this->branch->id]))->assertOk()->assertDontSee('id="tishSalesChannel"', false);
+    }
+
+    #[Test]
+    public function the_partner_form_shows_whole_numbers_and_a_switched_off_discount_is_not_kept(): void
+    {
+        foreach (['sales_channels.create', 'sales_channels.update'] as $name) {
+            $this->admin->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
+        $this->actingAs($this->admin->fresh())->get(route('settings.sales-channels.edit', $this->partner))->assertOk()
+            ->assertSee('name="commission_value" class="form-input" min="0" step="any" value="7"', false)->assertDontSee('7.000');
+
+        $form = ['name' => 'توصيل', 'type' => 'delivery_app', 'is_active' => 1, 'commission_type' => 'percentage', 'commission_value' => '7.5',
+            'commission_base' => 'net_sales', 'settlement_cycle' => 'weekly', 'settlement_days' => 0, 'delivery_fee_recipient' => 'channel',
+            'has_discount' => 0, 'discount_type' => 'percentage', 'discount_value' => 10, 'discount_funded_by_channel' => 50, 'sort_order' => 0];
+        $this->post(route('settings.sales-channels.store'), $form)->assertSessionHasNoErrors();
+        $made = SalesChannel::query()->where('name', 'توصيل')->firstOrFail();
+        $this->assertSame([7.5, 0.0, 0.0], [(float) $made->commission_value, (float) $made->discount_value, (float) $made->discount_funded_by_channel]);
+
+        $this->put(route('settings.sales-channels.update', $made), ['has_discount' => 1] + $form)->assertSessionHasNoErrors();
+        $this->assertSame(10.0, (float) $made->fresh()->discount_value);
+        $this->get(route('settings.sales-channels.show', $made))->assertOk()->assertSee('7.5%');
     }
 
     private function partnerSale(string $reference, array $with = []): Order

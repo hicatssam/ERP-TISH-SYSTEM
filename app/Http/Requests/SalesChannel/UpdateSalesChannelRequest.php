@@ -27,6 +27,10 @@ class UpdateSalesChannelRequest extends FormRequest
             'remove_logo' => $this->boolean('remove_logo'),
             'remove_api_key' => $this->boolean('remove_api_key'),
         ]);
+        // The page switches the discount off without clearing what was typed.
+        if ($this->has('has_discount') && ! $this->boolean('has_discount')) {
+            $this->merge(['discount_value' => 0, 'discount_funded_by_channel' => 0]);
+        }
     }
 
     public function rules(): array
@@ -42,10 +46,10 @@ class UpdateSalesChannelRequest extends FormRequest
             'remove_logo' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:2000'],
             'discount_type' => ['required', Rule::enum(DiscountType::class)],
-            'discount_value' => ['required', 'numeric', 'min:0'],
+            'discount_value' => ['required', 'numeric', 'min:0', 'decimal:0,3'],
             'discount_funded_by_channel' => ['required', 'numeric', 'between:0,100'],
             'commission_type' => ['required', Rule::enum(DiscountType::class)],
-            'commission_value' => ['required', 'numeric', 'min:0'],
+            'commission_value' => ['required', 'numeric', 'min:0', 'decimal:0,3'],
             'commission_base' => ['required', Rule::enum(CommissionBase::class)],
             'delivery_fee_recipient' => ['required', Rule::enum(DeliveryFeeRecipient::class)],
             'settlement_cycle' => ['required', Rule::enum(SettlementCycle::class)],

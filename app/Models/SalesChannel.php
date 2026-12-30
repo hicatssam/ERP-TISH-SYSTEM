@@ -7,6 +7,7 @@ use App\Enums\DeliveryFeeRecipient;
 use App\Enums\DiscountType;
 use App\Enums\SalesChannelType;
 use App\Enums\SettlementCycle;
+use App\Support\SmartNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -133,7 +134,7 @@ class SalesChannel extends Model
 
         return $this->discount_type === DiscountType::Percentage
             ? rtrim(rtrim((string) $this->discount_value, '0'), '.') . '%'
-            : '₪' . number_format((float) $this->discount_value, 2);
+            : '₪' . SmartNumber::format((float) $this->discount_value, 2);
     }
 
     public function commissionLabel(): string
@@ -144,6 +145,6 @@ class SalesChannel extends Model
 
         return $this->commission_type === DiscountType::Percentage
             ? rtrim(rtrim((string) $this->commission_value, '0'), '.') . '%'
-            : '₪' . number_format((float) $this->commission_value, 2);
+            : '₪' . SmartNumber::format((float) $this->commission_value, 2);
     }
 }

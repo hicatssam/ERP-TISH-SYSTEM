@@ -99,7 +99,7 @@ class SalesChannelController extends Controller
         $voucher = $accounts->pay($salesChannel, $data, $request->file('payment_proof'), $request->user());
 
         return redirect()->route('settings.sales-channels.show', $salesChannel)
-            ->with('success', 'تم تسجيل دفع ₪'.number_format((float) $voucher->amount, 2)." للقناة بسند الصرف {$voucher->number}.");
+            ->with('success', 'تم تسجيل دفع ₪'.\App\Support\SmartNumber::format((float) $voucher->amount, 2)." للقناة بسند الصرف {$voucher->number}.");
     }
 
     /** The branches whose money this user may see. */
