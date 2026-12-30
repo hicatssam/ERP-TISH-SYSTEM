@@ -7,6 +7,8 @@ use App\Models\AccountingJournal;
 use App\Models\BranchCashMovement;
 use App\Models\Currency;
 use App\Models\CustomerPayment;
+use App\Models\EmployeeAdvance;
+use App\Models\EmployeeAdvanceRepayment;
 use App\Models\FinancialPeriod;
 use App\Models\Order;
 use App\Models\PaymentMethod;
@@ -307,6 +309,50 @@ class GeneralLedgerIntegrationService
         $this->books->postSourceEntry('payroll_payment_reversals', $payment->id,
             (int) $payment->location_id, \App\Support\BusinessTime::today(),
             "إلغاء راتب #{$payment->id} وفتح ذمة استرداد", $lines, $actor);
+    }
+
+    /**
+     * An advance is salary paid early, so it settles what the employee is owed exactly as the salary payment does.
+     * Without a payment method the money did not come out of the restaurant and nothing is posted.
+     */
+    public function employeeAdvance(EmployeeAdvance $advance, User $actor): void
+    {
+        if (! $advance->payment_method_id || ! $this->ready()) {
+            return;
+        }
+        $method = PaymentMethod::withTrashed()->findOrFail($advance->payment_method_id);
+        $locationId = $advance->employee?->primaryLocation()?->id
+            ?? throw ValidationException::withMessages(['payment_method_id' => 'حدد فرع الموظف في ملفه أولًا حتى تُخصم السلفة من صندوق الفرع.']);
+        $day = $advance->issued_at->toDateString();
+        app(CashDayGuard::class)->forMethod((int) $locationId, $method, $day);
+        $this->post('employee_advances', $advance->id, (int) $locationId, $day,
+            $this->advanceInBase($advance, (float) $advance->amount), '2100', $this->treasuryCode($method),
+            "سلفة الموظف #{$advance->employee_id}", $actor);
+    }
+
+    /** Money brought back for an advance the books know about. Advances older than that are left as they were. */
+    public function employeeAdvanceRepayment(EmployeeAdvanceRepayment $repayment, EmployeeAdvance $advance, User $actor): void
+    {
+        $issued = AccountingJournal::query()->where('source_type', 'employee_advances')->where('source_id', $advance->id)->first();
+        if (! $issued) {
+            return;
+        }
+        $method = PaymentMethod::withTrashed()->findOrFail($repayment->payment_method_id);
+        app(CashDayGuard::class)->forMethod((int) $issued->location_id, $method, $repayment->paid_at);
+        $this->post('employee_advance_repayments', $repayment->id, (int) $issued->location_id, $repayment->paid_at,
+            $this->advanceInBase($advance, (float) $repayment->amount), $this->treasuryCode($method), '2100',
+            "سداد سلفة الموظف #{$advance->employee_id}", $actor);
+    }
+
+    /** At the rate of the day the advance was given, so that a full repayment closes it. */
+    private function advanceInBase(EmployeeAdvance $advance, float $amount): float
+    {
+        $currencyId = DB::table('employee_ledger_entries')->where('source_type', 'employee_advance')
+            ->where('source_id', $advance->id)->value('currency_id');
+
+        return $currencyId
+            ? round($amount * (float) app(CurrencyConversionService::class)->resolveRate((int) $currencyId, null, $advance->issued_at), 2)
+            : $amount;
     }
 
     public function cashMovement(BranchCashMovement $movement, User $actor): void

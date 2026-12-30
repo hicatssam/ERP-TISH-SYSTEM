@@ -119,7 +119,7 @@ class EmployeeAdvanceRepaymentService
                 : 'posted';
 
             $proofPath = $proof
-                ? $proof->store('payroll/advance-repayment-proofs', 'public')
+                ? $proof->store('payroll/advance-repayment-proofs', 'local')
                 : null;
 
             $repayment = EmployeeAdvanceRepayment::query()->create([
@@ -268,6 +268,7 @@ class EmployeeAdvanceRepaymentService
             $repayment,
             $actor->id
         );
+        app(\App\Services\Finance\GeneralLedgerIntegrationService::class)->employeeAdvanceRepayment($repayment, $advance, $actor);
     }
 
     private function nextDocumentNumber(): string

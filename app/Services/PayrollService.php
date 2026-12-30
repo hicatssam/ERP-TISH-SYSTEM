@@ -446,6 +446,7 @@ class PayrollService
                 $advance->reference,
                 $actor->id
             );
+            app(\App\Services\Finance\GeneralLedgerIntegrationService::class)->employeeAdvance($advance, $actor);
 
             return $advance;
         });

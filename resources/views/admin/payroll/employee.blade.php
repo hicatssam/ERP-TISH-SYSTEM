@@ -1205,9 +1205,21 @@
                             class="form-input"
                             type="date"
                             name="issued_at"
-                            value="{{ now()->toDateString() }}"
+                            value="{{ \App\Support\BusinessTime::today() }}"
                             required
                         >
+                    </div>
+
+                    <div class="form-group pay-modal-full">
+                        <label class="form-label" for="advanceMethod">من وين انصرفت؟ *</label>
+                        <select class="form-input" id="advanceMethod" name="payment_method_id" required>
+                            <option value="">اختر</option>
+                            @foreach($paymentMethods as $method)
+                                <option value="{{ $method->id }}">{{ $method->name_ar ?: $method->name }}</option>
+                            @endforeach
+                            <option value="0">من خارج المطعم (ما بتنخصم من الصندوق)</option>
+                        </select>
+                        <small class="pay-summary-note">السلفة النقدية بتنخصم من صندوق اليوم في «مطابقة خزينة الفرع».</small>
                     </div>
 
                     <div class="form-group pay-modal-full">

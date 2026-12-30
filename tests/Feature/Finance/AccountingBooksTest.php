@@ -1126,6 +1126,55 @@ class AccountingBooksTest extends TestCase
         return [$branch, $user];
     }
 
+    public function test_a_cash_advance_leaves_the_box_and_closes_against_the_salary(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 2)->setTime(12, 0));
+        [$branch, $user] = $this->branchUser(array_merge($this->allPermissions(), ['payroll.advances.manage', 'payroll.view', 'employees.view_all']));
+        $currency = $this->baseCurrency();
+        $this->openPeriod($user);
+        [$cash, $bank] = [$this->method('cash'), $this->method('bank_transfer')];
+        $day = fn (): array => app(DailyCashReconciliationService::class)->forDay($branch->id, '2026-10-02')['components'];
+        $balance = fn (string $code): float => (float) \DB::table('accounting_journal_lines as l')->join('accounting_accounts as a', 'a.id', '=', 'l.accounting_account_id')
+            ->where('a.code', $code)->selectRaw('COALESCE(SUM(l.debit - l.credit), 0) as b')->value('b');
+        $give = fn (float $amount, int|string $from) => $this->actingAs($user)->post(route('payroll.employees.advances', $user->employee_id),
+            ['amount' => $amount, 'issued_at' => '2026-10-02', 'payment_method_id' => $from]);
+
+        $give(200, $cash->id)->assertSessionHasNoErrors();
+        $this->assertSame([200.0, 0.0], [$day()['expenses'], $day()['employee_receipts']]);
+        $give(70, $bank->id)->assertSessionHasNoErrors();      // from the bank, not the box
+        $give(40, 0)->assertSessionHasNoErrors();              // from the owner's pocket
+        $give(10, 99999)->assertSessionHasErrors('payment_method_id');
+        $this->assertSame([200.0, -200.0, -70.0], [$day()['expenses'], $balance('1000'), $balance('1010')]);
+
+        // Fifty of it comes back in cash; a repayment of the owner's money is not the restaurant's.
+        [$fromBox, , $fromOwner] = \App\Models\EmployeeAdvance::query()->orderBy('id')->get()->all();
+        foreach ([$fromBox, $fromOwner] as $advance) {
+            app(\App\Services\EmployeeAdvanceRepaymentService::class)->create($advance, ['amount' => 40, 'payment_method_id' => $cash->id], null, $user);
+        }
+        $this->assertSame([200.0, 40.0, -160.0], [$day()['expenses'], $day()['employee_receipts'], $balance('1000')]);
+
+        // Salary 1000: what was taken early and what is paid now settle all of it.
+        $period = new \App\Models\PayrollPeriod(['code' => 'PAY-2026-10', 'location_id' => $branch->id, 'currency_id' => $currency->id, 'end_date' => '2026-10-02']);
+        $period->id = 99001;
+        $item = new \App\Models\PayrollItem(['payroll_period_id' => 99001, 'employee_id' => $user->employee_id, 'net_salary' => 1000]);
+        $item->id = 99002;
+        $item->setRelation('period', $period);
+        $posting = app(\App\Services\Finance\GeneralLedgerIntegrationService::class);
+        $posting->payrollAccrual($item, $user);
+        $payment = new \App\Models\PayrollPayment(['payroll_item_id' => 99002, 'employee_id' => $user->employee_id, 'location_id' => $branch->id,
+            'payment_method_id' => $cash->id, 'amount' => 770, 'base_amount' => 770, 'paid_at' => now()]);
+        $payment->id = 99003;
+        $payment->setRelation('item', $item);
+        $posting->payrollPayment($payment, $user);
+        $this->assertSame([0.0, 1000.0, -930.0], [$balance('2100'), $balance('6100'), $balance('1000')]);
+
+        // A counted day stays as it was counted.
+        \DB::table('daily_cash_reconciliations')->insert(['location_id' => $branch->id, 'business_date' => '2026-10-02', 'opening_balance' => 0,
+            'expected_closing' => 0, 'actual_closing' => 0, 'variance' => 0, 'closed_by' => $user->id, 'closed_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $give(30, $cash->id)->assertSessionHasErrors('cash');
+        $this->assertSame(3, \App\Models\EmployeeAdvance::query()->count());
+    }
+
     private function baseCurrency(): Currency
     {
         return Currency::query()->create([

@@ -111,6 +111,15 @@ class DailyCashReconciliationService
         $foreignCashPayments = (clone $supplierPayments)->where('c.is_base', false)->count();
         $cashSupplierPayments = (clone $supplierPayments)->where('c.is_base', true)->sum('sp.amount');
 
+        // Staff advances out of the box, and what they bring back into it, as posted in the books.
+        $advances = DB::table('accounting_journals as j')
+            ->join('accounting_journal_lines as l', 'l.accounting_journal_id', '=', 'j.id')
+            ->join('accounting_accounts as a', 'a.id', '=', 'l.accounting_account_id')
+            ->where('a.code', '1000')->where('j.location_id', $locationId)
+            ->whereIn('j.source_type', ['employee_advances', 'employee_advance_repayments'])
+            ->where('j.entry_date', '>=', $businessDate)->where('j.entry_date', '<', $nextBusinessDate)
+            ->selectRaw('SUM(l.credit) as given, SUM(l.debit) as returned')->first();
+
         $manual = BranchCashMovement::query()
             ->where('location_id', $locationId)->whereNull('voided_at')
             ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $end)
@@ -120,11 +129,11 @@ class DailyCashReconciliationService
             'components' => [
                 'sales' => round((float) $cashSales, 2),
                 'customer_receipts' => round((float) $customerReceipts, 2),
-                'employee_receipts' => round((float) $employeeReceipts, 2),
+                'employee_receipts' => round((float) $employeeReceipts + (float) $advances->returned, 2),
                 'voucher_receipts' => round((float) $voucherReceipts, 2),
                 'voucher_payments' => round((float) $voucherPayments, 2),
                 'other_income' => round((float) ($manual['other_income'] ?? 0), 2),
-                'expenses' => round((float) $cashExpenses + (float) $cashPayroll, 2),
+                'expenses' => round((float) $cashExpenses + (float) $cashPayroll + (float) $advances->given, 2),
                 'supplier_payments' => round((float) $cashSupplierPayments, 2),
                 'refunds' => round((float) $refunds, 2),
                 'transfer_in' => round((float) ($manual['transfer_in'] ?? 0), 2),

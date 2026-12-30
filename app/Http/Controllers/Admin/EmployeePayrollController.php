@@ -216,9 +216,12 @@ class EmployeePayrollController extends Controller
                 'required',
                 'date',
             ],
+            // 0: the money did not come out of the restaurant.
             'payment_method_id' => [
                 'nullable',
                 'integer',
+                Rule::when((int) $request->input('payment_method_id') > 0,
+                    [Rule::exists('payment_methods', 'id')->where('is_active', true)]),
             ],
             'reference' => [
                 'nullable',
@@ -232,6 +235,7 @@ class EmployeePayrollController extends Controller
             ],
         ]);
 
+        $data['payment_method_id'] = ($data['payment_method_id'] ?? null) ?: null;
         $this->payroll->issueAdvance(
             $employee,
             $data,
