@@ -70,7 +70,7 @@
                                     data-tir-order="{{ $order->order_number }}"
                                     data-tir-amount="{{ $rfPayment->amount }}"
                                     data-tir-refunded="{{ $rfUsed }}"
-                                    data-tir-source="{{ route('orders.show',$order) }}"
+                                    data-tir-source="{{ route('orders.show',['order' => $order, 'pos_refund' => $rfPayment->id]) }}"
                                     data-tir-action="{{ route('payments.refund',$rfPayment) }}"
                                     data-tir-status="{{ route('restaurant.pos.refund-status',$rfPayment) }}">
 

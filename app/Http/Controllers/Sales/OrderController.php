@@ -531,6 +531,19 @@ class OrderController extends Controller
                 ->header('Cache-Control', 'private, no-store');
         }
 
+        // The cashier's refund window reads one payment's form, whatever it was paid with.
+        if ($request->filled('pos_refund')) {
+            $payment = $order->payments->firstWhere('id', $request->integer('pos_refund'));
+            abort_unless($payment, 404);
+            abort_unless($request->user()->can('payments.refund'), 403);
+            $this->authorize('refund', $payment);
+            abort_unless(round((float) $payment->amount - (float) $payment->refunds->sum('amount'), 2) > 0, 404);
+
+            return response()->view('sales.orders.partials.refund-dialog',
+                compact('order', 'payment', 'refundPaymentMethods', 'refundPaymentAccounts'))
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         $cancelRefund = $request->user()->can('cancel', $order)
             ? $this->paidCancellation->options($order, $request->user()) : null;
 
