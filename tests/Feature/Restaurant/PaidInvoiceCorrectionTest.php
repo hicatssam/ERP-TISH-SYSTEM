@@ -169,17 +169,25 @@ final class PaidInvoiceCorrectionTest extends TestCase
     }
 
     #[Test]
-    public function only_a_manager_sees_and_makes_the_correction(): void
+    public function the_permission_decides_who_sees_and_makes_the_correction(): void
     {
         $order = $this->sale();
         $url = route('restaurant.pos.orders.correction', $order);
-        // Even a cashier role that was given the permission by mistake.
-        Role::findByName('Cashier', 'web')->givePermissionTo('restaurant_pos.invoice.correct', 'payments.refund', 'invoices.view');
+        $list = fn () => $this->getJson(route('restaurant.pos.receipt-search', ['location_id' => $this->branch->id, 'state' => 'paid']))->assertOk()->json('orders.0');
+        // The cashier role starts without it.
         $this->actingAs($this->cashier->fresh())->getJson($url)->assertForbidden();
         $this->postJson($url, [])->assertForbidden();
-        $list = fn () => $this->getJson(route('restaurant.pos.receipt-search', ['location_id' => $this->branch->id, 'state' => 'paid']))->assertOk()->json('orders.0');
         $this->assertNull($list()['correct_url']);
         $this->get(route('restaurant.pos.index'))->assertOk()->assertDontSee('id="rbCorrect"', false);
+
+        // The manager ticks it on the roles page, and can take it back.
+        $role = Role::findByName('Cashier', 'web');
+        $role->givePermissionTo('restaurant_pos.invoice.correct');
+        $this->actingAs($this->cashier->fresh())->getJson($url)->assertOk();
+        $this->assertSame($url, $list()['correct_url']);
+        $this->get(route('restaurant.pos.index'))->assertOk()->assertSee('id="rbCorrect"', false);
+        $role->revokePermissionTo('restaurant_pos.invoice.correct');
+        $this->actingAs($this->cashier->fresh())->getJson($url)->assertForbidden();
 
         $this->actingAs($this->admin);
         $this->assertSame($url, $list()['correct_url']);
@@ -196,6 +204,51 @@ final class PaidInvoiceCorrectionTest extends TestCase
         $manager->employee->locations()->sync([$other->id => ['is_primary' => true]]);
         $this->actingAs($manager->fresh())->getJson($url)->assertForbidden();
         $this->assertBooks($order, 35, 35, 0, 12);
+    }
+
+    #[Test]
+    public function a_permitted_cashier_stays_within_their_own_invoices_drawer_and_refund_rights(): void
+    {
+        $role = Role::findByName('Cashier', 'web');
+        $role->givePermissionTo('restaurant_pos.invoice.correct');
+        $this->shift($this->cashier);
+        $order = $this->sale();
+        $url = route('restaurant.pos.orders.correction', $order);
+
+        // Another cashier who may not see this invoice may not correct it either.
+        $other = $this->employee('كاشير المساء');
+        $other->assignRole($role);
+        $this->shift($other);
+        $this->actingAs($other->fresh())->getJson($url)->assertUnprocessable();
+
+        $open = $this->actingAs($this->cashier->fresh())->getJson($url)->assertOk()->json();
+        $this->assertSame([$this->cashier->id], array_column($open['drawers'], 'id'));
+
+        $first = $order->items()->orderBy('id')->first();
+        $change = fn (): array => ['key' => (string) Str::uuid(), 'revision' => $open['revision'], 'expected_total' => 25,
+            'restock' => true, 'reason' => 'خطأ في الفاتورة', 'items' => [['id' => $first->id, 'quantity' => 1]],
+            'settle_via' => $this->via($this->cash)];
+        // Money goes back only with the refund permission, and nothing is half saved.
+        $this->postJson($url, $change())->assertForbidden();
+        $this->assertBooks($order, 35, 35, 0, 12);
+        $this->postJson($url, ['drawer' => $other->id] + $change())->assertStatus(422);
+        $this->assertBooks($order, 35, 35, 0, 12);
+
+        $role->givePermissionTo('payments.refund');
+        $this->actingAs($this->cashier->fresh())->postJson($url, $change())->assertOk()->assertJson(['total' => 25, 'refunded' => 10]);
+        $this->assertBooks($order, 25, 25, 0, 8);
+    }
+
+    #[Test]
+    public function the_update_leaves_managers_as_they_are_and_starts_cashiers_without_it(): void
+    {
+        $manager = Role::findOrCreate('Branch Manager', 'web')->givePermissionTo('restaurant_pos.invoice.correct');
+        $cashier = Role::findByName('Cashier', 'web')->givePermissionTo('restaurant_pos.invoice.correct');
+
+        (require database_path('migrations/2026_12_30_120000_make_invoice_correction_a_role_permission.php'))->up();
+
+        $this->assertTrue($manager->fresh()->hasPermissionTo('restaurant_pos.invoice.correct'));
+        $this->assertFalse($cashier->fresh()->hasPermissionTo('restaurant_pos.invoice.correct'));
     }
 
     #[Test]

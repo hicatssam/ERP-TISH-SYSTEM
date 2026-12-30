@@ -8,10 +8,14 @@ final class TishCashierMode
         if (!$user || $user->isAdmin()) return false;
         // Explicit cashier roles only; never infer role from username or POS permission.
         foreach ($user->getRoleNames() as $role) {
-            $name=mb_strtolower(trim(preg_replace('/[\s_-]+/u',' ',(string)$role)));
-            if (in_array($name, ['cashier','restaurant cashier','pos cashier','كاشير','الكاشير','كاشير مطعم','كاشير المطعم','أمين صندوق','امين صندوق'],true)) return true;
+            if (self::isCashierRole((string)$role)) return true;
         }
         return false;
+    }
+    public static function isCashierRole(string $role): bool
+    {
+        $name=mb_strtolower(trim(preg_replace('/[\s_-]+/u',' ',$role)));
+        return in_array($name, ['cashier','restaurant cashier','pos cashier','كاشير','الكاشير','كاشير مطعم','كاشير المطعم','أمين صندوق','امين صندوق'],true);
     }
     /** Whether a link to this page leads anywhere for this user. Permissions are the page's own business. */
     public static function opens($user, string $route): bool

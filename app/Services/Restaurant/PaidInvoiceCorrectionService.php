@@ -24,6 +24,7 @@ use App\Services\Finance\FinancialPostingService;
 use App\Services\Finance\GeneralLedgerIntegrationService;
 use App\Services\Invoices\InvoiceService;
 use App\Services\Orders\OrderService;
+use App\Support\PosInvoiceAccess;
 use App\Support\PosManagerDiscountGuard;
 use App\Support\PosPermissions;
 use App\Support\TishCashierMode;
@@ -35,7 +36,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * A manager corrects an invoice the customer already paid: items, discount and
+ * Whoever has the permission corrects an invoice the customer already paid: items, discount and
  * the way it was paid. Every change is a new movement dated today; no earlier
  * sale, payment or closed shift is rewritten, and it all succeeds or nothing does.
  */
@@ -55,12 +56,10 @@ final class PaidInvoiceCorrectionService
         private readonly CashDayGuard $cashDay,
     ) {}
 
-    /** Managers only: never a cashier account, whatever was ticked for its role. */
+    /** The manager gives this permission to a role on the roles page; the cashier role starts without it. */
     public static function allows(?User $actor): bool
     {
-        return $actor && ($actor->isAdmin() || (
-            ! TishCashierMode::applies($actor) && $actor->checkPermissionTo(self::PERMISSION, 'web')
-        ));
+        return $actor && ($actor->isAdmin() || $actor->checkPermissionTo(self::PERMISSION, 'web'));
     }
 
     public static function offers(Order $order, ?User $actor): bool
@@ -70,7 +69,9 @@ final class PaidInvoiceCorrectionService
             && $order->isRestaurantOrder()
             && in_array($order->statusValue(), ['confirmed', 'completed'], true)
             && $order->invoice?->isActive()
-            && (float) $order->invoice->paid_amount > 0.004;
+            && (float) $order->invoice->paid_amount > 0.004
+            // A cashier corrects only the invoices that account may see.
+            && (! TishCashierMode::applies($actor) || PosInvoiceAccess::allows($actor, $order));
     }
 
     /** What the correction window shows. */
@@ -536,6 +537,7 @@ final class PaidInvoiceCorrectionService
     /** Through the ordinary refund, with its cash-day, account and ledger rules. */
     private function giveBack(Request $request, Order $order, float $amount, string $via, string $reason, User $actor, User $drawer): float
     {
+        abort_unless($actor->isAdmin() || $actor->can('payments.refund'), 403, 'إرجاع مبلغ للزبون يحتاج صلاحية استرداد المبالغ.');
         $choice = $this->choice($order, $via);
         $this->must($choice['pays_out'], 'هذا الحساب غير مسموح له بالصرف. اختر طريقة أخرى لإرجاع المبلغ.');
         $left = $amount;
@@ -626,7 +628,10 @@ final class PaidInvoiceCorrectionService
             ->map(fn (CashSession $session): array => [
                 'id' => (int) $users[$session->employee_id]->id,
                 'name' => 'درج '.($session->employee?->full_name ?: $users[$session->employee_id]->username),
-            ])->unique('id')->values();
+            ])->unique('id')
+            // A cashier never puts a correction on a colleague's drawer.
+            ->filter(fn (array $row): bool => ! TishCashierMode::applies($actor) || $row['id'] === (int) $actor->id)
+            ->values();
         if (! $list->contains('id', (int) $actor->id)) {
             $list->push(['id' => (int) $actor->id, 'name' => 'خارج أي وردية (باسمي)']);
         }
