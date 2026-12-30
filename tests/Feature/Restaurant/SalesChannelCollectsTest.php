@@ -203,7 +203,11 @@ class SalesChannelCollectsTest extends TestCase
         $this->assertSame($this->balance($this->courier), $statement['closing']);
 
         $url = fn (array $with): string => route('settings.sales-channels.statement', ['salesChannel' => $this->courier, 'from' => '2026-12-25', 'to' => '2026-12-31'] + $with);
-        $this->get($url([]))->assertOk()->assertSee('A-2')->assertDontSee('A-1')->assertSeeInOrder(['رصيد أول الفترة', '₪31.5', '₪23']);
+        // The statement is on the channel's own page, for the period asked for; an older link leads there.
+        $page = route('settings.sales-channels.show', ['salesChannel' => $this->courier, 'from' => '2026-12-25', 'to' => '2026-12-31']);
+        $this->get($url([]))->assertRedirect($page.'#channel-statement');
+        $this->get($page)->assertOk()->assertSeeInOrder(['id="channel-statement"', 'رصيد أول الفترة', '₪31.5', '₪23', 'A-2', 'مجموع الفترة والرصيد'], false);
+        $this->get(route('settings.sales-channels.index'))->assertOk()->assertSee(route('settings.sales-channels.show', $this->courier).'#channel-statement', false);
         $this->get($url(['format' => 'print']))->assertOk()->assertSee('A-2');
         $this->get($url(['format' => 'xlsx']))->assertOk()->assertDownload();
         $this->assertStringStartsWith('%PDF', $this->get($url(['format' => 'pdf']))->assertOk()->streamedContent());

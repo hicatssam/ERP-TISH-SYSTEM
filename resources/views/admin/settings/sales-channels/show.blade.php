@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $salesChannel->name)
 @section('content')
-<div class="page-header sc-show-head"><div class="sc-title-wrap"><span class="sc-big-logo">@if($salesChannel->logo_url)<img src="{{ $salesChannel->logo_url }}" alt="">@else{{ mb_substr($salesChannel->name,0,2) }}@endif</span><div><h1 class="page-heading">{{ $salesChannel->name }}</h1><p class="page-subheading">{{ $salesChannel->type->label() }} · {{ $salesChannel->slug }}</p></div></div><div class="sc-show-actions">@can('update',$salesChannel)<a class="btn btn-gold" href="{{ route('settings.sales-channels.edit',$salesChannel) }}">تعديل</a>@endcan<a class="btn btn-ghost" href="{{ route('settings.sales-channels.index') }}">رجوع</a></div></div>
+<div class="page-header sc-show-head"><div class="sc-title-wrap"><span class="sc-big-logo">@if($salesChannel->logo_url)<img src="{{ $salesChannel->logo_url }}" alt="">@else{{ mb_substr($salesChannel->name,0,2) }}@endif</span><div><h1 class="page-heading">{{ $salesChannel->name }}</h1><p class="page-subheading">{{ $salesChannel->type->label() }} · {{ $salesChannel->slug }}</p></div></div><div class="sc-show-actions"><a class="btn btn-outline" href="#channel-statement">كشف الحساب</a>@can('update',$salesChannel)<a class="btn btn-gold" href="{{ route('settings.sales-channels.edit',$salesChannel) }}">تعديل</a>@endcan<a class="btn btn-ghost" href="{{ route('settings.sales-channels.index') }}">رجوع</a></div></div>
 @if(session('success'))<div class="sc-note">{{ session('success') }}</div>@endif
 <div class="sc-stats">
     <div class="card"><small>إجمالي الطلبات</small><strong>{{ number_format($stats['orders_count']) }}</strong></div>
@@ -11,6 +11,7 @@
     <div class="card"><small>صافي إيراد المطعم</small><strong class="success">₪{{ \App\Support\SmartNumber::format((float) $stats['net_revenue'], 2) }}</strong></div>
 </div>
 @include('admin.settings.sales-channels._account')
+@include('admin.settings.sales-channels.statement', $statementView)
 <div class="sc-columns">
     <div class="card"><div class="card-header"><span class="card-title">الشروط التجارية الحالية</span></div><div class="card-body"><dl class="sc-defs">
         <div><dt>الحالة</dt><dd><span class="badge {{ $salesChannel->is_active?'badge-active':'badge-inactive' }}">{{ $salesChannel->is_active?'مفعلة':'معطلة' }}</span></dd></div>

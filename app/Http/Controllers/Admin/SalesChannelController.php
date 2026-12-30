@@ -128,21 +128,12 @@ class SalesChannelController extends Controller
     public function statement(Request $request, SalesChannel $salesChannel, SalesChannelAccountService $accounts)
     {
         $this->authorize('view', $salesChannel);
-        $locations = $this->accountLocations($request);
-        $data = $request->validate([
-            'from' => ['nullable', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'location_id' => ['nullable', 'integer', Rule::in($locations->modelKeys())],
-            'format' => ['nullable', 'in:print,pdf,xlsx'],
-        ]);
-        $to = $data['to'] ?? BusinessTime::today();
-        $from = $data['from'] ?? CarbonImmutable::parse($to)->startOfMonth()->toDateString();
-        $location = $locations->firstWhere('id', (int) ($data['location_id'] ?? 0));
-        $statement = $accounts->statement($salesChannel, $location ? [$location->id] : $locations->modelKeys(), $from, $to);
-        $view = ['channel' => $salesChannel] + compact('statement', 'from', 'to', 'locations', 'location');
+        $format = $request->validate(['format' => ['nullable', 'in:print,pdf,xlsx']])['format'] ?? null;
+        $view = $this->statementOf($request, $salesChannel, $accounts);
+        ['statement' => $statement, 'from' => $from, 'to' => $to] = $view;
         $file = "channel-{$salesChannel->id}-{$from}-{$to}";
 
-        return match ($data['format'] ?? null) {
+        return match ($format) {
             'print' => view('admin.settings.sales-channels.statement-print', $view),
             'pdf' => app(AccountingPdfService::class)->download('admin.settings.sales-channels.statement-print', $view, "{$file}.pdf", 'كشف حساب '.$salesChannel->name),
             'xlsx' => Excel::download(new ReportExport([
@@ -152,8 +143,27 @@ class SalesChannelController extends Controller
                     max(0, $row['amount']), max(0, -$row['amount']), $row['balance']])->all(),
                 [$to, 'رصيد آخر الفترة', '', '', '', $statement['for_channel'], $statement['for_us'], $statement['closing']],
             ], ['التاريخ', 'البيان', 'الطلب / السند', 'رقمه عند القناة', 'الفرع', 'للقناة', 'لنا', 'الرصيد (موجب: للقناة)'], 'كشف حساب'), "{$file}.xlsx"),
-            default => view('admin.settings.sales-channels.statement', $view),
+            // On the screen the statement is part of the channel's own page.
+            default => redirect()->to(route('settings.sales-channels.show', ['salesChannel' => $salesChannel]
+                + $request->only(['from', 'to', 'location_id'])).'#channel-statement'),
         };
+    }
+
+    /** The statement of the period asked for, this month when none is. */
+    private function statementOf(Request $request, SalesChannel $salesChannel, SalesChannelAccountService $accounts): array
+    {
+        $locations = $this->accountLocations($request);
+        $data = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'location_id' => ['nullable', 'integer', Rule::in($locations->modelKeys())],
+        ]);
+        $to = $data['to'] ?? BusinessTime::today();
+        $from = $data['from'] ?? CarbonImmutable::parse($to)->startOfMonth()->toDateString();
+        $location = $locations->firstWhere('id', (int) ($data['location_id'] ?? 0));
+        $statement = $accounts->statement($salesChannel, $location ? [$location->id] : $locations->modelKeys(), $from, $to);
+
+        return ['channel' => $salesChannel] + compact('statement', 'from', 'to', 'locations', 'location');
     }
 
     /** The branches whose money this user may see. */
@@ -196,17 +206,15 @@ class SalesChannelController extends Controller
             ->limit(10)
             ->get();
 
-        $locations = $this->accountLocations($request);
+        $statementView = $this->statementOf($request, $salesChannel, $accounts);
+        $locations = $statementView['locations'];
         $balances = $accounts->balances($salesChannel, $locations->modelKeys());
         $due = $accounts->dueNow($salesChannel, $locations->modelKeys());
-        // The newest first; the whole account is in the statement.
-        $movements = $accounts->statement($salesChannel, $locations->modelKeys(),
-            BusinessTime::now()->subDays(31)->toDateString(), null)['rows']->reverse()->take(15);
         $canPay = $request->user()->can('accounting.vouchers.create') && $request->user()->can('accounting.vouchers.post');
         $paymentMethods = $canPay ? PaymentMethod::query()->active()->orderBy('name')->get() : collect();
 
         return view('admin.settings.sales-channels.show', compact(
-            'locations', 'balances', 'due', 'movements', 'canPay', 'paymentMethods',
+            'statementView', 'locations', 'balances', 'due', 'canPay', 'paymentMethods',
             'salesChannel',
             'stats',
             'monthlySales',

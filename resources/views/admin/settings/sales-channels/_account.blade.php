@@ -7,7 +7,7 @@
     $canOpenVouchers = auth()->user()->can('accounting.books.view');
 @endphp
 <div class="card sca" id="channel-account">
-    <div class="card-header"><span class="card-title">حساب القناة</span><a class="btn btn-ghost btn-sm" href="{{ route('settings.sales-channels.statement', $salesChannel) }}">كشف الحساب</a></div>
+    <div class="card-header"><span class="card-title">حساب القناة</span></div>
     <div class="card-body">
         @if($errors->any())<div class="sca-error" role="alert">{{ $errors->first() }}</div>@endif
         <div class="sca-sums">
@@ -67,11 +67,8 @@
                 </form>
             </details>
         @endif
-
-        <h3>آخر الحركات</h3>
-        @include('admin.settings.sales-channels._movements', ['rows' => $movements, 'showBranch' => $locations->count() > 1])
     </div>
 </div>
 <style>
-.sca{margin-bottom:1.25rem}.sca>.card-header{display:flex;align-items:center;justify-content:space-between;gap:1rem}.sca-sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem}.sca-sums>div{padding:.9rem 1rem;border:1px solid var(--border);border-radius:12px}.sca-sums small{display:block;color:var(--text-muted)}.sca-sums strong{display:block;margin-top:.35rem;font-size:1.25rem}.sca-sums .is-main{border-color:var(--gold);background:var(--gold-ultra)}.sca-due{margin:1rem 0 0;padding:.75rem 1rem;border-radius:12px;color:#854a0e;background:#fefbe8;border:1px solid #fde272}.sca-due.is-late{color:#b42318;background:#fef3f2;border-color:#fecdca}.sca-hint{margin:.75rem 0 0;color:var(--text-muted)}.sca-error{padding:.8rem 1rem;margin-bottom:1rem;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:12px}.sca-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;align-items:end;margin-top:1.25rem}.sca-form label{display:grid;gap:.3rem;font-weight:700;font-size:.85rem}.sca-adjust{margin-top:1.25rem;padding:.8rem 1rem;border:1px solid var(--border);border-radius:12px}.sca-adjust summary{cursor:pointer;font-weight:700}.sca h3{margin:1.5rem 0 .6rem;font-size:1rem}
+.sca{margin-bottom:1.25rem}.sca-sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem}.sca-sums>div{padding:.9rem 1rem;border:1px solid var(--border);border-radius:12px}.sca-sums small{display:block;color:var(--text-muted)}.sca-sums strong{display:block;margin-top:.35rem;font-size:1.25rem}.sca-sums .is-main{border-color:var(--gold);background:var(--gold-ultra)}.sca-due{margin:1rem 0 0;padding:.75rem 1rem;border-radius:12px;color:#854a0e;background:#fefbe8;border:1px solid #fde272}.sca-due.is-late{color:#b42318;background:#fef3f2;border-color:#fecdca}.sca-hint{margin:.75rem 0 0;color:var(--text-muted)}.sca-error{padding:.8rem 1rem;margin-bottom:1rem;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:12px}.sca-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;align-items:end;margin-top:1.25rem}.sca-form label{display:grid;gap:.3rem;font-weight:700;font-size:.85rem}.sca-adjust{margin-top:1.25rem;padding:.8rem 1rem;border:1px solid var(--border);border-radius:12px}.sca-adjust summary{cursor:pointer;font-weight:700}
 </style>
