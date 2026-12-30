@@ -780,7 +780,7 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                     <span><b id="rbVisibleProductCount">0</b> من <b id="rbMatchingProductCount">0</b> منتج مطابق</span>
                     <span>{{ $location->name }}</span>
                     <button type="button" id="rbRefreshCatalog" class="rb-menu-management-link" title="تحديث المنتجات والأسعار والتوفر من السيرفر" aria-label="تحديث المنتجات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 14-3l1 6M4 12l1 6a8 8 0 0 0 14-3"/></svg></button>
-                    @if(auth()->user()->can('restaurant_menu.view') && \App\Support\TishCashierMode::opens(auth()->user(), 'restaurant.menu.index'))
+                    @if($tishCanControlMenu && auth()->user()->can('restaurant_menu.view') && \App\Support\TishCashierMode::opens(auth()->user(), 'restaurant.menu.index'))
                         <a href="{{ route('restaurant.menu.index', ['location_id' => $location->id]) }}"
                            id="tishPosMenuManage" class="rb-menu-management-link" title="راجع إتاحة الأصناف للفرع، الصور والأسعار">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></svg> إدارة المنيو

@@ -146,6 +146,24 @@ class RestaurantPosCatalogTest extends TestCase
     }
 
     #[Test]
+    public function the_menu_management_link_follows_the_menu_control_permission(): void
+    {
+        $branch = $this->branch('MENU-LINK');
+        $user = $this->cashier($branch);
+        foreach (['restaurant_pos.use', 'restaurant_menu.view'] as $permission) {
+            $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+        }
+        $pos = route('restaurant.pos.index', ['location_id' => $branch->id]);
+
+        $this->actingAs($user->fresh())->get($pos)->assertOk()
+            ->assertDontSee('id="tishPosMenuManage"', false)->assertDontSee('id="rbManageAvailabilityBtn"', false);
+
+        $user->givePermissionTo(Permission::findOrCreate('restaurant_pos.availability.manage', 'web'));
+        $this->actingAs($user->fresh())->get($pos)->assertOk()
+            ->assertSee('id="tishPosMenuManage"', false)->assertSee('id="rbManageAvailabilityBtn"', false);
+    }
+
+    #[Test]
     public function cashier_with_only_the_pos_permission_controls_selling_and_the_customer_menu(): void
     {
         $branch = $this->branch('POS-MENU');
