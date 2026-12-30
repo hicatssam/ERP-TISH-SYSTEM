@@ -16,6 +16,7 @@
         <div><dt>الحالة</dt><dd><span class="badge {{ $salesChannel->is_active?'badge-active':'badge-inactive' }}">{{ $salesChannel->is_active?'مفعلة':'معطلة' }}</span></dd></div>
         <div><dt>خصم العميل</dt><dd>{{ $salesChannel->discountLabel() }}</dd></div>
         <div><dt>تحمل التطبيق للخصم</dt><dd>{{ \App\Support\SmartNumber::format((float) $salesChannel->discount_funded_by_channel, 2) }}%</dd></div>
+        <div><dt>مين بيقبض من الزبون</dt><dd>{{ $salesChannel->collected_by->label() }}</dd></div>
         <div><dt>العمولة</dt><dd>{{ $salesChannel->commissionLabel() }}</dd></div>
         <div><dt>قاعدة العمولة</dt><dd>{{ $salesChannel->commission_base->label() }}</dd></div>
         <div><dt>رسوم التوصيل</dt><dd>{{ $salesChannel->delivery_fee_recipient->label() }}</dd></div>

@@ -238,6 +238,9 @@ Route::middleware([
                 [RestaurantPosController::class, 'unifiedEditDetails']
             )->name('pos.orders.unified-edit.details');
 
+            Route::post('/pos/orders/{order}/sales-channel', \App\Http\Controllers\Restaurant\OrderSalesChannelController::class)
+                ->name('pos.orders.channel');
+
             // A manager corrects an invoice that was already paid.
             Route::get('/pos/orders/{order}/correction', [\App\Http\Controllers\Restaurant\PaidInvoiceCorrectionController::class, 'show'])
                 ->name('pos.orders.correction');

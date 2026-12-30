@@ -19,7 +19,7 @@ class Order extends Model
         'order_number', 'public_token', 'public_request_token',
         'public_request_id', 'public_order_meta',
         'location_id', 'customer_id', 'guest_name', 'guest_phone',
-        'delivery_address', 'order_source', 'sales_channel_reference', 'created_by',
+        'delivery_address', 'order_source', 'sales_channel_reference', 'collected_by_channel', 'created_by',
         'status', 'payment_status', 'payment_arrangement',
         'subtotal', 'discount_amount', 'tax_amount', 'total_amount',
         'notes', 'confirmed_at', 'completed_at', 'cancelled_at',
@@ -34,6 +34,7 @@ class Order extends Model
     protected function casts(): array
     {
         return [
+            'collected_by_channel' => 'boolean',
             'subtotal'            => 'decimal:2',
             'discount_amount'     => 'decimal:2',
             'tax_amount'          => 'decimal:2',

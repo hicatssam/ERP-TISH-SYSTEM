@@ -30,6 +30,7 @@
                     $rfPayment->orderTypeValue() !== 'order'
                     || (int)$rfPayment->order_id !== (int)$order->id
                     || (int)$rfPayment->location_id !== (int)$order->location_id
+                    || $rfPayment->paymentMethod?->isSalesChannel()
                 )
 
                 @can('view',$rfPayment)

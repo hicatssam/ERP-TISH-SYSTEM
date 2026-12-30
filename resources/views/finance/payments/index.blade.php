@@ -916,6 +916,9 @@
                         <option value="{{ $pm->id }}" data-banking="{{ in_array($pm->type, ['bank_transfer', 'electronic_wallet'], true) ? '1' : '0' }}">{{ $pm->name_ar }}</option>
 
                     @endforeach
+                    @if($channelMethod = \App\Models\PaymentMethod::query()->where('code', \App\Models\PaymentMethod::SALES_CHANNEL)->first())
+                        <option value="{{ $channelMethod->id }}" id="financeRefundChannel" data-banking="0" hidden disabled>{{ $channelMethod->name_ar }}</option>
+                    @endif
 
                 </select>
 
@@ -1203,6 +1206,9 @@ function openRefundModal(paymentId, refundableAmount, locationId, methodId, orig
     account.dataset.location = String(locationId);
     account.dataset.original = String(originalAccountId ?? '');
     account.value = '';
+    // Only money the channel collected can go back through its account.
+    const channel = document.getElementById('financeRefundChannel');
+    if (channel) channel.hidden = channel.disabled = channel.value !== String(methodId);
     document.getElementById('financeRefundMethod').value = String(methodId);
     syncFinanceRefundAccount();
     modal.style.display =

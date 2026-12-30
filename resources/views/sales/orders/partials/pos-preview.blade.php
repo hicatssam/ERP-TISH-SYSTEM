@@ -58,6 +58,9 @@
     @if($topvCanReview && $order->isCustomerMenuOrder())
         <small>حوالة QR معلقة: استخدم شاشة اعتماد حوالات QR الأصلية للمطابقة والتحقق.</small>
     @endif
+    @if(\App\Http\Controllers\Restaurant\OrderSalesChannelController::offers($order, $topvActor))
+        <button type="button" class="topv-btn" data-topv-manage="{{ route('orders.show', $order) }}#order-sales-channel">تغيير قناة البيع</button>
+    @endif
     @if($topvCanRefund)
         <button type="button" class="topv-btn" data-topv-manage="{{ route('orders.show', $order) }}#tishPosManagePayments">استرداد حوالة</button>
     @endif

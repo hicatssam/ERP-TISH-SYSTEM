@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\SalesChannel;
 
+use App\Enums\ChannelCollector;
 use App\Enums\CommissionBase;
 use App\Enums\DeliveryFeeRecipient;
 use App\Enums\DiscountType;
@@ -48,6 +49,7 @@ class StoreSalesChannelRequest extends FormRequest
             'delivery_fee_recipient' => ['required', Rule::enum(DeliveryFeeRecipient::class)],
             'settlement_cycle' => ['required', Rule::enum(SettlementCycle::class)],
             'settlement_days' => ['required', 'integer', 'between:0,365'],
+            'collected_by' => ['sometimes', Rule::enum(ChannelCollector::class)],
             'is_active' => ['required', 'boolean'],
             'api_key' => ['nullable', 'string', 'max:2000'],
             'notes' => ['nullable', 'string', 'max:5000'],

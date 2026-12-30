@@ -1,53 +1,77 @@
 @php
-    $owed = round((float) $balances->sum('balance'), 2);
-    $payable = $locations->filter(fn ($location) => $balances[$location->id]['balance'] > 0);
+    $money = fn ($amount): string => '₪'.\App\Support\SmartNumber::format((float) $amount, 2);
+    $balance = round((float) $balances->sum('balance'), 2);
+    $sums = ['due' => 'العمولات', 'collected' => 'قبضته القناة من الزبائن', 'adjusted' => 'تسويات', 'paid' => 'دفعنا للقناة', 'received' => 'قبضنا من القناة'];
+    $toPay = $locations->filter(fn ($location) => $balances[$location->id]['balance'] > 0);
+    $toReceive = $locations->filter(fn ($location) => $balances[$location->id]['balance'] < 0);
     $canOpenVouchers = auth()->user()->can('accounting.books.view');
 @endphp
 <div class="card sca" id="channel-account">
-    <div class="card-header"><span class="card-title">حساب القناة</span></div>
+    <div class="card-header"><span class="card-title">حساب القناة</span><a class="btn btn-ghost btn-sm" href="{{ route('settings.sales-channels.statement', $salesChannel) }}">كشف الحساب</a></div>
     <div class="card-body">
         @if($errors->any())<div class="sca-error" role="alert">{{ $errors->first() }}</div>@endif
         <div class="sca-sums">
-            <div><small>إجمالي العمولات</small><strong>₪{{ \App\Support\SmartNumber::format((float) ($balances->sum('due')), 2) }}</strong></div>
-            <div><small>المدفوع للقناة</small><strong>₪{{ \App\Support\SmartNumber::format((float) ($balances->sum('paid')), 2) }}</strong></div>
-            <div class="is-main"><small>{{ $owed < 0 ? 'الباقي لك عند القناة' : 'الباقي عليك للقناة' }}</small><strong>₪{{ \App\Support\SmartNumber::format((float) (abs($owed)), 2) }}</strong></div>
+            <div class="is-main"><small>{{ $balance < 0 ? 'الباقي لك عند القناة' : 'الباقي عليك للقناة' }}</small><strong>{{ $money(abs($balance)) }}</strong></div>
+            @foreach($sums as $key => $label)
+                @continue($key !== 'due' && abs((float) $balances->sum($key)) < 0.005)
+                <div><small>{{ $label }}</small><strong><bdi>{{ $money($balances->sum($key)) }}</bdi></strong></div>
+            @endforeach
         </div>
-        @if($locations->count() > 1 && $payable->isNotEmpty())
-            <p class="sca-hint">@foreach($payable as $location){{ $location->name }}: ₪{{ \App\Support\SmartNumber::format((float) $balances[$location->id]['balance'], 2) }}@if(! $loop->last) · @endif @endforeach</p>
+        @if($due)
+            <p @class(['sca-due', 'is-late' => $due['late']])>
+                {{ $due['amount'] > 0 ? 'مستحق عليك للقناة' : 'مستحق لك من القناة' }} <strong>{{ $money(abs($due['amount'])) }}</strong>
+                عن الفترة حتى {{ $due['until'] }} — {{ $due['late'] ? 'متأخر منذ' : 'موعده' }} {{ $due['on'] }}
+            </p>
+        @endif
+        @if($locations->count() > 1 && ($toPay->isNotEmpty() || $toReceive->isNotEmpty()))
+            <p class="sca-hint">@foreach($toPay->concat($toReceive) as $location){{ $location->name }}: {{ $balances[$location->id]['balance'] > 0 ? 'عليك' : 'لك' }} {{ $money(abs($balances[$location->id]['balance'])) }}@if(! $loop->last) · @endif @endforeach</p>
         @endif
 
-        @if($canPay && $payable->isNotEmpty())
-            <form method="POST" action="{{ route('settings.sales-channels.pay', $salesChannel) }}" enctype="multipart/form-data" class="sca-form">
-                @csrf
-                <input type="hidden" name="request_key" value="{{ \Illuminate\Support\Str::uuid() }}">
-                @if($payable->count() > 1)
-                    <label>الفرع<select name="location_id" class="form-select" required>@foreach($payable as $location)<option value="{{ $location->id }}" @selected((int) old('location_id') === $location->id)>{{ $location->name }}</option>@endforeach</select></label>
-                @else
-                    <input type="hidden" name="location_id" value="{{ $payable->first()->id }}">
-                @endif
-                <label>المبلغ<input name="amount" type="number" step="0.01" min="0.01" class="form-input" value="{{ old('amount', \App\Support\SmartNumber::format($balances[$payable->first()->id]['balance'], 2, '.', '')) }}" required></label>
-                <label>طريقة الدفع<select name="payment_method_id" class="form-select" required>@foreach($paymentMethods as $method)<option value="{{ $method->id }}" @selected((int) old('payment_method_id') === $method->id)>{{ $method->name_ar ?: $method->name }}</option>@endforeach</select></label>
-                <label>رقم المرجع<input name="external_reference" class="form-input" maxlength="120" value="{{ old('external_reference') }}" placeholder="للحوالات"></label>
-                <label>ملاحظة<input name="note" class="form-input" maxlength="300" value="{{ old('note') }}"></label>
-                <label>إثبات الدفع<input name="payment_proof" type="file" class="form-input" accept=".jpg,.jpeg,.png,.webp,.pdf"></label>
-                <button class="btn btn-gold">تسجيل الدفع</button>
-            </form>
+        @if($canPay)
+            @foreach(['pay' => $toPay, 'receive' => $toReceive] as $direction => $places)
+                @continue($places->isEmpty())
+                @php($mine = old('direction', $direction) === $direction)
+                <form method="POST" action="{{ route('settings.sales-channels.pay', $salesChannel) }}" enctype="multipart/form-data" class="sca-form">
+                    @csrf
+                    <input type="hidden" name="request_key" value="{{ \Illuminate\Support\Str::uuid() }}">
+                    <input type="hidden" name="direction" value="{{ $direction }}">
+                    @if($places->count() > 1)
+                        <label>الفرع<select name="location_id" class="form-select" required>@foreach($places as $location)<option value="{{ $location->id }}" @selected($mine && (int) old('location_id') === $location->id)>{{ $location->name }}</option>@endforeach</select></label>
+                    @else
+                        <input type="hidden" name="location_id" value="{{ $places->first()->id }}">
+                    @endif
+                    <label>{{ $direction === 'pay' ? 'المبلغ المدفوع للقناة' : 'المبلغ المقبوض من القناة' }}<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" class="form-input" value="{{ $mine && old('amount') ? old('amount') : \App\Support\SmartNumber::format(abs($balances[$places->first()->id]['balance']), 2, '.', '') }}" required></label>
+                    <label>الطريقة<select name="payment_method_id" class="form-select" required>@foreach($paymentMethods as $method)<option value="{{ $method->id }}" @selected($mine && (int) old('payment_method_id') === $method->id)>{{ $method->name_ar ?: $method->name }}</option>@endforeach</select></label>
+                    <label>رقم المرجع<input name="external_reference" class="form-input" maxlength="120" value="{{ $mine ? old('external_reference') : '' }}" placeholder="للحوالات"></label>
+                    <label>ملاحظة<input name="note" class="form-input" maxlength="300" value="{{ $mine ? old('note') : '' }}"></label>
+                    <label>إثبات<input name="payment_proof" type="file" class="form-input" accept=".jpg,.jpeg,.png,.webp,.pdf"></label>
+                    <button class="btn btn-gold">{{ $direction === 'pay' ? 'تسجيل الدفع للقناة' : 'تسجيل القبض من القناة' }}</button>
+                </form>
+            @endforeach
+
+            <details class="sca-adjust" @if(old('side')) open @endif>
+                <summary>تسوية على الحساب</summary>
+                <p class="sca-hint">لغرامة أو تعويض أو رصيد سابق متفق عليه. تغيّر الرصيد فقط، ولا تدخل الصندوق ولا البنك.</p>
+                <form method="POST" action="{{ route('settings.sales-channels.adjust', $salesChannel) }}" class="sca-form">
+                    @csrf
+                    <input type="hidden" name="request_key" value="{{ \Illuminate\Support\Str::uuid() }}">
+                    @if($locations->count() > 1)
+                        <label>الفرع<select name="location_id" class="form-select" required>@foreach($locations as $location)<option value="{{ $location->id }}" @selected((int) old('location_id') === $location->id)>{{ $location->name }}</option>@endforeach</select></label>
+                    @else
+                        <input type="hidden" name="location_id" value="{{ $locations->first()?->id }}">
+                    @endif
+                    <label>لصالح مين؟<select name="side" class="form-select" required><option value="us" @selected(old('side') === 'us')>لصالح المطعم</option><option value="channel" @selected(old('side') === 'channel')>لصالح القناة</option></select></label>
+                    <label>المبلغ<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" class="form-input" value="{{ old('side') ? old('amount') : '' }}" required></label>
+                    <label>السبب<input name="note" class="form-input" minlength="5" maxlength="300" value="{{ old('side') ? old('note') : '' }}" placeholder="مثال: تعويض عن طلب تالف" required></label>
+                    <button class="btn btn-ghost">تسجيل التسوية</button>
+                </form>
+            </details>
         @endif
 
-        <div class="sca-lists">
-            <div class="sc-table-wrap"><h3>العمولات حسب الطلب</h3><table class="data-table"><thead><tr><th>التاريخ</th><th>الطلب</th><th>رقمه عند القناة</th><th>قيمة الطلب</th><th>العمولة</th></tr></thead><tbody>
-                @forelse($commissions as $row)
-                    <tr><td>{{ $row->entry_date->format('Y-m-d') }}</td><td><a href="{{ route('orders.show', $row->order_id) }}">{{ $row->order?->order_number }}</a></td><td><bdi>{{ $row->order?->sales_channel_reference ?: '—' }}</bdi></td><td>₪{{ \App\Support\SmartNumber::format((float) $row->order?->total_amount, 2) }}</td><td><bdi @class(['success' => $row->amount < 0])>₪{{ \App\Support\SmartNumber::format((float) $row->amount, 2) }}</bdi></td></tr>
-                @empty<tr><td colspan="5">لا توجد عمولات بعد.</td></tr>@endforelse
-            </tbody></table>{{ $commissions->fragment('channel-account')->links() }}</div>
-            <div class="sc-table-wrap"><h3>الدفعات للقناة</h3><table class="data-table"><thead><tr><th>التاريخ</th><th>السند</th><th>الطريقة</th><th>المبلغ</th></tr></thead><tbody>
-                @forelse($payments as $payment)
-                    <tr><td>{{ $payment->voucher_date->format('Y-m-d') }}</td><td>@if($canOpenVouchers)<a href="{{ route('accounting.books.vouchers.show', $payment) }}">{{ $payment->number }}</a>@else{{ $payment->number }}@endif @if($payment->status !== 'posted')<small class="danger">(معكوس)</small>@endif</td><td>{{ $payment->paymentMethod?->name_ar ?: $payment->paymentMethod?->name }}</td><td>₪{{ \App\Support\SmartNumber::format((float) $payment->amount, 2) }}</td></tr>
-                @empty<tr><td colspan="4">لا توجد دفعات بعد.</td></tr>@endforelse
-            </tbody></table></div>
-        </div>
+        <h3>آخر الحركات</h3>
+        @include('admin.settings.sales-channels._movements', ['rows' => $movements, 'showBranch' => $locations->count() > 1])
     </div>
 </div>
 <style>
-.sca{margin-bottom:1.25rem}.sca-sums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.sca-sums>div{padding:.9rem 1rem;border:1px solid var(--border);border-radius:12px}.sca-sums small{display:block;color:var(--text-muted)}.sca-sums strong{display:block;margin-top:.35rem;font-size:1.25rem}.sca-sums .is-main{border-color:var(--gold);background:var(--gold-ultra)}.sca-hint{margin:.75rem 0 0;color:var(--text-muted)}.sca-error{padding:.8rem 1rem;margin-bottom:1rem;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:12px}.sca-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;align-items:end;margin-top:1.25rem}.sca-form label{display:grid;gap:.3rem;font-weight:700;font-size:.85rem}.sca-lists{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.25rem;margin-top:1.5rem}.sca-lists h3{margin:0 0 .6rem;font-size:1rem}@media(max-width:1050px){.sca-lists{grid-template-columns:minmax(0,1fr)}}@media(max-width:650px){.sca-sums{grid-template-columns:minmax(0,1fr)}}
+.sca{margin-bottom:1.25rem}.sca>.card-header{display:flex;align-items:center;justify-content:space-between;gap:1rem}.sca-sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem}.sca-sums>div{padding:.9rem 1rem;border:1px solid var(--border);border-radius:12px}.sca-sums small{display:block;color:var(--text-muted)}.sca-sums strong{display:block;margin-top:.35rem;font-size:1.25rem}.sca-sums .is-main{border-color:var(--gold);background:var(--gold-ultra)}.sca-due{margin:1rem 0 0;padding:.75rem 1rem;border-radius:12px;color:#854a0e;background:#fefbe8;border:1px solid #fde272}.sca-due.is-late{color:#b42318;background:#fef3f2;border-color:#fecdca}.sca-hint{margin:.75rem 0 0;color:var(--text-muted)}.sca-error{padding:.8rem 1rem;margin-bottom:1rem;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:12px}.sca-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;align-items:end;margin-top:1.25rem}.sca-form label{display:grid;gap:.3rem;font-weight:700;font-size:.85rem}.sca-adjust{margin-top:1.25rem;padding:.8rem 1rem;border:1px solid var(--border);border-radius:12px}.sca-adjust summary{cursor:pointer;font-weight:700}.sca h3{margin:1.5rem 0 .6rem;font-size:1rem}
 </style>

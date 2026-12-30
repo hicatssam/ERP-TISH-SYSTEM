@@ -305,7 +305,9 @@ class FinancialPostingService
                     'amount' => 'تغيّرت بيانات حركة مالية مرحّلة؛ سجّل تسوية موثقة بدلاً من إعادة استخدامها.',
                 ]);
             }
-            $this->journals->post($entry, User::query()->findOrFail($actorId));
+            $actor = User::query()->findOrFail($actorId);
+            $this->journals->post($entry, $actor);
+            app(SalesChannelAccountService::class)->recordCollection($entry, $actor);
         });
     }
 }

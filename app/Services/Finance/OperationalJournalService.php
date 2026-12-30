@@ -161,6 +161,10 @@ class OperationalJournalService
 
     private function treasuryCode(PaymentMethod $method): string
     {
+        if ($method->isSalesChannel()) {
+            return \App\Services\SalesChannels\SalesChannelAccountService::PAYABLE;
+        }
+
         return $method->type === 'cash' ? '1000' : '1010';
     }
 }

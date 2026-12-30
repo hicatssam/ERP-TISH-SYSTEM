@@ -38,6 +38,26 @@ class PaymentMethod extends Model
         ];
     }
 
+    /** The customer paid the sales channel: the money is on its account, not in the cash box or the bank. */
+    public const SALES_CHANNEL = 'sales_channel';
+
+    public static function salesChannel(): self
+    {
+        return self::query()->where('code', self::SALES_CHANNEL)->firstOrFail();
+    }
+
+    public function isSalesChannel(): bool
+    {
+        return $this->code === self::SALES_CHANNEL;
+    }
+
+    /** The active methods, and the channel's own one where an order may use it. */
+    public function scopeActiveOrChannel($query, bool $channel)
+    {
+        return $query->where(fn ($query) => $query->where('is_active', true)
+            ->when($channel, fn ($query) => $query->orWhere('code', self::SALES_CHANNEL)));
+    }
+
     // TISH-PAYMENT-POLICY-V277
 
     public const CUSTOMER_EVIDENCE_MODES = [

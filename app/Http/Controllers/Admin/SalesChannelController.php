@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\ReportExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SalesChannel\StoreSalesChannelRequest;
 use App\Http\Requests\SalesChannel\UpdateSalesChannelRequest;
@@ -10,9 +11,9 @@ use App\Models\Location;
 use App\Models\Order;
 use App\Models\PaymentMethod;
 use App\Models\SalesChannel;
-use App\Models\SalesChannelCommission;
 use App\Models\User;
 use App\Notifications\SalesChannelChanged;
+use App\Services\Finance\AccountingPdfService;
 use App\Services\SalesChannels\SalesChannelAccountService;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
@@ -24,10 +25,11 @@ use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
 
 class SalesChannelController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, SalesChannelAccountService $accounts): View
     {
         $this->authorize('viewAny', SalesChannel::class);
 
@@ -56,8 +58,13 @@ class SalesChannelController extends Controller
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString();
+        $locationIds = $this->accountLocations($request)->modelKeys();
+        $accountOf = $channels->getCollection()->mapWithKeys(fn (SalesChannel $channel): array => [$channel->id => [
+            'balance' => round((float) $accounts->balances($channel, $locationIds)->sum('balance'), 2),
+            'due' => $accounts->dueNow($channel, $locationIds),
+        ]]);
 
-        return view('admin.settings.sales-channels.index', compact('channels'));
+        return view('admin.settings.sales-channels.index', compact('channels', 'accountOf'));
     }
 
     public function create(): View
@@ -84,11 +91,12 @@ class SalesChannelController extends Controller
             ->with('success', 'تم إنشاء قناة البيع بنجاح.');
     }
 
-    /** Pays the channel what the restaurant owes it. */
+    /** Pays the channel what the restaurant owes it, or receives what the channel owes. */
     public function pay(Request $request, SalesChannel $salesChannel, SalesChannelAccountService $accounts): RedirectResponse
     {
         $data = $request->validate([
             'request_key' => ['required', 'uuid'],
+            'direction' => ['sometimes', 'in:pay,receive'],
             'location_id' => ['required', 'integer', Rule::in($this->accountLocations($request)->modelKeys())],
             'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.99', 'decimal:0,2'],
@@ -96,10 +104,56 @@ class SalesChannelController extends Controller
             'note' => ['nullable', 'string', 'max:300'],
             'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ]);
-        $voucher = $accounts->pay($salesChannel, $data, $request->file('payment_proof'), $request->user());
+        $voucher = $accounts->settle($salesChannel, $data + ['direction' => 'pay'], $request->file('payment_proof'), $request->user());
 
         return redirect()->route('settings.sales-channels.show', $salesChannel)
-            ->with('success', 'تم تسجيل دفع ₪'.\App\Support\SmartNumber::format((float) $voucher->amount, 2)." للقناة بسند الصرف {$voucher->number}.");
+            ->with('success', ($voucher->type === 'receipt' ? 'تم تسجيل قبض ₪' : 'تم تسجيل دفع ₪').\App\Support\SmartNumber::format((float) $voucher->amount, 2)
+                .($voucher->type === 'receipt' ? " من القناة بسند القبض {$voucher->number}." : " للقناة بسند الصرف {$voucher->number}."));
+    }
+
+    public function adjust(Request $request, SalesChannel $salesChannel, SalesChannelAccountService $accounts): RedirectResponse
+    {
+        $data = $request->validate([
+            'request_key' => ['required', 'uuid'],
+            'location_id' => ['required', 'integer', Rule::in($this->accountLocations($request)->modelKeys())],
+            'side' => ['required', 'in:us,channel'],
+            'amount' => ['required', 'numeric', 'gt:0', 'max:999999999.99', 'decimal:0,2'],
+            'note' => ['required', 'string', 'min:5', 'max:300'],
+        ]);
+        $accounts->adjust($salesChannel, $data, $request->user());
+
+        return redirect()->route('settings.sales-channels.show', $salesChannel)->with('success', 'تم تسجيل التسوية على حساب القناة.');
+    }
+
+    public function statement(Request $request, SalesChannel $salesChannel, SalesChannelAccountService $accounts)
+    {
+        $this->authorize('view', $salesChannel);
+        $locations = $this->accountLocations($request);
+        $data = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'location_id' => ['nullable', 'integer', Rule::in($locations->modelKeys())],
+            'format' => ['nullable', 'in:print,pdf,xlsx'],
+        ]);
+        $to = $data['to'] ?? BusinessTime::today();
+        $from = $data['from'] ?? CarbonImmutable::parse($to)->startOfMonth()->toDateString();
+        $location = $locations->firstWhere('id', (int) ($data['location_id'] ?? 0));
+        $statement = $accounts->statement($salesChannel, $location ? [$location->id] : $locations->modelKeys(), $from, $to);
+        $view = ['channel' => $salesChannel] + compact('statement', 'from', 'to', 'locations', 'location');
+        $file = "channel-{$salesChannel->id}-{$from}-{$to}";
+
+        return match ($data['format'] ?? null) {
+            'print' => view('admin.settings.sales-channels.statement-print', $view),
+            'pdf' => app(AccountingPdfService::class)->download('admin.settings.sales-channels.statement-print', $view, "{$file}.pdf", 'كشف حساب '.$salesChannel->name),
+            'xlsx' => Excel::download(new ReportExport([
+                [$from, 'رصيد أول الفترة', '', '', '', '', '', $statement['opening']],
+                ...$statement['rows']->map(fn (array $row): array => [$row['date'], $row['label'],
+                    $row['order']?->order_number ?? $row['voucher']?->number, $row['order']?->sales_channel_reference, $row['branch'],
+                    max(0, $row['amount']), max(0, -$row['amount']), $row['balance']])->all(),
+                [$to, 'رصيد آخر الفترة', '', '', '', $statement['for_channel'], $statement['for_us'], $statement['closing']],
+            ], ['التاريخ', 'البيان', 'الطلب / السند', 'رقمه عند القناة', 'الفرع', 'للقناة', 'لنا', 'الرصيد (موجب: للقناة)'], 'كشف حساب'), "{$file}.xlsx"),
+            default => view('admin.settings.sales-channels.statement', $view),
+        };
     }
 
     /** The branches whose money this user may see. */
@@ -144,15 +198,15 @@ class SalesChannelController extends Controller
 
         $locations = $this->accountLocations($request);
         $balances = $accounts->balances($salesChannel, $locations->modelKeys());
-        $commissions = SalesChannelCommission::query()->where('sales_channel_id', $salesChannel->id)
-            ->whereIn('location_id', $locations->modelKeys())->with('order')->latest('id')->paginate(25);
-        $payments = $accounts->payments($salesChannel, $locations->modelKeys())
-            ->with(['paymentMethod', 'poster'])->latest('id')->limit(30)->get();
+        $due = $accounts->dueNow($salesChannel, $locations->modelKeys());
+        // The newest first; the whole account is in the statement.
+        $movements = $accounts->statement($salesChannel, $locations->modelKeys(),
+            BusinessTime::now()->subDays(31)->toDateString(), null)['rows']->reverse()->take(15);
         $canPay = $request->user()->can('accounting.vouchers.create') && $request->user()->can('accounting.vouchers.post');
         $paymentMethods = $canPay ? PaymentMethod::query()->active()->orderBy('name')->get() : collect();
 
         return view('admin.settings.sales-channels.show', compact(
-            'locations', 'balances', 'commissions', 'payments', 'canPay', 'paymentMethods',
+            'locations', 'balances', 'due', 'movements', 'canPay', 'paymentMethods',
             'salesChannel',
             'stats',
             'monthlySales',
@@ -205,6 +259,7 @@ class SalesChannelController extends Controller
             'commission_type',
             'commission_value',
             'commission_base',
+            'collected_by',
         ])->contains(fn ($field) => (string) ($old[$field] ?? '') !== (string) ($new[$field] ?? ''));
 
         $this->logActivity(

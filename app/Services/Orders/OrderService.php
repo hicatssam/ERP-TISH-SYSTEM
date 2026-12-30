@@ -41,6 +41,14 @@ class OrderService
   public function createOrder(array $data, User $user, bool $autoConfirm = false): Order
 {
 
+    // The channel took the customer's money, so the sale is settled on its account.
+    $data['collected_by_channel'] = ($data['payment_arrangement'] ?? null) !== 'complimentary'
+        && (bool) \App\Models\SalesChannel::query()->find($data['sales_channel_id'] ?? 0)
+            ?->collects((bool) ($data['collected_by_channel'] ?? false));
+    if ($data['collected_by_channel']) {
+        $data['payment_arrangement'] = 'pay_now';
+    }
+
     // TISH-COMPLIMENTARY-V29127403
     if (($data['payment_arrangement'] ?? null) === 'complimentary') {
 
@@ -148,6 +156,8 @@ $order = Order::create([
 
     'sales_channel_reference' =>
         $data['sales_channel_reference'] ?? null,
+
+    'collected_by_channel' => $data['collected_by_channel'],
 
     'public_token' =>
         $data['public_token'] ?? null,
@@ -358,8 +368,28 @@ if ($complimentary) {
     return $order;
 }
 
+private function collectByChannel(Order $order, User $user): void
+{
+    if ((float) $order->total_amount > 0) {
+        $payment = \App\Models\Payment::create([
+            'order_type' => 'order', 'order_id' => $order->id, 'location_id' => $order->location_id,
+            'payment_method_id' => PaymentMethod::salesChannel()->id, 'amount' => $order->total_amount, 'status' => 'confirmed',
+            'reference_number' => $order->sales_channel_reference, 'received_by' => $user->id,
+            'verified_by' => $user->id, 'verified_at' => now(), 'paid_at' => now(),
+        ]);
+        $this->financialPosting->collection($payment, $user);
+    }
+    $order->update(['payment_status' => 'paid']);
+}
+
 private function createPaymentIfNeeded(Order $order, array $data, ?int $locationId, User $user): void
 {
+    if ($data['collected_by_channel']) {
+        $this->collectByChannel($order, $user);
+
+        return;
+    }
+
     $arrangement = $data['payment_arrangement'];
 
     if (in_array($arrangement, [

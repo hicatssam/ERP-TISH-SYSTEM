@@ -72,6 +72,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
             'items.*.modifiers.*.quantity' => ['nullable', 'integer', 'min:1', 'max:10'],
             'sales_channel_id' => ['required', 'integer', 'exists:sales_channels,id'],
             'sales_channel_reference' => ['nullable', 'string', 'max:60'],
+            'collected_by_channel' => ['nullable', 'boolean'],
             'discount_type' => ['nullable', Rule::in(['none', 'percentage', 'fixed'])],
             'discount_value' => ['nullable', 'numeric', 'min:0'],
             'discount_reason' => ['nullable', 'string', 'max:300'],
@@ -94,6 +95,17 @@ class StoreRestaurantPosOrderRequest extends FormRequest
             'sales_channel_id' => ($external ?? $direct)?->id,
             'sales_channel_reference' => $external ? (trim((string) $this->input('sales_channel_reference')) ?: null) : null,
         ]);
+
+        // The channel took the money: nothing is asked for or counted here, whatever is left on the payment window.
+        $collected = $this->input('payment_arrangement') !== 'complimentary'
+            && (bool) $external?->collects($this->boolean('collected_by_channel'));
+        $this->merge(['collected_by_channel' => $collected]);
+        if ($collected) {
+            $this->merge(['payment_arrangement' => 'pay_now', 'payment_method_id' => null, 'paid_amount' => null,
+                'reference_number' => null, 'payment_received_confirmed' => null, 'split_payments' => null]);
+
+            return;
+        }
 
         if ($this->input('pos_action') === 'kot_print'
             && $this->input('payment_arrangement') !== 'complimentary') {
@@ -231,7 +243,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                     }
                 }
             }
-            if (! $hasSplit && ! $noImmediatePayment && ! $this->filled('payment_method_id')) {
+            if (! $hasSplit && ! $noImmediatePayment && ! $this->boolean('collected_by_channel') && ! $this->filled('payment_method_id')) {
                 $validator->errors()->add(
                     'payment_method_id',
                     'طريقة الدفع مطلوبة لهذا النوع من الدفع.'

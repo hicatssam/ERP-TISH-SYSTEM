@@ -722,7 +722,7 @@ class PaymentController extends Controller
             | الاسترداد يسجل كسجل مستقل في refunds.
             |
             */
-            $refundMethod = PaymentMethod::query()->active()
+            $refundMethod = PaymentMethod::query()->activeOrChannel((bool) $payment->paymentMethod?->isSalesChannel())
                 ->where(function ($query) use ($payment): void {
                     $query->whereDoesntHave('locationPaymentMethods')
                         ->orWhereHas('locationPaymentMethods', fn ($assignment) =>

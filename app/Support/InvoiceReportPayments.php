@@ -51,9 +51,11 @@ final class InvoiceReportPayments
                 ]))) ?: 'حساب دون اسم');
 
             } else {
-                $accounts[] = ($method?->type === 'cash'
+                $accounts[] = ($method?->isSalesChannel()
+                    ? 'حساب القناة'
+                    : ($method?->type === 'cash'
                     ? 'نقدي'
-                    : 'الحساب غير محدد');
+                    : 'الحساب غير محدد'));
             }
 
             $line = $money($payment->amount)

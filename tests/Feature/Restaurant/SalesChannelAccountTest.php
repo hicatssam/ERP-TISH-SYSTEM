@@ -123,7 +123,7 @@ class SalesChannelAccountTest extends TestCase
         $this->assertSame(-1.9, $this->book('2450'));
         $this->assertSame(67.0, $this->book('1000'));
         $this->get(route('settings.sales-channels.show', $this->partner))->assertOk()
-            ->assertSeeInOrder(['إجمالي العمولات', '₪4.9', 'المدفوع للقناة', '₪3<', 'الباقي عليك للقناة', '₪1.9'], false)->assertSee('SN-2');
+            ->assertSeeInOrder(['الباقي عليك للقناة', '₪1.9', 'العمولات', '₪4.9', 'دفعنا للقناة', '₪3<'], false)->assertSee('SN-2');
 
         $this->post(route('settings.sales-channels.pay', $this->partner), $this->payment(['amount' => 1.91]))->assertSessionHasErrors('amount');
 

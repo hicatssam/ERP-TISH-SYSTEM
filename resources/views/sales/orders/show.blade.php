@@ -819,6 +819,7 @@
 
 
 @include('sales.orders.partials.bank-transfers')
+@include('sales.orders.partials.sales-channel')
 
 @if($orderStatus === 'cancelled')
     @php

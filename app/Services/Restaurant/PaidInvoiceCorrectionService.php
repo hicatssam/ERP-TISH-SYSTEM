@@ -79,7 +79,7 @@ final class PaidInvoiceCorrectionService
     {
         return DB::transaction(function () use ($order, $actor): array {
             [$order, $invoice, $items, $payments] = $this->open($order, $actor);
-            $choices = $this->choices((int) $order->location_id);
+            $choices = $this->choices($order);
             $drawers = $this->drawers($order, $payments, $actor);
 
             return [
@@ -578,9 +578,11 @@ final class PaidInvoiceCorrectionService
     }
 
     /** @return Collection<string, array{via: string, name: string, cash: bool, pays_out: bool, method: PaymentMethod, account_id: ?int}> */
-    private function choices(int $locationId): Collection
+    private function choices(Order $order): Collection
     {
-        $methods = PaymentMethod::query()->active()
+        $locationId = (int) $order->location_id;
+        // The channel of the order is a way to pay when it may take the money itself.
+        $methods = PaymentMethod::query()->activeOrChannel((bool) $order->collected_by_channel || (bool) $order->salesChannel?->mayCollect())
             ->where(fn ($query) => $query->whereDoesntHave('locationPaymentMethods')
                 ->orWhereHas('locationPaymentMethods', fn ($assignment) => $assignment
                     ->where('location_id', $locationId)->where('is_active', true)))
@@ -607,7 +609,7 @@ final class PaidInvoiceCorrectionService
 
     private function choice(Order $order, string $via): array
     {
-        $choice = $this->choices((int) $order->location_id)->get($via);
+        $choice = $this->choices($order)->get($via);
         $this->must($choice !== null, 'اختر طريقة دفع مفعّلة في هذا الفرع.');
 
         return $choice;

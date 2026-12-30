@@ -2719,13 +2719,15 @@ if (!$actor->isAdmin() &&
                     'kitchen' => 'وحدة المطبخ غير مفعلة. فعّلها قبل إرسال الطلب.',
                 ]);
             }
-            $data['payment_arrangement'] = 'pay_on_pickup';
+            if (empty($data['collected_by_channel'])) {
+                $data['payment_arrangement'] = 'pay_on_pickup';
+            }
             unset($data['payment_method_id'], $data['paid_amount'], $data['reference_number'],
                 $data['payment_proof'], $data['payment_received_confirmed']);
         }
 
         // Kitchen-only printing is an internal unpaid hand-off, not a payment selection.
-        if ($action !== 'kot_print'
+        if ($action !== 'kot_print' && empty($data['collected_by_channel'])
             && ! app(PaymentCheckoutSettings::class)->permitsPos($data['payment_arrangement'])) {
             throw ValidationException::withMessages([
                 'payment_arrangement' => 'ترتيب الدفع المحدد معطل من إعدادات الدفع والطلبات.',

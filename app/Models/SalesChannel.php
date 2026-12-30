@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ChannelCollector;
 use App\Enums\CommissionBase;
 use App\Enums\DeliveryFeeRecipient;
 use App\Enums\DiscountType;
@@ -33,6 +34,7 @@ class SalesChannel extends Model
         'delivery_fee_recipient',
         'settlement_cycle',
         'settlement_days',
+        'collected_by',
         'is_active',
         'api_key',
         'notes',
@@ -41,6 +43,10 @@ class SalesChannel extends Model
 
     protected $hidden = [
         'api_key',
+    ];
+
+    protected $attributes = [
+        'collected_by' => 'restaurant',
     ];
 
     protected $appends = [
@@ -60,6 +66,7 @@ class SalesChannel extends Model
             'delivery_fee_recipient' => DeliveryFeeRecipient::class,
             'settlement_cycle' => SettlementCycle::class,
             'settlement_days' => 'integer',
+            'collected_by' => ChannelCollector::class,
             'is_active' => 'boolean',
             'api_key' => 'encrypted',
             'sort_order' => 'integer',
@@ -88,6 +95,17 @@ class SalesChannel extends Model
 
         return $direct->concat(self::query()->active()->whereNotIn('type', ['direct', 'website'])
             ->orderBy('sort_order')->orderBy('name')->get());
+    }
+
+    /** Whether the channel takes the money of an order, with what the cashier marked where it differs by order. */
+    public function collects(bool $marked): bool
+    {
+        return $this->collected_by === ChannelCollector::Channel || ($marked && $this->collected_by === ChannelCollector::Either);
+    }
+
+    public function mayCollect(): bool
+    {
+        return $this->collected_by !== ChannelCollector::Restaurant;
     }
 
     public function scopeActive(Builder $query): Builder

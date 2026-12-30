@@ -372,7 +372,7 @@ class RestaurantPosCatalogTest extends TestCase
             ->assertSee('الدفع المختلط غير متاح')
             ->assertSee('id="rbSplitTenderToggle" disabled', false);
 
-        $this->assertDatabaseCount('payment_methods', 0);
+        $this->assertFalse(PaymentMethod::query()->active()->exists());
     }
 
     #[Test]

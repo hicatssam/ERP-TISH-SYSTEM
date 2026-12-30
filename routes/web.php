@@ -1108,6 +1108,13 @@ Route::middleware(['auth', 'location.scope', 'password.changed'])
             ->name('sales-channels.pay')
             ->middleware(['can:sales_channels.view', 'can:accounting.vouchers.create', 'can:accounting.vouchers.post']);
 
+        Route::post('sales-channels/{salesChannel}/adjustments', [SalesChannelController::class, 'adjust'])
+            ->name('sales-channels.adjust')
+            ->middleware(['can:sales_channels.view', 'can:accounting.vouchers.create', 'can:accounting.vouchers.post']);
+
+        Route::get('sales-channels/{salesChannel}/statement', [SalesChannelController::class, 'statement'])
+            ->name('sales-channels.statement');
+
         Route::resource('sales-channels', SalesChannelController::class)
             ->parameters(['sales-channels' => 'salesChannel']);
     });

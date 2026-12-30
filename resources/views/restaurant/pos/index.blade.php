@@ -904,12 +904,16 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                         <div class="tish-channel-row" id="tishChannelRow">
                             <select name="sales_channel_id" id="tishSalesChannel" class="rb-control" aria-label="قناة البيع" autocomplete="off">
                                 @foreach($salesChannels as $channel)
-                                    <option value="{{ $channel->id }}" @if($channel->type !== \App\Enums\SalesChannelType::Direct) data-external @endif @selected($channel->id === $defaultSalesChannelId)>{{ $channel->name }}</option>
+                                    <option value="{{ $channel->id }}" @if($channel->type !== \App\Enums\SalesChannelType::Direct) data-external data-collected-by="{{ $channel->collected_by->value }}" @endif @selected($channel->id === $defaultSalesChannelId)>{{ $channel->name }}</option>
                                 @endforeach
                             </select>
                             <input name="sales_channel_reference" id="tishChannelReference" class="rb-control" maxlength="60" autocomplete="off"
                                 placeholder="رقم الطلب عند القناة" aria-label="رقم الطلب عند القناة" hidden>
                         </div>
+                        <label class="tish-channel-collected" id="tishChannelCollectedRow" hidden>
+                            <input type="checkbox" name="collected_by_channel" id="tishChannelCollected" value="1" autocomplete="off">
+                            <span>القناة قبضت من الزبون</span>
+                        </label>
                     @else
                         <input type="hidden" name="sales_channel_id" value="{{ $defaultSalesChannelId }}">
                     @endif
@@ -948,6 +952,10 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                     </div>
 
                     <div class="rb-order-actions">
+                        <button type="button" class="rb-action rb-action-payment tish-channel-sale" id="tishChannelSale" disabled
+                            title="اعتماد الطلب وطباعته. المبلغ على حساب القناة ولا يدخل الصندوق">
+                            <span class="rb-action-title">اعتماد وطباعة — القناة هي اللي قبضت</span>
+                        </button>
 
                         <button type="button" class="rb-action tish-fast-cash-action" id="tishFastCashAction" hidden title="فتح التحصيل النقدي مباشرة">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 9h1m10 6h1"/></svg>
@@ -9658,7 +9666,16 @@ document.addEventListener('DOMContentLoaded', () => {
         tishChannelReference.hidden = !external;
         if (!external) tishChannelReference.value = '';
         tishSalesChannel.parentElement.classList.toggle('is-external', external);
+        // Only where it differs by order does the cashier say who took the money.
+        const row = document.getElementById('tishChannelCollectedRow');
+        row.hidden = !external || tishSalesChannel.selectedOptions[0].dataset.collectedBy !== 'either';
+        if (row.hidden) document.getElementById('tishChannelCollected').checked = false;
+        document.getElementById('rbPosRoot').classList.toggle('tish-channel-collects', tishChannelCollects());
         renderSummary();
+    }
+    function tishChannelCollects() {
+        const collectedBy = tishSalesChannel?.selectedOptions[0]?.dataset.collectedBy;
+        return collectedBy === 'channel' || (collectedBy === 'either' && document.getElementById('tishChannelCollected').checked);
     }
     function resetSalesChannel() {
         if (!tishSalesChannel) return;
@@ -10344,6 +10361,11 @@ function openCheckout(action = 'bill_payment') {
 
     function validatePaymentFields() {
         syncPayment();
+        // The channel took the money, so no payment is asked for here.
+        if (tishChannelCollects() && paymentArrangement.value !== 'complimentary') {
+            clearCheckoutError();
+            return true;
+        }
 
         if (splitMode() && splitMethods.some(field => field.options.length <= 1)) {
             showCheckoutError('لا توجد طريقتا دفع مختلط متاحتان لهذا الفرع. راجع إعدادات طرق الدفع.', 'split_payments');
@@ -10494,6 +10516,7 @@ function openCheckout(action = 'bill_payment') {
                 customer_id: simpleField('customer_id'),
                 sales_channel_id: simpleField('sales_channel_id'),
                 sales_channel_reference: tishChannelReference?.value.trim() || '',
+                collected_by_channel: tishChannelCollects(),
                 payment_arrangement: paymentArrangement.value,
                 complimentary_reason:
                     paymentArrangement.value === 'complimentary'
@@ -10625,7 +10648,9 @@ function openCheckout(action = 'bill_payment') {
             if (name === 'sales_channel_id' && ![...(tishSalesChannel?.options || [])].some(option => option.value === String(value))) return;
             if (name === 'payment_arrangement' && value === 'pending_verification') value = 'pay_now';
             const field = form.querySelector(`[name="${name}"]`);
-            if (field && field.type !== 'file') {
+            if (field && field.type === 'checkbox') {
+                field.checked = value === true;
+            } else if (field && field.type !== 'file') {
                 field.value = value ?? '';
             }
         });
@@ -13456,6 +13481,13 @@ async function submitOrder(action) {
         syncSalesChannel();
         if (!tishChannelReference.hidden) tishChannelReference.focus();
     });
+    document.getElementById('tishChannelCollected')?.addEventListener('change', syncSalesChannel);
+    const tishChannelSale = document.getElementById('tishChannelSale');
+    tishChannelSale.addEventListener('click', () => {
+        if (rbSubmitting || !tishChannelCollects() || !validateOrderBasics()) return;
+        paymentArrangement.value = 'pay_now';
+        submitOrder('bill_print');
+    });
 
     newOrderBtn.addEventListener('click', () => clearOrder(true));
 
@@ -13769,6 +13801,7 @@ async function submitOrder(action) {
         tishCashAction.disabled = tishCashAction.disabled || rbSubmitting;
         const sellable = cart.size > 0 && Number(getTotals().total) > 0 && !unifiedEditActive();
         tishQuickMethods.forEach(button => { button.disabled = !sellable || rbSubmitting; });
+        tishChannelSale.disabled = !sellable || rbSubmitting;
         cancelCartBtn.disabled = !cart.size || rbSubmitting || unifiedEditActive();
     }
     tishRefreshPaymentShortcuts();
@@ -14544,6 +14577,11 @@ async function submitOrder(action) {
         // Never dispatch cashier shortcuts behind an open dialog or drawer.
         if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || document.querySelector('.rb-modal:not([hidden]), .rb-drawer.is-open')) return;
 
+        if (['F8', 'F9'].includes(event.key) && tishChannelCollects() && !unifiedEditActive()) {
+            event.preventDefault();
+            tishChannelSale.click();
+            return;
+        }
         if (event.key === 'F6') {
             event.preventDefault();
             newOrderBtn.click();
@@ -15152,6 +15190,11 @@ async function submitOrder(action) {
 #rbPosRoot .tish-channel-row {display:flex;gap:5px;margin:5px 10px 0;flex:0 0 auto;min-width:0}
 #rbPosRoot .tish-channel-row > .rb-control {flex:1 1 0;font-size:13px;min-width:0;min-height:36px!important;margin:0!important}
 #rbPosRoot .tish-channel-row > [hidden] {display:none!important}
+#rbPosRoot .tish-channel-collected {display:flex;align-items:center;gap:7px;margin:5px 10px 0;font-size:13px;font-weight:700;cursor:pointer}
+#rbPosRoot .tish-channel-collected[hidden], #rbPosRoot:not(.tish-channel-collects) .tish-channel-sale, #rbPosRoot .rb-order-panel.tish-editing :is(.tish-channel-sale, .tish-channel-collected) {display:none!important}
+#rbPosRoot .rb-order-panel .rb-order-actions #tishChannelSale {grid-column:1/-1;order:-6;min-height:44px!important;height:auto!important;max-height:none!important}
+#rbPosRoot.tish-channel-collects #rbCheckoutModal :is(#rbCheckoutPayHead, .rb-field:has(> #rbPaymentArrangement), #rbPaymentMethodGroup, #rbSplitTenderOption, #rbSplitTenderPanel, #tishCashCalculator, #rbQuickCashBtn, #rbPaidAmountGroup, #rbManualReceiptGroup) {display:none!important}
+#rbPosRoot.tish-channel-collects .rb-order-panel:not(.tish-editing) :is(#tishPaymentShortcuts, #rbBillPaymentBtn, #rbBillPrintBtn, #rbKotPrintBtn), #rbPosRoot.tish-channel-collects #rbMobileCheckoutBtn {display:none!important}
 #rbPosRoot .tish-channel-row.is-external > select {border-color:var(--rb-orange);font-weight:800}
 #rbPosRoot .tish-checkout-shortcuts > button:hover {border-color:var(--rb-orange);color:var(--rb-orange)}
 #rbPosRoot .tish-checkout-shortcuts > button:focus-visible {outline:2px solid var(--rb-orange);outline-offset:2px}

@@ -15,7 +15,7 @@ class PaymentMethodController extends Controller
 {
     public function index()
     {
-        $methods = PaymentMethod::withTrashed()->orderBy('sort_order')->get();
+        $methods = PaymentMethod::withTrashed()->where('code', '!=', PaymentMethod::SALES_CHANNEL)->orderBy('sort_order')->get();
         return view('admin.payment-methods.index', compact('methods'));
     }
 

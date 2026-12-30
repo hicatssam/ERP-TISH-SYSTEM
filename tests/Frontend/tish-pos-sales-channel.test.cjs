@@ -7,15 +7,19 @@ const page = fs.readFileSync(path.join(__dirname, '../../resources/views/restaur
 const code = page.slice(page.indexOf('    const tishSalesChannel ='), page.indexOf('    async function clearOrder('));
 
 function screen() {
-    const options = [{ value: '1', hasAttribute: () => false }, { value: '3', hasAttribute: name => name === 'data-external' }];
+    const partner = (value, collectedBy) => ({ value, dataset: { collectedBy }, hasAttribute: name => name === 'data-external' });
+    const options = [{ value: '1', dataset: {}, hasAttribute: () => false }, partner('3', 'restaurant'), partner('4', 'channel'), partner('5', 'either')];
+    const rootClasses = new Set();
+    const elements = { tishChannelCollectedRow: { hidden: true }, tishChannelCollected: { checked: false },
+        rbPosRoot: { classList: { toggle: (name, on) => on ? rootClasses.add(name) : rootClasses.delete(name) } } };
     const classes = new Set();
     const select = { options, selectedIndex: 0, get selectedOptions() { return [options[this.selectedIndex]]; },
         parentElement: { classList: { toggle: (name, on) => on ? classes.add(name) : classes.delete(name) } } };
     const reference = { hidden: true, value: '' };
     let drawn = 0;
-    const api = new Function('document', 'renderSummary', `${code}; return { syncSalesChannel, resetSalesChannel };`)(
-        { getElementById: id => id === 'tishSalesChannel' ? select : reference }, () => { drawn++; });
-    return { ...api, select, reference, classes, drawn: () => drawn };
+    const api = new Function('document', 'renderSummary', `${code}; return { syncSalesChannel, resetSalesChannel, tishChannelCollects };`)(
+        { getElementById: id => id === 'tishSalesChannel' ? select : elements[id] || reference }, () => { drawn++; });
+    return { ...api, select, reference, classes, elements, rootClasses, drawn: () => drawn };
 }
 
 test('the partner number is asked only for a partner and does not stay for the next order', () => {
@@ -35,4 +39,22 @@ test('the partner number is asked only for a partner and does not stay for the n
 test('opening the page does not draw the summary before the rest of the screen is ready', () => {
     const wiring = page.slice(page.indexOf("tishSalesChannel?.addEventListener('change'"));
     assert.doesNotMatch(wiring.slice(0, wiring.indexOf("newOrderBtn.addEventListener('click'")), /^ {4}syncSalesChannel\(\);/m);
+});
+
+test('the cashier is asked who took the money only where it differs by order', () => {
+    const pos = screen();
+    const choose = index => { pos.select.selectedIndex = index; pos.syncSalesChannel(); };
+    choose(1);
+    assert.deepEqual([pos.tishChannelCollects(), pos.elements.tishChannelCollectedRow.hidden], [false, true]);
+    choose(2);
+    assert.deepEqual([pos.tishChannelCollects(), pos.elements.tishChannelCollectedRow.hidden], [true, true]);
+    assert.ok(pos.rootClasses.has('tish-channel-collects'));
+    choose(3);
+    assert.deepEqual([pos.tishChannelCollects(), pos.elements.tishChannelCollectedRow.hidden], [false, false]);
+    pos.elements.tishChannelCollected.checked = true;
+    pos.syncSalesChannel();
+    assert.ok(pos.rootClasses.has('tish-channel-collects'));
+    pos.resetSalesChannel();
+    assert.equal(pos.elements.tishChannelCollected.checked, false);
+    assert.ok(!pos.rootClasses.has('tish-channel-collects'));
 });

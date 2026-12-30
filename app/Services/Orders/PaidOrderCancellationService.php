@@ -110,7 +110,7 @@ class PaidOrderCancellationService
      */
     private function choices(Payment $payment): array
     {
-        $methods = PaymentMethod::query()->active()
+        $methods = PaymentMethod::query()->activeOrChannel((bool) $payment->paymentMethod?->isSalesChannel())
             ->where(fn ($query) => $query->whereKey($payment->payment_method_id)->orWhere('type', 'cash'))
             ->where(function ($query) use ($payment): void {
                 $query->whereDoesntHave('locationPaymentMethods')

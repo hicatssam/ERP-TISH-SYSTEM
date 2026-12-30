@@ -1,4 +1,5 @@
 @php
+    use App\Enums\ChannelCollector;
     use App\Enums\CommissionBase;
     use App\Enums\DeliveryFeeRecipient;
     use App\Enums\DiscountType;
@@ -102,6 +103,15 @@
     <section class="card sc-section">
         <div class="card-header"><span class="card-title">العمولة والحساب</span></div>
         <div class="card-body sc-grid sc-grid-2">
+            <div class="form-group sc-span-2">
+                <label class="form-label" for="sc-collected">مين بيقبض من الزبون؟ *</label>
+                <select id="sc-collected" name="collected_by" class="form-select" required>
+                    @foreach(ChannelCollector::cases() as $case)
+                        <option value="{{ $case->value }}" @selected(old('collected_by', $enumValue($channel->collected_by, 'restaurant')) === $case->value)>{{ $case->label() }}</option>
+                    @endforeach
+                </select>
+                @if($channel->exists)<small class="form-help">التغيير يسري على الطلبات الجديدة فقط.</small>@endif
+            </div>
             <div class="form-group">
                 <label class="form-label" for="sc-commission">عمولة القناة على كل طلب *</label>
                 <div class="sc-amount">
@@ -162,6 +172,7 @@
             <div class="sc-span-2 sc-example" id="sc-example" aria-live="polite" hidden>
                 <small>مثال على طلب بقيمة ₪100</small>
                 <div><span>يدفع الزبون <bdi data-example="customer"></bdi></span><span>عمولة القناة <bdi data-example="commission"></bdi></span><strong>صافي المطعم <bdi data-example="net"></bdi></strong></div>
+                <small id="sc-example-settle"></small>
             </div>
         </div>
     </section>
@@ -314,6 +325,12 @@
             const funded = cents(discount * Math.min(100, Number(field('discount_funded_by_channel').value) || 0) / 100);
             const show = { customer, commission, net: Math.max(0, customer + funded - commission) };
             Object.entries(show).forEach(([name, value]) => { example.querySelector(`[data-example="${name}"]`).textContent = money(value); });
+            const collector = field('collected_by').value;
+            const net = Math.max(0, customer + funded - commission);
+            document.getElementById('sc-example-settle').textContent = collector === 'channel'
+                ? `القناة تقبض ${money(customer)} وتحوّل لك ${money(net)}.`
+                : collector === 'either' ? 'الكاشير يحدد في كل طلب مين قبض، والحساب يمشي على أساسه.'
+                    : `أنت تقبض ${money(customer)} وتدفع للقناة ${money(Math.max(0, commission - funded))}.`;
             example.hidden = !commission && !discount;
         };
         form.addEventListener('input', draw);

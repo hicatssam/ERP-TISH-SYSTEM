@@ -19,7 +19,7 @@
 </form></div></div>
 
 <div class="card"><div class="card-body sc-table-wrap"><table class="data-table sc-table">
-    <thead><tr><th>القناة</th><th>الخصم</th><th>العمولة</th><th>الطلبات</th><th>المبيعات الخام</th><th>صافي إيراد المطعم</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+    <thead><tr><th>القناة</th><th>الخصم</th><th>العمولة</th><th>الطلبات</th><th>المبيعات الخام</th><th>صافي إيراد المطعم</th><th>الحساب</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
     <tbody>
     @forelse($channels as $channel)
         <tr>
@@ -29,6 +29,9 @@
             <td>{{ number_format($channel->orders_count) }}</td>
             <td>₪{{ \App\Support\SmartNumber::format((float) (($channel->gross_sales ?? 0)), 2) }}</td>
             <td class="sc-net">₪{{ \App\Support\SmartNumber::format((float) (($channel->net_revenue ?? 0)), 2) }}</td>
+            @php($account = $accountOf[$channel->id])
+            <td>@if(abs($account['balance']) < 0.005)—@else<strong>₪{{ \App\Support\SmartNumber::format(abs($account['balance']), 2) }}</strong><small class="sc-sub">{{ $account['balance'] > 0 ? 'عليك للقناة' : 'لك عند القناة' }}</small>@endif
+                @if($account['due'])<small class="sc-sub" @if($account['due']['late']) style="color:#b42318;font-weight:700" @endif>{{ $account['due']['late'] ? 'متأخر منذ' : 'موعده' }} {{ $account['due']['on'] }}</small>@endif</td>
             <td><span class="badge {{ $channel->is_active ? 'badge-active' : 'badge-inactive' }}">{{ $channel->is_active ? 'مفعلة' : 'معطلة' }}</span></td>
             <td><div class="sc-actions">
                 @can('view',$channel)<a class="btn btn-ghost btn-sm" href="{{ route('settings.sales-channels.show',$channel) }}">عرض</a>@endcan
@@ -36,7 +39,7 @@
                 @can('toggleStatus',$channel)<form method="POST" action="{{ route('settings.sales-channels.toggle-status',$channel) }}">@csrf<button class="btn btn-ghost btn-sm">{{ $channel->is_active ? 'تعطيل' : 'تفعيل' }}</button></form>@endcan
             </div></td>
         </tr>
-    @empty<tr><td colspan="8" class="sc-empty">لا توجد قنوات بيع مطابقة.</td></tr>@endforelse
+    @empty<tr><td colspan="9" class="sc-empty">لا توجد قنوات بيع مطابقة.</td></tr>@endforelse
     </tbody>
 </table></div></div>
 <div style="margin-top:1rem">{{ $channels->links() }}</div>
