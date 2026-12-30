@@ -459,14 +459,7 @@ class RestaurantPosController extends Controller
         $firstPage = $this->catalog->page($location->id);
         $facets = $this->catalog->facets($location->id);
 
-        $customers = Customer::query()
-            ->availableAt($location->id)
-            ->orderBy('name')
-            ->get([
-                'id',
-                'name',
-                'phone',
-            ]);
+        $customers = $this->posCustomers((int) $location->id);
 
         $paymentMethods = PaymentMethod::query()
             ->active()
@@ -522,6 +515,26 @@ class RestaurantPosController extends Controller
                 'paymentArrangements' => app(PaymentCheckoutSettings::class)->posOptions(),
             ]
         );
+    }
+
+    /** The branch's customers as they are now, for a cashier page that has been open a while. */
+    public function customers(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $location = $this->context->resolveLocation(
+            $request->user(),
+            $request->integer('location_id') ?: null
+        );
+
+        return response()->json(['customers' => $this->posCustomers((int) $location->id)])
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    private function posCustomers(int $locationId): \Illuminate\Support\Collection
+    {
+        return Customer::query()
+            ->availableAt($locationId)
+            ->orderBy('name')
+            ->get(['id', 'name', 'phone']);
     }
 
     /**

@@ -274,6 +274,8 @@ Route::middleware([
             )->name('pos.orders.append-item')
              ->middleware('can:orders.create');
 
+            Route::get('/pos/customers', [RestaurantPosController::class, 'customers'])
+                ->name('pos.customers.index');
             Route::post('/pos/customers/quick', [RestaurantPosController::class, 'quickStoreCustomer'])
                 ->name('pos.customers.quick-store')
                 ->middleware('can:customers.create');

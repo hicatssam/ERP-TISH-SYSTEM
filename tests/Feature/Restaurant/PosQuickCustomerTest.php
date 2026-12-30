@@ -193,4 +193,25 @@ class PosQuickCustomerTest extends TestCase
         $this->assertTrue($customer->isAvailableAt($other->id));
     }
 
+    public function test_an_open_cashier_page_can_read_customers_added_after_it_loaded(): void
+    {
+        $this->withoutMiddleware(EnsureModuleEnabled::class);
+        $branch = Location::create(['name' => 'Here', 'code' => 'HERE', 'type' => 'branch', 'is_active' => true]);
+        $other = Location::create(['name' => 'Elsewhere', 'code' => 'ELSEWHERE', 'type' => 'branch', 'is_active' => true]);
+        $user = User::factory()->create();
+        $user->employee->locations()->attach($branch->id, ['is_primary' => true]);
+        foreach (['restaurant.view', 'restaurant_pos.use'] as $permission) {
+            $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+        }
+        $url = route('restaurant.pos.customers.index', ['location_id' => $branch->id]);
+
+        $this->actingAs($user)->getJson($url)->assertOk()->assertJsonCount(0, 'customers');
+
+        $added = Customer::create(['location_id' => $branch->id, 'name' => 'Added later', 'phone' => '0599000888']);
+        Customer::create(['location_id' => $other->id, 'name' => 'Other branch', 'phone' => '0599000999']);
+
+        $this->getJson($url)->assertOk()->assertExactJson(['customers' => [
+            ['id' => $added->id, 'name' => 'Added later', 'phone' => '0599000888'],
+        ]]);
+    }
 }

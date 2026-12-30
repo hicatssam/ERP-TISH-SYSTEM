@@ -4930,6 +4930,11 @@ body.rb-pos-mode {
 .tish-order-details label {display:grid;gap:4px;margin-bottom:10px;font-size:13px;font-weight:700}
 .tish-order-details [hidden] {display:none!important}
 .tish-order-customer-edit {width:100%;min-height:42px;margin-bottom:10px;border:1px solid #86b89b;border-radius:8px;background:#fff;color:#166534;font:inherit;font-weight:800;cursor:pointer}
+.tish-order-details .tish-customer-results {display:grid;gap:3px;max-height:210px;margin-bottom:10px;padding:4px;overflow:auto;overscroll-behavior:contain;border:1px solid #86b89b;border-radius:8px}
+.tish-order-details .tish-customer-result {min-height:42px;padding:7px 9px;border:0;border-radius:5px;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:start;overflow-wrap:anywhere;cursor:pointer}
+.tish-order-details .tish-customer-result:is(:hover,:focus-visible) {background:#eaf5ee;outline:1px solid #166534}
+.tish-order-details [data-customer-count] {display:block;margin-bottom:6px;font-size:12px}
+.tish-order-details [data-customer-count]:empty {display:none}
 .tish-order-details fieldset {margin:0;padding:0;border:0}
 .tish-order-details :is(input,select) {width:100%;min-height:42px;box-sizing:border-box;padding:6px 10px;border:1px solid #86b89b;border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:16px}
 #rbUnifiedEditBanner > div {display:flex;align-items:center;gap:6px}
@@ -6706,6 +6711,7 @@ document.addEventListener('DOMContentLoaded', () => {
     @else
     const quickCustomerUrl = null;
     @endcan
+    const customersUrl = @json(route('restaurant.pos.customers.index', ['location_id' => $location->id]));
     const customerDetailsUrl = @json(auth()->user()->can('customers.update') ? route('restaurant.pos.customers.details', ['customer' => '__ID__']) : null);
     const channelRules = @json($channelDiscountRules);
     const categories = @json($catalogFacets['categories']);
@@ -6834,12 +6840,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const customerSelect = document.getElementById('rbCustomerSelect');
 
     // TISH-POS-CUSTOMER-SEARCH-V2925
-    (() => {
-        const wrap = document.getElementById('tishPosCustomerSearch');
-        const query = document.getElementById('tishPosCustomerQuery');
-        const results = document.getElementById('tishPosCustomerResults');
-        const count = document.getElementById('tishPosCustomerCount');
-        if (!wrap || !query || !results || !count || !customerSelect) return;
+    const customerLabel = customer => customer.name + (customer.phone ? ' — ' + customer.phone : '');
+
+    /** Customers registered after this page was opened, here or on another device, join the list. */
+    async function refreshCustomers() {
+        try {
+            const response = await fetch(customersUrl, {credentials: 'same-origin', headers: {Accept: 'application/json'}});
+            if (!response.ok) return;
+            const known = new Map([...customerSelect.options].map(option => [option.value, option]));
+            for (const customer of (await response.json()).customers) {
+                const option = known.get(String(customer.id));
+                if (option) option.textContent = customerLabel(customer);
+                else customerSelect.add(new Option(customerLabel(customer), String(customer.id)));
+            }
+        } catch (_) {
+            // Offline: the customers already on the page stay available.
+        }
+    }
+
+    /** Lists matches under the box; the customer changes only when the cashier picks one. */
+    function tishCustomerSearch({select, query, results, count}) {
         const normalize = value => String(value || '').normalize('NFKC').toLowerCase()
             .replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 0x660))
             .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x6f0))
@@ -6854,10 +6874,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         function choose(option) {
             if (option.disabled || option.parentElement?.disabled) return;
-            customerSelect.value = option.value;
-            customerSelect.dispatchEvent(new Event('change', {bubbles:true}));
+            select.value = option.value;
+            select.dispatchEvent(new Event('change', {bubbles:true}));
             clear();
-            customerSelect.focus({preventScroll:true});
+            select.focus({preventScroll:true});
         }
         function render() {
             const search = normalize(query.value);
@@ -6865,7 +6885,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!search) { results.hidden = true; count.textContent = ''; return; }
             const phoneSearch = /^[+\d\s().-]+$/.test(search) && digits(search).length > 0;
             const words = search.split(' ');
-            const matches = Array.from(customerSelect.options).filter(option => {
+            const matches = Array.from(select.options).filter(option => {
                 if (option.disabled || option.parentElement?.disabled) return false;
                 const label = normalize(option.textContent);
                 if (phoneSearch) return digits(label).includes(digits(search));
@@ -6908,10 +6928,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 else buttons[Math.min(next, buttons.length - 1)]?.focus();
             }
         });
-        customerSelect.addEventListener('change', clear);
+        select.addEventListener('change', clear);
+        return {clear, render};
+    }
+
+    (() => {
+        const wrap = document.getElementById('tishPosCustomerSearch');
+        const query = document.getElementById('tishPosCustomerQuery');
+        const results = document.getElementById('tishPosCustomerResults');
+        const count = document.getElementById('tishPosCustomerCount');
+        if (!wrap || !query || !results || !count || !customerSelect) return;
+        const search = tishCustomerSearch({select: customerSelect, query, results, count});
         const modal = document.getElementById('rbCheckoutModal');
-        if (modal) new MutationObserver(() => { if (modal.hidden) clear(); })
-            .observe(modal, {attributes:true,attributeFilter:['hidden']});
+        if (modal) new MutationObserver(() => {
+            if (modal.hidden) search.clear();
+            else void refreshCustomers().then(search.render);
+        }).observe(modal, {attributes:true,attributeFilter:['hidden']});
         wrap.hidden = false;
     })();
 
@@ -6927,6 +6959,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const newCustomerBtn = document.getElementById('rbNewCustomerBtn');
     let quickCustomerSaving = false;
     let quickCustomerOpener = quickCustomerOpen;
+    // Set by the open order's window: it comes back with the new customer, or null when none was added.
+    let quickCustomerDone = null;
+    function finishQuickCustomer(id = null) {
+        const done = quickCustomerDone;
+        quickCustomerDone = null;
+        done?.(id);
+    }
 
     function quickValue(id) {
         return document.getElementById(id)?.value?.trim() || '';
@@ -6956,6 +6995,7 @@ document.addEventListener('DOMContentLoaded', () => {
         quickCustomerModal.setAttribute('aria-hidden', 'true');
         quickCustomerModal.classList.remove('rb-quick-customer-visible');
         quickCustomerOpener?.focus();
+        finishQuickCustomer();
     }
     // One window for both buttons: beside the customer list, and in the top bar with no order started.
     function openQuickCustomer(event) {
@@ -7048,8 +7088,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 customerSelect.value = String(customer.id);
                 customerSelect.dispatchEvent(new Event('change', {bubbles:true}));
             }
+            const forOpenOrder = Boolean(quickCustomerDone);
             closeQuickCustomerAfterSave();
-            statusMessage(choose ? `تم حفظ ${customer.name} واختياره للطلب الجديد.`
+            finishQuickCustomer(customer.id);
+            statusMessage(forOpenOrder ? `تم حفظ ${customer.name}. اضغط «حفظ» لتثبيته على الطلب.`
+                : choose ? `تم حفظ ${customer.name} واختياره للطلب الجديد.`
                 : `تم حفظ ${customer.name}. لاختياره للطلب المفتوح اضغط «العميل».`, 'success');
         } catch (error) {
             quickCustomerError.textContent = error.message || 'تعذر حفظ العميل.';
@@ -7773,7 +7816,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /** Customer, discount and notes of the open order; saved on the order itself. */
-    function unifiedEditDetails(focus) {
+    function unifiedEditDetails(focus, draft = null) {
         const state = unifiedEditState;
         if (!state || state.busy || state.pendingPayload) return;
         if (unifiedEditRestricted()) {
@@ -7789,10 +7832,13 @@ document.addEventListener('DOMContentLoaded', () => {
         dialog.innerHTML = `
             <form>
                 <h3>العميل والخصم — ${escapeHtml(saved.order_number)}</h3>
-                <label>العميل
-                    <input type="search" name="search" placeholder="ابحث بالاسم أو رقم الجوال" autocomplete="off">
-                    <select name="customer_id"></select>
+                <label>البحث عن عميل
+                    <input type="search" name="search" placeholder="ابحث بالاسم أو رقم الجوال" autocomplete="off" maxlength="100">
                 </label>
+                <small data-customer-count role="status" aria-live="polite"></small>
+                <div class="tish-customer-results" data-customer-results role="group" aria-label="نتائج البحث عن العملاء" hidden></div>
+                <label>عميل الطلب<select name="customer_id"></select></label>
+                <button type="button" class="tish-order-customer-edit" data-new-customer ${quickCustomerUrl ? '' : 'hidden'}>+ عميل جديد</button>
                 <button type="button" class="tish-order-customer-edit" data-edit-customer hidden>تعديل بيانات العميل</button>
                 <fieldset ${mayDiscount ? '' : 'hidden'}>
                     <label>نوع الخصم<select name="discount_type">
@@ -7822,26 +7868,39 @@ document.addEventListener('DOMContentLoaded', () => {
             dialog.querySelector('[data-reason]').hidden = none || !changed();
         };
         const listCustomers = () => {
-            const query = fields.search.value.trim().toLowerCase();
             const chosen = fields.customer_id.value;
-            const options = [...customerSelect.options].filter(option => !query || option.value === chosen
-                || option.textContent.toLowerCase().includes(query));
-            fields.customer_id.replaceChildren(...options.map(option => new Option(option.textContent.trim(), option.value)));
-            const match = query && options.find(option => option.value && option.textContent.toLowerCase().includes(query));
-            fields.customer_id.value = match ? match.value : chosen;
+            fields.customer_id.replaceChildren(...[...customerSelect.options]
+                .map(option => new Option(option.textContent.trim(), option.value)));
+            if (saved.customer_id && ![...fields.customer_id.options].some(option => Number(option.value) === Number(saved.customer_id))) {
+                fields.customer_id.add(new Option(saved.customer_name || 'العميل الحالي', saved.customer_id));
+            }
+            fields.customer_id.value = chosen;
         };
+        const values = draft || saved;
 
         listCustomers();
-        if (saved.customer_id && ![...fields.customer_id.options].some(option => Number(option.value) === Number(saved.customer_id))) {
-            fields.customer_id.add(new Option(saved.customer_name || 'العميل الحالي', saved.customer_id));
-        }
-        fields.customer_id.value = String(saved.customer_id || '');
-        fields.discount_type.value = saved.discount_type;
-        fields.discount_value.value = Number(saved.discount_value) || '';
-        fields.notes.value = saved.notes || '';
+        fields.customer_id.value = String(values.customer_id || '');
+        fields.discount_type.value = values.discount_type;
+        fields.discount_value.value = Number(values.discount_value) || '';
+        fields.discount_reason.value = draft?.discount_reason || '';
+        fields.notes.value = values.notes || '';
         sync();
 
-        fields.search.addEventListener('input', () => { listCustomers(); sync(); });
+        const search = tishCustomerSearch({
+            select: fields.customer_id, query: fields.search,
+            results: dialog.querySelector('[data-customer-results]'), count: dialog.querySelector('[data-customer-count]')
+        });
+        void refreshCustomers().then(() => { listCustomers(); search.render(); });
+        dialog.querySelector('[data-new-customer]').addEventListener('click', event => {
+            const typed = Object.fromEntries(['customer_id', 'discount_type', 'discount_value', 'discount_reason', 'notes']
+                .map(name => [name, fields[name].value]));
+            openQuickCustomer(event);
+            quickCustomerDone = id => {
+                if (unifiedEditState === state) unifiedEditDetails('rbCustomerSelect', {...typed, customer_id: id || typed.customer_id});
+            };
+            dialog.close();
+            quickCustomerName.focus();
+        });
         fields.customer_id.addEventListener('change', sync);
         dialog.querySelector('[data-edit-customer]').addEventListener('click', () => {
             const chosen = fields.customer_id.selectedOptions[0];
