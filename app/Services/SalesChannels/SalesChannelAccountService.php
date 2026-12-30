@@ -239,7 +239,7 @@ class SalesChannelAccountService
                 ->map(fn (AccountingVoucher $voucher): array => [
                     'date' => $voucher->voucher_date->format('Y-m-d'), 'at' => $voucher->created_at, 'id' => $voucher->id,
                     'amount' => $voucher->type === 'receipt' ? (float) $voucher->amount : -(float) $voucher->amount,
-                    'label' => $voucher->type === 'receipt' ? 'قبضنا من القناة' : 'دفعنا للقناة',
+                    'label' => $voucher->type === 'receipt' ? 'دفعة من القناة للمطعم' : 'دفعة من المطعم للقناة',
                     'order' => null, 'voucher' => $voucher, 'branch' => $voucher->location?->name,
                 ]))
             ->sortBy([['date', 'asc'], ['at', 'asc'], ['id', 'asc']])->values();

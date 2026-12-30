@@ -13,8 +13,8 @@
             @endif
         </td>
 
-        <td style="text-align:left" dir="ltr">
-            {{ now(\App\Support\ArabicDate::timezone())->format('d/m/Y H:i') }}
+        <td style="text-align:left">
+            {{ \App\Support\ArabicDate::dateTime(now(), false) }}
         </td>
     </tr>
 </table>

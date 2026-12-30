@@ -269,6 +269,7 @@
 
         .print-brand-cell {
             width: 32%;
+            text-align: right;
             vertical-align: top !important;
         }
 
@@ -644,7 +645,8 @@
                 size: A4 {{ $paperOrientation }};
             @endif
 
-            margin: 0 !important;
+            {{-- A later rule cannot raise this one, so the compact report's margin is set here. --}}
+            margin: {{ trim($__env->yieldContent('compact_report', '0')) === '1' ? '8mm' : '0' }} !important;
         }
 
         @media print {

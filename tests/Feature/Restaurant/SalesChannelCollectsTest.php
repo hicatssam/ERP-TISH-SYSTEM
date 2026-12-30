@@ -208,7 +208,11 @@ class SalesChannelCollectsTest extends TestCase
         $this->get($url([]))->assertRedirect($page.'#channel-statement');
         $this->get($page)->assertOk()->assertSeeInOrder(['id="channel-statement"', 'رصيد أول الفترة', '₪31.5', '₪23', 'A-2', 'مجموع الفترة والرصيد'], false);
         $this->get(route('settings.sales-channels.index'))->assertOk()->assertSee(route('settings.sales-channels.show', $this->courier).'#channel-statement', false);
-        $this->get($url(['format' => 'print']))->assertOk()->assertSee('A-2');
+        // On paper it names both sides and keeps its page margin and its date.
+        $this->get($url(['format' => 'print']))->assertOk()->assertSee('margin: 8mm !important', false)
+            ->assertSeeInOrder(['CH-'.$this->courier->id.'-20261231', '25 ديسمبر 2026 — 31 ديسمبر 2026', 'عدد الطلبات', 'قيمة الطلبات', '₪35',
+                'دفعة من القناة للمطعم', 'A-2', '₪23 للمطعم', 'المبلغ المستحق للمطعم على القناة', '₪23', 'اعتماد المطعم', 'توقيع القناة'])
+            ->assertDontSee('A-1')->assertDontSee(' لنا');
         $this->get($url(['format' => 'xlsx']))->assertOk()->assertDownload();
         $this->assertStringStartsWith('%PDF', $this->get($url(['format' => 'pdf']))->assertOk()->streamedContent());
         $this->get($url(['location_id' => 999]))->assertSessionHasErrors('location_id');

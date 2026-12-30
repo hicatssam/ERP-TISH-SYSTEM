@@ -2,9 +2,8 @@
 @php
     $amount = fn ($value): string => '₪'.\App\Support\SmartNumber::format((float) $value, 2);
     $side = fn (float $value): string => abs($value) < 0.005 ? '₪0' : $amount(abs($value)).($value > 0 ? ' للقناة' : ' لنا');
-    $links = ! ($plain ?? false);
 @endphp
-<div class="sc-table-wrap"><table class="{{ $links ? 'data-table' : 'print-table' }}">
+<div class="sc-table-wrap"><table class="data-table">
     <thead><tr><th>التاريخ</th><th>البيان</th><th>الطلب / السند</th><th>رقمه عند القناة</th>@if($showBranch)<th>الفرع</th>@endif<th>للقناة</th><th>لنا</th><th>الرصيد</th></tr></thead>
     <tbody>
         @isset($opening)<tr><td>{{ $from }}</td><td colspan="{{ $showBranch ? 6 : 5 }}">رصيد أول الفترة</td><td><strong>{{ $side($opening) }}</strong></td></tr>@endisset
@@ -12,8 +11,8 @@
             <tr>
                 <td>{{ $row['date'] }}</td><td>{{ $row['label'] }}</td>
                 <td>
-                    @if($row['order'])@if($links && auth()->user()->can('orders.view'))<a href="{{ route('orders.show', $row['order']) }}">{{ $row['order']->order_number }}</a>@else{{ $row['order']->order_number }}@endif
-                    @elseif($row['voucher'])@if($links && auth()->user()->can('accounting.books.view'))<a href="{{ route('accounting.books.vouchers.show', $row['voucher']) }}">{{ $row['voucher']->number }}</a>@else{{ $row['voucher']->number }}@endif
+                    @if($row['order'])@can('orders.view')<a href="{{ route('orders.show', $row['order']) }}">{{ $row['order']->order_number }}</a>@else{{ $row['order']->order_number }}@endcan
+                    @elseif($row['voucher'])@can('accounting.books.view')<a href="{{ route('accounting.books.vouchers.show', $row['voucher']) }}">{{ $row['voucher']->number }}</a>@else{{ $row['voucher']->number }}@endcan
                     @else — @endif
                 </td>
                 <td><bdi>{{ $row['order']?->sales_channel_reference ?: '—' }}</bdi></td>
