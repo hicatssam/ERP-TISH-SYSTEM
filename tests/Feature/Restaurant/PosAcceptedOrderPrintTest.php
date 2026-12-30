@@ -49,6 +49,25 @@ class PosAcceptedOrderPrintTest extends TestCase
         $this->actingAs($other->fresh())->get($urls[0])->assertForbidden();
     }
 
+    public function test_the_qr_sound_is_told_to_stop_for_orders_someone_has_handled(): void
+    {
+        $this->give('restaurant_pos.qr.view');
+        $accepted = $this->qrOrder();
+        $waiting = $this->qrOrder();
+        $cancelled = $this->qrOrder();
+        $location = $accepted->location_id;
+        $ids = implode(',', [$accepted->id, $waiting->id, $cancelled->id]);
+        $query = http_build_query(['location_id' => $location, 'live_alerts' => 1, 'ringing' => $ids]);
+        $still = fn () => $this->actingAs($this->cashier->fresh())->getJson(route('restaurant.pos.pulse', ['parts' => ['alerts' => $query]]))
+            ->assertOk()->assertJsonPath('parts.alerts.status', 200)->json('parts.alerts.body.still_ringing');
+
+        $this->assertEqualsCanonicalizing([$accepted->id, $waiting->id, $cancelled->id], $still());
+
+        $this->accept($accepted)->assertOk();
+        Order::query()->whereKey($cancelled->id)->update(['status' => 'cancelled']);
+        $this->assertSame([$waiting->id], $still());
+    }
+
     public function test_only_papers_the_cashier_may_print_are_sent(): void
     {
         Role::findByName('Cashier', 'web')->revokePermissionTo('restaurant_pos.invoice.combined_print');

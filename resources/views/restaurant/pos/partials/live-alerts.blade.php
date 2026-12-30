@@ -807,6 +807,14 @@
             if(enabled) { saveEnabled(true); void unlock(); }
             window.addEventListener('pageshow',()=>{if(enabled)void unlock();});
             return {
+                ringing() { return [...pendingIds].slice(0, 40); },
+                // An order accepted or cancelled anywhere stops ringing here too.
+                settle(asked, still = []) {
+                    const waiting = new Set(still.map(String));
+                    const before = pendingIds.size;
+                    asked.forEach(id => { if (!waiting.has(id)) pendingIds.delete(id); });
+                    if (pendingIds.size !== before) { save(); sync(); }
+                },
                 arrive(orders, previousCursor) {
                     let added = false;
                     for (const order of orders) {
@@ -1784,6 +1792,8 @@ toast.append(head,detail,approval,feedback,open);
                 if(cursor!==null){
                     url.searchParams.set('after_id',String(cursor));
                 }
+                const ringing=qrAlarm.ringing();
+                if(ringing.length)url.searchParams.set('ringing',ringing.join(','));
 
                 const response=await (window.tishPulse?.fetch || fetch)(url,{
                     headers:{Accept:'application/json'},
@@ -1794,6 +1804,8 @@ toast.append(head,detail,approval,feedback,open);
 
                 if(response.status===401||response.status===403){
                     stopped=true;
+                    // Signed out: nothing could stop the sound any more.
+                    qrAlarm.settle(qrAlarm.ringing());
                     return;
                 }
 
@@ -1813,6 +1825,10 @@ toast.append(head,detail,approval,feedback,open);
                 document.dispatchEvent(
                     new CustomEvent('tish:qr-live-refresh')
                 );
+
+                if(ringing.length && Array.isArray(data.still_ringing)){
+                    qrAlarm.settle(ringing, data.still_ringing);
+                }
 
                 if(cursor!==null && Array.isArray(data.incoming)){
                     qrAlarm.arrive(data.incoming, cursor);

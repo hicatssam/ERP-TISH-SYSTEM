@@ -1620,6 +1620,7 @@ if (!$actor->isAdmin() &&
             $request->validate([
                 'after_id' => ['nullable', 'integer', 'min:0'],
                 'detail_id' => ['nullable', 'integer', 'min:1'],
+                'ringing' => ['nullable', 'string', 'max:1500', 'regex:/^\d+(,\d+)*$/'],
             ]);
 
             $base = Order::query()
@@ -1711,6 +1712,11 @@ if (!$actor->isAdmin() &&
 
                     : [],
 
+                // Of the orders this screen still rings for, those nobody has accepted or cancelled yet.
+                'still_ringing' => $request->filled('ringing')
+                    ? (clone $qr)->whereKey(array_map('intval', explode(',', $request->input('ringing'))))
+                        ->where('status', 'draft')->pluck('id')
+                    : [],
                 'latest_id' => $latestId,
                 'next_cursor' => $incoming->count() === 100
                     ? (int) $incoming->last()->id
