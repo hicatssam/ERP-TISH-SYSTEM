@@ -56,6 +56,30 @@ class OrderSalesChannelService
         return $order->refresh();
     }
 
+    /** Works the commission out again on what the order comes to now, by the terms it was sold on. */
+    public function refreshCommission(Order $order): Order
+    {
+        if ((float) $order->channel_commission_value <= 0) {
+            return $order;
+        }
+        $result = $this->pricing->calculateFromRules([
+            'discount_type' => $order->getRawOriginal('channel_discount_type'),
+            'discount_value' => $order->channel_discount_value,
+            'discount_funded_by_channel' => $order->channel_discount_funding_rate,
+            'commission_type' => $order->getRawOriginal('channel_commission_type'),
+            'commission_value' => $order->channel_commission_value,
+            'commission_base' => $order->getRawOriginal('channel_commission_base'),
+            'delivery_fee_recipient' => $order->salesChannel?->getRawOriginal('delivery_fee_recipient'),
+        ], $order->subtotal, $order->discount_amount ?? 0, $order->delivery_fee ?? 0, $order->tax_amount ?? 0);
+        $order->forceFill([
+            'total_after_channel_discount' => $result['net_sales'],
+            'channel_commission_amount' => $result['channel_commission'],
+            'channel_net_revenue' => $result['restaurant_net_revenue'],
+        ])->save();
+
+        return $order;
+    }
+
     public function invoiceSnapshot(Order $order): array
     {
         return $order->only([

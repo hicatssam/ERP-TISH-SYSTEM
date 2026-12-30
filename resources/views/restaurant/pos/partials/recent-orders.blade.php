@@ -42,7 +42,7 @@
                     data-server-order
                     data-status="{{ $statusValue }}"
                     data-channel="{{ $channelText }}"
-                    data-search="{{ strtolower($order->order_number . ' ' . ($order->customer?->name ?? '') . ' ' . ($order->restaurantTable?->displayName() ?? '')) }}"
+                    data-search="{{ strtolower($order->order_number . ' ' . ($order->customer?->name ?? '') . ' ' . ($order->restaurantTable?->displayName() ?? '') . ' ' . $order->sales_channel_reference) }}"
                 >
                     <div class="rb-server-order-top">
                         <strong>{{ $order->order_number }}</strong>
@@ -52,6 +52,9 @@
                         <span>{{ $order->restaurant_service_type?->label() ?? '—' }}</span>
                         <span>{{ $order->restaurantTable?->displayName() ?? 'بدون طاولة' }}</span>
                         <span class="rb-order-customer-name">{{ $order->customer?->name ?? 'عميل نقدي' }}</span>
+                        @if($channel && $channel->type !== \App\Enums\SalesChannelType::Direct)
+                            <span>{{ $channel->name }}@if($order->sales_channel_reference) — <bdi>{{ $order->sales_channel_reference }}</bdi>@endif</span>
+                        @endif
                     </div>
                 
                     {{-- TISH-POS-DISCOUNT-V2884A --}}

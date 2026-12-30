@@ -900,6 +900,19 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                     <div id="rbHiddenItems"></div>
 
                     
+                    @if($salesChannels->count() > 1)
+                        <div class="tish-channel-row" id="tishChannelRow">
+                            <select name="sales_channel_id" id="tishSalesChannel" class="rb-control" aria-label="قناة البيع" autocomplete="off">
+                                @foreach($salesChannels as $channel)
+                                    <option value="{{ $channel->id }}" @if($channel->type !== \App\Enums\SalesChannelType::Direct) data-external @endif @selected($channel->id === $defaultSalesChannelId)>{{ $channel->name }}</option>
+                                @endforeach
+                            </select>
+                            <input name="sales_channel_reference" id="tishChannelReference" class="rb-control" maxlength="60" autocomplete="off"
+                                placeholder="رقم الطلب عند القناة" aria-label="رقم الطلب عند القناة" hidden>
+                        </div>
+                    @else
+                        <input type="hidden" name="sales_channel_id" value="{{ $defaultSalesChannelId }}">
+                    @endif
                     <div class="tish-checkout-shortcuts" id="tishCheckoutShortcuts">
                         <button type="button" data-tish-checkout-focus="rbCustomerSelect" title="اختيار العميل">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
@@ -1064,12 +1077,6 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                                 value="{{ old('guest_count', 2) }}"
                                 class="rb-control"
                             >
-                        </div>
-
-                        <div class="rb-field" data-checkout-detail>
-                            <label>قناة البيع *</label>
-                            <input type="hidden" name="sales_channel_id" value="{{ $defaultSalesChannelId }}">
-                            <input class="rb-control" value="{{ $salesChannels->first()?->name ?? 'قناة البيع المباشر غير مفعلة' }}" readonly aria-label="قناة البيع الثابتة">
                         </div>
 
                         <div class="rb-checkout-section rb-field-wide" id="rbCheckoutPayHead">التحصيل وطريقة الدفع</div>
@@ -4923,7 +4930,7 @@ body.rb-pos-mode {
 #rbPosRoot .rb-action-cancel {color:#b42318}
 /* A new sale prints from the payment window; an open order has its own set. */
 #rbPosRoot .rb-order-panel:not(.tish-editing) .tish-open-order-only,
-#rbPosRoot .rb-order-panel.tish-editing :is(#rbSaveDraftBtn, #rbCancelCartBtn, #tishPaymentShortcuts, .rb-order-top-controls) {display:none!important}
+#rbPosRoot .rb-order-panel.tish-editing :is(#rbSaveDraftBtn, #rbCancelCartBtn, #tishPaymentShortcuts, #tishChannelRow, .rb-order-top-controls) {display:none!important}
 #rbPosRoot .rb-order-panel.tish-editing #rbKotPrintBtn {grid-column:1/-1}
 #rbUnifiedEditBanner {flex:0 0 auto;margin:4px 0;padding:7px 10px;border:1px solid #86b89b;border-radius:9px;background:#eaf5ee;color:#166534;font-size:12px}
 #rbUnifiedEditBanner[hidden] {display:none}
@@ -9642,6 +9649,23 @@ document.addEventListener('DOMContentLoaded', () => {
         return next.join('، ').slice(0, 500);
     }
 
+    // TISH-POS-SALES-CHANNEL: an order that came through an app or a partner keeps its channel and its number there.
+    const tishSalesChannel = document.getElementById('tishSalesChannel');
+    const tishChannelReference = document.getElementById('tishChannelReference');
+    function syncSalesChannel() {
+        if (!tishSalesChannel) return;
+        const external = tishSalesChannel.selectedOptions[0]?.hasAttribute('data-external') === true;
+        tishChannelReference.hidden = !external;
+        if (!external) tishChannelReference.value = '';
+        tishSalesChannel.parentElement.classList.toggle('is-external', external);
+        renderSummary();
+    }
+    function resetSalesChannel() {
+        if (!tishSalesChannel) return;
+        tishSalesChannel.selectedIndex = 0;
+        syncSalesChannel();
+    }
+
     async function clearOrder(ask = true) {
         if (!unifiedEditLeaveClean()) { unifiedEditBlockedAction(); return; }
 
@@ -9662,6 +9686,7 @@ document.addEventListener('DOMContentLoaded', () => {
         cart.clear();
         sessionStorage.removeItem(posAttemptKey);
         posRequestTokenInput.value = '';
+        resetSalesChannel();
         renderCart();
         productSearch.value = '';
         activeCategory = '__all__';
@@ -10468,6 +10493,7 @@ function openCheckout(action = 'bill_payment') {
                 guest_count: simpleField('guest_count'),
                 customer_id: simpleField('customer_id'),
                 sales_channel_id: simpleField('sales_channel_id'),
+                sales_channel_reference: tishChannelReference?.value.trim() || '',
                 payment_arrangement: paymentArrangement.value,
                 complimentary_reason:
                     paymentArrangement.value === 'complimentary'
@@ -10595,7 +10621,8 @@ function openCheckout(action = 'bill_payment') {
 
         const fields = draft.fields || {};
         Object.entries(fields).forEach(([name, value]) => {
-            if (name === 'sales_channel_id') return;
+            // A channel stopped since the draft was saved is not brought back.
+            if (name === 'sales_channel_id' && ![...(tishSalesChannel?.options || [])].some(option => option.value === String(value))) return;
             if (name === 'payment_arrangement' && value === 'pending_verification') value = 'pay_now';
             const field = form.querySelector(`[name="${name}"]`);
             if (field && field.type !== 'file') {
@@ -10613,6 +10640,7 @@ function openCheckout(action = 'bill_payment') {
                 splitConfirmations[i].checked = Boolean(draft.tish_uncertain_token && part.payment_received_confirmed);
             });
         }
+        syncSalesChannel();
         syncServiceType();
         syncPayment();
         renderCart();
@@ -12846,6 +12874,7 @@ async function submitOrder(action) {
         tishPlayUiSound('success');
         try { localStorage.removeItem(draftKey); } catch (_) {}
         try { sessionStorage.removeItem(posAttemptKey); } catch (_) {}
+        resetSalesChannel();
         publishCustomerScreen({phase:'confirmed', orderNumber:String(data.order_number || data.order_id)});
 
         // Printing is a separate action from checkout: a blocked popup or
@@ -13423,7 +13452,10 @@ async function submitOrder(action) {
         element?.addEventListener('input', renderSummary);
         element?.addEventListener('change', renderSummary);
     });
-    form.querySelector('[name="sales_channel_id"]')?.addEventListener('change', renderSummary);
+    tishSalesChannel?.addEventListener('change', () => {
+        syncSalesChannel();
+        if (!tishChannelReference.hidden) tishChannelReference.focus();
+    });
 
     newOrderBtn.addEventListener('click', () => clearOrder(true));
 
@@ -15117,6 +15149,10 @@ async function submitOrder(action) {
     border-radius:8px;background:var(--rb-white);color:var(--rb-text);
     font:inherit;font-size:12px;font-weight:700;cursor:pointer;line-height:1.35;
 }
+#rbPosRoot .tish-channel-row {display:flex;gap:5px;margin:5px 10px 0;flex:0 0 auto;min-width:0}
+#rbPosRoot .tish-channel-row > .rb-control {flex:1 1 0;font-size:13px;min-width:0;min-height:36px!important;margin:0!important}
+#rbPosRoot .tish-channel-row > [hidden] {display:none!important}
+#rbPosRoot .tish-channel-row.is-external > select {border-color:var(--rb-orange);font-weight:800}
 #rbPosRoot .tish-checkout-shortcuts > button:hover {border-color:var(--rb-orange);color:var(--rb-orange)}
 #rbPosRoot .tish-checkout-shortcuts > button:focus-visible {outline:2px solid var(--rb-orange);outline-offset:2px}
 #rbPosRoot .tish-checkout-shortcuts svg {width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}

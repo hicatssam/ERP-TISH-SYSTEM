@@ -6,17 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SalesChannel\StoreSalesChannelRequest;
 use App\Http\Requests\SalesChannel\UpdateSalesChannelRequest;
 use App\Models\ActivityLog;
+use App\Models\Location;
 use App\Models\Order;
+use App\Models\PaymentMethod;
 use App\Models\SalesChannel;
+use App\Models\SalesChannelCommission;
 use App\Models\User;
 use App\Notifications\SalesChannelChanged;
+use App\Services\SalesChannels\SalesChannelAccountService;
 use App\Support\BusinessTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SalesChannelController extends Controller
@@ -78,7 +84,35 @@ class SalesChannelController extends Controller
             ->with('success', 'تم إنشاء قناة البيع بنجاح.');
     }
 
-    public function show(SalesChannel $salesChannel): View
+    /** Pays the channel what the restaurant owes it. */
+    public function pay(Request $request, SalesChannel $salesChannel, SalesChannelAccountService $accounts): RedirectResponse
+    {
+        $data = $request->validate([
+            'request_key' => ['required', 'uuid'],
+            'location_id' => ['required', 'integer', Rule::in($this->accountLocations($request)->modelKeys())],
+            'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
+            'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999.99', 'decimal:0,2'],
+            'external_reference' => ['nullable', 'string', 'min:3', 'max:120'],
+            'note' => ['nullable', 'string', 'max:300'],
+            'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ]);
+        $voucher = $accounts->pay($salesChannel, $data, $request->file('payment_proof'), $request->user());
+
+        return redirect()->route('settings.sales-channels.show', $salesChannel)
+            ->with('success', 'تم تسجيل دفع ₪'.number_format((float) $voucher->amount, 2)." للقناة بسند الصرف {$voucher->number}.");
+    }
+
+    /** The branches whose money this user may see. */
+    private function accountLocations(Request $request): Collection
+    {
+        $user = $request->user();
+
+        return $user->isAdmin() || $user->can('financial.global.view')
+            ? Location::query()->active()->orderBy('name')->get()
+            : Location::query()->whereKey($user->primaryLocation()?->id ?? 0)->get();
+    }
+
+    public function show(Request $request, SalesChannel $salesChannel, SalesChannelAccountService $accounts): View
     {
         $this->authorize('view', $salesChannel);
 
@@ -108,7 +142,17 @@ class SalesChannelController extends Controller
             ->limit(10)
             ->get();
 
+        $locations = $this->accountLocations($request);
+        $balances = $accounts->balances($salesChannel, $locations->modelKeys());
+        $commissions = SalesChannelCommission::query()->where('sales_channel_id', $salesChannel->id)
+            ->whereIn('location_id', $locations->modelKeys())->with('order')->latest('id')->paginate(25);
+        $payments = $accounts->payments($salesChannel, $locations->modelKeys())
+            ->with(['paymentMethod', 'poster'])->latest('id')->limit(30)->get();
+        $canPay = $request->user()->can('accounting.vouchers.create') && $request->user()->can('accounting.vouchers.post');
+        $paymentMethods = $canPay ? PaymentMethod::query()->active()->orderBy('name')->get() : collect();
+
         return view('admin.settings.sales-channels.show', compact(
+            'locations', 'balances', 'commissions', 'payments', 'canPay', 'paymentMethods',
             'salesChannel',
             'stats',
             'monthlySales',

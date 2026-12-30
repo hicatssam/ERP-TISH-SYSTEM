@@ -4,6 +4,7 @@ namespace App\Http\Requests\Restaurant;
 
 use App\Enums\PaymentArrangement;
 use App\Enums\RestaurantServiceType;
+use App\Enums\SalesChannelType;
 use App\Models\PaymentMethod;
 use App\Models\SalesChannel;
 use App\Support\PosManagerDiscountGuard;
@@ -70,6 +71,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
             'items.*.modifiers.*.modifier_id' => ['required', 'integer', 'exists:modifiers,id'],
             'items.*.modifiers.*.quantity' => ['nullable', 'integer', 'min:1', 'max:10'],
             'sales_channel_id' => ['required', 'integer', 'exists:sales_channels,id'],
+            'sales_channel_reference' => ['nullable', 'string', 'max:60'],
             'discount_type' => ['nullable', Rule::in(['none', 'percentage', 'fixed'])],
             'discount_value' => ['nullable', 'numeric', 'min:0'],
             'discount_reason' => ['nullable', 'string', 'max:300'],
@@ -84,9 +86,14 @@ class StoreRestaurantPosOrderRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $channel = SalesChannel::query()->active()->where('type', 'direct')
-            ->orderBy('sort_order')->orderBy('id')->first();
-        $this->merge(['sales_channel_id' => $channel?->id]);
+        $direct = SalesChannel::forPos()->first(fn (SalesChannel $channel): bool => $channel->type === SalesChannelType::Direct);
+        // Anything but an app or partner chosen on the screen is a sale of the branch itself.
+        // One stopped meanwhile keeps its number, so the sale is refused instead of losing its commission.
+        $external = SalesChannel::query()->whereNotIn('type', ['direct', 'website'])->find($this->integer('sales_channel_id'));
+        $this->merge([
+            'sales_channel_id' => ($external ?? $direct)?->id,
+            'sales_channel_reference' => $external ? (trim((string) $this->input('sales_channel_reference')) ?: null) : null,
+        ]);
 
         if ($this->input('pos_action') === 'kot_print'
             && $this->input('payment_arrangement') !== 'complimentary') {

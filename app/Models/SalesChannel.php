@@ -75,6 +75,20 @@ class SalesChannel extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    /**
+     * What the cashier may sell through: the branch itself first, then the apps and partners.
+     * The website's own channel belongs to the customer menu.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, self>
+     */
+    public static function forPos()
+    {
+        $direct = self::query()->active()->where('type', 'direct')->orderBy('sort_order')->orderBy('id')->limit(1)->get();
+
+        return $direct->concat(self::query()->active()->whereNotIn('type', ['direct', 'website'])
+            ->orderBy('sort_order')->orderBy('name')->get());
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);

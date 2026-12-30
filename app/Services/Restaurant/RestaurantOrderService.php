@@ -79,6 +79,15 @@ class RestaurantOrderService
         ): Order {
             $payload = $data;
 
+            $reference = (string) ($data['sales_channel_reference'] ?? '');
+            $entered = $reference === '' ? null : Order::query()->where('sales_channel_id', $data['sales_channel_id'])
+                ->where('sales_channel_reference', $reference)->where('status', '!=', 'cancelled')->value('order_number');
+            if ($entered) {
+                throw ValidationException::withMessages([
+                    'sales_channel_reference' => "رقم طلب القناة {$reference} مسجّل من قبل على الطلب {$entered}.",
+                ]);
+            }
+
             $payload['location_id'] = $locationId;
             $payload['restaurant_service_type'] = $serviceType->value;
             $payload['waiter_id'] = $user->id;

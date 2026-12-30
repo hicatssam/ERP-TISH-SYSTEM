@@ -3,14 +3,17 @@
 namespace App\Services\Finance;
 
 use App\Enums\LedgerEntryType;
+use App\Enums\OrderType;
 use App\Models\FinancialPeriod;
 use App\Models\EmployeePurchase;
 use App\Models\EmployeePurchaseReceipt;
 use App\Models\Invoice;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\SalesLedgerEntry;
 use App\Models\User;
+use App\Services\SalesChannels\SalesChannelAccountService;
 use App\Support\BusinessTime;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +41,19 @@ class FinancialPostingService
             invoiceId: $invoice->id,
             description: "فاتورة {$invoice->invoice_number}",
         );
+        $this->channelCommission($invoice, $actor);
+    }
+
+    /** What an order costs in its sales channel follows its invoice: sold, corrected or cancelled. */
+    private function channelCommission(Invoice $invoice, User $actor, bool $cancelled = false): void
+    {
+        if (OrderType::tryFrom((string) $invoice->getRawOriginal('order_type')) !== OrderType::Order) {
+            return;
+        }
+        $order = Order::query()->find($invoice->order_id);
+        if ($order) {
+            app(SalesChannelAccountService::class)->syncOrder($order, $actor, $cancelled);
+        }
     }
 
     /**
@@ -48,6 +64,7 @@ class FinancialPostingService
      */
     public function saleAdjustment(Invoice $invoice, float $previousTotal, User $actor): void
     {
+        $this->channelCommission($invoice, $actor);
         $delta = round((float) $invoice->total_amount - $previousTotal, 2);
         if (abs($delta) < 0.005) {
             return;
@@ -188,6 +205,7 @@ class FinancialPostingService
             invoiceId: $invoice->id,
             description: "إلغاء فاتورة {$invoice->invoice_number}",
         );
+        $this->channelCommission($invoice, $actor, cancelled: true);
     }
 
     public function employeePurchase(EmployeePurchase $purchase, User $actor): void

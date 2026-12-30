@@ -146,6 +146,9 @@ $order = Order::create([
     'order_source' =>
         $data['order_source'] ?? null,
 
+    'sales_channel_reference' =>
+        $data['sales_channel_reference'] ?? null,
+
     'public_token' =>
         $data['public_token'] ?? null,
 
@@ -979,10 +982,8 @@ public function confirmOrder(Order $order, User $user): Order
                 }
             }
 
-            if (
-                (float)$order->channel_commission_amount>0.004
-                || (float)$order->channel_discount_funded_by_channel>0.004
-            ) {
+            // The commission follows the invoice by itself; a discount the channel pays for does not.
+            if ((float)$order->channel_discount_funded_by_channel>0.004) {
                 $this->failItems('تحتاج فاتورة القناة الخارجية مراجعة مالية.');
             }
 

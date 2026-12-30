@@ -12,7 +12,7 @@ class AccountingVoucher extends Model
         'treasury_account_id', 'counter_account_id', 'currency_id', 'voucher_date',
         'amount', 'party_name', 'external_reference', 'description', 'payment_proof',
         'created_by', 'posted_by', 'posted_at', 'accounting_journal_id',
-        'reversed_by', 'reversed_at', 'reversal_reason', 'reversal_journal_id',
+        'reversed_by', 'reversed_at', 'reversal_reason', 'reversal_journal_id', 'sales_channel_id',
     ];
 
     protected function casts(): array

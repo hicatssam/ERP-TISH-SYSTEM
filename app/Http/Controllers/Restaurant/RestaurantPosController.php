@@ -418,9 +418,7 @@ class RestaurantPosController extends Controller
             $request->integer('location_id') ?: null
         );
 
-        $salesChannels = SalesChannel::query()
-            ->active()->where('type', 'direct')
-            ->orderBy('sort_order')->orderBy('id')->limit(1)->get();
+        $salesChannels = SalesChannel::forPos();
 
         // The list is large, so the page opens without it and the drawer asks for it.
         $recentOrders = ! $request->boolean('recent_orders_only') ? collect() : Order::query()
@@ -2733,9 +2731,6 @@ if (!$actor->isAdmin() &&
                 'payment_arrangement' => 'ترتيب الدفع المحدد معطل من إعدادات الدفع والطلبات.',
             ]);
         }
-
-        $data['sales_channel_id'] = SalesChannel::query()->active()
-            ->where('type', 'direct')->orderBy('sort_order')->orderBy('id')->firstOrFail()->id;
 
         $data['location_id'] = $location->id;
         $data['payment_proof'] = $request->file(

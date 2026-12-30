@@ -1850,6 +1850,9 @@
 <div class="meta">
 <div class="line"><span class="bi-label">الطلب / <span class="en" lang="en">Order</span></span><bdi>{{ $order->order_number }}</bdi></div>
 <div class="line"><span class="bi-label">الفاتورة / <span class="en" lang="en">Invoice</span></span><bdi>{{ $invoice->invoice_number }}</bdi></div>
+@if($order->salesChannel && $order->salesChannel->type !== \App\Enums\SalesChannelType::Direct && $order->salesChannel->type !== \App\Enums\SalesChannelType::Website)
+<div class="line"><span class="bi-label">القناة / <span class="en" lang="en">Channel</span></span><span><bdi>{{ $order->salesChannel->name }}</bdi>@if($order->sales_channel_reference) — <bdi>{{ $order->sales_channel_reference }}</bdi>@endif</span></div>
+@endif
 <div class="line"><span class="bi-label">العميل / <span class="en" lang="en">Customer</span></span><span><bdi>{{ $customerName }}</bdi></span></div>
 
 {{-- TISH-CUSTOMER-PHONE-V1 --}}

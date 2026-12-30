@@ -1104,6 +1104,10 @@ Route::middleware(['auth', 'location.scope', 'password.changed'])
             ->name('sales-channels.toggle-status')
             ->middleware('can:sales_channels.activate');
 
+        Route::post('sales-channels/{salesChannel}/payments', [SalesChannelController::class, 'pay'])
+            ->name('sales-channels.pay')
+            ->middleware(['can:sales_channels.view', 'can:accounting.vouchers.create', 'can:accounting.vouchers.post']);
+
         Route::resource('sales-channels', SalesChannelController::class)
             ->parameters(['sales-channels' => 'salesChannel']);
     });

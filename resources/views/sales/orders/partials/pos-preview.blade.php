@@ -74,6 +74,7 @@
         @endif
         @if($order->salesChannel)
             <div><small>قناة البيع</small><strong>{{ $order->salesChannel->name }}</strong></div>
+            @if($order->sales_channel_reference)<div><small>رقم الطلب عند القناة</small><strong><bdi>{{ $order->sales_channel_reference }}</bdi></strong></div>@endif
         @endif
     </div>
     @if(filled($order->notes))

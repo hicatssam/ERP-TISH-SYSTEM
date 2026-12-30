@@ -10,6 +10,7 @@
     <div class="card"><small>عمولات التطبيق</small><strong class="danger">₪{{ number_format($stats['commissions'],2) }}</strong></div>
     <div class="card"><small>صافي إيراد المطعم</small><strong class="success">₪{{ number_format($stats['net_revenue'],2) }}</strong></div>
 </div>
+@include('admin.settings.sales-channels._account')
 <div class="sc-columns">
     <div class="card"><div class="card-header"><span class="card-title">الشروط التجارية الحالية</span></div><div class="card-body"><dl class="sc-defs">
         <div><dt>الحالة</dt><dd><span class="badge {{ $salesChannel->is_active?'badge-active':'badge-inactive' }}">{{ $salesChannel->is_active?'مفعلة':'معطلة' }}</span></dd></div>
