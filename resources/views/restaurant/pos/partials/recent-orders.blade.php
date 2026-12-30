@@ -1008,19 +1008,6 @@
     grid-column:1/-1!important;
 }
 
-/* An order that opens in the cart: open and pay first, the rest in one row. */
-.tish50951-grid:has(> [data-v50961-kind="open"]) > .tish50951-card {
-    grid-column:span 2!important;
-    min-height:46px!important;
-    flex-direction:row!important;
-}
-.tish50951-grid:has(> [data-v50961-kind="open"]) > :is([data-v50961-kind="open"],[data-v50961-kind="payment"]) {
-    grid-column:span 3!important;
-}
-.tish50951-grid:not(:has(> [data-v50961-kind="payment"])) > [data-v50961-kind="open"] {
-    grid-column:1/-1!important;
-}
-
 /* Fill remaining space when fewer actions
    are available for a particular order. */
 
@@ -1178,6 +1165,42 @@
     display:none!important;
 }
 
+/* The same compact buttons on every order, whatever its status. */
+.rb-server-order-wrapper .tish50951-grid .tish50951-card[data-v50961-kind] {
+    min-height:46px!important;
+    flex-direction:row!important;
+    gap:6px!important;
+    padding:8px 5px!important;
+}
+.rb-server-order-wrapper .tish50951-grid .tish50951-card[data-v50966-span="2"] {
+    grid-column:span 2!important;
+}
+.rb-server-order-wrapper .tish50951-grid .tish50951-card[data-v50966-span="3"] {
+    grid-column:span 3!important;
+}
+.rb-server-order-wrapper .tish50951-grid .tish50951-card:is([data-v50961-kind="open"],[data-v50961-kind="payment"],[data-v50961-kind="append"],[data-v50961-kind="complete"]) {
+    order:-1;
+}
+.rb-server-order-wrapper .tish50951-card[data-v50961-kind="table"] > span {
+    display:none!important;
+}
+.rb-server-order-wrapper .tir-entry {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin:0 7px 7px;
+    padding:6px 10px;
+}
+.rb-server-order-wrapper .tir-entry small {
+    margin:0;
+}
+.rb-server-order-wrapper .tir-open {
+    width:auto;
+    flex:0 0 auto;
+    font-size:13px;
+}
+
 </style>
 
 
@@ -1197,7 +1220,8 @@
         share: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 3 3 4-5 4 5"/>',
         kitchen: '<path d="M7 11a4 4 0 1 1 2-7 4 4 0 0 1 6 0 4 4 0 1 1 2 7v9H7v-9zM7 16h10"/>',
         cancel: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
-        line: '<path d="M4 6h9M4 12h7M4 18h7m3-5 6 6m0-6-6 6"/>'
+        line: '<path d="M4 6h9M4 12h7M4 18h7m3-5 6 6m0-6-6 6"/>',
+        table: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>'
     };
 
     function kind(el) {
@@ -1217,6 +1241,9 @@
 
         if (el.hasAttribute('data-queued-cancel-order'))
             return 'line';
+
+        if (el.hasAttribute('data-transfer-order'))
+            return 'table';
 
         if (text.includes('إلغاء الطلب بالكامل'))
             return 'cancel';
@@ -1258,7 +1285,8 @@
             share: 'صورة / واتساب',
             kitchen: 'فاتورة المطبخ',
             cancel: 'إلغاء الطلب',
-            line: 'إلغاء عنصر'
+            line: 'إلغاء عنصر',
+            table: 'نقل الطاولة'
         };
 
         const originalLabelV50961 = el.textContent.trim();
@@ -1318,6 +1346,11 @@
                 parents.add(el.parentElement);
         });
 
+        // Completed, QR and view-only orders have none of those, and get the same buttons.
+        document.querySelectorAll('.rb-server-order-wrapper').forEach(wrapper => {
+            if (!wrapper.querySelector('.tish50951-grid')) parents.add(wrapper);
+        });
+
         parents.forEach(parent => {
             if (!parent) return;
 
@@ -1328,7 +1361,7 @@
                     && kind(el)
                 );
 
-            if (actions.length < 2) return;
+            if (!actions.length || (actions.length < 2 && !parent.matches('.rb-server-order-wrapper'))) return;
 
             const grid = document.createElement('div');
             grid.className = 'tish50951-grid';
@@ -1337,13 +1370,13 @@
 
             const orderedActionsV50962 = [
                 ...['open','payment','append','note',
-                    'edit','print','share','kitchen','complete']
+                    'edit','print','share','kitchen','table','complete']
                     .flatMap(type => actions.filter(
                         el => kind(el) === type
                     )),
                 ...actions.filter(el =>
                     !['open','payment','append','note','edit',
-                      'print','share','kitchen','complete','cancel','line']
+                      'print','share','kitchen','table','complete','cancel','line']
                         .includes(kind(el))
                 ),
                 ...actions.filter(el =>
@@ -1500,24 +1533,13 @@
                 }
             });
 
-            normal.forEach(el => {
+            // One size for every order: main actions first, two in a row, the rest three in a row.
+            const main = normal.filter(el =>
+                ['open','payment','append','complete'].includes(el.dataset.v50961Kind));
+
+            [...normal, ...destructive].forEach(el => {
                 delete el.dataset.v50964Last;
-                el.dataset.v50966Span='2';
-            });
-
-            const remainder = normal.length % 3;
-
-            if (remainder) {
-                normal.slice(-remainder).forEach(el => {
-                    el.dataset.v50966Span =
-                        remainder === 1 ? '6' : '3';
-                });
-            }
-
-            destructive.forEach(el => {
-                delete el.dataset.v50964Last;
-                el.dataset.v50966Span =
-                    destructive.length === 1 ? '6' : '3';
+                el.dataset.v50966Span = main.length === 2 && main.includes(el) ? '3' : '2';
             });
 
             // Hide only an identical duplicated total.
