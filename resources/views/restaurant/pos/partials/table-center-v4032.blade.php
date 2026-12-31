@@ -23,6 +23,16 @@
 
         <div class="t4032-body">
 
+            <div class="t4032-shortcuts">
+                @if($tishCanCreate && $tishPosActor->can('restaurant_tables.view') && $tishPosActor->can('restaurant_tables.open_session'))
+                    <button type="button" data-merge-tables aria-haspopup="dialog">دمج طاولات لطلب واحد</button>
+                @endif
+                @if($tishPosAllowed('tables.transfer'))
+                    <button type="button" data-transfer-order-picker aria-haspopup="dialog"
+                        data-occupied="{{ $tishPosAllowed('tables.transfer_occupied') ? '1' : '0' }}">نقل طلب لطاولة أخرى</button>
+                @endif
+            </div>
+
             <div class="t4032-summary">
                 <div><b data-count="total">—</b><small>إجمالي الطاولات</small></div>
                 <div><b data-count="free">—</b><small>متاحة</small></div>
@@ -97,6 +107,11 @@
 }
 #tishTableCenter4032 button:disabled{opacity:.45;cursor:not-allowed}
 .t4032-body{min-height:0;overflow:auto;padding:12px 16px}
+.t4032-shortcuts{display:flex;gap:8px}
+#tishTableCenter4032 .t4032-shortcuts button{
+    flex:1;margin-bottom:8px;background:#fcf3f6;font-size:14px;padding:9px 6px
+}
+#tishTableCenter4032 .t4032-shortcuts button:hover{background:#98143c;color:white}
 .t4032-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .t4032-summary>div{border:1px solid #e9dfe3;border-radius:9px;padding:7px;text-align:center}
 .t4032-summary b{display:block;font-size:21px}
@@ -284,4 +299,4 @@
 }
 </style>
 
-<script defer src="{{ asset('assets/js/tish-table-center-v4032.js') }}?v=5102"></script>
+<script defer src="{{ asset('assets/js/tish-table-center-v4032.js') }}?v=5103"></script>

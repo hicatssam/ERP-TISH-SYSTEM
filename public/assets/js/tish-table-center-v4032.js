@@ -15,6 +15,7 @@
         const grid = modal.querySelector('[data-grid]');
         const detail = modal.querySelector('[data-detail]');
         const feedback = modal.querySelector('[data-feedback]');
+        const transferPicker = modal.querySelector('[data-transfer-order-picker]');
 
         const locationId = Number(modal.dataset.location);
         const csrf = modal.dataset.csrf;
@@ -62,6 +63,11 @@
 
         function say(message) {
             feedback.textContent = message || '';
+        }
+
+        function currentSession(table) {
+            return tables.find(t=>t.id===table.id && t.session_id===table.session_id
+                && t.occupied===table.occupied);
         }
 
         function isReview(table) {
@@ -243,7 +249,51 @@
             window.dispatchEvent(
                 new CustomEvent('tish:order-popup-closed')
             );
+            window.dispatchEvent(new CustomEvent('tish:account-refresh'));
         }
+
+        modal.querySelector('[data-merge-tables]')?.addEventListener('click',()=>{
+            if (busy) return;
+            if (!window.tishOpenTableMerge) {
+                say('حدّث صفحة الكاشير لتحميل نافذة دمج الطاولات.');
+                return;
+            }
+            if (window.tishOpenTableMerge()) modal.close();
+        });
+
+        transferPicker?.addEventListener('click',async ()=>{
+            if (busy || stale) {
+                say('انتظر تحديث بيانات الطاولات قبل النقل.');
+                return;
+            }
+
+            const choices = tables.flatMap(table=>table.orders
+                .filter(order=>order.transfer_url)
+                .map(order=>({table,order})));
+            if (!choices.length) {
+                window.tishPosNotice('لا يوجد طلب متاح للنقل. يمكنك نقل طلب صالة محفوظ من الكاشير بحالة مسودة أو مؤكد.');
+                return;
+            }
+
+            const index = await window.tishPosAskChoice({
+                title:'اختر الطلب المراد نقله',
+                choices:choices.map(({table,order})=>
+                    table.name+' — '+order.number+' — '+money(order.total_cents))
+            });
+            if (index===null) return;
+
+            const {table,order} = choices[index];
+            // The hall keeps polling while the order list is open.
+            const current = currentSession(table);
+            if (busy || stale || !current?.orders.some(o=>o.id===order.id && o.transfer_url)) {
+                say('تغيّر الطلب. حدّث البيانات وأعد اختياره.');
+                return;
+            }
+            selected = current.id;
+            detailSnapshot = null;
+            renderGrid();
+            renderDetail(order.id);
+        });
 
         function transferForm(table,order,container) {
 
@@ -258,10 +308,17 @@
 
             const destination = element('select');
             destination.required = true;
+            destination.setAttribute('aria-label','الطاولة الجديدة');
 
             destination.append(new Option('اختر الطاولة الجديدة',''));
 
-            tables.filter(t=>t.id!==table.id).forEach(t=>{
+            const canJoin = transferPicker.dataset.occupied==='1';
+            const destinations = tables.filter(t=>t.id!==table.id && (!t.occupied || canJoin));
+            if (!destinations.length) {
+                window.tishPosNotice('لا توجد طاولة أخرى متاحة للنقل.');
+                return;
+            }
+            destinations.forEach(t=>{
                 destination.append(new Option(
                     t.name + (t.occupied ? ' — مشغولة':' — متاحة'),
                     String(t.id)
@@ -269,7 +326,8 @@
             });
 
             const reason = element('textarea');
-            reason.placeholder = 'سبب نقل الطلب';
+            reason.setAttribute('aria-label','سبب نقل الطلب');
+            reason.placeholder = 'سبب نقل الطلب (8 أحرف على الأقل)';
             reason.minLength = 8;
             reason.maxLength = 300;
             reason.required = true;
@@ -278,6 +336,11 @@
             const label = element('label');
             const accept = element('input');
             accept.type = 'checkbox';
+            label.hidden = true;
+            destination.addEventListener('change',()=>{
+                accept.checked = false;
+                label.hidden = !destinations.find(t=>t.id===Number(destination.value))?.occupied;
+            });
 
             label.append(
                 accept,
@@ -300,11 +363,19 @@
                     return;
                 }
 
-                const target = tables.find(
+                const target = destinations.find(
                     t=>t.id===Number(destination.value)
                 );
 
                 if (!target || !form.reportValidity()) return;
+
+                const stillCurrent = () => currentSession(target)
+                    && currentSession(table)?.orders.some(o=>
+                        o.id===order.id && o.transfer_url===order.transfer_url);
+                if (!stillCurrent()) {
+                    say('تغيّرت حالة الطاولات. أعد اختيار الطلب والوجهة.');
+                    return;
+                }
 
                 if (target.occupied && !accept.checked) {
                     say('يجب تأكيد النقل إلى طاولة مشغولة.');
@@ -315,7 +386,7 @@
                     'نقل '+order.number+' إلى '+target.name+'؟'
                 )) return;
 
-                if (busy || stale || !form.isConnected) {
+                if (busy || stale || !form.isConnected || !stillCurrent()) {
                     say('تغيرت البيانات. راجعها ثم أعد النقل.');
                     return;
                 }
@@ -328,7 +399,7 @@
                     await post(order.transfer_url,{
                         restaurant_table_id:target.id,
                         reason:reason.value.trim(),
-                        accept_occupied:accept.checked
+                        accept_occupied:target.occupied && accept.checked
                     });
 
                     form.remove();
@@ -347,6 +418,7 @@
             });
 
             container.append(form);
+            destination.focus();
         }
 
         async function closeTable(table) {
@@ -808,7 +880,7 @@
             }
         }
 
-        function renderDetail() {
+        function renderDetail(transferOrderId = null) {
 
             const table = tables.find(t=>t.id===selected);
 
@@ -1092,7 +1164,7 @@
                     controls.append(collect);
                 }
 
-                if (order.transfer_url) {
+                if (transferPicker && order.transfer_url) {
                     controls.append(button(
                         'نقل الطلب',
                         ()=>transferForm(table,order,row)
@@ -1101,6 +1173,9 @@
 
                 row.append(controls);
                 detail.append(row);
+                if (transferPicker && order.transfer_url && order.id===transferOrderId) {
+                    transferForm(table,order,row);
+                }
             });
 
             if (!table.orders.length) {
@@ -1196,6 +1271,7 @@
             if (!modal.open) modal.showModal();
 
             say('');
+            modal.querySelector('.t4032-body').scrollTop = 0;
 
             if (tables.length) {
 
