@@ -1,3 +1,3 @@
-# commit 3f478b41df0f256e0925603291e30a3dea64777f
+# commit 9e7a900365749a6680230ec24811c9c51c545d34
 # <sha256 on the site, or NEW> <sha256 in the release> <path>
-e7d5b899ee4c8e22bb76c9e0779bcc435cdfc26d842e0215f5c7444bb343499b efe456d174067840f89d7ccf011806372ef0e2fd720c1583b8b41b21dc8013bd resources/views/restaurant/pos/index.blade.php
+efe456d174067840f89d7ccf011806372ef0e2fd720c1583b8b41b21dc8013bd 89add5e391b13595a1189d27bc1599ab869fefeff5c875c57fa663f15c5fdd89 resources/views/restaurant/pos/index.blade.php
