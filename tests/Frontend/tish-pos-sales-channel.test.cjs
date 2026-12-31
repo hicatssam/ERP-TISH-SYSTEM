@@ -58,3 +58,19 @@ test('the cashier is asked who took the money only where it differs by order', (
     assert.equal(pos.elements.tishChannelCollected.checked, false);
     assert.ok(!pos.rootClasses.has('tish-channel-collects'));
 });
+
+test('the total says the app was paid wherever the cashier is not asked about it', () => {
+    assert.match(page, /<span>الإجمالي: <em class="tish-channel-paid">مدفوع بالتطبيق<\/em><\/span>/);
+    assert.match(page, /#rbPosRoot \.tish-channel-paid \{display:none/);
+    assert.match(page, /\.tish-channel-collects \.rb-order-panel:not\(\.tish-editing\) \.tish-channel-paid \{display:inline-block\}/);
+    assert.match(page, /#tishChannelCollectedRow:not\(\[hidden\]\) ~ \.rb-summary \.tish-channel-paid \{display:none\}/);
+});
+
+test('the cashier panels take the height the screen has, down to a zoomed laptop', () => {
+    const fit = page.slice(page.indexOf('TISH-POS-FIT-SCREEN'));
+    const rules = fit.slice(0, fit.indexOf('</style>'));
+    assert.match(rules, /@media screen and \(min-width:821px\) and \(min-height:451px\) \{/);
+    assert.match(rules, /\.rb-products-panel, #rbPosRoot\.rb-pos \.rb-order-panel \{height:100%!important;max-height:none!important\}/);
+    assert.match(rules, /#rbCartScroll \{min-height:84px!important\}/);
+    assert.doesNotMatch(rules, /height:calc\(100dvh/);
+});

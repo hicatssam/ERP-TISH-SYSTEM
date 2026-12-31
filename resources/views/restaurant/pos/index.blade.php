@@ -946,7 +946,7 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                             <strong id="rbChannelDiscount">₪0.00</strong>
                         </div>
                         <div class="rb-summary-total">
-                            <span>الإجمالي:</span>
+                            <span>الإجمالي: <em class="tish-channel-paid">مدفوع بالتطبيق</em></span>
                             <strong id="rbGrandTotal">₪0.00</strong>
                         </div>
                     </div>
@@ -15097,6 +15097,46 @@ async function submitOrder(action) {
 {{-- TISH-POS-ORDER-PREVIEW-V289 --}}
 @include('restaurant.pos.partials.order-preview')
 @include('restaurant.pos.partials.invoice-share')
+
+<style>
+/* TISH-POS-FIT-SCREEN: the two panels fill what the bars above them leave, at any height or browser zoom,
+   and the ordered items get the room. */
+#rbPosRoot .tish-channel-paid {display:none;margin-inline-start:6px;padding:2px 9px;border-radius:999px;background:#e3f4e9;color:#166534;font-size:12px;font-style:normal;font-weight:800;white-space:nowrap}
+#rbPosRoot.tish-channel-collects .rb-order-panel:not(.tish-editing) .tish-channel-paid {display:inline-block}
+#rbPosRoot #tishChannelCollectedRow:not([hidden]) ~ .rb-summary .tish-channel-paid {display:none}
+@media screen and (min-width:821px) and (min-height:451px) {
+    #rbPosRoot.rb-pos #restaurantPosForm {flex:1 1 0;min-height:360px}
+    #rbPosRoot.rb-pos .rb-pos-shell {flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+    #rbPosRoot.rb-pos .rb-products-panel, #rbPosRoot.rb-pos .rb-order-panel {height:100%!important;max-height:none!important}
+    #rbPosRoot.rb-pos .rb-order-top-controls.tish-no-table {display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:center}
+    #rbPosRoot.rb-pos .rb-order-top-controls.tish-no-table .rb-existing-search {margin:0!important;min-width:0}
+    #rbPosRoot.rb-pos .rb-order-top-controls .rb-control, #rbPosRoot.rb-pos .rb-order-top-controls .rb-search {height:36px!important;min-height:36px!important}
+    #rbPosRoot.rb-pos .rb-order-top-controls select.rb-control {padding:0 10px!important;font-size:13px;line-height:1.5}
+}
+@media screen and (min-width:821px) and (min-height:451px) and (max-height:760px) {
+    #rbPosRoot.rb-pos .rb-order-panel .rb-order-title-row {min-height:34px!important;padding:2px 8px!important}
+    #rbPosRoot.rb-pos .tish-recovery-line {margin-block:0}
+    #rbPosRoot.rb-pos .tish-channel-row, #rbPosRoot.rb-pos .tish-channel-collected {margin-top:3px}
+    #rbPosRoot.rb-pos .tish-checkout-shortcuts {margin-block:4px}
+    #rbPosRoot.rb-pos .rb-order-card .rb-summary {padding-block:0!important}
+    #rbPosRoot.rb-pos .rb-order-card .rb-summary-total {margin-top:0!important;padding-block:3px!important}
+    /* Table orders: the search, the kind of order and the table share one row. */
+    #rbPosRoot.rb-pos .rb-order-top-controls:not(.tish-no-table) {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center}
+    #rbPosRoot.rb-pos .rb-order-top-controls:not(.tish-no-table) > .rb-existing-search {margin:0!important;min-width:0}
+    #rbPosRoot.rb-pos .rb-order-top-controls:not(.tish-no-table) > :not(.rb-existing-search, .rb-order-selects) {grid-column:1/-1}
+    #rbPosRoot.rb-pos .rb-order-top-controls > #rbTableChoiceHint {display:none}
+    #rbPosRoot.rb-pos .rb-order-panel .rb-summary-row {min-height:0;margin:0!important;padding-block:0!important;line-height:1.35!important}
+    #rbPosRoot.rb-pos .rb-order-panel .rb-summary-row strong {font-size:14px!important;line-height:1.35!important}
+    #rbPosRoot.rb-pos .rb-order-actions :is(.tish-fast-cash-action, .tish-quick-method) {min-height:38px!important;height:auto!important;padding:3px!important}
+    #rbPosRoot.rb-pos .rb-order-actions :is(.tish-fast-cash-action, .tish-quick-method) .rb-action-title {font-size:12px!important;line-height:1.25!important}
+    /* One ordered item always shows whole; what does not fit then scrolls behind the buttons. */
+    #rbPosRoot.rb-pos .rb-order-card {overflow-y:auto!important;scrollbar-width:thin}
+    #rbPosRoot.rb-pos #rbCartScroll {min-height:84px!important}
+    #rbPosRoot.rb-pos .rb-order-card .rb-order-actions {position:sticky!important;bottom:-4px;z-index:3;background:var(--rb-white)}
+    /* With no discount it repeats the total. */
+    #rbPosRoot.rb-pos .rb-summary:not(:has(.rb-summary-row[data-tish-zero-discount]:not([hidden]))) .rb-summary-row:first-child {display:none}
+}
+</style>
 
 <style>
 /* TISH-POS-TOOLBAR-CLEAN-V2895 */
