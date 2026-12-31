@@ -246,8 +246,11 @@ class SalesChannelCollectsTest extends TestCase
     public function no_screen_offers_the_channel_as_an_ordinary_way_to_pay(): void
     {
         $this->assertNull(PaymentMethod::query()->active()->where('code', PaymentMethod::SALES_CHANNEL)->first());
-        $this->actingAs($this->cashier->fresh())->get(route('restaurant.pos.index', ['location_id' => $this->branch->id]))->assertOk()
-            ->assertSee('data-collected-by="channel"', false)->assertDontSee('قبضتها قناة البيع');
+        $method = PaymentMethod::salesChannel();
+        $this->assertSame('مدفوع بالتطبيق', $method->name_ar);
+        $page = $this->actingAs($this->cashier->fresh())->get(route('restaurant.pos.index', ['location_id' => $this->branch->id]))->assertOk()
+            ->assertSee('data-collected-by="channel"', false)->assertDontSee('data-quick-method="'.$method->id.'"', false);
+        $this->assertDoesNotMatchRegularExpression('/<option\s+value="'.$method->id.'"\s+data-type=/', $page->getContent());
     }
 
     private function channel(string $name, float $commission, string $collectedBy): SalesChannel

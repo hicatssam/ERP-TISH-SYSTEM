@@ -908,11 +908,11 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                                 @endforeach
                             </select>
                             <input name="sales_channel_reference" id="tishChannelReference" class="rb-control" maxlength="60" autocomplete="off"
-                                placeholder="رقم الطلب عند القناة" aria-label="رقم الطلب عند القناة" hidden>
+                                placeholder="رقم الطلب" aria-label="رقم طلب القناة" hidden>
                         </div>
                         <label class="tish-channel-collected" id="tishChannelCollectedRow" hidden>
                             <input type="checkbox" name="collected_by_channel" id="tishChannelCollected" value="1" autocomplete="off">
-                            <span>القناة قبضت من الزبون</span>
+                            <span>مدفوع بالتطبيق</span>
                         </label>
                     @else
                         <input type="hidden" name="sales_channel_id" value="{{ $defaultSalesChannelId }}">
@@ -942,7 +942,7 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                             <strong id="rbDiscountAmount">₪0.00</strong>
                         </div>
                         <div class="rb-summary-row">
-                            <span>خصم قناة البيع:</span>
+                            <span>خصم القناة:</span>
                             <strong id="rbChannelDiscount">₪0.00</strong>
                         </div>
                         <div class="rb-summary-total">
@@ -953,8 +953,8 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 
                     <div class="rb-order-actions">
                         <button type="button" class="rb-action rb-action-payment tish-channel-sale" id="tishChannelSale" disabled
-                            title="اعتماد الطلب وطباعته. المبلغ على حساب القناة ولا يدخل الصندوق">
-                            <span class="rb-action-title">اعتماد وطباعة — القناة هي اللي قبضت</span>
+                            title="المبلغ على حساب القناة، لا يدخل الصندوق">
+                            <span class="rb-action-title">اعتماد وطباعة</span>
                         </button>
 
                         <button type="button" class="rb-action tish-fast-cash-action" id="tishFastCashAction" hidden title="فتح التحصيل النقدي مباشرة">
