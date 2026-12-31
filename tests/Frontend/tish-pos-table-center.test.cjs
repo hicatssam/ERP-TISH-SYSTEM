@@ -114,7 +114,7 @@ test('polling another table preserves the open order and a transfer draft', asyn
     let editing = false;
     const rows = [{id:1, occupied:true, account_url:'/account', orders:[]}, {id:2,occupied:false}];
     const ctx = {
-        refreshing:false,busy:false,stale:true,locationId:1,selected:1,tables:[],
+        refreshing:false,busy:false,inlineEditor:null,stale:true,locationId:1,selected:1,tables:[],
         lastSignature:'',lastDetailSignature:'', modal:{open:true,querySelector:()=>({})},
         detail:{querySelector:()=>editing}, freshFeed:async()=>({location_id:1,tables:structuredClone(rows)}),
         readItemDetails:async()=>{ reads++; },renderDetail(){},renderGrid(){},
@@ -132,6 +132,10 @@ test('polling another table preserves the open order and a transfer draft', asyn
     editing = false;
     await ctx.load();
     assert.equal(reads,2);
+    ctx.inlineEditor={};
+    await ctx.load(true);
+    assert.equal(reads,2);
+    ctx.inlineEditor=null;
     await ctx.load(true);
     assert.equal(reads,3);
 });
@@ -154,4 +158,58 @@ test('item links distinguish duplicate names and respect validation and permissi
     assert.deepEqual(run({existing:true}), [false,false]);
     assert.deepEqual(run({id:90}), [false,false]);
     assert.deepEqual(run({first:'customer'}), [false,false]);
+});
+
+function hallActions() {
+    const ctx = {};
+    vm.runInNewContext(section(center, 'function isReview(', 'function state(')
+        +section(center, 'function selectedOrder(', 'function pendingWork('), ctx);
+    return ctx;
+}
+
+test('each order keeps its own balance and actions in a shared session', () => {
+    const {selectedOrder, sameBill} = hallActions();
+    const settled = {id:1, total_cents:5400, paid_cents:5400, due_cents:0};
+    const open = {id:2, total_cents:5400, paid_cents:1000, due_cents:4400};
+    const table = {orders:[settled,open]};
+    assert.equal(selectedOrder(table), open);
+    assert.equal(selectedOrder(table,1), settled);
+    assert.equal(selectedOrder(table,999), open);
+    assert.equal(sameBill(open,{...open}),true);
+    assert.equal(sameBill(open,{...open,id:1}),false);
+    assert.equal(sameBill(open,{...open,paid_cents:5400}),false);
+    assert.equal(sameBill(open,{...open,amend_url:'/changed'}),false);
+    assert.equal(sameBill(undefined,undefined),false);
+});
+
+test('only an untouched kitchen line can be cancelled through the queued amendment', () => {
+    const {editMode} = hallActions();
+    const item = {order_item_id:7,quantity:2,total_cents:9000,queued:true};
+    const order = {status:'confirmed',amend_url:'/amend',can_cancel_line:true,paid_cents:0,items:[item,{}]};
+    assert.equal(editMode({},order,item),'queued');
+    for (const change of [{amend_url:null},{items:[item]},{can_cancel_line:false},
+        {paid_cents:100},{status:'completed'},{has_hospitality_items:true}]) {
+        assert.equal(editMode({},{...order,...change},item),null);
+    }
+    for (const change of [{queued:false},{order_item_id:null},{discount_cents:1},{is_complimentary:true}]) {
+        assert.equal(editMode({},order,{...item,...change}),null);
+    }
+    assert.equal(editMode({pending_payment:true},order,item),null);
+    assert.equal(editMode({requires_review:true},order,item),null);
+});
+
+test('served returns require matching server amounts and retain the original refund preview', () => {
+    const {editMode,estimateChange} = hallActions();
+    const item={order_item_id:7,quantity:2,total_cents:9000};
+    const order={amend_url:'/amend',return:{url:'/amend',paid:400,total:437},
+        paid_cents:40000,total_cents:43700,items:[item,{}]};
+    assert.equal(editMode({},order,item),'prepared');
+    assert.equal(editMode({},{...order,paid_cents:42000},item),null);
+    assert.equal(editMode({},{...order,return:{...order.return,blocked:'مراجعة'}},item),null);
+    assert.equal(editMode({},{...order,return:null},item),null);
+    const {total,reduction,refund}=estimateChange(order,item,1);
+    assert.deepEqual([total,reduction,refund],[392,45,8]);
+    assert.equal(estimateChange(order,{...item,quantity:1.5},1.25).total,422);
+    assert.equal(item.quantity,2);
+    assert.equal(order.total_cents,43700);
 });
