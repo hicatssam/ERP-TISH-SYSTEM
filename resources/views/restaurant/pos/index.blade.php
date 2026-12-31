@@ -6350,8 +6350,13 @@ body.rb-pos-mode {
 .rb-receipt-line{align-items:flex-start;padding:3px 0}
 .rb-receipt-line span,.rb-receipt-line b{overflow-wrap:anywhere}
 .rb-receipt-line.is-total{font-size:14px;font-weight:900}
+/* Three in a row like the orders list, the main action over them; four go two by two. */
 .rb-receipt-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.rb-receipt-actions>*{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:42px;padding:6px 10px;border:1px solid var(--rb-border);border-radius:10px;background:var(--rb-soft);color:var(--rb-orange);font:inherit;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
+.rb-receipt-actions>*{box-sizing:border-box;flex:1 1 calc(33.333% - 4px);min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:6px 5px;line-height:1.3;text-align:center;border:1px solid var(--rb-border);border-radius:10px;background:var(--rb-soft);color:var(--rb-orange);font:inherit;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
+.rb-receipt-actions[data-rest="4"]>*{flex-basis:calc(50% - 3px)}
+.rb-receipt-actions>.is-main{order:-1;flex-basis:100%;min-height:46px}
+.rb-receipt-actions svg{flex:0 0 auto;width:18px;height:18px}
+@media(max-width:480px){.rb-receipt-actions>*{font-size:11px;gap:4px}.rb-receipt-actions svg{width:15px;height:15px}}
 .rb-receipt-actions .is-main{background:#16803c;border-color:#16803c;color:#fff}
 .rb-receipt-actions .is-danger{background:#fff;border-color:#e7b0b0;color:#b42336}
 /* Paid invoices: customer, amount and payment method only */
@@ -11755,8 +11760,10 @@ function openCheckout(action = 'bill_payment') {
         }).format(when) : '';
         const line = (name, value, kind = '') =>
             `<div class="rb-receipt-line ${kind}"><span>${escapeHtml(name)}</span><b>${value}</b></div>`;
-        const print = (url, label) => url
-            ? `<a href="${escapeHtml(url)}" data-pos-print="1">${label}</a>` : '';
+        const icon = name => window.tishActionIcons?.[name]
+            ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${window.tishActionIcons[name]}</svg>` : '';
+        const print = (url, name, label) => url
+            ? `<a href="${escapeHtml(url)}" data-pos-print="1">${icon(name)}${label}</a>` : '';
         const card = document.createElement('article');
         card.className = 'rb-receipt';
         card.innerHTML = `
@@ -11787,15 +11794,17 @@ function openCheckout(action = 'bill_payment') {
                 ${line('الحسابات', order.posted ? 'مرحّلة' : 'لا يوجد قيد بيع')}
             </details>
             <div class="rb-receipt-actions">
-                ${print(order.print_url, 'طباعة الفاتورة')}
-                ${order.print_url ? `<button type="button" data-invoice-share="${escapeHtml(order.print_url)}">صورة / واتساب</button>` : ''}
-                ${print(order.kitchen_print_url, 'المطبخ')}
-                ${print(order.combined_print_url, 'الورقتين')}
-                ${order.open_url ? `<button type="button" class="is-main" data-unified-edit-url="${escapeHtml(order.open_url)}" data-unified-edit-order="${order.id}">فتح وتحصيل</button>` : ''}
-                ${order.collect_url ? `<button type="button" class="is-main" data-tish-transfer="${escapeHtml(order.collect_url)}" data-location="${locationId}">تحصيل الباقي</button>` : ''}
-                ${order.correct_url ? `<button type="button" data-correct-url="${escapeHtml(order.correct_url)}">تصحيح الفاتورة</button>` : ''}
-                ${order.cancel_url ? `<a class="is-danger" data-tish-direct-cancel="1" href="${escapeHtml(order.cancel_url)}">إلغاء الطلب</a>` : ''}
+                ${print(order.print_url, 'print', 'طباعة الفاتورة')}
+                ${order.print_url ? `<button type="button" data-invoice-share="${escapeHtml(order.print_url)}">${icon('share')}صورة / واتساب</button>` : ''}
+                ${print(order.kitchen_print_url, 'kitchen', 'المطبخ')}
+                ${print(order.combined_print_url, 'both', 'الورقتين')}
+                ${order.open_url ? `<button type="button" class="is-main" data-unified-edit-url="${escapeHtml(order.open_url)}" data-unified-edit-order="${order.id}">${icon('open')}فتح وتحصيل</button>` : ''}
+                ${order.collect_url ? `<button type="button" class="is-main" data-tish-transfer="${escapeHtml(order.collect_url)}" data-location="${locationId}">${icon('payment')}تحصيل الباقي</button>` : ''}
+                ${order.correct_url ? `<button type="button" data-correct-url="${escapeHtml(order.correct_url)}">${icon('edit')}تصحيح الفاتورة</button>` : ''}
+                ${order.cancel_url ? `<a class="is-danger" data-tish-direct-cancel="1" href="${escapeHtml(order.cancel_url)}">${icon('cancel')}إلغاء الطلب</a>` : ''}
             </div>`;
+        const actions = card.querySelector('.rb-receipt-actions');
+        actions.dataset.rest = String(actions.querySelectorAll(':scope > :not(.is-main)').length);
         return card;
     }
 
@@ -11998,6 +12007,8 @@ function openCheckout(action = 'bill_payment') {
             historyLink.textContent = 'السجل الكامل / PDF';
 
             historyLink.style.marginInlineStart = '10px';
+            // On a phone every button takes the whole row; this one stays beside the title.
+            historyLink.style.width = 'auto';
             historyLink.style.fontSize = '12px';
 
             serverOrdersTitle.append(historyLink);

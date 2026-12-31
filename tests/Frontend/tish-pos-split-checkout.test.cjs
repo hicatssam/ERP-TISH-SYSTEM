@@ -234,7 +234,7 @@ test('POS peak shift can search older receipts and reprint through authorized re
  assert.match(view, /openDrawer\('receipts', '', true\)/);
  assert.match(view, /paidReceiptsOnly \? 'paid' : receiptChoice\.state/);
  assert.match(view, /mode === 'receipts'/);
- assert.match(view, /print\(order\.print_url, 'طباعة الفاتورة'\)/);
+ assert.match(view, /print\(order\.print_url, 'print', 'طباعة الفاتورة'\)/);
 });
 test('POS preflights unavailable menu items but preserves retry tokens after ambiguous server completion', () => {
  assert.match(view, /route\('restaurant\.pos\.cart-availability'\)/);

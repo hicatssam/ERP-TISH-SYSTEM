@@ -1224,8 +1224,11 @@
         kitchen: '<path d="M7 11a4 4 0 1 1 2-7 4 4 0 0 1 6 0 4 4 0 1 1 2 7v9H7v-9zM7 16h10"/>',
         cancel: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
         line: '<path d="M4 6h9M4 12h7M4 18h7m3-5 6 6m0-6-6 6"/>',
-        table: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>'
+        table: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+        both: '<path d="M8 3h9l3 3v11H8zM8 7H4v14h12v-4"/>'
     };
+    // The previous invoices show the same pictures on their own buttons.
+    window.tishActionIcons = icons;
 
     function kind(el) {
 
@@ -1344,8 +1347,9 @@
 
         const parents = new Set();
 
+        // Only this list is arranged here: other cards that open an order lay out their own buttons.
         seeds.forEach(el => {
-            if (!el.closest('.tish50951-grid'))
+            if (el.closest('.rb-server-order-wrapper') && !el.closest('.tish50951-grid'))
                 parents.add(el.parentElement);
         });
 
