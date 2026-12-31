@@ -920,7 +920,7 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                     <div class="tish-checkout-shortcuts" id="tishCheckoutShortcuts">
                         <button type="button" data-tish-checkout-focus="rbCustomerSelect" title="اختيار العميل">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
-                            العميل
+                            <span data-tish-customer-label>العميل</span>
                         </button>
                         <button type="button" data-tish-checkout-focus="rbDiscountType" title="إضافة أو تعديل الخصم">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 14-14"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/></svg>
@@ -6648,6 +6648,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('rbTableTransferContext').textContent =
             'الطلب ' + (button.dataset.transferNumber || '#' + transferOrderId)
             + ' — اختر الطاولة الصحيحة. الطلب نفسه سيبقى برقمِه الأصلي.';
+        // The orders list lies above this window and would cover it.
+        closeDrawer();
         tableTransferModal.hidden = false;
         tableTransferModal.setAttribute('aria-hidden', 'false');
         transferTableSelect.focus();
@@ -7226,6 +7228,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const syncCustomerEdit = () => { if (customerEdit) customerEdit.hidden = !customerSelect.value; };
     customerEdit?.addEventListener('click', () => editCustomerDetails(customerSelect.value));
     customerSelect.addEventListener('change', syncCustomerEdit);
+    customerSelect.addEventListener('change', () => tishMarkDetails());
+    form.querySelector('[name="notes"]')?.addEventListener('input', () => tishMarkDetails());
     // The payment window and the customer window are one; it may open with a restored customer.
     new MutationObserver(syncCustomerEdit).observe(document.getElementById('rbCheckoutModal'), {attributes: true, attributeFilter: ['hidden']});
 
@@ -9090,21 +9094,22 @@ document.addEventListener('DOMContentLoaded', () => {
             box = document.createElement('div');
             box.id = 'rbCheckoutServerError';
             box.style.cssText = `
-                margin:0 0 12px;
+                flex:0 0 auto;
+                margin:8px 16px 0;
                 padding:10px 12px;
                 color:#B42318;
                 background:#FEF3F2;
                 border:1px solid #FECDCA;
                 border-radius:7px;
-                font-size:11px;
+                font-size:13px;
                 font-weight:800;
                 line-height:1.7;
                 direction:rtl;
             `;
+            box.setAttribute('role', 'alert');
 
-            checkoutModal
-                .querySelector('.rb-modal-body')
-                ?.prepend(box);
+            // Beside the button just pressed: at the top of the scrolled fields nobody saw it.
+            checkoutModal.querySelector('.rb-modal-foot')?.before(box);
         }
 
         box.textContent = message;
@@ -9504,6 +9509,23 @@ document.addEventListener('DOMContentLoaded', () => {
         `).join('');
     }
 
+    /** The customer, discount and notes buttons say what this order already carries. */
+    function tishMarkDetails() {
+        const own = !unifiedEditActive();
+        const customer = own && customerSelect.value ? customerSelect.selectedOptions[0]?.textContent.split(' — ')[0].trim() : '';
+        const filled = {
+            rbCustomerSelect: customer,
+            rbDiscountType: own && ['percentage', 'fixed'].includes(discountType.value) && Number(discountValue.value) > 0,
+            notes: own && form.querySelector('[name="notes"]')?.value.trim(),
+        };
+        document.querySelectorAll('#tishCheckoutShortcuts [data-tish-checkout-focus]').forEach(button => {
+            button.classList.toggle('is-filled', Boolean(filled[button.dataset.tishCheckoutFocus]));
+            if (button.dataset.tishCheckoutFocus !== 'rbCustomerSelect') return;
+            button.querySelector('[data-tish-customer-label]').textContent = customer || 'العميل';
+            button.title = customer || 'اختيار العميل';
+        });
+    }
+
     function renderSummary() {
         const hospitalityTotal = document.getElementById(
             'tishComplimentaryOriginal'
@@ -9537,6 +9559,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .reduce((sum, item) => sum + Number(item.quantity), 0);
         document.getElementById('rbMobileCheckoutBtn').disabled = !cart.size;
         renderSplitTender();
+        tishMarkDetails();
         cartCount.textContent = cart.size;
         if (tishRecoveryReady) tishAutoSave();
         tishCashRefresh();
@@ -12910,13 +12933,18 @@ async function submitOrder(action) {
         tishPlayUiSound('success');
         try { localStorage.removeItem(draftKey); } catch (_) {}
         try { sessionStorage.removeItem(posAttemptKey); } catch (_) {}
+        const channelPaidSale = tishChannelCollects();
         resetSalesChannel();
         publishCustomerScreen({phase:'confirmed', orderNumber:String(data.order_number || data.order_id)});
 
         // Printing is a separate action from checkout: a blocked popup or
         // printer problem must NEVER misreport a committed sale as a failure.
         const printRequested = action === 'bill_print' || action === 'kot_print';
-        const printUrl = action === 'bill_print'
+        // A sale the app was paid for needs the kitchen ticket alone; its invoice stays in the previous ones.
+        const kitchenTicket = data?.kitchen_dispatched ? (data.thermal_kitchen_print_url || data.kitchen_print_url) : null;
+        const printUrl = action === 'bill_print' && channelPaidSale && kitchenTicket
+            ? kitchenTicket
+            : action === 'bill_print'
             ? (data?.combined_print_url || data?.invoice_print_url)
             : (data?.kitchen_dispatched ? (data?.thermal_kitchen_print_url || data?.kitchen_print_url) : null);
         // TISH-KOT-KEEP-OPEN-V1
@@ -13669,6 +13697,17 @@ async function submitOrder(action) {
     billPaymentBtn.addEventListener('click', () => unifiedEditSaveThen(() => openCheckout('bill_payment')));
     document.getElementById('rbMobileCartOpen').addEventListener('click', () => {
         document.querySelector('.rb-order-panel')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+    // On a phone the account of the table opens below the products: go to it.
+    document.getElementById('tishPosTableStripV1')?.addEventListener('click', event => {
+        if (!event.target.closest('.tpts-table') || !window.matchMedia('(max-width:820px)').matches) return;
+        let left = 15;
+        const wait = setInterval(() => {
+            const panel = document.querySelector('.rb-order-panel');
+            const open = document.getElementById('tishSavedAccountV41')?.getClientRects().length || panel?.classList.contains('tish-editing');
+            if (open) panel.scrollIntoView({behavior: 'smooth', block: 'start'});
+            if (open || !--left) clearInterval(wait);
+        }, 200);
     });
     document.getElementById('rbMobileCheckoutBtn').addEventListener('click', () => {
         if (!cart.size) return;
@@ -15392,6 +15431,42 @@ async function submitOrder(action) {
 #rbPosRoot #tishPosMenuDialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;direction:rtl;border-bottom:1px solid var(--rb-border)}
 #rbPosRoot #tishPosMenuDialog>header button{border:1px solid var(--rb-border);background:var(--rb-soft);color:var(--rb-text);padding:8px 12px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
 #rbPosRoot #tishPosMenuDialog iframe{flex:1;min-height:0;width:100%;border:0;background:#fff}
+</style>
+<style>
+/* TISH-POS-REVIEW: what the full review of this screen found. */
+#rbPosRoot .tish-checkout-shortcuts > button.is-filled {border-color:var(--rb-green);background:#e8f6ed;color:#166534}
+#rbPosRoot .tish-checkout-shortcuts [data-tish-customer-label] {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The tick of the chosen table never covers its account. */
+#rbPosRoot #tishPosTableStripV1 .tpts-table.selected {padding-inline-end:26px!important}
+/* List view: picture, name, price and the add button each keep their place. */
+#rbPosRoot #rbProductGrid.rb-list-view {grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr))!important}
+#rbPosRoot #rbProductGrid.rb-list-view .rb-product-card {grid-template-columns:72px minmax(0,1fr);align-items:center}
+#rbPosRoot #rbProductGrid.rb-list-view .rb-product-card .rb-product-image {width:64px;height:64px!important}
+@media (max-width:600px) {
+    /* The confirm button takes a whole line; its words were cut beside the total. */
+    #rbPosRoot #rbCheckoutModal:not([data-tish-mini]) .rb-modal-foot {flex-wrap:wrap}
+    #rbPosRoot #rbCheckoutModal:not([data-tish-mini]) .rb-modal-foot .rb-modal-total {flex:1 1 auto}
+    #rbPosRoot #rbCheckoutModal:not([data-tish-mini]) .rb-modal-foot [data-close-checkout] {flex:0 0 110px}
+    #rbPosRoot #rbCheckoutModal:not([data-tish-mini]) .rb-modal-foot #rbCheckoutContinueBtn {flex:1 0 100%;order:3}
+    #rbPosRoot .rb-customer-field-head label {flex:0 0 auto;white-space:nowrap}
+    #rbPosRoot .rb-customer-field-head .rb-quick-customer-button {flex:0 0 auto;width:auto;min-width:0}
+    #tpkDialog .tpk-tools select {padding-block:0!important;line-height:1.5!important;text-overflow:ellipsis}
+}
+/* Night mode: the light surfaces fixed for the day left white words on white. */
+#rbPosRoot.tish-pos-dark {--rb-surface:#1c2025}
+#rbPosRoot.tish-pos-dark :is(.rb-products-panel, .rb-order-panel, .rb-modal-head, .rb-modal-foot) {background:var(--rb-white)!important}
+#rbPosRoot.tish-pos-dark .rb-products-panel :is(.rb-search, .rb-control) {background:var(--rb-soft-2)!important}
+#rbPosRoot.tish-pos-dark :is(.rb-modal-close, .rb-availability-filters button:not([aria-pressed="true"], .active, .is-active)) {background:var(--rb-soft);color:var(--rb-text)}
+#rbPosRoot.tish-pos-dark .rb-modal-foot .rb-btn-light {background:var(--rb-soft)}
+#rbPosRoot.tish-pos-dark .rb-modal-total span {color:var(--rb-muted)}
+#rbPosRoot.tish-pos-dark .rb-pc391-card[aria-pressed="false"] svg {color:#ff8ba5}
+#rbPosRoot.tish-pos-dark .rb-order-actions #rbCancelCartBtn {background:#3b2025!important;color:#fda4af!important}
+#rbPosRoot.tish-pos-dark #rbProductGrid .rb-product-card[data-product-id][data-product-id] {background:var(--rb-soft)!important;border-color:var(--rb-border)!important}
+#rbPosRoot.tish-pos-dark #rbProductGrid .rb-product-card[data-product-id][data-product-id][data-product-id]:is(.tish-v12-new, .tish-v12-saved, .tish-v12-account-card, :has(.rb-product-qty-badge:not([hidden]))) {background:#15382a!important;border-color:#2f9e5b!important}
+#rbPosRoot.tish-pos-dark #rbProductGrid .rb-product-card.tish-v12-account-card.tish-v12-account-card.tish-v12-account-card .rb-product-info {background:transparent!important}
+#rbPosRoot.tish-pos-dark #tishPosTableStripV1:not([hidden]) {background:var(--rb-white)!important;border-color:var(--rb-border)!important;color:var(--rb-text)}
+#rbPosRoot.tish-pos-dark .tish-checkout-shortcuts > button.is-filled {border-color:#2f9e5b;background:#15382a;color:#bbf0cf}
+#rbPosRoot.tish-pos-dark .rb-pos-brand-logo {background:#fff;border-radius:8px}
 </style>
 
 
