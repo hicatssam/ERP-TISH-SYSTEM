@@ -12,7 +12,7 @@
         <header class="t4032-head">
             <div>
                 <strong id="t4032Title">إدارة طاولات المطعم</strong>
-                <small>TISH — إدارة الصالة والحسابات</small>
+                <small data-updated>بانتظار تحديث البيانات</small>
             </div>
 
             <div class="t4032-tools">
@@ -22,6 +22,7 @@
         </header>
 
         <div class="t4032-body">
+          <section class="t4032-hall" aria-label="طاولات الصالة">
 
             <div class="t4032-shortcuts">
                 @if($tishCanCreate && $tishPosActor->can('restaurant_tables.view') && $tishPosActor->can('restaurant_tables.open_session'))
@@ -33,35 +34,28 @@
                 @endif
             </div>
 
-            <div class="t4032-summary">
-                <div><b data-count="total">—</b><small>إجمالي الطاولات</small></div>
-                <div><b data-count="free">—</b><small>متاحة</small></div>
-                <div><b data-count="busy">—</b><small>جلسة مفتوحة</small></div>
+            <div class="t4032-summary" role="group" aria-label="عرض الطاولات">
+                <button type="button" data-filter="total" aria-pressed="true">الكل <b data-count="total">—</b></button>
+                <button type="button" data-filter="free" aria-pressed="false">متاحة <b data-count="free">—</b></button>
+                <button type="button" data-filter="busy" aria-pressed="false">مشغولة <b data-count="busy">—</b></button>
             </div>
-
+            <input type="search" data-table-search aria-label="بحث في الطاولات والطلبات والفواتير"
+                placeholder="ابحث عن طاولة أو رقم طلب أو فاتورة" autocomplete="off">
             <div class="t4032-grid" data-grid></div>
-
-            <div class="t4032-detail" data-detail>
-                اختر طاولة لعرض حسابها وطلباتها.
-            </div>
-
-            <p class="t4032-feedback" data-feedback role="status"></p>
-
+          </section>
+          <section class="t4032-detail" data-detail aria-label="حساب الطاولة" hidden></section>
         </div>
 
+        <p class="t4032-feedback" data-feedback role="status"></p>
         <footer class="t4032-foot">
-            <small data-updated>بانتظار تحديث البيانات</small>
-<label style="font-size:11px">
-الورق
-<select data-bill-width style="padding:3px;border:1px solid #ddd;border-radius:5px">
-<option value="80">80mm</option>
-<option value="58">58mm</option>
-</select>
-</label>
-
-            <button type="button" data-close>
-                العودة لاختيار الطاولة
-            </button>
+            <button type="button" data-list hidden>كل الطاولات</button>
+            <label>ورق الطباعة
+                <select data-bill-width>
+                    <option value="80">80 مم</option>
+                    <option value="58">58 مم</option>
+                </select>
+            </label>
+            <button type="button" data-close data-return>العودة للكاشير</button>
         </footer>
 
     </dialog>
@@ -70,233 +64,105 @@
 
 <style>
 #tishTableCenter4032 {
-    width:min(940px,95vw);
-    max-width:95vw;
-    max-height:91dvh;
-    margin:auto;
-    padding:0;
-    overflow:hidden;
-    border:1px solid #ead8df;
-    border-radius:17px;
-    background:#fff;
-    color:#37252c;
-    box-shadow:0 25px 90px #32131d55;
-    font-family:inherit;
+    --wine:#98143c; --line:#e8dce1;
+    width:min(1100px,96vw);max-width:96vw;max-height:94dvh;
+    margin:auto;padding:0;overflow:hidden;
+    border:1px solid var(--line);border-radius:16px;
+    background:white;color:#37252c;box-shadow:0 25px 90px #32131d55;
+    font-family:inherit;font-size:14px;line-height:1.5;
 }
-#tishTableCenter4032:not([open]){display:none}
+#tishTableCenter4032:not([open]),#tishTableCenter4032 [hidden],#rbTableOrderBtn[hidden]{display:none!important}
 #tishTableCenter4032[open]{display:flex;flex-direction:column}
 #tishTableCenter4032::backdrop{background:#2a101966;backdrop-filter:blur(3px)}
 #tishTableCenter4032 *{box-sizing:border-box}
-.t4032-head{
-    background:#98143c;color:white;
-    padding:14px 17px;display:flex;
-    align-items:center;justify-content:space-between;gap:10px
+#tishTableCenter4032 :focus-visible{outline:3px solid #217594;outline-offset:1px}
+.t4032-head,.t4032-foot,.t4032-title,.t4032-order-head,.t4034-item{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
 }
+.t4032-head{background:#98143c;color:white;padding:10px 16px}
 .t4032-head strong{font-size:18px}
-.t4032-head small{display:block;margin-top:4px;color:#ffe5ed}
-.t4032-tools{display:flex;gap:6px}
-#tishTableCenter4032 button,
-#tishTableCenter4032 a.t4032-action{
-    font:inherit;font-weight:750;cursor:pointer;
-    border:1px solid #e3d0d7;border-radius:8px;
-    background:#fff;color:#98143c;
-    padding:9px 12px;text-decoration:none;text-align:center
+.t4032-head small{display:block;color:#ffe2ec}
+.t4032-tools,.t4032-shortcuts,.t4032-summary,.t4032-actions{display:flex;gap:6px}
+#tishTableCenter4032 button,#tishTableCenter4032 a.t4032-action,
+#tishTableCenter4032 select,#tishTableCenter4032 textarea,#tishTableCenter4032 [data-table-search]{
+    font:inherit;border:1px solid #dfcdd4;border-radius:8px;
+    background:#fff;color:#37252c;padding:7px 10px;min-height:38px
 }
-#tishTableCenter4032 .t4032-head button{
-    color:white;background:#ffffff15;border-color:#ffffff44
+#tishTableCenter4032 button,#tishTableCenter4032 a.t4032-action{
+    font-weight:700;cursor:pointer;color:var(--wine);text-decoration:none;text-align:center
 }
-#tishTableCenter4032 button:disabled{opacity:.45;cursor:not-allowed}
-.t4032-body{min-height:0;overflow:auto;padding:12px 16px}
-.t4032-shortcuts{display:flex;gap:8px}
-#tishTableCenter4032 .t4032-shortcuts button{
-    flex:1;margin-bottom:8px;background:#fcf3f6;font-size:14px;padding:9px 6px
+#tishTableCenter4032 .t4032-head button{color:white;background:#ffffff15;border-color:#ffffff66}
+#tishTableCenter4032 button:disabled{opacity:.55;cursor:not-allowed}
+#tishTableCenter4032 button:hover:not(:disabled),#tishTableCenter4032 .t4032-action:hover{box-shadow:inset 0 0 0 1px currentColor}
+.t4032-body{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden}
+.t4032-body.has-table{grid-template-columns:minmax(320px,36%) minmax(0,1fr);height:min(665px,74dvh)}
+.t4032-hall,.t4032-detail{overflow:auto;min-width:0;min-height:0;padding:14px;overscroll-behavior:contain}
+.t4032-hall{background:#fcfafb}
+.t4032-shortcuts button,.t4032-summary button{flex:1;min-width:0}
+#tishTableCenter4032 .t4032-shortcuts button{margin-bottom:10px;background:#fff4f7;font-size:13px}
+#tishTableCenter4032 .t4032-summary button{color:#69545d;font-size:13px;padding:5px}
+.t4032-summary b{padding-inline:4px;font-size:15px}
+#tishTableCenter4032 .primary,#tishTableCenter4032 .t4032-summary button[aria-pressed=true]{
+    background:var(--wine);color:white;border-color:var(--wine)
 }
-#tishTableCenter4032 .t4032-shortcuts button:hover{background:#98143c;color:white}
-.t4032-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.t4032-summary>div{border:1px solid #e9dfe3;border-radius:9px;padding:7px;text-align:center}
-.t4032-summary b{display:block;font-size:21px}
-.t4032-summary small{font-size:11px;color:#77656c}
-.t4032-summary [data-count="free"]{color:#267848}
-.t4032-summary [data-count="busy"]{color:#9a661c}
+#tishTableCenter4032 [data-table-search]{width:100%;margin:10px 0}
 .t4032-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.has-table .t4032-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.t4032-grid p{grid-column:1/-1;text-align:center}
 #tishTableCenter4032 .t4032-card{
-    display:grid;gap:3px;justify-items:center;
-    padding:9px 5px;min-height:112px;
-    background:#edf8f1;border:1px solid #bbd9c5;color:#286647
+    display:grid;align-content:center;justify-items:center;min-height:94px;
+    gap:2px;padding:8px 4px;overflow-wrap:anywhere;background:#edf8f1;border-color:#bbd9c5;color:#22603e
 }
-#tishTableCenter4032 .t4032-card.due{
-    background:#fff4df;border-color:#ead2a1;color:#996020
-}
-#tishTableCenter4032 .t4032-card.settled{
-    background:#edf0ff;border-color:#c6cce9;color:#47598c
-}
-#tishTableCenter4032 .t4032-card.review{
-    background:#fff0ed;border-color:#e5b6ad;color:#a54038
-}
-#tishTableCenter4032 .t4032-card.selected{
-    outline:2px solid #98143c;outline-offset:-2px
-}
-.t4032-number{
-    position:relative;border:1px solid currentColor;
-    border-radius:8px;padding:3px 18px;
-    min-width:56px;font-size:20px;font-weight:900
-}
-.t4032-card small{font-size:10px;font-weight:650}
-.t4032-card strong{font-size:12px}
-.t4032-card .money{font-size:13px;font-weight:850}
-.t4032-detail{margin-top:12px;border:1px solid #e8dde1;padding:12px;border-radius:12px;background:#fff}
-.t4032-detail h3{margin:0 0 7px;font-size:17px}
-.t4032-balances{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:9px 0}
-.t4032-balances>div{background:#f8f3f5;border-radius:7px;padding:8px;text-align:center}
-.t4032-balances small{display:block;color:#77656c;font-size:11px}
-.t4032-balances b{font-size:15px}
-.t4032-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
-#tishTableCenter4032 .primary{background:#98143c;color:white;border-color:#98143c}
-.t4032-order{border-top:1px solid #eee3e7;padding:9px 0}
-.t4032-order-head{display:flex;justify-content:space-between;gap:8px;font-size:12px}
-.t4032-order .t4032-actions button,
-.t4032-order .t4032-actions a{font-size:11px;padding:7px 9px}
-.t4032-feedback{margin:8px 0 0;color:#98143c;font-size:12px}
-.t4032-foot{border-top:1px solid #ebdfe3;padding:9px 15px;display:flex;justify-content:space-between;align-items:center;gap:9px}
-.t4032-foot small{color:#77656c;font-size:11px}
-.t4032-transfer{display:grid;gap:7px;padding:10px;background:#f8f3f5;border-radius:8px}
-.t4032-transfer select,.t4032-transfer textarea{
-    width:100%;padding:9px;border:1px solid #dbcbd1;border-radius:7px;font:inherit
-}
+#tishTableCenter4032 .t4032-card.due{background:#fff4df;border-color:#ead2a1;color:#895313}
+#tishTableCenter4032 .t4032-card.settled{background:#edf0ff;border-color:#c6cce9;color:#47598c}
+#tishTableCenter4032 .t4032-card.review{background:#fff0ed;border-color:#e5b6ad;color:#943a30}
+#tishTableCenter4032 .t4032-card.selected{box-shadow:inset 0 0 0 2px var(--wine);border-color:var(--wine)}
+.t4032-card strong{font-size:16px}
+.t4032-card small,.t4032-card .money{font-size:12px}
+.t4032-detail{border-inline-start:1px solid var(--line);overflow-wrap:anywhere}
+.t4032-title h3{font-size:18px;margin:0}
+.t4032-detail small,.t4032-foot label{color:#715e66;font-size:12px}
+.t4032-balances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.t4032-balances>div{background:#f8f4f5;border-radius:9px;padding:8px 10px}
+.t4032-balances>div:nth-child(3){background:#fff0f4;color:var(--wine)}
+.t4032-balances b{font-size:18px;display:block}
+.t4032-detail b,.t4032-card .money,.t4032-order-head span{font-variant-numeric:tabular-nums}
+.t4032-actions{flex-wrap:wrap;margin:8px 0;font-size:13px;align-items:center}
+.t4032-order{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px}
+.t4032-order-meta{display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:4px}
+.t4034-items{border-top:1px solid var(--line);margin-top:8px}
+.t4034-items summary{color:#653648;font-weight:700;cursor:pointer;padding:9px 2px 4px}
+.t4034-item{padding:7px 6px;flex-wrap:nowrap;font-size:13px}
+.t4034-item:nth-child(even){background:#faf7f8}
+.t4034-item a{color:#851238;text-underline-offset:3px;text-decoration-color:#d4a8b6}
+.t4034-item b{white-space:nowrap}
+.t4032-feedback{margin:0;padding:6px 14px;color:var(--wine);background:#fff6f8;font-size:13px}
+.t4032-feedback:empty{display:none}
+.t4032-foot{border-top:1px solid var(--line);padding:8px 14px;font-size:13px}
+.t4032-transfer{display:grid;gap:8px;padding:10px;background:#f8f3f5;border-radius:8px}
+.t4032-transfer select,.t4032-transfer textarea{width:100%;min-width:0}
 .t4032-launch{
-    background:#98143c!important;color:#fff!important;
-    border:0;border-radius:8px;padding:8px 12px;
+    background:#98143c!important;color:#fff!important;border:0;border-radius:8px;padding:8px 12px;
     font:inherit;font-size:12px;font-weight:800;cursor:pointer
 }
-@media(max-width:580px){
-    #tishTableCenter4032{max-width:98vw;width:98vw;max-height:95dvh}
-    .t4032-body{padding:9px}
-    .t4032-grid{gap:5px}
-    #tishTableCenter4032 .t4032-card{padding:6px 2px;min-height:100px}
-    .t4032-number{min-width:40px;padding:2px 9px}
-    .t4032-card small{font-size:9px}
-    .t4032-card .money{font-size:11px}
-    .t4032-foot{padding:8px}
+@media(max-width:800px){
+    .t4032-body.has-table{grid-template-columns:minmax(0,1fr)}
+    .t4032-body.has-table .t4032-hall{display:none}
+    .t4032-detail{border:0}
+    .t4032-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media print{
-    #tishTableCenter4032,.t4032-launch{display:none!important}
+@media(max-width:540px){
+    .t4032-head,.t4032-foot,.t4032-hall,.t4032-detail{padding:8px}
+    .t4032-head strong{font-size:15px}
+    .t4032-head small{font-size:10px}
+    .t4032-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .t4032-balances>div{padding:6px}
+    .t4032-balances b{font-size:14px}
+    .t4032-foot{gap:4px;font-size:12px}
+    #tishTableCenter4032 .t4032-foot button,#tishTableCenter4032 select{padding:6px}
+    .t4032-actions>*{flex:1 1 42%}
 }
-
-
-/* TISH-COMPACT-TABLES-V40.3.3 */
-
-#tishTableCenter4032 {
-    width:min(960px,96vw);
-    max-width:96vw;
-    max-height:94dvh;
-}
-
-#tishTableCenter4032 .t4032-head {
-    padding:10px 14px;
-}
-
-#tishTableCenter4032 .t4032-body {
-    padding:9px 12px;
-}
-
-#tishTableCenter4032 .t4032-summary {
-    margin-bottom:8px;
-}
-
-#tishTableCenter4032 .t4032-summary>div {
-    padding:5px;
-}
-
-#tishTableCenter4032 .t4032-summary b {
-    font-size:18px;
-}
-
-#tishTableCenter4032 .t4032-card {
-    min-height:88px;
-    padding:5px 3px;
-    gap:2px;
-}
-
-#tishTableCenter4032 .t4032-number {
-    font-size:18px;
-    padding:2px 15px;
-}
-
-#tishTableCenter4032 .t4032-detail {
-    margin-top:8px;
-    padding:9px;
-}
-
-#tishTableCenter4032 .t4032-foot {
-    padding:7px 12px;
-}
-
-#tishTableCenter4032 .t4032-order {
-    padding:6px 0;
-}
-
-#tishTableCenter4032 .t4032-balances {
-    margin:6px 0;
-}
-
-#tishTableCenter4032 .t4032-actions {
-    margin:5px 0;
-}
-
-
-
-
-/* TISH-COMPACT-DETAILS-V40.3.4 */
-
-#tishTableCenter4032 .t4034-items {
-    border:1px solid #eadce2;
-    background:#faf7f8;
-    border-radius:8px;
-    margin:6px 0;
-    padding:5px 9px;
-}
-
-#tishTableCenter4032 .t4034-item {
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:10px;
-    padding:5px 0;
-    border-bottom:1px solid #efe5e9;
-    font-size:12px;
-}
-
-#tishTableCenter4032 .t4034-item:last-child {
-    border-bottom:0;
-}
-
-#tishTableCenter4032 .t4034-item b {
-    white-space:nowrap;
-    font-variant-numeric:tabular-nums;
-}
-
-#tishTableCenter4032 .t4032-order-head {
-    font-size:13px;
-}
-
-#tishTableCenter4032 .t4032-order {
-    padding:8px 0;
-}
-
-#tishTableCenter4032 .t4032-balances b {
-    font-size:18px;
-}
-
-#tishTableCenter4032 .t4032-actions {
-    gap:6px;
-}
-
-
-
-/* TISH-HIDE-TABLE-SHORTCUT-V4037 */
-#rbTableOrderBtn[hidden] {
-    display:none!important;
-}
+@media print{#tishTableCenter4032,.t4032-launch{display:none!important}}
 </style>
 
-<script defer src="{{ asset('assets/js/tish-table-center-v4032.js') }}?v=5103"></script>
+<script defer src="{{ asset('assets/js/tish-table-center-v4032.js') }}?v=5104"></script>

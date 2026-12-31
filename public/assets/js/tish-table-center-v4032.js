@@ -17,6 +17,12 @@
         const feedback = modal.querySelector('[data-feedback]');
         const transferPicker = modal.querySelector('[data-transfer-order-picker]');
 
+        const body = modal.querySelector('.t4032-body');
+        const search = modal.querySelector('[data-table-search]');
+        const filters = modal.querySelectorAll('[data-filter]');
+        const listButton = modal.querySelector('[data-list]');
+        let filter = 'total';
+
         const locationId = Number(modal.dataset.location);
         const csrf = modal.dataset.csrf;
 
@@ -25,13 +31,11 @@
         let busy = false;
         let refreshing = false;
         let lastSignature = '';
-        let opener = null;
-        let fromPicker = false;
+        let lastDetailSignature = '';
         let stale = true;
 
         // TISH-FAST-TABLE-CENTER-V40.3.3
 
-        let lastFetchedAt = null;
         let printFrame = null;
 
         // TISH-PRINT-V40.3.4
@@ -183,31 +187,68 @@
             });
         }
 
+        function normalize(value) {
+            return String(value ?? '').toLowerCase().trim()
+                .replace(/[٠-٩]/g, digit=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+        }
+
+        function matchesTable(table, filter, query) {
+            if (filter==='free' && table.occupied || filter==='busy' && !table.occupied) return false;
+            if (!query) return true;
+            return [table.name, table.number, table.group_name].some(v=>normalize(v).includes(query))
+                || table.orders.some(o=>[o.number,o.invoice_number].some(v=>normalize(v).includes(query)));
+        }
+
+        function resetSearch() {
+            filter = 'total';
+            search.value = '';
+        }
+
+        // Do not route cashier keyboard shortcuts behind the open hall.
+        modal.addEventListener('keydown',event=>event.stopPropagation());
+        search.addEventListener('input',renderGrid);
+        filters.forEach(node=>node.addEventListener('click',()=>{
+            filter = node.dataset.filter;
+            renderGrid();
+        }));
+        listButton.addEventListener('click',()=>{
+            if (busy) return;
+            selected = null;
+            detailSnapshot = null;
+            resetSearch();
+            renderGrid();
+            renderDetail();
+            search.focus();
+        });
+
         function renderGrid() {
-
+            const focused = grid.contains(document.activeElement)
+                ? document.activeElement.dataset.hallId : null;
             grid.replaceChildren();
-
             const occupied = tables.filter(t=>t.occupied).length;
-
             modal.querySelector('[data-count="total"]').textContent = tables.length;
             modal.querySelector('[data-count="free"]').textContent = tables.length-occupied;
             modal.querySelector('[data-count="busy"]').textContent = occupied;
+            filters.forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.filter===filter)));
 
-            tables.forEach(table=>{
+            const query = normalize(search.value);
+            const visible = tables.filter(t=>matchesTable(t,filter,query));
+            if (!visible.length) grid.append(element('p',tables.length
+                ? 'لا توجد نتائج. جرّب رقمًا آخر أو اختر الكل.' : 'لا توجد طاولات في الفرع.'));
 
+            visible.forEach(table=>{
                 const card = button('',()=>{
-                    if (selected !== table.id) {
-                        detailSnapshot = null;
-                    }
-
+                    if (busy) return;
+                    if (selected !== table.id) detailSnapshot = null;
                     selected = table.id;
+                    lastDetailSignature = JSON.stringify(table);
                     renderGrid();
                     renderDetail();
-                    // TISH-AUTO-TABLE-ITEMS-V3
-                    if (table.occupied && table.account_url) {
-                        readItemDetails(table);
-                    }
+                    detail.scrollTop = 0;
+                    if (table.occupied && table.account_url) readItemDetails(table);
                 },'t4032-card');
+                card.dataset.hallId = String(table.id);
+                card.setAttribute('aria-pressed',String(table.id===selected));
 
                 if (table.occupied) {
                     card.classList.add(
@@ -221,27 +262,17 @@
 
                 card.classList.toggle('selected',table.id===selected);
 
+                const label = !table.number || normalize(table.name).match(/[0-9]+/g)?.includes(String(table.number))
+                    ? table.name : table.name+' · '+table.number;
                 card.append(
-                    element('span',String(table.number),'t4032-number'),
-                    element('strong',table.name),
-                    element('small',state(table)),
-                    element(
-                        'span',
-                        table.occupied
-                            ? money(table.total_cents)
-                            : table.capacity+' مقاعد',
-                        'money'
-                    )
+                    element('strong',label),
+                    element('small',state(table)+(table.group_name ? ' · مجموعة' : '')),
+                    element('span',table.occupied
+                        ? (table.due_cents>0 ? 'متبقي '+money(table.due_cents) : 'الإجمالي '+money(table.total_cents))
+                        : table.capacity+' مقاعد','money')
                 );
-
-                if (table.occupied) {
-                    card.append(element(
-                        'small',
-                        'المتبقي: '+money(table.due_cents)
-                    ));
-                }
-
                 grid.append(card);
+                if (card.dataset.hallId===focused) card.focus({preventScroll:true});
             });
         }
 
@@ -291,11 +322,16 @@
             }
             selected = current.id;
             detailSnapshot = null;
+            resetSearch();
             renderGrid();
             renderDetail(order.id);
         });
 
         function transferForm(table,order,container) {
+            if (busy || stale) {
+                say('انتظر تحديث بيانات الطاولة قبل النقل.');
+                return;
+            }
 
             const old = container.querySelector('.t4032-transfer');
 
@@ -417,7 +453,7 @@
                 }
             });
 
-            container.append(form);
+            container.querySelector('.t4032-actions').after(form);
             destination.focus();
         }
 
@@ -884,42 +920,28 @@
 
             const table = tables.find(t=>t.id===selected);
 
+            const expanded = new Map(Array.from(detail.querySelectorAll('details[data-lines]'),
+                node=>[node.dataset.lines,node.open]));
             detail.replaceChildren();
+            body.classList.toggle('has-table',Boolean(table));
+            detail.hidden = listButton.hidden = !table;
+            if (!table) return;
 
-            if (!table) {
-                detail.append(element(
-                    'p','اختر طاولة لعرض حسابها وطلباتها.'
-                ));
-                return;
-            }
+            const title = element('div',undefined,'t4032-title');
+            title.append(element('h3',table.name+' · '+state(table)));
+            if (table.occupied) title.append(element('small',
+                'الضيوف '+table.guests+' · الطلبات المفتوحة '+table.open_orders));
+            detail.append(title);
+            if (table.group_name) detail.append(element('small',table.group_name));
 
-            detail.append(
-                element('h3',table.name+' — '+state(table))
-            );
-
-            if (table.group_name) {
-                detail.append(element(
-                    'small','مجموعة: '+table.group_name
-                ));
-            }
-
+            const start = button(table.occupied ? '+ طلب مستقل' : '+ بدء طلب',()=>{
+                returnToPicker(table);
+            },table.occupied ? '' : 'primary');
+            start.disabled = stale || busy;
             if (!table.occupied) {
-
-                detail.append(
-                    element('p','الطاولة جاهزة لاستقبال طلب جديد.'),
-                    button('+ تسجيل طلب جديد على الطاولة',()=>{
-                        returnToPicker(table);
-                    },'primary')
-                );
-
+                detail.append(element('p','الطاولة جاهزة لاستقبال طلب جديد.'),start);
                 return;
             }
-
-            detail.append(element(
-                'small',
-                'عدد الضيوف: '+table.guests+
-                ' | الطلبات المفتوحة: '+table.open_orders
-            ));
 
             const balances = element('div',undefined,'t4032-balances');
 
@@ -947,36 +969,14 @@
 
             const actions = element('div',undefined,'t4032-actions');
 
-            actions.append(
-                button('+ تسجيل طلب إضافي مستقل',()=>{
-                    returnToPicker(table);
-                },'primary')
-            );
-
-
+            actions.append(start);
+            const snapshot = detailSnapshot?.table;
+            const hasDetails = snapshot?.id===table.id && snapshot.session_id===table.session_id;
             if (table.account_url) {
-
-                const print = button(
-                    'طباعة كشف الحساب',
-                    ()=>printFreshAccount(table)
-                );
-
+                const print = button('طباعة الكشف',()=>printFreshAccount(table));
                 print.disabled = busy;
-
                 actions.append(print);
-
-
-                const details = button(
-                    'تفاصيل الأصناف',
-                    ()=>readItemDetails(table)
-                );
-
-                details.disabled = busy;
-
-                actions.append(details);
-
             }
-
 
             if (table.close_url) {
 
@@ -990,12 +990,12 @@
 
             } else {
 
-                actions.append(element(
-                    'small',
-                    'الإخلاء متاح بعد إكمال الطلبات وتسوية الحساب وبالصلاحية المطلوبة.'
-                ));
+                const hint = element('small', 'الإخلاء بعد إكمال الطلبات وتسوية الحساب وبالصلاحية المطلوبة.');
+                actions.append(hint);
             }
-
+            if (table.account_url && !hasDetails && !busy && !stale) {
+                actions.append(button('عرض الأصناف',()=>readItemDetails(table)));
+            }
             detail.append(actions);
 
             if (isReview(table)) {
@@ -1017,115 +1017,37 @@
                     cancelled:'ملغى'
                 };
 
-                heading.append(
-                    element('strong',order.number),
-                    element(
-                        'span',
-                        (statusLabels[order.status] || order.status)
-                        +' | '+money(order.total_cents)
-                    )
-                );
-
-                row.append(
-                    heading,
-                    element(
-                        'small',
-                        'المتبقي: '+money(order.due_cents)
-                    )
-                );
-
-                // TISH-TABLE-SETTLEMENT-V510568R2
-                if (
-                    table.settlement_enabled
-                    && Number(order.approved_credit_cents || 0) > 0
-                ) {
-                    row.append(element(
-                        'small',
-                        'آجل معتمد: '+money(order.approved_credit_cents)
-                    ));
-                }
-
+                const number = element('bdi',order.number);
+                number.dir = 'ltr';
+                const id = element('strong');
+                id.append(number);
+                const sameBalance = table.orders.length===1
+                    && order.total_cents===table.total_cents && order.due_cents===table.due_cents;
+                const status = statusLabels[order.status] || order.status;
+                heading.append(id,element('span',sameBalance ? status : status+' · '+money(order.total_cents)));
+                const meta = element('div',undefined,'t4032-order-meta');
                 if (order.invoice_number) {
-
-                    row.append(element(
-                        'small',
-                        'الفاتورة: '+order.invoice_number
-                    ));
+                    const invoice = element('small','فاتورة ');
+                    const code = element('bdi',order.invoice_number);
+                    code.dir = 'ltr';
+                    invoice.append(code);
+                    meta.append(invoice);
                 }
-
-
-                if (
-                    detailSnapshot
-                    && detailSnapshot.table.id===table.id
-                    && detailSnapshot.table.session_id===table.session_id
-                ) {
-
-                    const snapshotOrder =
-                        detailSnapshot.table.orders.find(
-                            o=>o.id===order.id
-                        );
-
-                    if (
-                        snapshotOrder
-                        && Number(snapshotOrder.total_cents)
-                            === Number(order.total_cents)
-                    ) {
-
-                        if (Array.isArray(snapshotOrder.items)) {
-
-                            const items=element(
-                                'div',undefined,'t4034-items'
-                            );
-
-                            for (const item of snapshotOrder.items) {
-
-                                const itemRow=element(
-                                    'div',undefined,'t4034-item'
-                                );
-
-                                itemRow.append(
-                                    element(
-                                        'span',
-                                        item.name+' × '+item.quantity
-                                    ),
-                                    element(
-                                        'b',
-                                        money(item.total_cents)
-                                    )
-                                );
-
-                                items.append(itemRow);
-                            }
-
-                            row.append(items);
-
-                        } else {
-
-                            row.append(element(
-                                'small',
-                                'تفاصيل الأصناف غير متاحة بالصلاحية الحالية.'
-                            ));
-                        }
-
-                    } else {
-
-                        row.append(element(
-                            'small',
-                            'تغير الطلب — اضغط تفاصيل الأصناف للتحديث.'
-                        ));
-                    }
+                if (!sameBalance) meta.append(element('small','المتبقي '+money(order.due_cents)));
+                const kitchen = {queued:'بانتظار التحضير',preparing:'قيد التحضير',ready:'جاهز',
+                    served:'تم التقديم',completed:'مكتمل',cancelled:'ملغى'};
+                const stages = (order.kitchen_statuses || []).map(key=>kitchen[key]).filter(Boolean);
+                if (stages.length) meta.append(element('small','المطبخ: '+stages.join('، ')));
+                if (table.settlement_enabled && Number(order.approved_credit_cents)>0) {
+                    meta.append(element('small','آجل معتمد '+money(order.approved_credit_cents)));
                 }
-
                 const controls = element('div',undefined,'t4032-actions');
+                row.append(heading,meta,controls);
 
                 // TISH-TABLE-SETTLEMENT-V510570
                 if (order.settlement_url && !stale) {
 
-                    const settlement = element(
-                        'a','تسجيل على حساب عميل'
-                    );
-
-                    settlement.href = order.settlement_url;
+                    const settlement = action('تسجيل على حساب عميل',order.settlement_url);
                     settlement.target = '_blank';
                     settlement.rel = 'noopener noreferrer';
 
@@ -1134,7 +1056,7 @@
 
                 if (order.details_url) {
                     controls.append(action(
-                        'إدارة الطلب والمدفوعات',
+                        'الطلب والمدفوعات',
                         order.details_url
                     ));
                 }
@@ -1154,6 +1076,7 @@
                     );
 
                     collect.type = 'button';
+                    collect.className = 'primary';
 
                     // Reuse the existing POS collection handler.
 
@@ -1161,17 +1084,40 @@
                     collect.dataset.location = String(locationId);
                     collect.disabled = stale;
 
-                    controls.append(collect);
+                    controls.prepend(collect);
                 }
 
                 if (transferPicker && order.transfer_url) {
-                    controls.append(button(
-                        'نقل الطلب',
-                        ()=>transferForm(table,order,row)
-                    ));
+                    const transfer = button('نقل الطلب',()=>transferForm(table,order,row));
+                    transfer.disabled = stale;
+                    controls.append(transfer);
                 }
 
-                row.append(controls);
+                if (hasDetails) {
+                    const saved = snapshot.orders.find(o=>o.id===order.id);
+                    if (!saved || Number(saved.total_cents)!==Number(order.total_cents)) {
+                        row.append(element('small','تغيّر الطلب. اضغط تحديث لعرض الأصناف.'));
+                    } else if (Array.isArray(saved.items)) {
+                        const items = element('details',undefined,'t4034-items');
+                        const key = table.session_id+'-'+order.id;
+                        items.dataset.lines = key;
+                        items.open = expanded.get(key) ?? table.orders.length===1;
+                        items.append(element('summary','الأصناف ('+saved.items.length+')'
+                            +(order.amend_url ? ' · اختر صنفًا لتعديله' : '')));
+                        for (const item of saved.items) {
+                            const line = element('div',undefined,'t4034-item');
+                            // Preserve order lines, even when two products share the same name.
+                            const canLink = order.amend_url && Number.isSafeInteger(item.order_item_id);
+                            const name = element(canLink?'a':'span',item.name+' × '+item.quantity);
+                            if (canLink) name.href = order.amend_url.split('#')[0]+'#tish-amend-'+item.order_item_id;
+                            line.append(name,element('b',money(item.total_cents)));
+                            items.append(line);
+                        }
+                        row.append(items);
+                    } else {
+                        row.append(element('small','تفاصيل الأصناف غير متاحة بالصلاحية الحالية.'));
+                    }
+                }
                 detail.append(row);
                 if (transferPicker && order.transfer_url && order.id===transferOrderId) {
                     transferForm(table,order,row);
@@ -1203,14 +1149,14 @@
                 }
 
                 tables = data.tables;
-                lastFetchedAt = data.generated_at;
+                const recovered = stale;
                 stale = false;
 
                 const signature = JSON.stringify(tables);
 
                 const editing = !!detail.querySelector('.t4032-transfer');
 
-                if (force || signature!==lastSignature) {
+                if (force || recovered || signature!==lastSignature) {
 
                     if (!tables.some(t=>t.id===selected)) {
                         selected = null;
@@ -1221,12 +1167,13 @@
                     // Never replace an open transfer form
                     // during automatic polling.
 
-                    if (!editing) {
+                    const activeTable = tables.find(t=>t.id===selected);
+                    const activeSignature = JSON.stringify(activeTable);
+                    // Changes to other tables shouldn't reset the order or refetch its lines.
+                    if (!editing) lastSignature = signature;
+                    if (!editing && (force || recovered || activeSignature!==lastDetailSignature)) {
+                        lastDetailSignature = activeSignature;
                         renderDetail();
-                        lastSignature = signature;
-                        const activeTable = tables.find(
-                            t => t.id === selected
-                        );
 
                         if (
                             modal.open &&
@@ -1262,8 +1209,7 @@
 
         function open(source,insidePicker=false) {
 
-            opener = source;
-            fromPicker = insidePicker;
+            lastDetailSignature = '';
             detailSnapshot = null;
             lastSignature = '';
             stale = true;
@@ -1271,7 +1217,10 @@
             if (!modal.open) modal.showModal();
 
             say('');
-            modal.querySelector('.t4032-body').scrollTop = 0;
+            resetSearch();
+            modal.querySelector('[data-return]').textContent = insidePicker ? 'العودة لاختيار الطاولة' : 'العودة للكاشير';
+            detail.scrollTop = 0;
+            modal.querySelector('.t4032-hall').scrollTop = 0;
 
             if (tables.length) {
 
@@ -1285,8 +1234,8 @@
 
                 grid.replaceChildren();
 
-                detail.textContent =
-                    'جاري تحميل بيانات الصالة...';
+                renderDetail();
+                grid.append(element('p','جاري تحميل بيانات الصالة...'));
             }
 
             load(true);
@@ -1341,10 +1290,6 @@
             selected = Number(match[1]);
 
             open(source,false);
-
-            if (tables.some(t=>t.id===selected)) {
-                renderDetail();
-            }
 
             return true;
         };
@@ -1404,7 +1349,7 @@
 
             const launch = button(
                 'إدارة الصالة',
-                ()=>open(launch,false),
+                ()=>{ selected=null; open(launch,false); },
                 't4032-launch'
             );
 
@@ -1453,7 +1398,7 @@
 
             const launch = button(
                 'إدارة الحسابات والطاولات',
-                ()=>open(launch,true),
+                ()=>{ selected=null; open(launch,true); },
                 't4032-launch'
             );
 

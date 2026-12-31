@@ -76,7 +76,7 @@ test('transfer lists only allowed orders and rechecks the session after the choi
             assert.match(choices[0], /A02/);
             return 0;
         }},
-        say() {}, money: String, renderGrid() {}, renderDetail(id) { opened.push(id); },
+        say() {}, money: String, resetSearch() {}, renderGrid() {}, renderDetail(id) { opened.push(id); },
     };
     vm.runInNewContext(section(center, 'function currentSession(', 'function isReview(')
         + section(center, 'transferPicker?.addEventListener(', 'function transferForm('), context);
@@ -94,4 +94,64 @@ test('transfer lists only allowed orders and rechecks the session after the choi
     };
     await pick();
     assert.deepEqual(opened, [2]);
+});
+
+test('hall search combines occupancy with Arabic digits, invoice, order and group names', () => {
+    const ctx = {};
+    vm.runInNewContext(section(center, 'function normalize(', 'function resetSearch('), ctx);
+    const table = {occupied:true, name:'طاولة 2', group_name:'الحديقة', number:2,
+        orders:[{number:'ORD-00549', invoice_number:'INV-00529'}]};
+    for (const term of [' ٢ ', 'ord-٠٠٥٤٩', '٥٢٩', 'الحديقة']) {
+        assert.ok(ctx.matchesTable(table, 'busy', ctx.normalize(term)));
+        assert.ok(!ctx.matchesTable(table, 'free', ctx.normalize(term)));
+    }
+    assert.ok(!ctx.matchesTable(table, 'total', '903'));
+    assert.ok(ctx.matchesTable({occupied:false, orders:[]}, 'free', ''));
+});
+
+test('polling another table preserves the open order and a transfer draft', async () => {
+    let reads = 0;
+    let editing = false;
+    const rows = [{id:1, occupied:true, account_url:'/account', orders:[]}, {id:2,occupied:false}];
+    const ctx = {
+        refreshing:false,busy:false,stale:true,locationId:1,selected:1,tables:[],
+        lastSignature:'',lastDetailSignature:'', modal:{open:true,querySelector:()=>({})},
+        detail:{querySelector:()=>editing}, freshFeed:async()=>({location_id:1,tables:structuredClone(rows)}),
+        readItemDetails:async()=>{ reads++; },renderDetail(){},renderGrid(){},
+        say(message){assert.fail(message);},
+    };
+    vm.runInNewContext(section(center, 'async function load(force=', 'function open(source,'), ctx);
+    await ctx.load(true);
+    rows[1].occupied = true;
+    await ctx.load();
+    assert.equal(reads,1);
+    editing = true;
+    rows[0].orders.push({id:42});
+    await ctx.load(true);
+    assert.equal(reads,1);
+    editing = false;
+    await ctx.load();
+    assert.equal(reads,2);
+    await ctx.load(true);
+    assert.equal(reads,3);
+});
+
+test('item links distinguish duplicate names and respect validation and permissions', () => {
+    const correction = read('resources/views/restaurant/order-correction.blade.php');
+    const run = ({error=false, first='items', existing=false, id=12}={}) => {
+        const lines = [7,12].map(i=>({
+            id:'tish-amend-'+i,open:false,scrollIntoView(){},querySelector:()=>({focus(){}}),
+        }));
+        const amendment = {querySelectorAll:()=>lines,querySelector:()=>existing};
+        const document = {getElementById:()=>amendment,querySelector:()=>error};
+        vm.runInNewContext(section(correction, 'const amendment=document.getElementById(',
+            "const form=document.querySelector('#tish-guest-details form')"),
+            {first,document,location:{hash:'#tish-amend-'+id}});
+        return lines.map(line=>line.open);
+    };
+    assert.deepEqual(run(), [false,true]);
+    assert.deepEqual(run({error:true}), [false,false]);
+    assert.deepEqual(run({existing:true}), [false,false]);
+    assert.deepEqual(run({id:90}), [false,false]);
+    assert.deepEqual(run({first:'customer'}), [false,false]);
 });
