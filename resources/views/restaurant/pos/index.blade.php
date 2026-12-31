@@ -11795,7 +11795,7 @@ function openCheckout(action = 'bill_payment') {
             </details>
             <div class="rb-receipt-actions">
                 ${print(order.print_url, 'print', 'طباعة الفاتورة')}
-                ${order.print_url ? `<button type="button" data-invoice-share="${escapeHtml(order.print_url)}">${icon('share')}صورة / واتساب</button>` : ''}
+                ${order.print_url ? `<button type="button" data-invoice-share="${escapeHtml(order.print_url)}">${icon('share')}مشاركة الفاتورة</button>` : ''}
                 ${print(order.kitchen_print_url, 'kitchen', 'المطبخ')}
                 ${print(order.combined_print_url, 'both', 'الورقتين')}
                 ${order.open_url ? `<button type="button" class="is-main" data-unified-edit-url="${escapeHtml(order.open_url)}" data-unified-edit-order="${order.id}">${icon('open')}فتح وتحصيل</button>` : ''}

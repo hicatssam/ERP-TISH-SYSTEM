@@ -1,4 +1,4 @@
-{{-- A picture of the customer's invoice: copy it, or open the customer's WhatsApp chat to paste it there.
+{{-- Shares the customer's invoice: its picture is copied, and the customer's WhatsApp chat opens to paste it there.
      The picture is drawn here, in the browser, from the same page that is printed. --}}
 <style>
 .tish-share{position:fixed;inset-inline-end:16px;bottom:16px;z-index:2147483000;width:min(340px,calc(100vw - 32px));padding:14px;background:#fff;color:var(--rb-text,#231418);border:1px solid var(--rb-border,#e3d3d8);border-radius:14px;box-shadow:0 12px 34px rgba(40,10,20,.24)}
@@ -13,13 +13,16 @@
 .tish-share-actions button:disabled{opacity:.6;cursor:progress}
 .tish-share label{display:block;margin-bottom:10px;font-size:12px;font-weight:700}
 .tish-share input{width:100%;min-height:42px;margin-top:4px;padding:6px 10px;border:1px solid var(--rb-border,#cdb9bf);border-radius:9px;font:inherit;font-size:16px;text-align:left}
+.tish-share .tish-share-place{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-weight:400}
+.tish-share-place select{flex:1;min-width:0;min-height:36px;padding:4px 8px;border:1px solid var(--rb-border,#cdb9bf);border-radius:9px;background:#fff;color:inherit;font:inherit;font-size:12px}
+.tish-share [hidden]{display:none}
 .tish-share-note{margin:9px 0 0;font-size:12px;line-height:1.6}
 .tish-share-note:empty{display:none}
 .tish-share-note a{color:#137a43;font-weight:800}
 </style>
-<section class="tish-share" id="tishInvoiceShare" aria-label="صورة الفاتورة" hidden>
+<section class="tish-share" id="tishInvoiceShare" aria-label="مشاركة الفاتورة" hidden>
     <header>
-        <div><strong>صورة الفاتورة <bdi id="tishShareNumber"></bdi></strong><small id="tishShareCustomer"></small></div>
+        <div><strong>مشاركة الفاتورة <bdi id="tishShareNumber"></bdi></strong><small id="tishShareCustomer"></small></div>
         <button type="button" class="tish-share-close" id="tishShareClose" aria-label="إغلاق">×</button>
     </header>
     <label id="tishSharePhoneField">رقم واتساب الزبون
@@ -29,14 +32,24 @@
         <button type="button" id="tishShareCopy">نسخ الصورة</button>
         <button type="button" class="is-whatsapp" id="tishShareWhatsapp">واتساب الزبون</button>
     </div>
+    <label class="tish-share-place" id="tishSharePlaceField" hidden>المحادثة تفتح في
+        <select id="tishSharePlace" autocomplete="off">
+            <option value="web">واتساب ويب</option>
+            <option value="app">تطبيق واتساب على الجهاز</option>
+        </select>
+    </label>
     <p class="tish-share-note" id="tishShareNote" role="status"></p>
 </section>
 <script>
 (() => {
     'use strict';
     const $ = id => document.getElementById(id);
-    const box = $('tishInvoiceShare'), note = $('tishShareNote'), phone = $('tishSharePhone');
-    const memory = 'tish-invoice-share', KEEP = 60 * 1000;
+    const box = $('tishInvoiceShare'), note = $('tishShareNote'), phone = $('tishSharePhone'), place = $('tishSharePlace');
+    const memory = 'tish-invoice-share', placeMemory = 'tish-whatsapp-place', KEEP = 60 * 1000;
+    // A phone or tablet opens its own WhatsApp; a computer opens the one picked on the card.
+    const handheld = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const paste = handheld ? 'الصقها في المحادثة ثم أرسلها.' : 'الصقها في المحادثة (Ctrl+V) ثم أرسلها.';
     const files = new Map();
     let current = null, hideTimer = 0;
 
@@ -149,7 +162,15 @@
     function paint() {
         $('tishShareNumber').textContent = current.number || '';
         $('tishShareCustomer').textContent = current.customer || '';
-        if (document.activeElement !== phone) phone.value = current.phone || '';
+        // What the cashier is writing there stays.
+        if (document.activeElement !== phone || !phone.value) phone.value = current.phone || '';
+    }
+
+    const lock = busy => box.querySelectorAll('.tish-share-actions button').forEach(button => { button.disabled = busy; });
+
+    function closeAfter(time) {
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(close, time);
     }
 
     function close() {
@@ -168,22 +189,24 @@
         phone.value = '';
         paint();
         note.textContent = '';
+        lock(false);
         box.hidden = false;
         try { sessionStorage.setItem(memory, JSON.stringify({url, since})); } catch (_) {}
-        clearTimeout(hideTimer);
-        hideTimer = setTimeout(close, KEEP - (Date.now() - since));
+        closeAfter(KEEP - (Date.now() - since));
         // Ready before the cashier asks, but after the printer got its page.
         const job = current;
         setTimeout(() => { if (job === current) picture(job).catch(() => {}); }, 2500);
         return true;
     }
 
+    const digits = value => value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
+
     /** 0599… and 0569… become 970…; a number that already names its country stays. */
     function international(value) {
-        let digits = value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
-        if (digits.startsWith('00')) digits = digits.slice(2);
-        else if (/^0?5\d{8}$/.test(digits)) digits = '970' + digits.replace(/^0/, '');
-        return /^[1-9]\d{9,14}$/.test(digits) ? digits : '';
+        let number = digits(value);
+        if (number.startsWith('00')) number = number.slice(2);
+        else if (/^0?5\d{8}$/.test(number)) number = '970' + number.replace(/^0/, '');
+        return /^[1-9]\d{9,14}$/.test(number) ? number : '';
     }
 
     function save(blob, job) {
@@ -196,65 +219,98 @@
 
     /** True when the picture is on the clipboard, false when it was saved as a file instead. */
     async function copy(job) {
-        const ready = picture(job);
+        // A card closed or moved to another invoice meanwhile leaves nothing to paste in the next chat.
+        const ready = picture(job).then(blob => {
+            if (job !== current) throw new Error('the card moved on');
+            return blob;
+        });
         if (window.ClipboardItem && navigator.clipboard?.write) {
             try {
                 await navigator.clipboard.write([new ClipboardItem({'image/png': ready})]);
                 return true;
             } catch (_) { /* Not allowed here: the file below. */ }
         }
-        save(await ready, job);
+        const blob = await ready;
+        if (!job.saved) save(blob, job);
+        job.saved = true;
         return false;
     }
 
-    async function run(action) {
+    async function run(action, words) {
         const job = current;
-        if (!job) return;
-        const buttons = box.querySelectorAll('.tish-share-actions button');
-        buttons.forEach(button => { button.disabled = true; });
-        note.textContent = 'نجهّز الصورة…';
-        try { note.replaceChildren(await action(job)); }
+        if (!job || job.busy) return;
+        job.busy = true;
+        lock(true);
+        note.textContent = words;
+        let result;
+        try { result = await action(job); }
         catch (error) {
             console.warn('Invoice picture:', error);
-            note.textContent = 'تعذر تجهيز صورة الفاتورة. تأكد من الاتصال وجرّب مرة ثانية.';
-        } finally {
-            buttons.forEach(button => { button.disabled = false; });
+            result = 'تعذر تجهيز صورة الفاتورة. تأكد من الاتصال وجرّب مرة ثانية.';
         }
+        job.busy = false;
+        // Another invoice may have taken the card meanwhile, with its own words and buttons.
+        if (job !== current) return;
+        note.replaceChildren(result);
+        lock(false);
     }
 
-    $('tishShareCopy').addEventListener('click', () => run(async job => await copy(job)
-        ? 'تم نسخ الصورة. الصقها في أي محادثة.' : 'المتصفح لا يسمح بالنسخ، فحفظنا الصورة في التنزيلات.'));
-
-    $('tishShareWhatsapp').addEventListener('click', () => {
+    /** Copies the picture, then goes straight into the chat of the number on the card. */
+    async function chat(job) {
+        const copied = await copy(job);
+        if (job !== current) return '';
+        // It came with the invoice, or the cashier wrote it meanwhile.
         const number = international(phone.value);
         if (!number) {
-            note.textContent = 'اكتب رقم جوال الزبون أولًا.';
             phone.focus();
-            return;
+            return 'اكتب رقم واتساب الزبون كاملًا، والمحادثة تفتح مباشرة.';
         }
-        run(async job => {
-            const copied = await copy(job);
-            const chat = 'https://wa.me/' + number;
-            const how = copied ? 'الصورة منسوخة: الصقها في المحادثة (Ctrl+V) ثم أرسلها.' : 'الصورة في التنزيلات: أرفقها في المحادثة.';
-            // Without "noopener" in the call a blocked window can be told apart from an opened one.
-            const opened = window.open(chat, 'tish-whatsapp');
-            if (opened) { try { opened.opener = null; } catch (_) {} return how; }
-            const link = document.createElement('a');
-            Object.assign(link, {href: chat, target: '_blank', rel: 'noopener', textContent: 'افتح المحادثة'});
-            const text = document.createElement('span');
-            text.append(how + ' ', link);
-            return text;
-        });
-    });
+        const how = copied ? 'الصورة منسوخة: ' + paste : 'الصورة في التنزيلات: أرفقها في المحادثة.';
+        phone.blur();
+        closeAfter(KEEP);
+        if (!handheld && place.value === 'app') {
+            // In a frame, so an order still open on this screen is not asked to leave the page.
+            const frame = document.createElement('iframe');
+            frame.hidden = true;
+            frame.src = 'whatsapp://send/?phone=' + number;
+            document.body.append(frame);
+            setTimeout(() => frame.remove(), KEEP);
+            return how + ' إذا لم يفتح التطبيق اختر «واتساب ويب».';
+        }
+        // On a computer wa.me stops at a page that asks where to continue; this address is the chat itself.
+        const address = (handheld ? 'https://wa.me/' : 'https://web.whatsapp.com/send/?phone=') + number;
+        // Without "noopener" in the call a blocked window can be told apart from an opened one.
+        const opened = window.open(address, 'tish-whatsapp');
+        if (opened) { try { opened.opener = null; } catch (_) {} return how; }
+        const link = document.createElement('a');
+        Object.assign(link, {href: address, target: '_blank', rel: 'noopener', textContent: 'افتح المحادثة'});
+        const text = document.createElement('span');
+        text.append(how + ' ', link);
+        return text;
+    }
+    const openChat = () => run(chat, 'نجهّز الصورة ونفتح المحادثة. ' + paste);
+
+    $('tishShareCopy').addEventListener('click', () => run(async job => await copy(job)
+        ? 'تم نسخ الصورة. الصقها في أي محادثة.' : 'المتصفح لا يسمح بالنسخ، فحفظنا الصورة في التنزيلات.', 'نجهّز الصورة…'));
+    $('tishShareWhatsapp').addEventListener('click', openChat);
 
     phone.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return;
         event.preventDefault();
-        $('tishShareWhatsapp').click();
+        openChat();
     });
+    // The last digit of a local number is enough: nothing else to press.
+    phone.addEventListener('input', () => {
+        if (/^(?:0|(?:00)?97[02])5\d{8}$/.test(digits(phone.value))) openChat();
+    });
+
+    $('tishSharePlaceField').hidden = handheld;
+    try { if (localStorage.getItem(placeMemory) === 'app') place.value = 'app'; } catch (_) {}
+    place.addEventListener('change', () => { try { localStorage.setItem(placeMemory, place.value); } catch (_) {} });
+
     $('tishShareClose').addEventListener('click', close);
     // In use: it stays until the cashier closes it or the next invoice comes out.
-    for (const type of ['pointerdown', 'focusin']) box.addEventListener(type, () => clearTimeout(hideTimer));
+    for (const type of ['pointerdown', 'focusin', 'input']) box.addEventListener(type, () => clearTimeout(hideTimer));
 
     // Called when an invoice goes to the printer. Printing never depends on it.
     window.tishOfferInvoicePicture = url => { try { open(url); } catch (error) { console.warn('Invoice picture:', error); } };
@@ -263,8 +319,10 @@
         if (!button) return;
         event.preventDefault();
         event.stopPropagation();
-        open(button.dataset.invoiceShare);
-        $('tishShareCopy').focus();
+        // Straight to the chat when the invoice has the customer's number; otherwise the card waits for it.
+        if (!open(button.dataset.invoiceShare)) return;
+        if (!handheld) phone.focus();
+        openChat();
     }, true);
 
     // Some sales load the page again: the card comes back for its invoice.
