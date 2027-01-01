@@ -54,6 +54,38 @@ class SalesChannelCollectsTest extends TestCase
     }
 
     #[Test]
+    public function a_cashier_discount_and_a_shared_channel_discount_preserve_the_channel_balance(): void
+    {
+        $this->courier->update([
+            'discount_type' => 'percentage',
+            'discount_value' => 20,
+            'discount_funded_by_channel' => 50,
+        ]);
+
+        $order = $this->sold($this->courier, [
+            'discount_type' => 'fixed',
+            'discount_value' => 5,
+            'discount_reason' => 'خصم معتمد من الكاشير',
+        ]);
+
+        $this->assertSame([35.0, 5.0, 6.0, 3.0, 3.0, 24.0, 2.4, 24.6], [
+            (float) $order->subtotal,
+            (float) $order->discount_amount,
+            (float) $order->channel_discount_amount,
+            (float) $order->channel_discount_funded_by_channel,
+            (float) $order->channel_discount_funded_by_restaurant,
+            (float) $order->total_amount,
+            (float) $order->channel_commission_amount,
+            (float) $order->channel_net_revenue,
+        ]);
+        $this->assertTrue((bool) $order->collected_by_channel);
+        $this->assertSame(24.0, (float) $order->invoice->paid_amount);
+        $this->assertSame(0.0, $this->book('1000'));
+        $this->assertSame(-24.6, $this->balance($this->courier));
+        $this->assertSame(24.6, $this->book('2450'));
+    }
+
+    #[Test]
     public function the_channel_setting_decides_whatever_the_screen_sends(): void
     {
         $order = $this->sale(['sales_channel_id' => $this->partner->id, 'collected_by_channel' => 1]);
