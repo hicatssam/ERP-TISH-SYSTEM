@@ -334,24 +334,24 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_54_split_tender_requires_reference_for_verification_methods_and_rejects_disabled_methods(): void
+    public function pos_54_split_tender_requires_confirmation_for_verification_methods_and_rejects_disabled_methods(): void
     {
         $f = $this->fixture();
         $payload = $this->mixedPayload($f);
         $method = PaymentMethod::query()
             ->findOrFail($payload['split_payments'][1]['payment_method_id']);
 
-        // In cashier checkout, a verification-required wallet/bank method
-        // needs a reference number only. No proof image is required.
         $method->update(['requires_verification' => true]);
         unset($payload['split_payments'][1]['reference_number']);
+        $payload['split_payments'][1]['payment_received_confirmed'] = false;
         $this->actingAs($f['cashier'])
             ->postJson(route('restaurant.pos.orders.store'), $payload)
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('split_payments.1.reference_number');
+            ->assertJsonValidationErrors('split_payments.1.payment_received_confirmed');
         $this->assertDatabaseCount('orders', 0);
         $this->assertDatabaseCount('payments', 0);
 
+        $payload['split_payments'][1]['payment_received_confirmed'] = true;
         // A genuinely disabled method remains forbidden even with a reference.
         $payload['split_payments'][1]['reference_number'] = 'VALID-REFERENCE-54';
         $method->update(['is_active' => false]);
@@ -5271,56 +5271,36 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
     #[Test]
-    public function pos_split_wallet_reference_policy_is_atomic(): void
+    public function pos_split_wallet_confirmation_alone_is_enough(): void
     {
         $f = $this->fixture();
-
-        $f['method']->update([
-            'requires_reference' => false,
-            'requires_verification' => false,
-        ]);
-
         $payload = $this->mixedPayload($f);
-
         unset($payload['split_payments'][1]['reference_number']);
-
-        $this->actingAs($f['cashier'])
-            ->postJson(
-                route('restaurant.pos.orders.store'),
-                $payload
-            )
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(
-                'split_payments.1.reference_number'
-            );
-
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseCount('invoices', 0);
-        $this->assertDatabaseCount('payments', 0);
-
-        $this->assertEquals(
-            40,
-            Inventory::query()
-                ->where('product_id', $f['products'][0]->id)
-                ->sole()->quantity
-        );
-
-        $payload['split_payments'][1]['reference_number'] =
-            'VALID-SPLIT-REFERENCE';
-
-        $this->actingAs($f['cashier'])
-            ->postJson(
-                route('restaurant.pos.orders.store'),
-                $payload
-            )
-            ->assertCreated();
-
-        $this->assertDatabaseCount('orders', 1);
-        $this->assertDatabaseCount('invoices', 1);
+        $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'), $payload)->assertCreated();
         $this->assertDatabaseCount('payments', 2);
+        $this->assertDatabaseHas('payments', ['amount' => 6, 'sender_name' => null, 'reference_number' => null]);
     }
 
-
+    #[Test]
+    public function pos_split_bank_sender_is_independent_of_invoice_customer(): void
+    {
+        $f = $this->fixture();
+        $f['method']->update(['type' => 'bank_transfer', 'requires_verification' => true]);
+        $customer = \App\Models\Customer::query()->create(['name' => 'أحمد', 'phone' => '0599000111',
+            'scope' => 'branch', 'location_id' => $f['branch']->id]);
+        $payload = $this->mixedPayload($f);
+        $payload['customer_id'] = $customer->id;
+        unset($payload['split_payments'][1]['reference_number']);
+        $payload['split_payments'][1]['sender_name'] = 'خالد';
+        $payload['split_payments'][0]['sender_name'] = 'ignored';
+        $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'), $payload)->assertCreated();
+        $order = Order::query()->sole();
+        $this->assertEquals($customer->id, $order->customer_id);
+        $this->assertEquals($customer->id, $order->invoice->customer_id);
+        $this->assertSame('أحمد', $customer->fresh()->name);
+        $this->assertDatabaseHas('payments', ['amount' => 6, 'sender_name' => 'خالد', 'reference_number' => null]);
+        $this->assertDatabaseHas('payments', ['amount' => 4, 'sender_name' => null]);
+    }
 
     // TISH-FINANCIAL-REGRESSION-V16
 
@@ -5635,6 +5615,8 @@ class PosCashierShiftSimulationTest extends TestCase
     public function pos_mixed_collection_records_net_cash_and_bank_once(): void
     {
         [$f, $order, $url, $mixed] = $this->mixedCollectionFixture();
+        unset($mixed['reference_number']);
+        $mixed['sender_name'] = 'سامي';
         $this->getJson($url.'?location_id='.$mixed['location_id'])->assertOk()->assertJsonPath('can_split', true);
         foreach ([false, true] as $replay) {
             $this->postJson($url, $mixed)->assertOk()->assertJsonPath('replayed', $replay)
@@ -5650,7 +5632,9 @@ class PosCashierShiftSimulationTest extends TestCase
             'payment_method_id' => $mixed['cash_method_id'], 'location_payment_account_id' => null, 'reference_number' => null]);
         $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'amount' => 6,
             'payment_method_id' => $mixed['payment_method_id'], 'location_payment_account_id' => $mixed['location_payment_account_id'],
-            'reference_number' => 'TEST-123']);
+            'reference_number' => null, 'sender_name' => 'سامي']);
+        $this->postJson($url, ['sender_name' => 'علي'] + $mixed)
+            ->assertUnprocessable()->assertJsonValidationErrors('request_token');
         $this->assertEquals(56, $order->fresh()->invoice->paid_amount);
     }
 
@@ -5662,7 +5646,7 @@ class PosCashierShiftSimulationTest extends TestCase
             ['transfer_amount' => 14], ['transfer_amount' => 5.99], ['change_returned' => 100],
             ['cash_received' => '100.005'], ['cash_method_id' => $mixed['payment_method_id']],
             ['payment_method_id' => $mixed['cash_method_id']], ['location_payment_account_id' => 99999],
-            ['payment_received_confirmed' => false], ['reference_number' => ''], ['request_token' => null],
+            ['payment_received_confirmed' => false], ['sender_name' => str_repeat('x', 151)], ['request_token' => null],
             ['amount' => 6],
         ] as $invalid) {
             $this->postJson($url, $invalid + $mixed)->assertUnprocessable();
@@ -5679,6 +5663,7 @@ class PosCashierShiftSimulationTest extends TestCase
         [$f, $order, $url, $mixed] = $this->mixedCollectionFixture();
         $this->postJson($url, $this->collectionPayload($f, $order, 1.25, 56))->assertOk();
         $this->postJson($url, $mixed)->assertUnprocessable()->assertJsonValidationErrors('amount');
+        unset($mixed['reference_number']);
         $mixed['expected_remaining'] = 54.75;
         $mixed['transfer_amount'] = 4.75;
         $fail = true;

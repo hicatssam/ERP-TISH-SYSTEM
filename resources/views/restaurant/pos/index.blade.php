@@ -1270,6 +1270,9 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                                         <label for="rbSplitRef{{ $i }}">رقم العملية</label>
                                         <input id="rbSplitRef{{ $i }}" data-split-reference type="text" maxlength="100"
                                                name="split_payments[{{ $i }}][reference_number]" class="rb-control" disabled>
+                                        <label hidden>اسم المحوّل (اختياري)
+                                            <input data-split-sender name="split_payments[{{ $i }}][sender_name]" class="rb-control" maxlength="150" autocomplete="off" disabled>
+                                        </label>
                                         <label class="rb-split-confirm"><input data-split-confirm type="checkbox" value="1"
                                                name="split_payments[{{ $i }}][payment_received_confirmed]" disabled>
                                             تم التأكد من وصول الدفعة غير النقدية
@@ -1277,7 +1280,7 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                                     </fieldset>
                                 @endfor
                             </div>
-                            <p class="rb-payment-method-warning" role="status">يمكنك اختيار أي طريقتين متاحتين للفرع. للحوالة أو المحفظة يُطلب رقم العملية فقط، وتبقى الدفعة بانتظار التحقق إذا كانت طريقتها تتطلب ذلك.</p>
+                            <p class="rb-payment-method-warning" role="status">يمكنك اختيار أي طريقتين متاحتين للفرع. للحوالة أو المحفظة أكّد وصول المبلغ، وتبقى الدفعة بانتظار التحقق إذا كانت طريقتها تتطلب ذلك.</p>
                             <strong id="rbSplitTenderBalance" aria-live="polite"></strong>
                         </div>
 
@@ -1355,6 +1358,9 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                         </div>
 
                         <div class="rb-field rb-field-wide" id="rbManualReceiptGroup" hidden>
+                            <label hidden>اسم المحوّل (اختياري)
+                                <input id="rbTransferSender" name="sender_name" maxlength="150" class="rb-control" autocomplete="off" disabled>
+                            </label>
                             <label style="display:flex;gap:.6rem;align-items:flex-start">
                                 <input type="checkbox" name="payment_received_confirmed" value="1" id="rbManualReceipt">
                                 <span>أؤكد وصول مبلغ الحوالة إلى حساب المحل.</span>
@@ -1489,7 +1495,9 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
             <button type="button" id="ttFull">كامل المتبقي</button>
         </div>
 
-        <label for="ttReference">رقم الحوالة <small id="ttRefHint">اختياري</small></label>
+        <label for="ttSender">اسم المحوّل <small>اختياري</small></label>
+        <input id="ttSender" maxlength="150" autocomplete="off">
+        <label for="ttReference">رقم الحوالة <small>اختياري</small></label>
         <input id="ttReference" maxlength="100"
             placeholder="رقم العملية" dir="ltr">
 
@@ -2176,8 +2184,12 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 #ttMethod{grid-area:method}
 #ttForm label[for="ttAccount"]{grid-area:accountLabel}
 #ttAccount{grid-area:account}
-#ttForm label[for="ttReference"]{grid-area:refLabel}
-#ttReference{grid-area:ref}
+#ttForm label[for="ttSender"]{grid-area:refLabel}
+#ttSender{grid-area:ref}
+#tishTransferModal[data-tish-cash-mode="mixed"] #ttReference,
+#tishTransferModal[data-tish-cash-mode="mixed"] label[for="ttReference"],
+#rbCheckoutModal label:has([data-split-sender]:disabled),
+#rbCheckoutModal label:has(#rbTransferSender:disabled){display:none!important}
 #ttForm label[for="ttPhone"]{grid-area:phoneLabel}
 #ttPhone{grid-area:phone}
 #ttForm .tt-confirm{grid-area:confirm}
@@ -2895,7 +2907,7 @@ window.tishCollectionV72 = (() => {
         if (!mixed || !balance || balance.remaining<=0) return null;
         const parts = window.tishChangeSplit('ttMixed', Math.round(balance.remaining * 100));
         $('ttAmount').value = parts ? (parts.bank/100).toFixed(2) : '';
-        $('ttSave').disabled = busy || !parts || !$('ttReference').value.trim() || !$('ttMethod').value || !$('ttAccount').value;
+        $('ttSave').disabled = busy || !parts || !$('ttMethod').value || !$('ttAccount').value;
         $('ttSave').textContent = parts ? 'أؤكد وصول ' + money(parts.bank/100) + ' وأسجّل الدفعتين' : 'تأكيد استلام الدفعتين';
         return parts;
     }
@@ -2909,8 +2921,7 @@ window.tishCollectionV72 = (() => {
         });
         $('ttFull').hidden = mixed;
         $('ttAmount').readOnly = mixed;
-        $('ttReference').required = mixed;
-        $('ttRefHint').textContent = mixed ? 'مطلوب' : 'اختياري';
+        $('ttReference').disabled = mixed;
         $('ttConfirmed').checked = false;
         $('ttConfirmed').required = !mixed;
         $('ttConfirmText').textContent = mixed ? 'أؤكد استلام صافي النقد ووصول الحوالة فعليًا' : 'أؤكد وصول مبلغ الحوالة فعليًا';
@@ -2931,10 +2942,10 @@ window.tishCollectionV72 = (() => {
             if (!busy && mixed && !$(id).disabled) chooseMixed(false);
         });
     }
-    for (const input of [...changeInputs, $('ttAccount'), $('ttMethod'), $('ttReference'), $('ttPhone')]) {
+    for (const input of [...changeInputs, $('ttAccount'), $('ttMethod'), $('ttSender'), $('ttReference'), $('ttPhone')]) {
         input.addEventListener('input', () => {
-            if (!mixed) return;
             $('ttConfirmed').checked = false;
+            if (!mixed) return;
             updateMixed();
         });
     }
@@ -3140,7 +3151,8 @@ window.tishCollectionV72 = (() => {
                         transfer_amount:parts.bank/100
                     } : {amount}),
                     expected_remaining:balance.remaining,
-                    reference_number:$('ttReference').value || null,
+                    sender_name:$('ttSender').value.trim() || null,
+                    reference_number:mixed ? null : $('ttReference').value || null,
                     sender_phone:$('ttPhone').value || null,
                     payment_received_confirmed:mixed || $('ttConfirmed').checked
                 })
@@ -3191,6 +3203,7 @@ window.tishCollectionV72 = (() => {
             $('ttFeedback').style.color='#168044';
 
             $('ttConfirmed').checked=false;
+            $('ttSender').value='';
             $('ttReference').value='';
             $('ttPhone').value='';
 
@@ -7022,6 +7035,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const splitTenderBalance = document.getElementById('rbSplitTenderBalance');
     const splitMethods = [...form.querySelectorAll('[data-split-method]')];
     const splitAmounts = [...form.querySelectorAll('[data-split-amount]')];
+    const transferSender = document.getElementById('rbTransferSender');
+    const splitSenders = [...form.querySelectorAll('[data-split-sender]')];
     const splitReferences = [...form.querySelectorAll('[data-split-reference]')];
     const splitConfirmations = [...form.querySelectorAll('[data-split-confirm]')];
     const splitMode = () => splitTenderToggle.checked && paymentArrangement.value === 'pay_now';
@@ -7049,6 +7064,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         splitConfirmations.forEach(field => field.checked = false);
         splitReferences.forEach(field => field.value = '');
+        splitSenders.forEach(field => field.value = '');
     }
 
     mixedShortcut.addEventListener('click', () => {
@@ -7106,6 +7122,7 @@ document.addEventListener('DOMContentLoaded', () => {
     splitMethods.forEach((field, i) => field.addEventListener('change', () => {
         splitConfirmations[i].checked = false;
         splitReferences[i].value = '';
+        splitSenders[i].value = '';
         if (!mixedBox.hidden) {
             splitConfirmations[1].checked = false;
             if (field.value && !(i ? bankTypes : ['cash']).includes(field.selectedOptions[0]?.dataset.type)) {
@@ -10099,11 +10116,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const option = field.options[field.selectedIndex];
             const nonCash = splitActive && !!field.value && option?.dataset.type !== 'cash';
             const needsVerification = splitActive && !!field.value && option?.dataset.verification === '1';
-            const needsReference = nonCash || (splitActive && option?.dataset.reference === '1');
+            const transfer = nonCash && bankTypes.includes(option.dataset.type);
+            splitSenders[i].disabled = !transfer;
+            splitSenders[i].parentElement.hidden = !transfer;
+            const needsReference = nonCash && !transfer;
             // Hide irrelevant transfer fields and prevent stale values from
             // being submitted after switching to a cash payment method.
             splitReferences[i].disabled = !needsReference;
-            splitReferences[i].required = nonCash && option?.dataset.reference === '1';
+            splitReferences[i].required = needsReference && option?.dataset.reference === '1';
             splitReferences[i].style.display = needsReference ? '' : 'none';
             form.querySelector('label[for="' + splitReferences[i].id + '"]').style.display =
                 needsReference ? '' : 'none';
@@ -10112,6 +10132,8 @@ document.addEventListener('DOMContentLoaded', () => {
             splitConfirmations[i].parentElement.style.display = nonCash ? '' : 'none';
         });
         if (splitActive) {
+            transferSender.disabled = true;
+            transferSender.parentElement.hidden = true;
             paymentMethod.disabled = true;
             form.querySelector('[name="paid_amount"]').disabled = true;
             paymentMethodGroup.hidden = true;
@@ -10173,6 +10195,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Only immediate non-cash collections need cashier confirmation.
         // Verification-required transfers stay pending for separate review.
         const cashierConfirmable = isNonCash;
+        transferSender.disabled = !bankTypes.includes(methodType);
+        transferSender.parentElement.hidden = transferSender.disabled;
         manualReceiptGroup.hidden = !cashierConfirmable;
         manualReceipt.required = cashierConfirmable;
 
@@ -10838,6 +10862,7 @@ function openCheckout(action = 'bill_payment') {
             split_payments: splitMode() ? splitMethods.map((field, i) => ({
                 payment_method_id: field.value,
                 amount: splitAmounts[i].value,
+                sender_name: splitSenders[i].disabled ? '' : splitSenders[i].value,
                 reference_number: splitReferences[i].value,
                 payment_received_confirmed: splitConfirmations[i].checked,
             })) : [],
@@ -10846,6 +10871,7 @@ function openCheckout(action = 'bill_payment') {
                 discount_type: discountType.value,
                 discount_value: discountValue.value,
                 discount_reason: discountReason.value.trim(),
+                sender_name: transferSender.disabled ? '' : transferSender.value,
                 reference_number: simpleField('reference_number'),
                 notes: simpleField('notes'),
             },
@@ -10972,6 +10998,7 @@ function openCheckout(action = 'bill_payment') {
                 if (!splitMethods[i]) return;
                 splitMethods[i].value = String(part.payment_method_id || '');
                 splitAmounts[i].value = part.amount || '';
+                splitSenders[i].value = part.sender_name || '';
                 splitReferences[i].value = part.reference_number || '';
                 splitConfirmations[i].checked = Boolean(draft.tish_uncertain_token && part.payment_received_confirmed);
             });
@@ -13793,7 +13820,13 @@ async function submitOrder(action) {
     });
 
 
-    paymentMethod.addEventListener('change', syncPayment);
+    transferSender.addEventListener('input', () => manualReceipt.checked = false);
+    splitSenders.forEach((field, i) => field.addEventListener('input', () => splitConfirmations[i].checked = false));
+    paymentMethod.addEventListener('change', () => {
+        transferSender.value = '';
+        manualReceipt.checked = false;
+        syncPayment();
+    });
 
     [discountType, discountValue].forEach(element => {
         element?.addEventListener('input', renderSummary);

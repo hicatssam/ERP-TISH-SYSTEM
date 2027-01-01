@@ -166,6 +166,7 @@ class RestaurantOrderService
                         'order_id' => $order->id,
                         'payment_method_id' => (int) $part['payment_method_id'],
                         'amount' => (int) round((float) $part['amount'] * 100) / 100,
+                        'sender_name' => $part['sender_name'] ?? null,
                         'reference_number' => $part['reference_number'] ?? null,
                         'payment_proof' => $part['payment_proof'] ?? null,
                         'payment_received_confirmed' => $part['payment_received_confirmed'] ?? false,

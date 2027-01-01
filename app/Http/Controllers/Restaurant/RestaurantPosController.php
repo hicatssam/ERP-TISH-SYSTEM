@@ -2440,7 +2440,8 @@ if (!$actor->isAdmin() &&
             'transfer_amount' => [$mixed ? 'required' : 'sometimes', 'numeric', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
             'expected_remaining' => ['required','numeric','min:0'],
             'request_token' => [$mixed ? 'required' : 'nullable','uuid'],
-            'reference_number' => [$mixed ? 'required' : 'nullable','string','max:100'],
+            'reference_number' => ['nullable','string','max:100'],
+            'sender_name' => ['nullable','string','max:150'],
             'sender_phone' => ['nullable','string','max:50'],
             'payment_received_confirmed' => ['accepted'],
         ]);
@@ -2477,7 +2478,8 @@ if (!$actor->isAdmin() &&
                     'expected_cents' => (int) round((float) $data['expected_remaining'] * 100),
                     'reference' => $data['reference_number'] ?? null,
                     'sender_phone' => $data['sender_phone'] ?? null,
-                ] + ($mixed ? ['cash' => $cash] : []), JSON_THROW_ON_ERROR));
+                ] + ($mixed ? ['cash' => $cash] : [])
+                    + (isset($data['sender_name']) ? ['sender_name' => $data['sender_name']] : []), JSON_THROW_ON_ERROR));
 
                 if ($token !== null) {
                     $existing = \App\Models\Payment::query()
@@ -2570,6 +2572,7 @@ if (!$actor->isAdmin() &&
                     unset(
                         $data['location_payment_account_id'],
                         $data['reference_number'],
+                        $data['sender_name'],
                         $data['sender_phone']
                     );
 
@@ -2809,6 +2812,9 @@ if (!$actor->isAdmin() &&
                     'payment_method_id' => 'طريقة الدفع غير مفعلة في هذا الفرع.',
                 ]);
             }
+            if (! in_array($method->type, ['bank_transfer', 'electronic_wallet'], true)) {
+                unset($data['sender_name']);
+            }
         }
 
         // Split-tender methods must each be enabled for this branch. A method
@@ -2825,6 +2831,9 @@ if (!$actor->isAdmin() &&
                     "split_payments.$index.payment_method_id" =>
                         'طريقة الدفع غير مفعلة أو غير متاحة لهذا الفرع.',
                 ]);
+            }
+            if (! in_array($method->type, ['bank_transfer', 'electronic_wallet'], true)) {
+                unset($data['split_payments'][$index]['sender_name']);
             }
         }
 

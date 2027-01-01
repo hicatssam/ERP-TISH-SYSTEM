@@ -118,7 +118,7 @@ test('mixed collection computes change in cents, resets consent and sends both p
     };
     input('ttMixedTendered', '50');
     assert.equal(pos.el('ttAmount').value, '6.00');
-    assert.equal(pos.el('ttSave').disabled, true);
+    assert.equal(pos.el('ttSave').disabled, false);
     assert.doesNotMatch(view, /data-net=|data-change-toggle/);
     input('ttMixedTendered', '200');
     assert.match(pos.el('ttMixedNet').textContent, /144\.00/);
@@ -141,7 +141,8 @@ test('mixed collection computes change in cents, resets consent and sends both p
     assert.equal(pos.el('ttConfirmed').checked, false);
     assert.equal(pos.el('ttAmount').value, '6.00');
     assert.equal(pos.el('ttAmount').readOnly, true);
-    input('ttReference', 'TEST');
+    assert.equal(pos.el('ttSave').disabled, false);
+    input('ttSender', 'سامي');
     assert.equal(pos.el('ttSave').disabled, false);
     assert.match(pos.el('ttSave').textContent, /6\.00/);
     await Promise.all(pos.el('ttForm').fire('submit'));
@@ -150,6 +151,8 @@ test('mixed collection computes change in cents, resets consent and sends both p
     assert.equal(pos.sent.length, 1);
     assert.equal(pos.el('ttRemaining').textContent, '0.00 ₪');
     const payload = pos.sent[0];
+    assert.equal(payload.sender_name, 'سامي');
+    assert.equal(payload.reference_number, null);
     assert.equal(payload.amount, undefined);
     assert.deepEqual([payload.cash_method_id, payload.cash_received, payload.change_returned,
         payload.transfer_amount, payload.expected_remaining], [1, 100, 50, 6, 56]);
@@ -162,6 +165,6 @@ test('a cashier without split permission still has the ordinary transfer form', 
     await pos.settle();
     assert.equal(pos.el('ttChooseMixed').hidden, true);
     assert.equal(pos.el('ttAmount').readOnly, false);
-    assert.equal(pos.el('ttReference').required, false);
+    assert.equal(pos.el('ttReference').disabled, false);
     assert.equal(pos.el('ttAmount').value, '31.00');
 });

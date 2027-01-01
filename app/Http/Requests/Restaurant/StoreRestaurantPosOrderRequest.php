@@ -49,6 +49,7 @@ class StoreRestaurantPosOrderRequest extends FormRequest
             'split_payments' => ['nullable', 'array', 'size:2'],
             'split_payments.*.payment_method_id' => ['required_with:split_payments', 'integer', 'exists:payment_methods,id'],
             'split_payments.*.amount' => ['required_with:split_payments', 'numeric', 'gt:0'],
+            'split_payments.*.sender_name' => ['nullable', 'string', 'max:150'],
             'split_payments.*.reference_number' => ['nullable', 'string', 'max:100'],
             'split_payments.*.payment_received_confirmed' => ['nullable', 'boolean'],
             'split_payments.*.payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
@@ -222,10 +223,10 @@ class StoreRestaurantPosOrderRequest extends FormRequest
                             'طريقة الدفع المحددة غير مفعلة.');
                         continue;
                     }
-                    // Require a reference for configured non-cash methods.
-                    // Cashier confirmation does not replace a required reference.
+                    // Cashiers confirm bank and wallet receipts just as in single-tender checkout.
                     if (
-                        $method->requiresPosReference()
+                        ! in_array($method->type, ['bank_transfer', 'electronic_wallet'], true)
+                        && $method->requiresPosReference()
                         && (
                             ! is_string($row['reference_number'] ?? null)
                             || trim($row['reference_number']) === ''

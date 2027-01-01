@@ -36,7 +36,9 @@ test('cash split tenders hide and disable the noncash confirmation and reference
 test('a transfer needs only the cashier confirmation that the money arrived', () => {
  const checkout = view.slice(view.indexOf('id="rbCheckoutModal"'),view.indexOf('id="rbCheckoutContinueBtn"'));
  assert.ok(checkout.length > 0);
- assert.doesNotMatch(checkout,/name="sender_/);
+ assert.match(checkout,/name="sender_name"/);
+ assert.doesNotMatch(checkout,/name="sender_name"[^>]*required/);
+ assert.match(view,/splitSenders\[i\].disabled = !transfer/);
  assert.doesNotMatch(view,/simpleField\('sender_/);
  assert.match(checkout,/name="payment_received_confirmed" value="1" id="rbManualReceipt"/);
  // The reference field is not on this screen: requiring it blocks every transfer.
@@ -82,8 +84,7 @@ test('POS four action cards expose clear labels, icons, sublabels, and accessibl
 test('server enforces immediate two-entry mixed payment and atomic full settlement', () => {
  assert.match(request,/'split_payments' => \['nullable', 'array', 'size:2'\]/);
  assert.match(request,/PaymentArrangement::PayNow->value/);
- // The restaurant asks for a transaction number in mixed payments only: a single
- // non-cash payment needs the cashier's confirmation that the money arrived.
+ assert.match(request,/! in_array\(\$method->type, \['bank_transfer', 'electronic_wallet'\], true\)/);
  assert.equal((request.match(/\$method->requiresPosReference\(\)/g) || []).length, 1);
  assert.match(request,/TISH-POS-OPTIONAL-REFERENCE-V1[\s\S]{0,120}\$isNonCash && ! \$this->boolean\('payment_received_confirmed'\)/);
  const method = fs.readFileSync(path.join(root, 'app/Models/PaymentMethod.php'), 'utf8');
