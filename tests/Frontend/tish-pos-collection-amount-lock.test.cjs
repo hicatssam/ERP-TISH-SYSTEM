@@ -33,7 +33,6 @@ function screen(code) {
     })));
     const document = Object.assign(make(), {getElementById: el, querySelector: () => ({content: 'csrf'})});
     const window = {location: {href: 'http://pos.test/', origin: 'http://pos.test'}};
-    window.tishFastCash = () => { el('ttMixedReturned').value = '0'; };
     const sent = [];
     const collected = [];
     window.dispatchEvent = event => collected.push([event.type, event.detail.settled]);
@@ -120,6 +119,15 @@ test('mixed collection computes change in cents, resets consent and sends both p
     input('ttMixedTendered', '50');
     assert.equal(pos.el('ttAmount').value, '6.00');
     assert.equal(pos.el('ttSave').disabled, true);
+    assert.doesNotMatch(view, /data-net=|data-change-toggle/);
+    input('ttMixedTendered', '200');
+    assert.match(pos.el('ttMixedNet').textContent, /144\.00/);
+    assert.equal(pos.el('ttSave').disabled, true);
+    input('ttMixedReturned', '150');
+    assert.equal(pos.el('ttAmount').value, '6.00');
+    input('ttMixedTendered', '73.50');
+    input('ttMixedReturned', '23.75');
+    assert.equal(pos.el('ttAmount').value, '6.25');
     input('ttMixedTendered', '100');
     for (const invalid of ['', '0', '44', '100', '101', '-1', '50.001']) {
         input('ttMixedReturned', invalid);

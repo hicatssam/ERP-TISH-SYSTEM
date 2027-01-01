@@ -1239,19 +1239,11 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                                 </p>
                             @endif
                             <div id="rbMixedChangeBox" class="pos-change-box" hidden>
-                                <div class="fast-head"><label for="rbMixedTendered">صافي النقد بالصندوق</label>
-                                    <button type="button" data-change-toggle aria-pressed="false">احسب الفكّة</button>
-                                </div>
-                                <div class="fast-cash">
-                                    <button type="button" data-net="10">10</button>
-                                    <button type="button" data-net="20">20</button>
-                                    <button type="button" data-net="50">50</button>
-                                </div>
-                                <label><span>استلمت</span>
-                                    <input id="rbMixedTendered" autocomplete="off" placeholder="غيره" class="rb-control" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
+                                <label>النقد المستلم (₪)
+                                    <input id="rbMixedTendered" autocomplete="off" placeholder="0.00" class="rb-control" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
                                 </label>
                                 <label>الفكّة المُرجعة (₪)
-                                    <input id="rbMixedReturned" class="rb-control" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
+                                    <input id="rbMixedReturned" autocomplete="off" placeholder="0.00" class="rb-control" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
                                 </label>
                                 <strong id="rbMixedNet" role="status"></strong>
                             </div>
@@ -1476,19 +1468,11 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 
     <form id="ttForm">
         <div id="ttMixedChangeBox" class="pos-change-box" hidden>
-            <div class="fast-head"><label for="ttMixedTendered">صافي النقد بالصندوق</label>
-                <button type="button" data-change-toggle aria-pressed="false">احسب الفكّة</button>
-            </div>
-            <div class="fast-cash">
-                <button type="button" data-net="10">10</button>
-                <button type="button" data-net="20">20</button>
-                <button type="button" data-net="50">50</button>
-            </div>
-            <label><span>استلمت</span>
-                <input id="ttMixedTendered" autocomplete="off" placeholder="غيره" class="rb-control" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
+            <label>النقد المستلم (₪)
+                <input id="ttMixedTendered" autocomplete="off" placeholder="0.00" class="rb-control" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
             </label>
             <label>الفكّة المُرجعة (₪)
-                <input id="ttMixedReturned" class="rb-control" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
+                <input id="ttMixedReturned" autocomplete="off" placeholder="0.00" class="rb-control" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
             </label>
             <strong id="ttMixedNet" role="status"></strong>
         </div>
@@ -2177,16 +2161,6 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
         "refLabel phoneLabel" "ref phone" "confirm confirm" "feedback feedback" "save save";
 }
 #ttMixedChangeBox{grid-area:cash}
-.pos-change-box .fast-head,.pos-change-box .fast-cash{display:flex;align-items:center;gap:6px}
-.pos-change-box .fast-head{grid-column:1/-1;justify-content:space-between}
-.pos-change-box button{cursor:pointer;color:#861537;font:inherit;border:none;background:transparent}
-.pos-change-box .fast-cash button{flex:1;min-height:44px;border:1px solid #dbc8d0;background:#fff;border-radius:10px;font-size:18px}
-.pos-change-box .fast-cash button[aria-pressed=true]{color:white;background:#92153a}
-.pos-change-box:not(.with-change){grid-template-columns:minmax(0,3fr) minmax(0,1fr)}
-.pos-change-box:not(.with-change) > label:last-of-type,
-.pos-change-box:not(.with-change) > label span,
-.pos-change-box.with-change .fast-cash{display:none!important}
-.pos-change-box:not(.with-change) input{margin:0;text-align:center;padding:3px!important;min-height:44px}
 .pos-change-box strong:not([data-error]){background:#e6f7ec;border-radius:9px;padding:9px;text-align:center;font-size:17px}
 #tishTransferModal[data-tish-cash-mode="mixed"] .tt-confirm,
 #rbSplitTenderPanel.rb-change-active .rb-split-confirm,
@@ -2197,7 +2171,6 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 #rbSplitTenderPanel.rb-change-active.single-cash .rb-split-part:last-child{grid-column:1/-1}
 #rbCheckoutModal.fast-payment #rbSplitTenderPanel{order:-2}
 #rbCheckoutModal.fast-payment #rbCheckoutContinueBtn{background:#92153a}
-#ttMixedChangeBox button:disabled{opacity:.6}
 
 #ttForm label[for="ttMethod"]{grid-area:methodLabel}
 #ttMethod{grid-area:method}
@@ -2248,42 +2221,6 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 </style>
 
 <script>
-// The same net amount and change calculator feed both checkout paths.
-window.tishFastCash = function (box, calculate = false) {
-    const [received, returned] = box.querySelectorAll('input');
-    const toggle = box.querySelector('[data-change-toggle]');
-    box.classList.toggle('with-change', calculate);
-    box.querySelector('.fast-head label').textContent = calculate ? 'حاسبة الفكّة' : 'صافي النقد بالصندوق';
-    toggle.textContent = calculate ? 'إدخال الصافي' : 'احسب الفكّة';
-    toggle.setAttribute('aria-pressed', String(calculate));
-    received.placeholder = calculate ? 'المستلم' : 'غيره';
-    returned.value = calculate ? '' : '0';
-    for (const button of box.querySelectorAll('[data-net]')) button.setAttribute('aria-pressed','false');
-};
-document.querySelectorAll('.pos-change-box').forEach(box => {
-    const [received, returned] = box.querySelectorAll('input');
-    box.addEventListener('click', event => {
-        const button = event.target.closest('button');
-        if (!button || received.disabled) return;
-        if (button.hasAttribute('data-change-toggle')) {
-            const calculate = !box.classList.contains('with-change');
-            const net = Math.round(received.valueAsNumber*100) - Math.round(returned.valueAsNumber*100);
-            received.value = !calculate && net > 0 && received.checkValidity() && returned.checkValidity()
-                ? (net/100).toFixed(2) : '';
-            window.tishFastCash(box, calculate);
-        } else if (button.dataset.net) {
-            received.value = button.dataset.net;
-        } else return;
-        received.dispatchEvent(new Event('input', {bubbles:true}));
-    });
-    received.addEventListener('input', () => {
-        for (const button of box.querySelectorAll('[data-net]')) {
-            button.setAttribute('aria-pressed', String(received.value === button.dataset.net));
-        }
-    });
-});
-</script>
-<script>
 // Convert each input separately to minor units before subtracting change.
 window.tishChangeSplit = function (prefix, dueCents) {
     const field = key => document.getElementById(prefix + key);
@@ -2293,15 +2230,17 @@ window.tishChangeSplit = function (prefix, dueCents) {
         return Number.isSafeInteger(cents) ? cents : null;
     };
     const received = read(field('Tendered'));
-    const returned = read(field('Returned'));
+    const change = field('Returned');
+    // Empty change means zero. Browsers also expose an empty value for invalid number input.
+    const returned = change.value === '' && change.checkValidity() ? 0 : read(change);
     const net = received - returned;
     const bank = dueCents - net;
     const message = field('Net');
     let error = '';
-    if (received === null && returned === 0) error = 'اختر صافي النقد أو اكتبه.';
-    else if (received === null || returned === null) error = 'أدخل المستلم والفكّة، أو 0 إذا لم تُرجع فكّة.';
+    if (received === null || returned === null) error = 'أدخل النقد المستلم والفكّة إن وجدت.';
+    else if (net > dueCents) error = 'الفكّة للدفع النقدي ' + ((received-dueCents)/100).toFixed(2) + ' ₪. أدخل ما أرجعته فعليًا أو اختر نقدي.';
     else if (net <= 0) error = 'الفكّة يجب أن تكون أقل من المستلم.';
-    else if (!Number.isSafeInteger(bank) || bank <= 0) error = 'النقد يغطي المبلغ كاملًا. اختر الدفع النقدي أو راجع الفكّة.';
+    else if (!Number.isSafeInteger(bank) || bank === 0) error = 'النقد يغطي المبلغ كاملًا. اختر الدفع النقدي.';
     message.toggleAttribute('data-error', Boolean(error));
     message.textContent = error || (returned ? 'صافي النقد ' + (net/100).toFixed(2) + ' ₪  ·  ' : '')
         + 'المطلوب حوالة ' + (bank/100).toFixed(2) + ' ₪';
@@ -2980,7 +2919,6 @@ window.tishCollectionV72 = (() => {
         $('ttFeedback').textContent = '';
         renderBalance(balance);
         if (mixed) {
-            window.tishFastCash($('ttMixedChangeBox'));
             updateMixed();
         }
     }
@@ -7132,7 +7070,6 @@ document.addEventListener('DOMContentLoaded', () => {
         paymentArrangement.value = 'pay_now';
         splitMethods[0].value = cash.value;
         splitMethods[1].value = banks.length === 1 ? banks[0].value : '';
-        window.tishFastCash(mixedBox, Boolean(tendered));
         splitTenderPanel.classList.toggle('single-cash', methodsOfType(0, ['cash']).length === 1);
         mixedInputs[0].value = tendered;
         syncPayment();
