@@ -728,3 +728,6 @@ html body.tish-category-viewer .tv-motion-name{
  opacity:0;transform:translate(-50%,10px);transition:opacity .35s ease,transform .35s ease;
 }
 html body.tish-category-viewer .tv-moving .tv-motion-name{opacity:1;transform:translate(-50%,0)}
+
+/* Keep the viewer's recovery link available only after a failed stock check. */
+#tvRetry[hidden] + #tvStandard { display: none !important; }

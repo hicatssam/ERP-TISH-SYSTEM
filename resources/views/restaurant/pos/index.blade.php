@@ -1251,7 +1251,7 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                                 @for($i=0;$i<2;$i++)
                                     <fieldset class="rb-split-part">
                                         <legend>الدفعة {{ $i + 1 }}</legend>
-                                        <label for="rbSplitMethod{{ $i }}">طريقة الدفع</label>
+                                        <label for="rbSplitMethod{{ $i }}"><span class="rb-standard-method">طريقة الدفع</span><span class="rb-mixed-method">{{ $i === 0 ? 'طريقة النقد' : 'البنك أو المحفظة' }}</span></label>
                                         <select id="rbSplitMethod{{ $i }}" data-split-method
                                                 name="split_payments[{{ $i }}][payment_method_id]" class="rb-control" disabled>
                                             <option value="">اختر الطريقة</option>
@@ -2178,7 +2178,45 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 #rbCheckoutModal.fast-payment #rbCheckoutHint{display:none!important}
 #rbSplitTenderPanel.rb-change-active.single-cash .rb-split-part:last-child{grid-column:1/-1}
 #rbCheckoutModal.fast-payment #rbSplitTenderPanel{order:-2}
-#rbCheckoutModal.fast-payment #rbCheckoutContinueBtn{background:#92153a}
+#rbCheckoutModal.fast-payment #rbCheckoutContinueBtn{background:#92153a;white-space:normal;line-height:1.45}
+#rbSplitTenderPanel:not(.rb-change-active) .rb-mixed-method,
+#rbCheckoutModal.fast-payment .rb-standard-method,
+#rbCheckoutModal.fast-payment #rbCheckoutPayHead,
+#rbCheckoutModal.fast-payment .rb-field:has(> #rbPaymentArrangement),
+#rbCheckoutModal.fast-payment .rb-modal-total{display:none!important}
+#rbCheckoutModal.fast-payment .rb-modal-dialog{max-height:calc(100dvh - 24px);height:auto}
+#rbPosRoot #rbCheckoutModal.fast-payment .rb-modal-head{padding:8px 16px;min-height:0}
+#rbCheckoutModal.fast-payment .rb-modal-head>div{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:1}
+#rbCheckoutModal.fast-payment #rbCheckoutTitle{margin:0;margin-inline-end:auto;font-size:17px}
+#rbCheckoutModal.fast-payment :is(#rbQuickCashBtn,#rbMixedShortcut){margin:0;min-height:42px;padding:6px 12px}
+#rbCheckoutModal.fast-payment .rb-checkout-overview{padding:8px 16px;align-items:center}
+#rbCheckoutModal.fast-payment .rb-checkout-overview>span{flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap}
+#rbPosRoot #rbCheckoutModal.fast-payment .rb-modal-body{min-height:0;max-height:none;overflow-y:auto;padding:12px 16px;overscroll-behavior:contain}
+#rbCheckoutModal.fast-payment #rbSplitTenderPanel,
+#rbCheckoutModal.fast-payment .rb-split-part{padding:0;margin:0;border:0;background:none;box-shadow:none}
+#rbCheckoutModal.fast-payment #rbMixedChangeBox{background:var(--rb-soft-2,#faf6f7);border-color:var(--rb-border);padding:10px 12px}
+#rbCheckoutModal.fast-payment #rbMixedChangeBox label{min-width:0;font-size:14px;font-weight:750}
+#rbCheckoutModal.fast-payment #rbMixedChangeBox input{appearance:textfield;font-size:20px;text-align:center;font-weight:800}
+#rbCheckoutModal.fast-payment #rbMixedChangeBox input::-webkit-inner-spin-button{appearance:none}
+#rbCheckoutModal.fast-payment #rbMixedNet{padding:7px;text-align:center;line-height:1.5;font-size:15px;text-wrap:balance}
+#rbCheckoutModal.fast-payment #rbMixedNet:not([data-error]){color:#11663d}
+#rbCheckoutModal.fast-payment .rb-split-part{gap:6px}
+#rbCheckoutModal.fast-payment .rb-split-part label{font-size:14px}
+#rbCheckoutModal.fast-payment .rb-pc391-grid{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:7px}
+#rbCheckoutModal.fast-payment .rb-pc391-card{flex-direction:row;min-height:46px;padding:8px 16px;font-size:14px;overflow-wrap:anywhere}
+#rbCheckoutModal.fast-payment [data-split-sender]{margin-top:4px;width:100%}
+#rbPosRoot #rbCheckoutModal.fast-payment .rb-modal-foot{display:flex;padding:9px 16px;gap:8px;flex-wrap:nowrap}
+#rbCheckoutModal.fast-payment .rb-modal-foot [data-close-checkout]{flex:0 0 auto;width:auto}
+@media(max-width:600px){
+    #rbCheckoutModal.fast-payment #rbCheckoutTitle{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    #rbPosRoot #rbCheckoutModal.fast-payment :is(.rb-modal-head,.rb-modal-body,.rb-modal-foot,.rb-checkout-overview){padding:8px}
+    #rbCheckoutModal.fast-payment :is(#rbQuickCashBtn,#rbMixedShortcut){font-size:12px;padding:5px 7px}
+    #rbCheckoutModal.fast-payment .rb-checkout-overview>span{flex-direction:column;gap:0}
+    #rbCheckoutModal.fast-payment .rb-pc391-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #rbCheckoutModal.fast-payment .rb-pc391-card{padding:6px 10px;font-size:13px}
+    #rbCheckoutModal.fast-payment #rbMixedChangeBox label{font-size:12px}
+    #rbCheckoutModal.fast-payment #rbMixedNet{font-size:14px;padding:7px 3px}
+}
 
 #ttForm label[for="ttMethod"]{grid-area:methodLabel}
 #ttMethod{grid-area:method}
@@ -2250,7 +2288,9 @@ window.tishChangeSplit = function (prefix, dueCents) {
     const message = field('Net');
     let error = '';
     if (received === null || returned === null) error = 'أدخل النقد المستلم والفكّة إن وجدت.';
-    else if (net > dueCents) error = 'الفكّة للدفع النقدي ' + ((received-dueCents)/100).toFixed(2) + ' ₪. أدخل ما أرجعته فعليًا أو اختر نقدي.';
+    else if (net > dueCents && prefix === 'rbMixed') {
+        error = 'أدخل الفكّة التي أرجعتها لحساب الحوالة. للدفع نقدًا فقط، الفكّة ' + ((received-dueCents)/100).toFixed(2) + ' ₪.';
+    } else if (net > dueCents) error = 'الفكّة للدفع النقدي ' + ((received-dueCents)/100).toFixed(2) + ' ₪. أدخل ما أرجعته فعليًا أو اختر نقدي.';
     else if (net <= 0) error = 'الفكّة يجب أن تكون أقل من المستلم.';
     else if (!Number.isSafeInteger(bank) || bank === 0) error = 'النقد يغطي المبلغ كاملًا. اختر الدفع النقدي.';
     message.toggleAttribute('data-error', Boolean(error));
@@ -7049,6 +7089,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function changeCalculator(active) {
         mixedBox.hidden = !active;
+        // The card renderer and native selects both respect hidden options.
+        splitMethods.forEach((field, index) => {
+            const types = index ? bankTypes : ['cash'];
+            for (const option of field.options) {
+                if (active && option.value && !option.hidden && !types.includes(option.dataset.type)) {
+                    option.dataset.mixedHidden = '1';
+                    option.hidden = true;
+                } else if (!active && option.dataset.mixedHidden) {
+                    option.hidden = false;
+                    delete option.dataset.mixedHidden;
+                }
+            }
+        });
         checkoutModal.classList.toggle('fast-payment', active);
         if (!active) checkoutContinueBtn.textContent = pendingAction === 'bill_print'
             ? 'تأكيد الدفع والطباعة' : 'تأكيد الطلب (وطباعة الفاتورة عند الدفع الكامل)';
@@ -7090,7 +7143,8 @@ document.addEventListener('DOMContentLoaded', () => {
         mixedInputs[0].value = tendered;
         syncPayment();
         if (tendered) mixedInputs[1].focus({preventScroll:true});
-        mixedBox.scrollIntoView({block:'start'});
+        // Keep the header and footer in place, even on a short screen.
+        checkoutModal.querySelector('.rb-modal-body').scrollTop = 0;
     });
     mixedInputs.forEach(field => field.addEventListener('input', renderSplitTender));
     splitReferences[1].addEventListener('input', () => {
