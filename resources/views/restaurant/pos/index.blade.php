@@ -1224,8 +1224,16 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
                                 </p>
                             @endif
                             <div id="rbMixedChangeBox" class="pos-change-box" hidden>
-                                <label>النقد المستلم (₪)
-                                    <input id="rbMixedTendered" class="rb-control" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
+                                <div class="fast-head"><label for="rbMixedTendered">صافي النقد بالصندوق</label>
+                                    <button type="button" data-change-toggle aria-pressed="false">احسب الفكّة</button>
+                                </div>
+                                <div class="fast-cash">
+                                    <button type="button" data-net="10">10</button>
+                                    <button type="button" data-net="20">20</button>
+                                    <button type="button" data-net="50">50</button>
+                                </div>
+                                <label><span>استلمت</span>
+                                    <input id="rbMixedTendered" autocomplete="off" placeholder="غيره" class="rb-control" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
                                 </label>
                                 <label>الفكّة المُرجعة (₪)
                                     <input id="rbMixedReturned" class="rb-control" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
@@ -1453,8 +1461,16 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 
     <form id="ttForm">
         <div id="ttMixedChangeBox" class="pos-change-box" hidden>
-            <label>النقد المستلم (₪)
-                <input id="ttMixedTendered" class="rb-control" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
+            <div class="fast-head"><label for="ttMixedTendered">صافي النقد بالصندوق</label>
+                <button type="button" data-change-toggle aria-pressed="false">احسب الفكّة</button>
+            </div>
+            <div class="fast-cash">
+                <button type="button" data-net="10">10</button>
+                <button type="button" data-net="20">20</button>
+                <button type="button" data-net="50">50</button>
+            </div>
+            <label><span>استلمت</span>
+                <input id="ttMixedTendered" autocomplete="off" placeholder="غيره" class="rb-control" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
             </label>
             <label>الفكّة المُرجعة (₪)
                 <input id="ttMixedReturned" class="rb-control" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" dir="ltr" disabled>
@@ -2146,6 +2162,28 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
         "refLabel phoneLabel" "ref phone" "confirm confirm" "feedback feedback" "save save";
 }
 #ttMixedChangeBox{grid-area:cash}
+.pos-change-box .fast-head,.pos-change-box .fast-cash{display:flex;align-items:center;gap:6px}
+.pos-change-box .fast-head{grid-column:1/-1;justify-content:space-between}
+.pos-change-box button{cursor:pointer;color:#861537;font:inherit;border:none;background:transparent}
+.pos-change-box .fast-cash button{flex:1;min-height:44px;border:1px solid #dbc8d0;background:#fff;border-radius:10px;font-size:18px}
+.pos-change-box .fast-cash button[aria-pressed=true]{color:white;background:#92153a}
+.pos-change-box:not(.with-change){grid-template-columns:minmax(0,3fr) minmax(0,1fr)}
+.pos-change-box:not(.with-change) > label:last-of-type,
+.pos-change-box:not(.with-change) > label span,
+.pos-change-box.with-change .fast-cash{display:none!important}
+.pos-change-box:not(.with-change) input{margin:0;text-align:center;padding:3px!important;min-height:44px}
+.pos-change-box strong:not([data-error]){background:#e6f7ec;border-radius:9px;padding:9px;text-align:center;font-size:17px}
+#tishTransferModal[data-tish-cash-mode="mixed"] .tt-confirm,
+#rbSplitTenderPanel.rb-change-active .rb-split-confirm,
+#rbSplitTenderPanel.rb-change-active legend,
+#rbSplitTenderPanel.rb-change-active.single-cash .rb-split-part:first-child,
+#rbCheckoutModal.fast-payment #rbSplitTenderOption,
+#rbCheckoutModal.fast-payment #rbCheckoutHint{display:none!important}
+#rbSplitTenderPanel.rb-change-active.single-cash .rb-split-part:last-child{grid-column:1/-1}
+#rbCheckoutModal.fast-payment #rbSplitTenderPanel{order:-2}
+#rbCheckoutModal.fast-payment #rbCheckoutContinueBtn{background:#92153a}
+#ttMixedChangeBox button:disabled{opacity:.6}
+
 #ttForm label[for="ttMethod"]{grid-area:methodLabel}
 #ttMethod{grid-area:method}
 #ttForm label[for="ttAccount"]{grid-area:accountLabel}
@@ -2195,6 +2233,42 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 </style>
 
 <script>
+// The same net amount and change calculator feed both checkout paths.
+window.tishFastCash = function (box, calculate = false) {
+    const [received, returned] = box.querySelectorAll('input');
+    const toggle = box.querySelector('[data-change-toggle]');
+    box.classList.toggle('with-change', calculate);
+    box.querySelector('.fast-head label').textContent = calculate ? 'حاسبة الفكّة' : 'صافي النقد بالصندوق';
+    toggle.textContent = calculate ? 'إدخال الصافي' : 'احسب الفكّة';
+    toggle.setAttribute('aria-pressed', String(calculate));
+    received.placeholder = calculate ? 'المستلم' : 'غيره';
+    returned.value = calculate ? '' : '0';
+    for (const button of box.querySelectorAll('[data-net]')) button.setAttribute('aria-pressed','false');
+};
+document.querySelectorAll('.pos-change-box').forEach(box => {
+    const [received, returned] = box.querySelectorAll('input');
+    box.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button || received.disabled) return;
+        if (button.hasAttribute('data-change-toggle')) {
+            const calculate = !box.classList.contains('with-change');
+            const net = Math.round(received.valueAsNumber*100) - Math.round(returned.valueAsNumber*100);
+            received.value = !calculate && net > 0 && received.checkValidity() && returned.checkValidity()
+                ? (net/100).toFixed(2) : '';
+            window.tishFastCash(box, calculate);
+        } else if (button.dataset.net) {
+            received.value = button.dataset.net;
+        } else return;
+        received.dispatchEvent(new Event('input', {bubbles:true}));
+    });
+    received.addEventListener('input', () => {
+        for (const button of box.querySelectorAll('[data-net]')) {
+            button.setAttribute('aria-pressed', String(received.value === button.dataset.net));
+        }
+    });
+});
+</script>
+<script>
 // Convert each input separately to minor units before subtracting change.
 window.tishChangeSplit = function (prefix, dueCents) {
     const field = key => document.getElementById(prefix + key);
@@ -2209,11 +2283,13 @@ window.tishChangeSplit = function (prefix, dueCents) {
     const bank = dueCents - net;
     const message = field('Net');
     let error = '';
-    if (received === null || returned === null) error = 'أدخل المستلم والفكّة، أو 0 إذا لم تُرجع فكّة.';
+    if (received === null && returned === 0) error = 'اختر صافي النقد أو اكتبه.';
+    else if (received === null || returned === null) error = 'أدخل المستلم والفكّة، أو 0 إذا لم تُرجع فكّة.';
     else if (net <= 0) error = 'الفكّة يجب أن تكون أقل من المستلم.';
     else if (!Number.isSafeInteger(bank) || bank <= 0) error = 'النقد يغطي المبلغ كاملًا. اختر الدفع النقدي أو راجع الفكّة.';
     message.toggleAttribute('data-error', Boolean(error));
-    message.textContent = error || 'صافي النقد ' + (net/100).toFixed(2) + ' ₪  ·  المطلوب بنكيًا ' + (bank/100).toFixed(2) + ' ₪';
+    message.textContent = error || (returned ? 'صافي النقد ' + (net/100).toFixed(2) + ' ₪  ·  ' : '')
+        + 'المطلوب حوالة ' + (bank/100).toFixed(2) + ' ₪';
     return error ? null : {net, bank, received, returned};
 };
 </script>
@@ -2865,8 +2941,8 @@ window.tishCollectionV72 = (() => {
         if (!mixed || !balance || balance.remaining<=0) return null;
         const parts = window.tishChangeSplit('ttMixed', Math.round(balance.remaining * 100));
         $('ttAmount').value = parts ? (parts.bank/100).toFixed(2) : '';
-        $('ttSave').disabled = busy || !parts || !$('ttConfirmed').checked;
-        $('ttConfirmed').disabled = busy || !parts;
+        $('ttSave').disabled = busy || !parts || !$('ttReference').value.trim() || !$('ttMethod').value || !$('ttAccount').value;
+        $('ttSave').textContent = parts ? 'أؤكد وصول ' + money(parts.bank/100) + ' وأسجّل الدفعتين' : 'تأكيد استلام الدفعتين';
         return parts;
     }
 
@@ -2882,14 +2958,15 @@ window.tishCollectionV72 = (() => {
         $('ttReference').required = mixed;
         $('ttRefHint').textContent = mixed ? 'مطلوب' : 'اختياري';
         $('ttConfirmed').checked = false;
+        $('ttConfirmed').required = !mixed;
         $('ttConfirmText').textContent = mixed ? 'أؤكد استلام صافي النقد ووصول الحوالة فعليًا' : 'أؤكد وصول مبلغ الحوالة فعليًا';
         $('ttSave').textContent = mixed ? 'تسجيل الدفعتين' : 'تسجيل الحوالة';
         if (!balance) return;
         $('ttFeedback').textContent = '';
         renderBalance(balance);
         if (mixed) {
+            window.tishFastCash($('ttMixedChangeBox'));
             updateMixed();
-            changeInputs[0].focus();
         }
     }
 
@@ -2908,7 +2985,10 @@ window.tishCollectionV72 = (() => {
             updateMixed();
         });
     }
-    $('ttConfirmed').addEventListener('change', updateMixed);
+    // A reference typed with a scanner may end in Enter. Require a deliberate button press.
+    form.addEventListener('keydown', event => {
+        if (mixed && event.key === 'Enter' && event.target.tagName === 'INPUT') event.preventDefault();
+    });
 
     let endpoint,location,trigger,current;
     let accounts = [],balance = null;
@@ -3062,8 +3142,9 @@ window.tishCollectionV72 = (() => {
 
         if(busy || !balance || modal.dataset.tishCashMode==='cash')return;
 
+        const displayedAmount = $('ttAmount').value;
         const parts=updateMixed();
-        if(mixed && (!parts || !$('ttConfirmed').checked || !cashMethodId))return;
+        if(mixed && (displayedAmount !== $('ttAmount').value || !parts || !cashMethodId || $('ttSave').disabled || event.submitter !== $('ttSave')))return;
         const amount=Number($('ttAmount').value);
 
         if(amount<=0 || amount>balance.remaining){
@@ -3108,7 +3189,7 @@ window.tishCollectionV72 = (() => {
                     expected_remaining:balance.remaining,
                     reference_number:$('ttReference').value || null,
                     sender_phone:$('ttPhone').value || null,
-                    payment_received_confirmed:$('ttConfirmed').checked
+                    payment_received_confirmed:mixed || $('ttConfirmed').checked
                 })
             });
 
@@ -3178,7 +3259,8 @@ window.tishCollectionV72 = (() => {
                     changeInputs.forEach(field => field.disabled=true);
                 }
             }
-            $('ttSave').textContent=mixed ? 'تسجيل الدفعتين' : 'تسجيل الحوالة';
+            if (!mixed) $('ttSave').textContent='تسجيل الحوالة';
+            else if (settled) $('ttSave').textContent='تم التسجيل';
         }
     });
 
@@ -6986,6 +7068,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function changeCalculator(active) {
         mixedBox.hidden = !active;
+        checkoutModal.classList.toggle('fast-payment', active);
+        if (!active) checkoutContinueBtn.textContent = pendingAction === 'bill_print'
+            ? 'تأكيد الدفع والطباعة' : 'تأكيد الطلب (وطباعة الفاتورة عند الدفع الكامل)';
         splitTenderPanel.classList.toggle('rb-change-active', active);
         mixedShortcut.setAttribute('aria-pressed', String(active));
         mixedInputs.forEach(field => {
@@ -7012,14 +7097,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const banks = methodsOfType(1, bankTypes);
         if (!cash || !banks.length) return;
         const tendered = document.getElementById('tishCashTendered').value;
+        checkoutModal.classList.remove('rb-quick-cash');
+        quickCashExpand.hidden = true;
         changeCalculator(true);
         splitTenderToggle.checked = true;
         paymentArrangement.value = 'pay_now';
         splitMethods[0].value = cash.value;
         splitMethods[1].value = banks.length === 1 ? banks[0].value : '';
+        window.tishFastCash(mixedBox, Boolean(tendered));
+        splitTenderPanel.classList.toggle('single-cash', methodsOfType(0, ['cash']).length === 1);
         mixedInputs[0].value = tendered;
         syncPayment();
-        mixedInputs[tendered ? 1 : 0].focus({preventScroll:true});
+        if (tendered) mixedInputs[1].focus({preventScroll:true});
         mixedBox.scrollIntoView({block:'start'});
     });
     mixedInputs.forEach(field => field.addEventListener('input', renderSplitTender));
@@ -7031,6 +7120,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const cents = Math.round(getTotals().total * 100);
         if (!mixedBox.hidden) {
             const parts = window.tishChangeSplit('rbMixed', cents);
+            checkoutContinueBtn.textContent = parts
+                ? 'أؤكد وصول ' + money(parts.bank/100) + ' وأسجّل الدفعتين وأطبع'
+                : 'تأكيد استلام الدفعتين والطباعة';
             const amounts = parts ? [(parts.net/100).toFixed(2), (parts.bank/100).toFixed(2)] : ['', ''];
             splitAmounts.forEach((field, i) => {
                 if (field.value !== amounts[i]) splitConfirmations[1].checked = false;
@@ -13956,23 +14048,35 @@ async function submitOrder(action) {
                 return;
             }
 
-            if (
-                !validateOrderBasics()
-                || !validatePaymentFields()
-            ) {
-                return;
+            // Only the explicit mixed checkout button confirms the displayed transfer.
+            const fast = splitMode() && !mixedBox.hidden;
+            if (fast) {
+                const displayed = splitAmounts[1].value;
+                renderSplitTender();
+                if (displayed !== splitAmounts[1].value) return;
+                splitConfirmations[1].checked = true;
             }
+            try {
+                if (
+                    !validateOrderBasics()
+                    || !validatePaymentFields()
+                ) {
+                    return;
+                }
 
-            /*
-             * لا نغلق Modal قبل رد السيرفر.
-             * إذا رجع 422 سيشاهد المستخدم الخطأ داخل نفس نافذة الدفع.
-             */
-            await submitOrder(
-                pendingAction === 'bill_payment'
-                    && ['pay_now','complimentary'].includes(paymentArrangement.value)
-                    ? 'bill_print'
-                    : pendingAction
-            );
+                /*
+                 * لا نغلق Modal قبل رد السيرفر.
+                 * إذا رجع 422 سيشاهد المستخدم الخطأ داخل نفس نافذة الدفع.
+                 */
+                await submitOrder(
+                    pendingAction === 'bill_payment'
+                        && ['pay_now','complimentary'].includes(paymentArrangement.value)
+                        ? 'bill_print'
+                        : pendingAction
+                );
+            } finally {
+                if (fast) splitConfirmations[1].checked = false;
+            }
         }
     );
 

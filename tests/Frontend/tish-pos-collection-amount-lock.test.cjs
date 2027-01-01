@@ -24,7 +24,7 @@ function screen(code) {
         setAttribute() {}, replaceChildren() {}, add() {}, reset() {},
         checkValidity() { return true; }, showModal() { this.open = true; },
         close() { this.open = false; },
-        fire(type) { return (this.listeners[type] ?? []).map(fn => fn({preventDefault() {}})); },
+        fire(type, event = {}) { return (this.listeners[type] ?? []).map(fn => fn({preventDefault() {}, ...event})); },
     });
     const el = id => (elements[id] ??= make());
     const requests = [];
@@ -33,6 +33,7 @@ function screen(code) {
     })));
     const document = Object.assign(make(), {getElementById: el, querySelector: () => ({content: 'csrf'})});
     const window = {location: {href: 'http://pos.test/', origin: 'http://pos.test'}};
+    window.tishFastCash = () => { el('ttMixedReturned').value = '0'; };
     const sent = [];
     const collected = [];
     window.dispatchEvent = event => collected.push([event.type, event.detail.settled]);
@@ -116,6 +117,9 @@ test('mixed collection computes change in cents, resets consent and sends both p
         pos.el(id).value = value;
         pos.el(id).fire('input');
     };
+    input('ttMixedTendered', '50');
+    assert.equal(pos.el('ttAmount').value, '6.00');
+    assert.equal(pos.el('ttSave').disabled, true);
     input('ttMixedTendered', '100');
     for (const invalid of ['', '0', '44', '100', '101', '-1', '50.001']) {
         input('ttMixedReturned', invalid);
@@ -130,10 +134,11 @@ test('mixed collection computes change in cents, resets consent and sends both p
     assert.equal(pos.el('ttAmount').value, '6.00');
     assert.equal(pos.el('ttAmount').readOnly, true);
     input('ttReference', 'TEST');
-    pos.el('ttConfirmed').checked = true;
-    pos.el('ttConfirmed').fire('change');
     assert.equal(pos.el('ttSave').disabled, false);
+    assert.match(pos.el('ttSave').textContent, /6\.00/);
     await Promise.all(pos.el('ttForm').fire('submit'));
+    assert.equal(pos.sent.length, 0);
+    await Promise.all(pos.el('ttForm').fire('submit', {submitter: pos.el('ttSave')}));
     assert.equal(pos.sent.length, 1);
     assert.equal(pos.el('ttRemaining').textContent, '0.00 ₪');
     const payload = pos.sent[0];
