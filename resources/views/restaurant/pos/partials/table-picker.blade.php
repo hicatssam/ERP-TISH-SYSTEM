@@ -224,24 +224,28 @@
     color:#fff;
 }
 #tishTablePicker .ttp-group-fields {
-    padding:12px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:8px 12px;
     border:1px solid #dc164540;
     border-radius:10px;
-    margin-top:14px;
+    margin-bottom:12px;
 }
 #tishTablePicker .ttp-group-fields input {
-    width:100%;
-    padding:9px;
+    width:80px;
+    padding:6px;
     border:1px solid var(--rb-border,#ddd);
     border-radius:8px;
     background:transparent;
     color:inherit;
     font:inherit;
-    margin-top:5px;
 }
-#tishTablePicker .ttp-group-notice {
-    margin:10px 0 0;
-    font-size:12px;
+#tishTablePicker .ttp-group-notice:not(:empty) {
+    margin-bottom:10px;
+    font-size:14px;
     line-height:1.6;
 }
 #tishTablePicker .ttp-group-account {
@@ -378,9 +382,7 @@
 
     function boot(){
         const trigger=document.getElementById('rbTableOrderBtn');
-        const select=document.querySelector(
-            'select[name="restaurant_table_id"]'
-        );
+        const select=document.getElementById('rbTableSelect');
 
         if(!trigger || !select || document.getElementById('tishTablePicker')){
             return;
@@ -450,7 +452,7 @@
 
         groupFields.innerHTML=`
             <strong class="ttp-group-capacity"></strong>
-            <label style="display:block;margin-top:9px">
+            <label>
                 عدد الضيوف الفعلي
                 <input type="number" min="2" max="500"
                     step="1" value="2" class="ttp-guests">
@@ -469,10 +471,12 @@
 
         if(groupConfig){
             summary.before(modeBar);
-            grid.after(groupFields,groupNotice,groupAccount);
+            grid.before(groupFields,groupNotice,groupAccount);
         }
 
         const guests=groupFields.querySelector('.ttp-guests');
+        let guestsEdited=false;
+        guests.addEventListener('input',()=>{ guestsEdited=true; });
         const groupCapacity=groupFields.querySelector('.ttp-group-capacity');
 
         function selectedCapacity(){
@@ -487,6 +491,8 @@
 
             mode=value;
             mergeIds.clear();
+            guestsEdited=false;
+            guests.value='2';
             groupNotice.textContent='';
             groupAccount.hidden=true;
 
@@ -562,12 +568,14 @@
                 groupCapacity.textContent=
                     'عدد الطاولات: '+count+' — السعة: '+capacity+' أشخاص';
 
-                selection.textContent=count
-                    ? 'تم تحديد '+count+' طاولات'
-                    : 'حدد طاولتين متاحتين أو أكثر';
+                const [primaryId]=mergeIds;
+                const primary=options().find(o=>o.value===primaryId);
+                selection.textContent=primary
+                    ? 'المحدد: '+count+' — الطاولة الرئيسية: '+name(primary)
+                    : 'اختر الطاولة الرئيسية ثم أضف طاولات متاحة لنفس الطلب';
 
                 confirm.textContent='دمج الطاولات';
-                confirm.disabled=count<2 || mergeBusy || mergeBlocked;
+                confirm.disabled=count<2 || !fresh || mergeBusy || mergeBlocked;
 
                 grid.querySelectorAll('[data-table-id]').forEach(tile=>{
                     const active=mergeIds.has(tile.dataset.tableId);
@@ -578,10 +586,9 @@
                 return;
             }
 
-            confirm.textContent=options().find(o=>o.value===chosen)?.dataset.occupied==='1'
-                ? 'إضافة طلب للطاولة'
-                : 'بدء طلب طاولة';
             const option=options().find(o=>o.value===chosen);
+            confirm.textContent=option?.dataset.groupId ? 'بدء طلب للمجموعة'
+                : option?.dataset.occupied==='1' ? 'إضافة طلب للطاولة' : 'بدء طلب طاولة';
 
             confirm.disabled=!option;
 
@@ -670,9 +677,11 @@
                             mergeIds.add(option.value);
                         }
 
-                        guests.value=String(Math.max(
-                            2, Math.min(500,selectedCapacity())
-                        ));
+                        if(!guestsEdited){
+                            guests.value=String(Math.max(
+                                2,mergeIds.size,Math.min(500,selectedCapacity())
+                            ));
+                        }
                     }else{
                         chosen=option.value;
                     }
@@ -689,6 +698,28 @@
 
             sync();
         }
+
+        // The hall can be opened on its own or on top of this picker.
+        // Reuse the same group reservation and cart selection in both cases.
+        window.tishOpenTableMerge=()=>{
+            if(!groupConfig || trigger.disabled || select.disabled || mergeBusy || releasing){
+                window.tishPosNotice('لا يمكن اختيار الطاولات الآن.');
+                return false;
+            }
+            if(mergeBlocked){
+                window.tishPosNotice('حدّث صفحة الكاشير للتحقق من حالة الدمج السابق.');
+                return false;
+            }
+            if(document.querySelector('.rb-order-panel.tish-editing')){
+                window.tishPosNotice('اخرج من تعديل الطلب السابق قبل فتح مجموعة جديدة.');
+                return false;
+            }
+            const alreadyOpen=dialog.open;
+            if(!alreadyOpen)openPicker(true);
+            if(!alreadyOpen || mode!=='merge')setMode('merge');
+            dialog.querySelector('.ttp-content').scrollTop=0;
+            return dialog.open;
+        };
 
         function openPicker(toolbar){
             if(dialog.open)return;
@@ -758,21 +789,26 @@
         });
 
         async function createDiningGroup(){
-            if(!groupConfig || mergeBusy || mergeBlocked || mergeIds.size<2){
+            if(!groupConfig || mergeBusy || mergeBlocked || !fresh || mergeIds.size<2){
                 return;
             }
 
             const count=Number(guests.value);
 
-            if(!Number.isInteger(count) || count<2 || count>500){
-                groupNotice.textContent='أدخل عدد ضيوف صحيحًا.';
+            if(mergeIds.size>20){
+                groupNotice.textContent='يمكن دمج 20 طاولة كحد أقصى.';
+                return;
+            }
+            if(!Number.isInteger(count) || count<mergeIds.size || count>500){
+                groupNotice.textContent='أدخل عدد ضيوف بين '+mergeIds.size+' و500.';
+                guests.focus();
                 return;
             }
 
-            const selected=options().filter(o=>mergeIds.has(o.value));
+            const available=new Map(options().map(o=>[o.value,o]));
+            const selected=Array.from(mergeIds,id=>available.get(id));
 
-            if(selected.length!==mergeIds.size ||
-                selected.some(o=>o.dataset.occupied==='1')){
+            if(selected.some(o=>!o || o.dataset.occupied==='1')){
                 groupNotice.textContent='بعض الطاولات غير متاحة.';
                 return;
             }
@@ -814,11 +850,12 @@
 
                 const result=await response.json();
 
+                if(response.status===422){
+                    groupNotice.textContent=Object.values(result.errors||{}).flat()[0]
+                        || result.message || 'تحقق من الطاولات وعدد الضيوف.';
+                    return;
+                }
                 if(!response.ok || !result.ok){
-                    if(response.status>=500 || response.status===409){
-                        mergeBlocked=true;
-                    }
-
                     throw new Error(
                         Object.values(result.errors||{}).flat()[0]
                         || result.message
@@ -829,6 +866,7 @@
                 // Refresh the local occupancy state for the created group.
                 for(const option of selected){
                     option.dataset.occupied='1';
+                    option.dataset.groupId=String(result.group_id);
 
                     if(!option.textContent.includes(result.name)){
                         option.textContent=option.textContent.trim()
@@ -847,13 +885,13 @@
 
                 const account=new URL(result.account_url,location.origin);
 
-                if(account.origin===location.origin){
+                if(account.origin===location.origin && managementConfig.dataset.canAccount==='1'){
                     groupAccount.href=account.href;
                     groupAccount.hidden=false;
                 }
 
-                groupNotice.textContent=
-                    'تم دمج الطاولات بنجاح. أكد اختيار الطاولة لبدء الطلب، أو افتح الحساب الموحد.';
+                groupNotice.textContent='تم الدمج. أكّد اختيار '+name(selected[0])+' لبدء طلب واحد للمجموعة.';
+                window.dispatchEvent(new CustomEvent('tish:account-refresh'));
 
             }catch(error){
                 // Never blindly repeat a request with an uncertain result.
@@ -866,6 +904,7 @@
                 mergeBusy=false;
                 guests.disabled=false;
                 sync();
+                groupNotice.scrollIntoView({block:'nearest'});
             }
         }
 
@@ -1094,7 +1133,7 @@
             refreshButton.disabled=true;
             refreshButton.textContent='جار تحديث الطاولات...';
 
-            updateManagement();
+            sync();
 
             try{
                 const response=await fetch(
@@ -1109,6 +1148,9 @@
 
                 const data=await response.json();
 
+                if(Number(data.location_id)!==Number(managementConfig.dataset.location)){
+                    throw new Error('بيانات الفرع غير متطابقة.');
+                }
                 tableStates=new Map(
                     data.tables.map(t=>[String(t.id),t])
                 );
@@ -1127,6 +1169,13 @@
                     option.dataset.groupId=state.group_id||'';
                 }
 
+                for(const id of mergeIds){
+                    const state=tableStates.get(id);
+                    if(!state?.active || state.occupied){
+                        mergeIds.delete(id);
+                        groupNotice.textContent='تغيّرت حالة بعض الطاولات. راجع الاختيار قبل الدمج.';
+                    }
+                }
                 fresh=true;
                 accountKey='';
 

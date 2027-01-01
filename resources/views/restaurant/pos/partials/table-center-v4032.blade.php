@@ -5,54 +5,88 @@
     <dialog id="tishTableCenter4032"
         dir="rtl"
         data-location="{{ $location->id }}"
+        data-can-start="{{ $tishCanCreate ? 1 : 0 }}"
         data-feed="{{ route('restaurant.pos.tables.center.feed', ['location_id'=>$location->id]) }}"
         data-csrf="{{ csrf_token() }}"
         aria-labelledby="t4032Title">
 
         <header class="t4032-head">
             <div>
-                <strong id="t4032Title">إدارة طاولات المطعم</strong>
-                <small>TISH — إدارة الصالة والحسابات</small>
+                <strong id="t4032Title">طاولات المطعم</strong>
+                <small data-updated>بانتظار تحديث البيانات</small>
             </div>
 
             <div class="t4032-tools">
+                <button type="button" data-list hidden>كل الطاولات</button>
                 <button type="button" data-refresh>تحديث</button>
-                <button type="button" data-close aria-label="إغلاق">×</button>
+                <button type="button" data-close data-return aria-label="إغلاق">×</button>
             </div>
         </header>
 
         <div class="t4032-body">
+          <section class="t4032-hall" aria-label="طاولات الصالة">
 
-            <div class="t4032-summary">
-                <div><b data-count="total">—</b><small>إجمالي الطاولات</small></div>
-                <div><b data-count="free">—</b><small>متاحة</small></div>
-                <div><b data-count="busy">—</b><small>جلسة مفتوحة</small></div>
+            <div class="t4032-shortcuts">
+                @if($tishCanCreate && $tishPosActor->can('restaurant_tables.view') && $tishPosActor->can('restaurant_tables.open_session'))
+                    <button type="button" data-merge-tables aria-haspopup="dialog">دمج طاولات لطلب واحد</button>
+                @endif
+                @if($tishPosAllowed('tables.transfer'))
+                    <button type="button" data-transfer-order-picker aria-haspopup="dialog"
+                        data-occupied="{{ $tishPosAllowed('tables.transfer_occupied') ? '1' : '0' }}">نقل طلب</button>
+                @endif
             </div>
 
+            <div class="t4032-summary" role="group" aria-label="عرض الطاولات">
+                <button type="button" data-filter="total" aria-pressed="true">الكل <b data-count="total">—</b></button>
+                <button type="button" data-filter="free" aria-pressed="false">متاحة <b data-count="free">—</b></button>
+                <button type="button" data-filter="busy" aria-pressed="false">مشغولة <b data-count="busy">—</b></button>
+            </div>
+            <input type="search" data-table-search aria-label="بحث في الطاولات والطلبات والفواتير"
+                placeholder="ابحث عن طاولة أو رقم طلب أو فاتورة" autocomplete="off">
             <div class="t4032-grid" data-grid></div>
-
-            <div class="t4032-detail" data-detail>
-                اختر طاولة لعرض حسابها وطلباتها.
-            </div>
-
-            <p class="t4032-feedback" data-feedback role="status"></p>
-
+          </section>
+          <section class="t4032-detail" data-detail aria-label="حساب الطاولة" hidden></section>
         </div>
 
-        <footer class="t4032-foot">
-            <small data-updated>بانتظار تحديث البيانات</small>
-<label style="font-size:11px">
-الورق
-<select data-bill-width style="padding:3px;border:1px solid #ddd;border-radius:5px">
-<option value="80">80mm</option>
-<option value="58">58mm</option>
-</select>
-</label>
+        <p class="t4032-feedback" data-feedback role="status"></p>
+        <label data-paper hidden>ورق الطباعة
+            <select data-bill-width>
+                <option value="80">80 مم</option>
+                <option value="58">58 مم</option>
+            </select>
+        </label>
 
-            <button type="button" data-close>
-                العودة لاختيار الطاولة
-            </button>
-        </footer>
+        <template data-line-editor>
+            <form class="t4032-inline">
+                <div class="t4032-line-top">
+                    <label for="hallQuantity">الكمية الجديدة</label>
+                    <div class="t4032-step" dir="ltr">
+                        <button type="button" data-step="-1" aria-label="تقليل الكمية">−</button>
+                        <input id="hallQuantity" name="quantity" type="number" min="0" step="0.001" required inputmode="decimal">
+                        <button type="button" data-step="1" aria-label="زيادة الكمية">+</button>
+                    </div>
+                </div>
+                <div class="t4032-line-top t4032-delta" aria-live="polite">
+                    <span data-difference></span><strong data-result></strong>
+                </div>
+                <div class="t4032-presets" role="group" aria-label="سبب التعديل">
+                    <button type="button">تغيير طلب الزبون</button>
+                    <button type="button">خطأ في الكمية</button>
+                    <button type="button">الصنف لم يصل للزبون</button>
+                    <button type="button" data-custom>سبب آخر</button>
+                </div>
+                <textarea hidden name="reason" aria-label="سبب آخر" rows="2"
+                    placeholder="اكتب السبب من 8 أحرف على الأقل" minlength="8" maxlength="500"></textarea>
+                <small data-note></small>
+                <label hidden data-refund><input type="checkbox" name="refunded"> <span></span></label>
+                <label><input type="checkbox" name="approved" required> أؤكد تعديل الكمية وقيمة الفاتورة</label>
+                <span role="alert"></span>
+                <div class="t4032-actions">
+                    <button type="submit" class="primary" disabled>تأكيد التعديل</button>
+                    <button type="button" data-abort>تراجع</button>
+                </div>
+            </form>
+        </template>
 
     </dialog>
 
@@ -60,228 +94,144 @@
 
 <style>
 #tishTableCenter4032 {
-    width:min(940px,95vw);
-    max-width:95vw;
-    max-height:91dvh;
-    margin:auto;
-    padding:0;
-    overflow:hidden;
-    border:1px solid #ead8df;
-    border-radius:17px;
-    background:#fff;
-    color:#37252c;
-    box-shadow:0 25px 90px #32131d55;
-    font-family:inherit;
+    --wine:#98143c; --line:#e8dce1;
+    width:min(1100px,96vw);max-width:96vw;max-height:94dvh;
+    margin:auto;padding:0;overflow:hidden;
+    border:1px solid var(--line);border-radius:16px;
+    background:white;color:#37252c;box-shadow:0 25px 90px #32131d55;
+    font-family:inherit;font-size:14px;line-height:1.5;
 }
-#tishTableCenter4032:not([open]){display:none}
+#tishTableCenter4032:not([open]),#tishTableCenter4032 [hidden],#rbTableOrderBtn[hidden]{display:none!important}
 #tishTableCenter4032[open]{display:flex;flex-direction:column}
 #tishTableCenter4032::backdrop{background:#2a101966;backdrop-filter:blur(3px)}
 #tishTableCenter4032 *{box-sizing:border-box}
-.t4032-head{
-    background:#98143c;color:white;
-    padding:14px 17px;display:flex;
-    align-items:center;justify-content:space-between;gap:10px
+#tishTableCenter4032 :focus-visible{outline:3px solid #217594;outline-offset:1px}
+
+.t4032-head,.t4032-title,.t4032-line-top{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
 }
+.t4032-head{background:var(--wine);color:white;padding:10px 16px}
 .t4032-head strong{font-size:18px}
-.t4032-head small{display:block;margin-top:4px;color:#ffe5ed}
-.t4032-tools{display:flex;gap:6px}
-#tishTableCenter4032 button,
-#tishTableCenter4032 a.t4032-action{
-    font:inherit;font-weight:750;cursor:pointer;
-    border:1px solid #e3d0d7;border-radius:8px;
-    background:#fff;color:#98143c;
-    padding:9px 12px;text-decoration:none;text-align:center
+.t4032-head small{display:block;color:#ffe2ec}
+.t4032-tools,.t4032-shortcuts,.t4032-summary,.t4032-actions,.t4032-tabs,.t4032-presets,.t4032-step{display:flex;align-items:center;gap:7px}
+#tishTableCenter4032 :where(button,a.t4032-action,select,textarea,input:not([type=checkbox])){
+    font:inherit;border:1px solid #ded4d8;border-radius:10px;color:#37252c;padding:7px 10px;
+    background:white;min-height:41px;min-width:0
 }
-#tishTableCenter4032 .t4032-head button{
-    color:white;background:#ffffff15;border-color:#ffffff44
+#tishTableCenter4032 :where(button,a.t4032-action){
+    font-weight:700;cursor:pointer;color:var(--wine);text-decoration:none;text-align:center;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:normal
 }
-#tishTableCenter4032 button:disabled{opacity:.45;cursor:not-allowed}
-.t4032-body{min-height:0;overflow:auto;padding:12px 16px}
-.t4032-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.t4032-summary>div{border:1px solid #e9dfe3;border-radius:9px;padding:7px;text-align:center}
-.t4032-summary b{display:block;font-size:21px}
-.t4032-summary small{font-size:11px;color:#77656c}
-.t4032-summary [data-count="free"]{color:#267848}
-.t4032-summary [data-count="busy"]{color:#9a661c}
-.t4032-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#tishTableCenter4032 .t4032-head button{color:white;background:#ffffff15;border-color:#ffffff66}
+#tishTableCenter4032 button:disabled{opacity:.55;cursor:not-allowed}
+#tishTableCenter4032 button:hover:not(:disabled),#tishTableCenter4032 .t4032-action:hover{box-shadow:inset 0 0 0 1px currentColor}
+#tishTableCenter4032 svg{width:19px;height:19px;flex:none}
+.t4032-body{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden}
+.t4032-body.has-table{grid-template-columns:minmax(300px,35%) minmax(0,1fr);height:min(720px,81dvh)}
+.t4032-hall,.t4032-detail,.t4032-scroll{min-width:0;min-height:0;overscroll-behavior:contain}
+.t4032-hall{display:flex;flex-direction:column;gap:12px;background:#fdfbfc;overflow:auto;padding:16px}
+.t4032-shortcuts{order:2;flex-wrap:wrap}
+.t4032-shortcuts:empty{display:none}
+.t4032-shortcuts button,.t4032-summary button{flex:1;min-width:0}
+#tishTableCenter4032 .t4032-shortcuts button{font-size:13px}
+#tishTableCenter4032 .t4032-shortcuts [data-merge-tables]{flex:2}
+.has-table .t4032-shortcuts [data-transfer-order-picker]{display:none!important}
+.t4032-summary{border-radius:12px;padding:4px;background:#f1edef;gap:2px}
+#tishTableCenter4032 .t4032-summary button{color:#69545d;font-size:13px;padding:4px;border:0;background:transparent;min-height:35px}
+#tishTableCenter4032 .t4032-summary button[aria-pressed=true]{color:var(--wine);background:#fff;box-shadow:0 1px 5px #36172e0d}
+#tishTableCenter4032 .primary,#tishTableCenter4032 .t4032-tabs [aria-pressed=true]{background:var(--wine);color:white;border-color:var(--wine)}
+#tishTableCenter4032 [data-table-search]{width:100%}
+.t4032-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;align-content:start;padding:3px;margin:-3px;overflow:auto;min-height:95px}
+.has-table .t4032-grid{grid-template-columns:repeat(2,minmax(0,1fr));flex:1}
+.t4032-grid p{grid-column:1/-1;text-align:center}
 #tishTableCenter4032 .t4032-card{
-    display:grid;gap:3px;justify-items:center;
-    padding:9px 5px;min-height:112px;
-    background:#edf8f1;border:1px solid #bbd9c5;color:#286647
+    display:grid;align-content:center;justify-items:center;min-height:87px;
+    gap:4px;padding:7px 4px;overflow-wrap:anywhere;color:#22603e;border-radius:14px
 }
-#tishTableCenter4032 .t4032-card.due{
-    background:#fff4df;border-color:#ead2a1;color:#996020
-}
-#tishTableCenter4032 .t4032-card.settled{
-    background:#edf0ff;border-color:#c6cce9;color:#47598c
-}
-#tishTableCenter4032 .t4032-card.review{
-    background:#fff0ed;border-color:#e5b6ad;color:#a54038
-}
-#tishTableCenter4032 .t4032-card.selected{
-    outline:2px solid #98143c;outline-offset:-2px
-}
-.t4032-number{
-    position:relative;border:1px solid currentColor;
-    border-radius:8px;padding:3px 18px;
-    min-width:56px;font-size:20px;font-weight:900
-}
-.t4032-card small{font-size:10px;font-weight:650}
-.t4032-card strong{font-size:12px}
-.t4032-card .money{font-size:13px;font-weight:850}
-.t4032-detail{margin-top:12px;border:1px solid #e8dde1;padding:12px;border-radius:12px;background:#fff}
-.t4032-detail h3{margin:0 0 7px;font-size:17px}
-.t4032-balances{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:9px 0}
-.t4032-balances>div{background:#f8f3f5;border-radius:7px;padding:8px;text-align:center}
-.t4032-balances small{display:block;color:#77656c;font-size:11px}
-.t4032-balances b{font-size:15px}
-.t4032-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
-#tishTableCenter4032 .primary{background:#98143c;color:white;border-color:#98143c}
-.t4032-order{border-top:1px solid #eee3e7;padding:9px 0}
-.t4032-order-head{display:flex;justify-content:space-between;gap:8px;font-size:12px}
-.t4032-order .t4032-actions button,
-.t4032-order .t4032-actions a{font-size:11px;padding:7px 9px}
-.t4032-feedback{margin:8px 0 0;color:#98143c;font-size:12px}
-.t4032-foot{border-top:1px solid #ebdfe3;padding:9px 15px;display:flex;justify-content:space-between;align-items:center;gap:9px}
-.t4032-foot small{color:#77656c;font-size:11px}
-.t4032-transfer{display:grid;gap:7px;padding:10px;background:#f8f3f5;border-radius:8px}
-.t4032-transfer select,.t4032-transfer textarea{
-    width:100%;padding:9px;border:1px solid #dbcbd1;border-radius:7px;font:inherit
-}
+#tishTableCenter4032 .t4032-card.due{background:#fff6f7;border-color:#efc6d2;color:#911332}
+#tishTableCenter4032 .t4032-card.settled{background:#f0f6ff;border-color:#c5d7ee;color:#3c5d8c}
+#tishTableCenter4032 .t4032-card.review{background:#fff9e9;border-color:#f5d391;color:#915012}
+#tishTableCenter4032 .t4032-card.selected{color:white;background:var(--wine);border-color:var(--wine)}
+.t4032-card strong{font-size:17px}
+.t4032-card small{font-size:13px;color:inherit}
+.t4032-detail{display:flex;flex-direction:column;border-inline-start:1px solid var(--line);overflow-wrap:anywhere}
+.t4032-title{padding:14px 18px 10px;flex:none;max-height:25%;overflow:auto}
+.t4032-title h3{font-size:20px;margin:0;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.t4032-title .t4032-tag{font-size:12px;background:#fff2d8;color:#925011;padding:4px 10px;border-radius:20px}
+.t4032-detail small{color:#715e66;font-size:13px}
+.t4032-detail b,.t4032-card small,.t4032-detail bdi{font-variant-numeric:tabular-nums}
+.t4032-tabs{overflow:auto;padding:3px 16px 8px;flex:none}
+#tishTableCenter4032 .t4032-tabs button{flex:none;font-size:13px}
+.t4032-order{flex:1;min-height:0;display:flex;flex-direction:column}
+.t4032-scroll{overflow:auto;flex:1;padding:0 18px 8px}
+.t4032-scroll>p{margin:8px 0}
+.t4032-cols{background:#f6f3f4;color:#72666c;border-radius:8px;padding:7px 11px;font-size:13px}
+.t4034-item{border-bottom:1px solid #f0ebed}
+#tishTableCenter4032 .t4032-line{display:flex;width:100%;text-align:start;text-decoration:none;align-items:center;
+    padding:7px 10px;gap:12px;border:none;color:#33252c;font-size:15px;min-height:51px}
+.t4032-line .t4032-qty{min-width:32px;text-align:center;color:var(--wine);padding:3px 8px;border-radius:8px;border:1px solid var(--line);background:#fcf8f9}
+.t4032-line .t4032-name{flex:1;text-align:start}
+.t4032-line .t4032-name small{font-weight:400;color:#844a30;margin-inline-start:6px}
+.t4032-line bdi{white-space:nowrap;font-weight:700}
+.t4032-line svg{color:#99868f}
+.t4034-item a.t4032-line:hover{background:#fcf8f9}
+#tishTableCenter4032 .t4032-line[aria-expanded=true]{background:#fff5f8;color:var(--wine)}
+.t4032-dock{padding:13px 18px;max-height:44%;overflow:auto;box-shadow:0 -4px 10px #4c1f3206;border-top:1px solid var(--line)}
+.t4032-dock .t4032-actions>*{flex:1}
+#tishTableCenter4032 .t4032-dock button{min-height:51px;padding:6px;font-size:15px}
+#tishTableCenter4032 .t4032-dock .primary{font-size:17px;flex:2}
+.t4032-balances{display:flex;gap:4px 15px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
+.t4032-options,.t4032-transfer,.t4032-inline{display:grid;gap:9px;padding:12px;background:#fbf7f8;border-radius:12px;margin-bottom:8px}
+.t4032-options .t4032-actions,.t4032-presets{flex-wrap:wrap}
+.t4032-transfer select,.t4032-transfer textarea,.t4032-inline textarea{width:100%;min-width:0}
+.t4032-inline{background:#fff9fa;border:1px solid #e1b4c1;font-size:14px}
+#tishTableCenter4032.t4032-editing :is(.t4032-dock,.t4032-hall,.t4032-title button,.t4032-head button){opacity:.53}
+.t4032-inline label,.t4032-transfer label{display:flex;align-items:center;gap:6px}
+.t4032-inline [type=checkbox],.t4032-transfer [type=checkbox]{width:18px;height:18px;accent-color:var(--wine);flex:none}
+.t4032-step button{width:42px}
+.t4032-step input{width:80px;text-align:center}
+.t4032-inline [type=submit]{flex:1}
+#tishTableCenter4032 .t4032-presets button{font-size:13px;min-height:37px}
+#tishTableCenter4032 .t4032-presets button[aria-pressed=true]{background:#fce9ef;border-color:var(--wine)}
+.t4032-delta{background:#f7e9ed;border-radius:9px;padding:9px 12px;color:#7c1331}
+.t4032-inline [role=alert],.t4032-inline [data-refund]{color:#991f22}
+.t4032-inline [role=alert]:empty{display:none}
+.t4032-feedback{max-height:14dvh;overflow:auto;margin:0;padding:6px 14px;color:var(--wine);background:#fff6f8;font-size:13px}
+.t4032-feedback:empty{display:none}
 .t4032-launch{
-    background:#98143c!important;color:#fff!important;
-    border:0;border-radius:8px;padding:8px 12px;
+    background:#98143c!important;color:#fff!important;border:0;border-radius:8px;padding:8px 12px;
     font:inherit;font-size:12px;font-weight:800;cursor:pointer
 }
-@media(max-width:580px){
-    #tishTableCenter4032{max-width:98vw;width:98vw;max-height:95dvh}
-    .t4032-body{padding:9px}
-    .t4032-grid{gap:5px}
-    #tishTableCenter4032 .t4032-card{padding:6px 2px;min-height:100px}
-    .t4032-number{min-width:40px;padding:2px 9px}
-    .t4032-card small{font-size:9px}
-    .t4032-card .money{font-size:11px}
-    .t4032-foot{padding:8px}
+@media(max-width:800px){
+    .t4032-body.has-table{grid-template-columns:minmax(0,1fr);height:83dvh}
+    .t4032-body.has-table .t4032-hall{display:none}
+    .t4032-detail{border:0}
+    .t4032-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media print{
-    #tishTableCenter4032,.t4032-launch{display:none!important}
+@media(max-width:540px){
+    #tishTableCenter4032{max-width:100vw;width:100%;max-height:98dvh}
+    .t4032-head,.t4032-hall,.t4032-title,.t4032-dock{padding:9px}
+    .t4032-head strong{font-size:14px}
+    .t4032-head small{font-size:10px}
+    .t4032-tools,.t4032-actions{gap:5px}
+    #tishTableCenter4032 .t4032-head button{font-size:12px;padding:5px 7px}
+    .t4032-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .t4032-title h3{font-size:17px}
+    .t4032-title .t4032-tag,.t4032-detail small{font-size:11px}
+    .t4032-scroll{padding:0 9px 6px}
+    #tishTableCenter4032 .t4032-line{font-size:14px;gap:6px;padding:6px}
+    #tishTableCenter4032 .t4032-dock button{font-size:12px;flex-direction:column;gap:2px;padding:5px 2px}
+    #tishTableCenter4032 .t4032-dock .primary{font-size:15px}
+    .t4032-inline{padding:8px}
+    .t4032-line-top{font-size:13px}
 }
-
-
-/* TISH-COMPACT-TABLES-V40.3.3 */
-
-#tishTableCenter4032 {
-    width:min(960px,96vw);
-    max-width:96vw;
-    max-height:94dvh;
+@media(max-height:600px){
+    .t4032-head,.t4032-title,.t4032-dock{padding-block:5px}
+    .t4032-dock{max-height:49%}
+    .t4032-head small{font-size:10px}
+    #tishTableCenter4032 .t4032-dock button{min-height:40px}
 }
-
-#tishTableCenter4032 .t4032-head {
-    padding:10px 14px;
-}
-
-#tishTableCenter4032 .t4032-body {
-    padding:9px 12px;
-}
-
-#tishTableCenter4032 .t4032-summary {
-    margin-bottom:8px;
-}
-
-#tishTableCenter4032 .t4032-summary>div {
-    padding:5px;
-}
-
-#tishTableCenter4032 .t4032-summary b {
-    font-size:18px;
-}
-
-#tishTableCenter4032 .t4032-card {
-    min-height:88px;
-    padding:5px 3px;
-    gap:2px;
-}
-
-#tishTableCenter4032 .t4032-number {
-    font-size:18px;
-    padding:2px 15px;
-}
-
-#tishTableCenter4032 .t4032-detail {
-    margin-top:8px;
-    padding:9px;
-}
-
-#tishTableCenter4032 .t4032-foot {
-    padding:7px 12px;
-}
-
-#tishTableCenter4032 .t4032-order {
-    padding:6px 0;
-}
-
-#tishTableCenter4032 .t4032-balances {
-    margin:6px 0;
-}
-
-#tishTableCenter4032 .t4032-actions {
-    margin:5px 0;
-}
-
-
-
-
-/* TISH-COMPACT-DETAILS-V40.3.4 */
-
-#tishTableCenter4032 .t4034-items {
-    border:1px solid #eadce2;
-    background:#faf7f8;
-    border-radius:8px;
-    margin:6px 0;
-    padding:5px 9px;
-}
-
-#tishTableCenter4032 .t4034-item {
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:10px;
-    padding:5px 0;
-    border-bottom:1px solid #efe5e9;
-    font-size:12px;
-}
-
-#tishTableCenter4032 .t4034-item:last-child {
-    border-bottom:0;
-}
-
-#tishTableCenter4032 .t4034-item b {
-    white-space:nowrap;
-    font-variant-numeric:tabular-nums;
-}
-
-#tishTableCenter4032 .t4032-order-head {
-    font-size:13px;
-}
-
-#tishTableCenter4032 .t4032-order {
-    padding:8px 0;
-}
-
-#tishTableCenter4032 .t4032-balances b {
-    font-size:18px;
-}
-
-#tishTableCenter4032 .t4032-actions {
-    gap:6px;
-}
-
-
-
-/* TISH-HIDE-TABLE-SHORTCUT-V4037 */
-#rbTableOrderBtn[hidden] {
-    display:none!important;
-}
+@media print{#tishTableCenter4032,.t4032-launch{display:none!important}}
 </style>
 
-<script defer src="{{ asset('assets/js/tish-table-center-v4032.js') }}?v=5102"></script>
+<script defer src="{{ asset('assets/js/tish-table-center-v4032.js') }}?v=5105"></script>

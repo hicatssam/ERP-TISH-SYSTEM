@@ -128,10 +128,6 @@
  .tish5084 label{font-size:13px;margin:8px 0 5px}
  .tish5084 input:not([type=checkbox]),.tish5084 textarea,.tish5084 select{font-size:14px;padding:10px 12px;border-color:#ded4d9;border-radius:8px}
  .tish5084 input::placeholder,.tish5084 textarea::placeholder{color:#9a8992}
- .tish5084 .tish5084-summary{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;align-items:stretch;margin:10px 0}
- .tish5084 .tish5084-stat{min-width:0;display:flex;flex-direction:column;gap:4px;background:#faf7f8;border:1px solid #eee4e8;border-radius:10px;padding:12px;overflow-wrap:anywhere}
- .tish5084 .tish5084-stat strong{font-size:16px}
- .tish5084 .tish5084-total strong{font-size:24px;color:#98143c;font-variant-numeric:tabular-nums}
  .tish5084 .tish5084-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
  .tish5084 .tish5084-nav .btn{flex:1 1 160px}
  .tish5084 .tish5084-tabs{display:flex;gap:6px;padding:5px;background:#eee6e9;border:1px solid #e5dce0;border-radius:11px;margin:0 0 12px}
@@ -146,8 +142,6 @@
  @media(max-width:650px){
    body.tish5084{padding:8px}
    .tish5084 .panel{padding:12px}
-   .tish5084 .tish5084-summary{grid-template-columns:1fr 1fr}
-   .tish5084 .tish5084-summary .tish5084-stat:last-child{grid-column:1/-1}
    .tish5084 .tish5084-fields{grid-template-columns:1fr}
    .tish5084 .tish5084-save .btn{width:100%}
    .tish5084 .tish5084-tabs button{font-size:12px}
@@ -213,7 +207,8 @@ body.tish50963-management {
 
 .tish50963-management .tish5084-tabs:not([hidden]) {
     display:grid!important;
-    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-auto-flow:column;
+    grid-auto-columns:minmax(0,1fr);
     gap:5px!important;
     padding:5px!important;
     margin:10px 0!important;
@@ -222,12 +217,12 @@ body.tish50963-management {
     background:#ebe4e8!important;
 }
 
-.tish50963-management .tish5084-tabs button {
+.tish50963-management .tish5084-tabs button:not([hidden]) {
     display:flex!important;
-    flex-direction:column;
+    flex-direction:row;
     align-items:center;
     justify-content:center;
-    min-height:48px!important;
+    min-height:40px!important;
     border:0!important;
     border-radius:8px!important;
     font-size:13px!important;
@@ -629,6 +624,41 @@ input[type="radio"] {
 
 </style>
 
+<style>
+@media screen {
+    .tish-order-header {
+        display:grid;grid-template-columns:1.2fr 1fr auto auto;
+        gap:10px 20px;align-items:center;overflow-wrap:anywhere
+    }
+    .tish50963-management .tish-order-header h1 {font-size:16px!important;margin:0!important}
+    .tish-order-price bdi {display:block;font-size:20px;font-weight:800;color:#98143c}
+    .tish-order-links summary {cursor:pointer;color:#98143c;font-weight:750;padding:8px}
+    .tish-order-links[open] {grid-column:1/-1}
+    .tish-order-links[open] summary {padding-block:0}
+    .tish-amend-heading {display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+    .tish50963-management .panel .tish-amend-heading h2 {margin:0!important}
+    #tish-line-search {max-width:280px}
+    .tish-amend-item {scroll-margin-top:12px}
+    .tish-amend-item summary {min-height:46px;padding:6px 4px}
+    .tish-amend-item summary small {display:block;font-weight:500}
+    .tish-amend-item summary:hover,.tish-amend-item[open] summary {background:#fcf3f6;color:#891237}
+    .tish-amend-item[open] summary::before {content:'▴'}
+    .tish-line-qty {border-radius:6px;background:#f2eaed;padding:3px 8px;white-space:nowrap}
+    .tish-amend-quantity {display:grid;grid-template-columns:auto minmax(64px,130px) auto auto;gap:7px;justify-content:start}
+    .tish-amend-quantity input {min-width:0}
+    @media(max-width:720px) {
+        .tish-order-header {grid-template-columns:minmax(0,1fr) auto;gap:6px}
+        .tish-order-price {grid-row:1;grid-column:2}
+        .tish-order-price bdi {font-size:16px}
+        .tish5084-tabs button svg {display:none}
+    }
+    @media(max-width:460px) {
+        .tish-amend-quantity {grid-template-columns:auto minmax(0,1fr) auto}
+        .tish-amend-quantity [data-amend-remove] {grid-column:1/-1}
+        #tish-line-search {max-width:none}
+    }
+}
+</style>
 </head>
 <body @if(!$ticket) class="tish50963-management tish5084" @endif>
 <div class="wrap">
@@ -723,62 +753,43 @@ input[type="radio"] {
 
 @else
 
-    <div class="panel">
-
-        <h1>إدارة الطلب <bdi dir="ltr" style="font-size:14px;color:#85737b">{{ $order->order_number }}</bdi></h1>
-        @php
-            $tish5084At=$order->created_at?->copy()->timezone('Asia/Gaza');
-        @endphp
-        <div class="tish5084-summary">
-            <div class="tish5084-stat tish5084-total">
-                <span class="muted">إجمالي الفاتورة</span>
-                <strong><bdi dir="ltr">{{ number_format((float)$order->total_amount,2) }} ₪</bdi></strong>
-            </div>
-            <div class="tish5084-stat">
-                <span class="muted">العميل</span>
-                <strong>{{ $order->customer?->name ?: $order->guest_name ?: 'غير محدد' }}</strong>
-                <span class="muted">{{ $order->payment_arrangement?->label() ?? '—' }}</span>
-            </div>
-            <div class="tish5084-stat" data-date-format="off">
-                <span class="muted">وقت إنشاء الطلب · غزة</span>
+    @php
+        $tish5084At=$order->created_at?->copy()->timezone('Asia/Gaza');
+    @endphp
+    <header class="panel tish-order-header">
+        <div>
+            <h1>طلب <bdi dir="ltr">{{ $order->order_number }}</bdi></h1>
+            <div class="muted" data-date-format="off">
                 @if($tish5084At)
-                    <strong><bdi dir="ltr">{{ $tish5084At->format('g:i') }}</bdi> {{ $tish5084At->format('A')==='AM'?'صباحًا':'مساءً' }}</strong>
-                    <span class="muted"><bdi dir="ltr">{{ $tish5084At->format('d/m/Y') }}</bdi></span>
-                @else
-                    <strong>—</strong>
+                    <bdi dir="ltr">{{ $tish5084At->format('d/m/Y · g:i') }}</bdi>
+                    {{ $tish5084At->format('A')==='AM'?'صباحًا':'مساءً' }} · غزة
                 @endif
             </div>
         </div>
-        <div class="tish5084-nav">
-
-            @can('restaurant_pos.use')
-                <a class="btn outline"
-                   href="{{ route('restaurant.pos.index', ['location_id'=>$order->location_id]) }}">
-                    العودة للكاشير والإضافة
-                </a>
-            @endcan
-
-            @can('update', $order)
-                <a class="btn outline"
-                   href="{{ route('orders.edit', $order) }}">
-                    تعديل بيانات وكميات الطلب
-                </a>
-            @endcan
-
-            @can('view', $order)
-                <a class="btn outline"
-                   href="{{ route('orders.show', $order) }}">
-                    إدارة الطلب والمدفوعات
-                </a>
-            @endcan
-
+        <div>
+            <strong>{{ $order->customer?->name ?: $order->guest_name ?: 'عميل غير محدد' }}</strong>
+            <div class="muted">{{ $order->payment_arrangement?->label() ?? '—' }}</div>
         </div>
-
-        <p class="muted">
-            تخضع إضافة الأصناف والإلغاء والتعديلات المالية
-            لصلاحياتها وشروط التحضير والدفع الحالية.
-        </p>
-    </div>
+        <div class="tish-order-price">
+            <small>إجمالي الفاتورة</small>
+            <bdi dir="ltr">{{ number_format((float)$order->total_amount,2) }} ₪</bdi>
+        </div>
+        <details class="tish-order-links">
+            <summary>خيارات الطلب</summary>
+            <div class="tish5084-nav">
+                @can('restaurant_pos.use')
+                    <a class="btn outline" href="{{ route('restaurant.pos.index', ['location_id'=>$order->location_id]) }}">العودة للكاشير</a>
+                @endcan
+                @can('update', $order)
+                    <a class="btn outline" href="{{ route('orders.edit', $order) }}">تعديل بيانات وكميات الطلب</a>
+                @endcan
+                @can('view', $order)
+                    <a class="btn outline" href="{{ route('orders.show', $order) }}">إدارة الطلب والمدفوعات</a>
+                @endcan
+            </div>
+            <p class="muted">تعتمد خيارات التعديل والإلغاء على صلاحياتك وحالة التحضير والدفع.</p>
+        </details>
+    </header>
 
     @if($errors->any())
         <div class="panel notice error" role="alert">
@@ -1427,14 +1438,18 @@ input[type="radio"] {
     @endphp
 
     <div class="panel" id="tish-order-amendment" data-tish5084-section="items">
-
-        <h2>تعديل أصناف الطلب والفاتورة</h2>
+        <div class="tish-amend-heading">
+            <h2>تعديل الكميات</h2>
+            <input hidden type="search" id="tish-line-search" placeholder="ابحث باسم الصنف أو الإضافة"
+                   autocomplete="off" aria-label="ابحث باسم الصنف أو الإضافة">
+        </div>
+        <p id="tish-line-empty" role="status" hidden>لا يوجد صنف مطابق. جرّب اسمًا آخر.</p>
 
         <div class="notice">
             @if($amendReturn['blocked'] ?? null)
                 {{ $amendReturn['blocked'] }}
             @else
-                اضغط على الصنف، ثم قلل كميته أو اجعلها صفرًا لإلغائه. تتعدل نفس الفاتورة.
+                اختر صنفًا لتقليل كميته أو إلغائه من نفس الفاتورة.
                 @if($amendReturn['completes'] ?? false)
                     بعد الحفظ يكتمل الطلب، وأي إضافة بعدها تكون بطلب جديد.
                 @endif
@@ -1444,18 +1459,27 @@ input[type="radio"] {
         @foreach($order->items as $item)
 
             @if((float)$item->quantity <= 0)
-                <div class="row" style="opacity:.65">
+                <div class="row" data-amend-line style="opacity:.65">
                     <span>{{ $item->product_name }}</span>
                     <strong>ملغى — ₪0.00</strong>
                 </div>
                 @continue
             @endif
 
-            <details class="tish-amend-item"
+            <details class="tish-amend-item" data-amend-line id="tish-amend-{{ $item->id }}"
                      @if((string)old('amend_item_id')===(string)$item->id) open @endif>
             <summary>
-                <span>{{ (float)$item->quantity }}× {{ $item->product_name }}</span>
-                <strong>₪{{ number_format((float)$item->line_total,2) }}</strong>
+                <b class="tish-line-qty"><bdi dir="ltr">× {{ (float)$item->quantity }}</bdi></b>
+                <span>
+                    {{ $item->product_name }}
+                    @if($item->variant_name_snapshot)
+                        <small class="muted">{{ $item->variant_name_snapshot }}</small>
+                    @endif
+                    @foreach($item->modifiers as $modifier)
+                        <small class="muted">+ {{ $modifier->modifier_name_snapshot }}</small>
+                    @endforeach
+                </span>
+                <bdi dir="ltr">{{ number_format((float)$item->line_total,2) }} ₪</bdi>
             </summary>
             <form method="POST"
                   class="tish-amend-form"
@@ -1486,33 +1510,13 @@ input[type="radio"] {
                 <input type="hidden" name="expected_refund"
                        value="0">
 
-                <div class="row">
-                    <div>
-                        <strong>{{ $item->product_name }}</strong>
-
-                        <div class="muted">
-                            {{ $item->variant_name_snapshot }}
-                            × {{ (float)$item->quantity }}
-                        </div>
-
-                        @foreach($item->modifiers as $modifier)
-                            <div class="muted">
-                                + {{ $modifier->modifier_name_snapshot }}
-                            </div>
-                        @endforeach
-                    </div>
-
-                    <strong>₪{{ number_format((float)$item->line_total,2) }}</strong>
-                </div>
-
-                <label>الكمية الجديدة</label>
-
-                <div style="display:flex;gap:7px">
+                <label for="amend-qty-{{ $item->id }}">الكمية الجديدة</label>
+                <div class="tish-amend-quantity">
                     <button type="button"
                             class="btn outline"
-                            data-amend-step="-1">−</button>
+                            aria-label="تقليل الكمية" data-amend-step="-1">−</button>
 
-                    <input name="new_quantity"
+                    <input name="new_quantity" id="amend-qty-{{ $item->id }}"
                            type="number"
                            min="0"
                            max="{{ $item->quantity }}"
@@ -1523,7 +1527,7 @@ input[type="radio"] {
 
                     <button type="button"
                             class="btn outline"
-                            data-amend-step="1">+</button>
+                            aria-label="زيادة الكمية" data-amend-step="1">+</button>
 
                     <button type="button"
                             class="btn outline"
@@ -1532,9 +1536,8 @@ input[type="radio"] {
                     </button>
                 </div>
 
-                <label>حالة التحضير</label>
-
-                <select name="amend_preparation" required>
+                <label for="amend-prep-{{ $item->id }}">حالة التحضير</label>
+                <select name="amend_preparation" id="amend-prep-{{ $item->id }}" required>
                     @if($order->statusValue()==='confirmed' && ! $amendReturn)
                         <option value="queued">
                             لم يتم التحضير — إلغاء كامل
@@ -1546,9 +1549,8 @@ input[type="radio"] {
                     @endif
                 </select>
 
-                <label>سبب التعديل</label>
-
-                <textarea name="amend_reason"
+                <label for="amend-reason-{{ $item->id }}">سبب التعديل</label>
+                <textarea name="amend_reason" id="amend-reason-{{ $item->id }}"
                           rows="2"
                           minlength="8"
                           maxlength="500"
@@ -1735,14 +1737,14 @@ input[type="radio"] {
                                     + Number(button.dataset.amendStep)
                             )
                         );
-                        update();
+                        quantity.dispatchEvent(new Event('input',{bubbles:true}));
                     });
                 });
 
             form.querySelector('[data-amend-remove]')
                 .addEventListener('click',()=>{
                     quantity.value = 0;
-                    update();
+                    quantity.dispatchEvent(new Event('input',{bubbles:true}));
                 });
 
             form.addEventListener('submit',event=>{
@@ -1912,6 +1914,31 @@ input[type="radio"] {
   });
   const first=available.has(nav.dataset.initial)?nav.dataset.initial:available.values().next().value;
   if(first){nav.hidden=false;show(first);}
+  // A link from the hall only opens a line already rendered for this user.
+  const amendment=document.getElementById('tish-order-amendment');
+  if(amendment){
+    const lines=[...amendment.querySelectorAll('[data-amend-line]')];
+    const search=document.getElementById('tish-line-search');
+    const empty=document.getElementById('tish-line-empty');
+    if(lines.length>4){
+      search.hidden=false;
+      const names=lines.map(line=>(line.querySelector('summary') || line).textContent.toLowerCase());
+      search.addEventListener('input',()=>{
+        const query=search.value.trim().toLowerCase();
+        lines.forEach((line,i)=>{line.hidden=!names[i].includes(query);});
+        empty.hidden=lines.some(line=>!line.hidden);
+      });
+    }
+    if(first==='items' && /^#tish-amend-[0-9]+$/.test(location.hash)
+        && !document.querySelector('.panel.error[role="alert"]') && !amendment.querySelector('details[open]')){
+      const target=lines.find(line=>line.id===location.hash.slice(1));
+      if(target){
+        target.open=true;
+        target.querySelector('summary').focus({preventScroll:true});
+        target.scrollIntoView({block:'start'});
+      }
+    }
+  }
   const form=document.querySelector('#tish-guest-details form');
   if(form)form.addEventListener('submit',e=>{
     if(!form.checkValidity())return;

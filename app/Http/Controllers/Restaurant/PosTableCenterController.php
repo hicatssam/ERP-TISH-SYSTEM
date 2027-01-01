@@ -68,7 +68,10 @@ final class PosTableCenterController extends Controller
             )
             ->when(
                 $includeItems,
-                fn($q)=>$q->with('activeSession.orders.items')
+                fn($q)=>$q->with([
+                    'activeSession.orders.items.modifiers',
+                    'activeSession.orders.items.kitchenTicketItems',
+                ])
             )
             ->with([
                 'activeSession.orders.invoice',
@@ -130,6 +133,7 @@ final class PosTableCenterController extends Controller
 
                     $status = $order->statusValue();
 
+                    $canView = $actor->can('view', $order);
                     $canAmend = (
                         $actor->isAdmin()
                         || (
@@ -346,7 +350,7 @@ final class PosTableCenterController extends Controller
                             : null,
 
                         'items'=>$includeItems
-                            && ($actor->can('view',$order) || $canAmend)
+                            && ($canView || $canAmend)
                             ? $order->items
                                 ->filter(fn($item)=>(float)$item->quantity>0)
                                 ->map(fn($item)=>[
@@ -379,6 +383,18 @@ final class PosTableCenterController extends Controller
 
                                     'product_id'=>$item->product_id === null ? null : (int)$item->product_id,
                                     'name'=>$item->product_name,
+                                    'variant_name'=>$item->variant_name_snapshot,
+                                    'modifiers'=>$item->modifiers
+                                        ->pluck('modifier_name_snapshot')->filter()->values()->all(),
+                                    // Only the selected table includes lines. A ticket may have
+                                    // started even when an individual item still reads queued.
+                                    'queued'=>$canView && $item->kitchenTicketItems->isNotEmpty()
+                                        && $item->kitchenTicketItems->every(
+                                            fn($line)=>$line->getRawOriginal('status') === 'queued'
+                                                && $order->kitchenTickets->firstWhere(
+                                                    'id', $line->kitchen_ticket_id
+                                                )?->statusValue() === 'queued'
+                                        ),
                                     'quantity'=>(float)$item->quantity,
                                     'total_cents'=>(int)round(
                                         (float)$item->line_total*100
@@ -423,7 +439,7 @@ final class PosTableCenterController extends Controller
                             ? $order->creator?->name
                             : null,
 
-                        'kitchen_statuses'=>$actor->can('view',$order)
+                        'kitchen_statuses'=>$canView
                             ? $order->kitchenTickets
                                 ->pluck('status')
                                 ->map(fn($status) =>

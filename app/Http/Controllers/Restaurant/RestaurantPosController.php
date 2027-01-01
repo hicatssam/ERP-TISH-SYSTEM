@@ -2403,6 +2403,9 @@ if (!$actor->isAdmin() &&
                 ->first();
 
             return response()->json([
+                'can_split' => \App\Support\PosPermissions::allows($user, 'payments.split')
+                    && \App\Support\PosPermissions::allows($user, 'payments.cash')
+                    && \App\Support\PosPermissions::allows($user, 'payments.electronic'),
                 'cash_method' => $cashMethod ? [
                     'id' => $cashMethod->id,
                     'name' => $cashMethod->name_ar ?: $cashMethod->name,
@@ -2418,19 +2421,32 @@ if (!$actor->isAdmin() &&
             ])->header('Cache-Control','private, no-store');
         }
 
+        // A mixed request omits the single-payment amount, so even a previous
+        // version of this endpoint cannot accidentally collect just one part.
+        $mixed = $request->hasAny(['cash_method_id', 'cash_received', 'change_returned', 'transfer_amount']);
+        if ($mixed) {
+            foreach (['payments.split', 'payments.cash', 'payments.electronic'] as $permission) {
+                \App\Support\PosPermissions::require($user, $permission);
+            }
+        }
+
         $data = $request->validate([
             'payment_method_id' => ['required','integer'],
             'location_payment_account_id' => ['nullable','integer'],
-            'amount' => ['required','numeric','min:0.01','decimal:0,2'],
+            'amount' => $mixed ? ['missing'] : ['required','numeric','min:0.01','decimal:0,2'],
+            'cash_method_id' => [$mixed ? 'required' : 'sometimes', 'integer'],
+            'cash_received' => [$mixed ? 'required' : 'sometimes', 'numeric', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
+            'change_returned' => [$mixed ? 'required' : 'sometimes', 'numeric', 'decimal:0,2', 'min:0', 'lt:cash_received'],
+            'transfer_amount' => [$mixed ? 'required' : 'sometimes', 'numeric', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
             'expected_remaining' => ['required','numeric','min:0'],
-            'request_token' => ['nullable','uuid'],
-            'reference_number' => ['nullable','string','max:100'],
+            'request_token' => [$mixed ? 'required' : 'nullable','uuid'],
+            'reference_number' => [$mixed ? 'required' : 'nullable','string','max:100'],
             'sender_phone' => ['nullable','string','max:50'],
             'payment_received_confirmed' => ['accepted'],
         ]);
 
         return \Illuminate\Support\Facades\DB::transaction(
-            function () use ($data,$order,$user) {
+            function () use ($data,$order,$user,$mixed) {
 
                 $locked = Order::query()
                     ->lockForUpdate()->findOrFail($order->id);
@@ -2441,6 +2457,17 @@ if (!$actor->isAdmin() &&
 
                 $token = $data['request_token'] ?? null;
 
+                $cash = [];
+                if ($mixed) {
+                    $cash = [
+                        'method_id' => (int) $data['cash_method_id'],
+                        'received' => (int) round((float) $data['cash_received'] * 100),
+                        'returned' => (int) round((float) $data['change_returned'] * 100),
+                    ];
+                    $data['amount'] = $data['transfer_amount'];
+                    unset($data['cash_method_id'], $data['cash_received'], $data['change_returned'], $data['transfer_amount']);
+                }
+
                 $requestHash = hash('sha256', json_encode([
                     'order_id' => (int) $locked->id,
                     'user_id' => (int) $user->id,
@@ -2450,7 +2477,7 @@ if (!$actor->isAdmin() &&
                     'expected_cents' => (int) round((float) $data['expected_remaining'] * 100),
                     'reference' => $data['reference_number'] ?? null,
                     'sender_phone' => $data['sender_phone'] ?? null,
-                ], JSON_THROW_ON_ERROR));
+                ] + ($mixed ? ['cash' => $cash] : []), JSON_THROW_ON_ERROR));
 
                 if ($token !== null) {
                     $existing = \App\Models\Payment::query()
@@ -2519,6 +2546,22 @@ if (!$actor->isAdmin() &&
                     ]);
                 }
 
+                if ($mixed) {
+                    $netCents = $cash['received'] - $cash['returned'];
+                    $bankCents = (int) round((float) $data['amount'] * 100);
+                    if ($netCents <= 0 || $netCents + $bankCents !== (int) round($balance['remaining'] * 100)) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'amount' => 'صافي النقد والحوالة يجب أن يساويا المتبقي على الطلب.',
+                        ]);
+                    }
+                    if ($type === 'cash' || !\App\Models\PaymentMethod::query()->active()
+                        ->where('type', 'cash')->whereKey($cash['method_id'])->lockForUpdate()->first()) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'payment_method_id' => 'اختر طريقة نقدية وحوالة متاحتين للفرع.',
+                        ]);
+                    }
+                }
+
                 if ($type === 'cash') {
 
                     // Cash uses the existing cash payment method.
@@ -2560,13 +2603,29 @@ if (!$actor->isAdmin() &&
                 $data['order_type'] = 'order';
                 $data['order_id'] = $locked->id;
 
-                $payment = app(\App\Services\Payments\PaymentService::class)
-                    ->recordPayment(
-                        $data,
-                        $user,
-                        cashierCheckout: true,
-                        internalCollection: true
-                    );
+                $service = app(\App\Services\Payments\PaymentService::class);
+                // Both entries share the order lock and transaction. Only the
+                // transfer carries the reference, receiving account and retry token.
+                if ($mixed) {
+                    $cashPayment = $service->recordPayment([
+                        'order_type' => 'order',
+                        'order_id' => $locked->id,
+                        'payment_method_id' => $cash['method_id'],
+                        'amount' => $netCents / 100,
+                    ], $user, cashierCheckout: true, internalCollection: true);
+                    if ($cashPayment->statusValue() !== 'confirmed') {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'cash_method_id' => 'تعذر تأكيد الدفعة النقدية.',
+                        ]);
+                    }
+                }
+
+                $payment = $service->recordPayment(
+                    $data,
+                    $user,
+                    cashierCheckout: true,
+                    internalCollection: true
+                );
 
                 if ($token !== null) {
                     \Illuminate\Support\Facades\DB::table('payments')
