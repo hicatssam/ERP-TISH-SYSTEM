@@ -125,6 +125,59 @@ class SalesChannelCollectsTest extends TestCase
     }
 
     #[Test]
+    public function settlement_retry_requires_the_same_financial_payload_even_after_the_balance_is_closed(): void
+    {
+        $this->sold($this->courier);
+        $url = route('settings.sales-channels.pay', $this->courier);
+        $data = $this->money(['amount' => 31.5, 'direction' => 'receive', 'external_reference' => 'RECEIPT-123']);
+        $this->actingAs($this->admin->fresh())->post($url, $data)->assertSessionHasNoErrors();
+        $this->post($url, $data)->assertSessionHasNoErrors();
+
+        $this->post($url, ['amount' => 30] + $data)->assertConflict();
+        $this->post($url, ['direction' => 'pay'] + $data)->assertConflict();
+        $this->post($url, ['external_reference' => 'RECEIPT-456'] + $data)->assertConflict();
+        $this->post(route('settings.sales-channels.pay', $this->partner), $data)->assertConflict();
+
+        $voucher = AccountingVoucher::query()->sole();
+        $this->assertSame((int) $this->courier->id, (int) $voucher->sales_channel_id);
+        $this->assertSame('posted', $voucher->status);
+        $this->assertSame([31.5, 0.0, 0.0], [$this->book('1000'), $this->book('2450'), $this->balance($this->courier)]);
+    }
+
+    #[Test]
+    public function a_channel_voucher_cannot_be_reclaimed_by_a_generic_voucher_request(): void
+    {
+        $this->sold($this->courier);
+        $data = $this->money(['direction' => 'receive', 'amount' => 31.5]);
+        $this->actingAs($this->admin->fresh())->post(route('settings.sales-channels.pay', $this->courier), $data)->assertSessionHasNoErrors();
+
+        try {
+            app(\App\Services\Finance\AccountingBookService::class)->createVoucher($data, null, $this->admin);
+            $this->fail('A generic accounting request reclaimed the channel voucher.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(409, $exception->getStatusCode());
+        }
+
+        $this->assertSame((int) $this->courier->id, (int) AccountingVoucher::query()->sole()->sales_channel_id);
+        $this->assertSame(31.5, $this->book('1000'));
+    }
+
+    #[Test]
+    public function adjustment_retries_reject_a_changed_amount_side_or_reason(): void
+    {
+        $data = ['request_key' => (string) Str::uuid(), 'location_id' => $this->branch->id,
+            'side' => 'us', 'amount' => 5, 'note' => 'تعويض عن طلب تالف'];
+        $url = route('settings.sales-channels.adjust', $this->partner);
+        $this->actingAs($this->admin->fresh())->post($url, $data)->assertSessionHasNoErrors();
+        $this->post($url, $data)->assertSessionHasNoErrors();
+        $this->post($url, ['amount' => 6] + $data)->assertConflict();
+        $this->post($url, ['side' => 'channel'] + $data)->assertConflict();
+        $this->post($url, ['note' => 'سبب مختلف للتسوية'] + $data)->assertConflict();
+        $this->assertSame(1, \App\Models\SalesChannelCommission::query()->where('request_key', $data['request_key'])->count());
+        $this->assertSame([-5.0, 5.0], [$this->balance($this->partner), $this->book('2450')]);
+    }
+
+    #[Test]
     public function cancelling_gives_the_money_back_through_the_app_and_leaves_nothing_owed(): void
     {
         $order = $this->sold($this->courier);

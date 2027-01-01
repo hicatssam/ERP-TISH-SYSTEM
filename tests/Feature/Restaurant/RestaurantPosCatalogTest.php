@@ -1166,14 +1166,17 @@ class RestaurantPosCatalogTest extends TestCase
         // Accounting prerequisites for isolated POS tests.
 
         $this->assertTrue(app()->environment('testing'));
-        $this->assertSame(
-            'sqlite',
-            \Illuminate\Support\Facades\DB::connection()->getDriverName()
-        );
-        $this->assertSame(
-            ':memory:',
-            \Illuminate\Support\Facades\DB::connection()->getDatabaseName()
-        );
+        $connection = \Illuminate\Support\Facades\DB::connection();
+
+        // The dedicated CI MySQL service also runs these fixtures. Never allow
+        // this test to operate against a non-test or remote MySQL database.
+        if ($connection->getDriverName() === 'mysql') {
+            $this->assertSame('tish_erp_test', $connection->getDatabaseName());
+            $this->assertContains($connection->getConfig('host'), ['127.0.0.1', 'localhost']);
+        } else {
+            $this->assertSame('sqlite', $connection->getDriverName());
+            $this->assertSame(':memory:', $connection->getDatabaseName());
+        }
 
         if (! \App\Models\Currency::query()
             ->where('is_base', true)->exists()) {
