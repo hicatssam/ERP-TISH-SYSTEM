@@ -5602,6 +5602,101 @@ class PosCashierShiftSimulationTest extends TestCase
     }
 
 
+    private function mixedCollectionFixture(): array
+    {
+        $f = $this->fixture();
+        $this->kitchenFixture($f);
+        $f['products'][0]->update(['base_selling_price' => 56]);
+        $f['method']->update(['type' => 'bank_transfer']);
+        $f['cashier']->givePermissionTo(Permission::findOrCreate('payments.record', 'web'));
+        $account = \App\Models\LocationPaymentAccount::create([
+            'location_id' => $f['branch']->id, 'payment_method_id' => $f['method']->id,
+            'name' => 'Test bank', 'is_active' => true,
+        ]);
+        $orderData = $this->orderPayload($f, [['product_id' => $f['products'][0]->id, 'quantity' => 1]]);
+        $this->actingAs($f['cashier'])->postJson(route('restaurant.pos.orders.store'),
+            ['pos_action' => 'kot_print'] + $orderData)->assertCreated();
+        $order = Order::query()->sole();
+        $this->assertEquals(56, $order->total_amount);
+        $cash = $this->collectionPayload($f, $order, 50, 56);
+        $mixed = [
+            'cash_method_id' => $cash['payment_method_id'],
+            'cash_received' => 100, 'change_returned' => 50, 'transfer_amount' => 6,
+            'payment_method_id' => $f['method']->id, 'location_payment_account_id' => $account->id,
+            'reference_number' => 'TEST-123', 'payment_received_confirmed' => true,
+            'location_id' => $f['branch']->id, 'expected_remaining' => 56,
+            'request_token' => (string) Str::uuid(),
+        ];
+
+        return [$f, $order, route('restaurant.pos.orders.collect-transfer', $order), $mixed];
+    }
+
+    #[Test]
+    public function pos_mixed_collection_records_net_cash_and_bank_once(): void
+    {
+        [$f, $order, $url, $mixed] = $this->mixedCollectionFixture();
+        $this->getJson($url.'?location_id='.$mixed['location_id'])->assertOk()->assertJsonPath('can_split', true);
+        foreach ([false, true] as $replay) {
+            $this->postJson($url, $mixed)->assertOk()->assertJsonPath('replayed', $replay)
+                ->assertJsonPath('balance.remaining', 0)->assertJsonPath('balance.paid', 56);
+        }
+        $this->postJson($url, ['cash_received' => 101, 'change_returned' => 51] + $mixed)
+            ->assertUnprocessable()->assertJsonValidationErrors('request_token');
+        $this->postJson($url, ['request_token' => (string) Str::uuid()] + $mixed)
+            ->assertUnprocessable()->assertJsonValidationErrors('amount');
+        $this->assertDatabaseCount('payments', 2);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'amount' => 50,
+            'payment_method_id' => $mixed['cash_method_id'], 'location_payment_account_id' => null, 'reference_number' => null]);
+        $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'amount' => 6,
+            'payment_method_id' => $mixed['payment_method_id'], 'location_payment_account_id' => $mixed['location_payment_account_id'],
+            'reference_number' => 'TEST-123']);
+        $this->assertEquals(56, $order->fresh()->invoice->paid_amount);
+    }
+
+    #[Test]
+    public function pos_mixed_collection_rejects_mismatch_invalid_methods_and_missing_permission(): void
+    {
+        [$f, $order, $url, $mixed] = $this->mixedCollectionFixture();
+        foreach ([
+            ['transfer_amount' => 14], ['transfer_amount' => 5.99], ['change_returned' => 100],
+            ['cash_received' => '100.005'], ['cash_method_id' => $mixed['payment_method_id']],
+            ['payment_method_id' => $mixed['cash_method_id']], ['location_payment_account_id' => 99999],
+            ['payment_received_confirmed' => false], ['reference_number' => ''], ['request_token' => null],
+            ['amount' => 6],
+        ] as $invalid) {
+            $this->postJson($url, $invalid + $mixed)->assertUnprocessable();
+        }
+        $f['cashier']->revokePermissionTo('restaurant_pos.payments.split');
+        $this->actingAs($f['cashier']->fresh())->postJson($url, $mixed)->assertForbidden();
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertEquals(0, $order->fresh()->invoice->paid_amount);
+    }
+
+    #[Test]
+    public function pos_mixed_collection_uses_remaining_balance_and_rolls_back_both_on_failure(): void
+    {
+        [$f, $order, $url, $mixed] = $this->mixedCollectionFixture();
+        $this->postJson($url, $this->collectionPayload($f, $order, 1.25, 56))->assertOk();
+        $this->postJson($url, $mixed)->assertUnprocessable()->assertJsonValidationErrors('amount');
+        $mixed['expected_remaining'] = 54.75;
+        $mixed['transfer_amount'] = 4.75;
+        $fail = true;
+        \Illuminate\Support\Facades\Event::listen('eloquent.creating: '.Payment::class,
+            function (Payment $payment) use (&$fail, $mixed) {
+                if ($fail && (int) $payment->payment_method_id === $mixed['payment_method_id']) {
+                    $fail = false;
+                    throw \Illuminate\Validation\ValidationException::withMessages(['bank' => 'Test failure']);
+                }
+            });
+        $this->postJson($url, $mixed)->assertUnprocessable()->assertJsonValidationErrors('bank');
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertEquals(1.25, $order->fresh()->invoice->paid_amount);
+        $this->postJson($url, $mixed)->assertOk()->assertJsonPath('balance.remaining', 0);
+        $this->assertDatabaseCount('payments', 3);
+        $this->assertEquals(56, $order->fresh()->invoice->paid_amount);
+    }
+
     private function collectionPayload(array $f, Order $order, float $amount, float $remaining): array
     {
         $cash = PaymentMethod::query()->firstOrCreate(['code' => 'cash-collection-test'], [
