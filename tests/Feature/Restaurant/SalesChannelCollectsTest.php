@@ -255,7 +255,7 @@ class SalesChannelCollectsTest extends TestCase
         $direct = SalesChannel::query()->where('type', 'direct')->firstOrFail();
         $order = $this->sale([
             'pos_action' => 'kot_print', 'payment_method_id' => '', 'payment_received_confirmed' => 0,
-            'service_type' => 'dine_in', 'restaurant_table_id' => $table->id,
+            'service_type' => 'dine_in', 'restaurant_table_id' => $table->id, 'guest_count' => 2,
             'sales_channel_id' => $direct->id,
         ]);
 
