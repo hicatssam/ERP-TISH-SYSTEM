@@ -337,8 +337,49 @@ final class PosUnifiedEditService
                 ];
             }
 
+            $locked->setRelation('invoice', $invoice);
+            $locked->setRelation('items', $items);
+            $locked->setRelation('payments', $payments);
+
+            $hospitalityEligible = !$hasPayments && !$hasAllocations
+                && $locked->order_source === 'restaurant_pos'
+                && $locked->restaurant_table_session_id
+                && $locked->restaurantTableSession?->isOpen()
+                && $locked->sales_channel_id
+                && (float) $invoice->total_amount > 0
+                && !in_array($locked->getRawOriginal('payment_arrangement'), ['complimentary', 'on_account'], true);
+            foreach (['discount_amount', 'channel_discount_amount', 'channel_commission_amount', 'tax_amount', 'delivery_fee'] as $field) {
+                $hospitalityEligible = $hospitalityEligible && (float) $locked->{$field} === 0.0;
+            }
+            $hospitalityEligible = $hospitalityEligible && (float) $invoice->discount_amount === 0.0
+                && (float) $invoice->tax_amount === 0.0;
+            $hospitalityModes = [];
+            foreach (['append_item', 'convert_item', 'convert_order'] as $mode) {
+                if ($hospitalityEligible && Hospitality\HospitalityPolicy::allows($actor, $mode)) {
+                    $hospitalityModes[] = $mode;
+                }
+            }
+            $canChangeChannel = \App\Http\Controllers\Restaurant\OrderSalesChannelController::offers($locked, $actor);
+
             return [
                 'order_id' => (int) $locked->id,
+                'sales_channel' => [
+                    'id' => $locked->sales_channel_id,
+                    'name' => $locked->salesChannel?->name,
+                    'reference' => $locked->sales_channel_reference,
+                    'url' => $canChangeChannel ? route('restaurant.pos.orders.channel', $locked) : null,
+                    'options' => $canChangeChannel ? \App\Models\SalesChannel::forPos()->map(fn ($channel) => [
+                        'id' => (int) $channel->id,
+                        'name' => $channel->name,
+                        'external' => $channel->type !== \App\Enums\SalesChannelType::Direct,
+                    ])->values()->all() : [],
+                ],
+                'hospitality' => [
+                    'modes' => $hospitalityModes,
+                    'url' => route('restaurant.pos.orders.hospitality', $locked),
+                    'append_url' => route('restaurant.pos.orders.append-item', $locked),
+                    'total_cents' => (int) round((float) $invoice->total_amount * 100),
+                ],
                 'order_number' => $locked->order_number,
                 'location_id' => (int) $locked->location_id,
                 'status' => $locked->statusValue(),

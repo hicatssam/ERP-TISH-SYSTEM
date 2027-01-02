@@ -49,3 +49,19 @@ test('night mode gives every light surface of the day its dark one', () => {
         assert.ok(night.includes(part), part);
     }
 });
+
+test('open orders show their saved channel and a separate hospitality action', () => {
+    const banner = between('function unifiedEditBanner()', '// TISH-UNIFIED-EDIT-SUBMIT-V1');
+    assert.match(banner, /state\.snapshot\.sales_channel/);
+    assert.match(banner, /data-unified-channel/);
+    assert.match(banner, /data-unified-hospitality/);
+    assert.match(banner, /button\.disabled = button\.disabled \|\| locked/);
+    const action = between('async function unifiedEditOrderAction(', '/** Payment and kitchen buttons');
+    assert.match(action, /await unifiedEditSave\(\)/);
+    assert.match(action, /expected_total_cents:hospitality\.total_cents/);
+    assert.match(action, /operation_token:window\.crypto\.randomUUID\(\)/);
+    assert.match(action, /sessionStorage\.setItem\(recoveryKey/);
+    assert.match(action, /data\.operation_token !== payload\.operation_token/);
+    assert.match(action, /window\.tishOpenAppendHospitality\(hospitality\.append_url, hospitality\.url\)/);
+    assert.doesNotThrow(() => new Function(action));
+});

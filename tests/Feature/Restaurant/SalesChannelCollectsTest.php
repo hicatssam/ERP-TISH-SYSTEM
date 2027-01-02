@@ -240,6 +240,78 @@ class SalesChannelCollectsTest extends TestCase
         $this->assertSame([0.0, 0.0, null], [$this->balance($other), $this->book('2450'), $order->fresh()->sales_channel_reference]);
     }
 
+
+    #[Test]
+    public function an_open_table_order_exposes_its_channel_and_permitted_hospitality_to_the_cashier(): void
+    {
+        foreach (['orders.view', 'restaurant_pos.orders.details', 'restaurant_pos.hospitality.convert_item'] as $permission) {
+            $this->cashier->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+        }
+
+        $table = \App\Models\RestaurantTable::query()->create([
+            'location_id' => $this->branch->id, 'code' => 'T1', 'name' => 'Table 1',
+            'capacity' => 4, 'is_active' => true,
+        ]);
+        $direct = SalesChannel::query()->where('type', 'direct')->firstOrFail();
+        $order = $this->sale([
+            'pos_action' => 'kot_print', 'payment_method_id' => '', 'payment_received_confirmed' => 0,
+            'service_type' => 'dine_in', 'restaurant_table_id' => $table->id, 'guest_count' => 2,
+            'sales_channel_id' => $direct->id,
+        ]);
+
+        $this->assertSame('confirmed', $order->statusValue());
+        $this->assertSame(0.0, (float) $order->invoice->paid_amount);
+        $this->assertNotNull($order->restaurant_table_session_id);
+        $snapshotUrl = route('restaurant.pos.orders.unified-edit.snapshot', $order);
+        $channelUrl = route('restaurant.pos.orders.channel', $order);
+        $this->actingAs($this->cashier->fresh())->getJson($snapshotUrl)
+            ->assertOk()
+            ->assertJsonPath('snapshot.sales_channel.id', $direct->id)
+            ->assertJsonPath('snapshot.sales_channel.url', $channelUrl)
+            ->assertJsonPath('snapshot.hospitality.total_cents', 3500)
+            ->assertJsonPath('snapshot.hospitality.modes', ['append_item', 'convert_item']);
+
+        $movements = DB::table('stock_movements')->count();
+        $change = [
+            'sales_channel_id' => $this->partner->id, 'sales_channel_reference' => 'TABLE-1',
+            'expected_channel_id' => $direct->id, 'expected_channel_reference' => null,
+            'reason' => 'تصحيح قناة بيع الطلب',
+        ];
+        $this->postJson($channelUrl, $change)->assertOk()->assertJsonPath('ok', true);
+        $order->refresh();
+        $this->assertSame($this->partner->id, (int) $order->sales_channel_id);
+        $this->assertSame('TABLE-1', $order->sales_channel_reference);
+        $this->assertSame(35.0, (float) $order->invoice->total_amount);
+        $this->assertSame(0.0, (float) $order->invoice->paid_amount);
+        $this->assertSame(0, $order->payments()->count());
+        $this->assertSame($movements, DB::table('stock_movements')->count());
+
+        $this->postJson($channelUrl, array_replace($change, ['sales_channel_id' => $direct->id]))
+            ->assertUnprocessable()->assertJsonValidationErrors('sales_channel_id');
+        $this->assertSame($this->partner->id, (int) $order->fresh()->sales_channel_id);
+
+        $this->getJson($snapshotUrl)->assertOk()
+            ->assertJsonPath('snapshot.sales_channel.id', $this->partner->id)
+            ->assertJsonPath('snapshot.hospitality.modes', []);
+
+        $this->postJson($channelUrl, array_replace($change, [
+            'sales_channel_id' => $direct->id, 'expected_channel_id' => $this->partner->id,
+            'expected_channel_reference' => 'TABLE-1',
+        ]))->assertOk();
+        $this->getJson($snapshotUrl)->assertOk()
+            ->assertJsonPath('snapshot.hospitality.modes', ['append_item', 'convert_item']);
+
+        $item = $order->items()->orderBy('id')->firstOrFail();
+        $this->postJson(route('restaurant.pos.orders.hospitality', $order), [
+            'mode' => 'convert_item', 'operation_token' => (string) Str::uuid(),
+            'reason' => 'ضيافة معتمدة', 'expected_total_cents' => 3500,
+            'order_item_id' => $item->id,
+        ])->assertOk()->assertJsonPath('ok', true)->assertJsonPath('total_cents', 1500);
+        $this->assertTrue((bool) $item->fresh()->is_complimentary);
+        $this->assertSame(15.0, (float) $order->fresh()->invoice->total_amount);
+        $this->assertSame($movements, DB::table('stock_movements')->count());
+    }
+
     #[Test]
     public function money_the_app_collected_moves_only_to_a_channel_that_collects(): void
     {
