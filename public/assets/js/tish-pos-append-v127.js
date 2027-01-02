@@ -1332,6 +1332,12 @@ document.addEventListener('click', e => {
     void tishOpenAppendV122(btn);
 });
 
+window.tishOpenAppendHospitality = function(href, hospitalityUrl) {
+    return tishOpenAppendV122({
+        dataset: {tishAppendUrl: href, tishHospitalityUrl: hospitalityUrl}
+    });
+};
+
 window.tishOpenAppendProductV122 = function(href, productId) {
     return tishOpenAppendV122({
         dataset: {

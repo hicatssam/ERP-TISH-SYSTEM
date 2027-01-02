@@ -2142,7 +2142,7 @@ document.querySelector('#rbPosMoreTools .rb-pos-more-tools-items')?.prepend(docu
 
 </style>
 
-<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=109" defer></script>
+<script src="{{ asset('assets/js/tish-pos-append-v127.js') }}?v=110" defer></script>
 
 
 
@@ -5214,6 +5214,10 @@ body.rb-pos-mode {
 #rbUnifiedEditBanner button:disabled {opacity:.5;cursor:default}
 #rbUnifiedEditBanner .tish-edit-save {width:100%;margin-top:6px;background:#166534;color:#fff;font-size:13px}
 #rbUnifiedEditBanner p {margin:5px 0 0;color:#92400e}
+#rbUnifiedEditBanner .tish-open-order-controls {margin-top:5px;gap:5px}
+#rbUnifiedEditBanner .tish-open-order-controls button {flex:1;min-width:0;min-height:30px;padding:3px 6px;overflow-wrap:anywhere}
+#rbUnifiedEditBanner .tish-open-order-controls [data-unified-channel] {flex:2;text-align:start}
+
 #rbPosRoot .rb-cart-edit {padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 #rbPosRoot .rb-action-cancel svg {stroke:#b42318}
 
@@ -8055,12 +8059,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const dirty = unifiedEditDirty();
         const locked = state.busy || Boolean(state.pendingPayload);
         const table = state.table;
+        const channel = state.snapshot.sales_channel;
+        const hospitality = state.snapshot.hospitality;
 
         banner.innerHTML = `
             <div>
                 <strong>${escapeHtml(table?.name || 'طلب مفتوح')}<small>${escapeHtml([state.snapshot.order_number, state.snapshot.customer_name].filter(Boolean).join(' — '))}</small></strong>
                 ${table ? '<button type="button" data-unified-edit-table>خيارات الطاولة</button>' : ''}
                 <button type="button" data-unified-edit-exit>إغلاق الطلب</button>
+            </div>
+            <div class="tish-open-order-controls">
+                <button type="button" data-unified-channel ${channel?.url ? '' : 'disabled'}>قناة البيع: ${escapeHtml(channel?.name || 'غير محددة')}${channel?.reference ? ' · ' + escapeHtml(channel.reference) : ''}</button>
+                <button type="button" data-unified-hospitality ${hospitality?.modes?.length ? '' : 'disabled'}>ضيافة</button>
             </div>
             ${dirty ? `<div>${money(Number(state.snapshot.total))} ← <b>${money(totals.total)}</b>${totals.discount > 0.004
                 ? '<small>يُعاد احتساب الخصم عند الحفظ</small>' : ''}</div>` : ''}
@@ -8071,7 +8081,11 @@ document.addEventListener('DOMContentLoaded', () => {
             await unifiedEditExit();
             if (!unifiedEditActive()) await window.tishShowTableAccount?.(table.id);
         });
-        banner.querySelectorAll('button').forEach(button => { button.disabled = locked; });
+        banner.querySelector('[data-unified-channel]').addEventListener('click', () => unifiedEditOrderAction('channel'));
+        banner.querySelector('[data-unified-hospitality]').addEventListener('click', () => unifiedEditOrderAction('hospitality'));
+        banner.querySelectorAll('button').forEach(button => { button.disabled = button.disabled || locked; });
+        banner.querySelector('[data-unified-channel]').title = channel?.url ? 'تغيير قناة الطلب' : 'تغيير القناة غير متاح لهذا الحساب أو الصلاحية';
+        banner.querySelector('[data-unified-hospitality]').title = hospitality?.modes?.length ? 'اعتماد ضيافة على الطلب المحفوظ' : 'الضيافة غير متاحة لهذا الحساب أو الصلاحية';
 
         const restricted = unifiedEditRestricted();
 
@@ -8342,6 +8356,153 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.append(dialog);
         dialog.showModal();
         ({rbCustomerSelect: fields.search, rbDiscountType: fields.discount_type}[focus] || fields.notes).focus();
+    }
+
+
+    // Open-order financial actions are separate from the fresh-sale controls.
+    async function unifiedEditOrderAction(kind) {
+        if (!unifiedEditActive() || unifiedEditState.busy || unifiedEditState.pendingPayload) return;
+        const orderId = unifiedEditState.snapshot.order_id;
+        if (unifiedEditDirty()) await unifiedEditSave();
+        const state = unifiedEditState;
+        if (!state || state.snapshot.order_id !== orderId || state.busy || state.pendingPayload || unifiedEditDirty()) return;
+        const saved = state.snapshot;
+        const channel = saved.sales_channel;
+        const hospitality = saved.hospitality;
+        const isChannel = kind === 'channel';
+        if (isChannel ? !channel?.url : !hospitality?.modes?.length) return;
+
+        const dialog = document.createElement('dialog');
+        dialog.className = 'tish-pos-ask tish-order-details';
+        dialog.dir = 'rtl';
+        dialog.innerHTML = `
+            <form>
+                <h3>${isChannel ? 'قناة البيع' : 'ضيافة'} — ${escapeHtml(saved.order_number)}</h3>
+                <p>إجمالي الطلب: ${money(Number(saved.total))}</p>
+                ${isChannel ? `
+                    <label>قناة البيع<select name="choice" required></select></label>
+                    <label data-reference>رقم طلب القناة<input name="reference" maxlength="60"></label>
+                ` : `
+                    <label>نوع الضيافة<select name="choice" required></select></label>
+                    <label data-item>الصنف<select name="item"></select></label>
+                `}
+                <label>سبب ${isChannel ? 'تغيير القناة' : 'الضيافة'}<textarea name="reason" required minlength="${isChannel ? 5 : 3}" maxlength="300" rows="2"></textarea></label>
+                <p role="alert" class="is-error"></p>
+                <div class="tish-pos-ask-actions"><button type="submit">اعتماد</button><button type="button" data-back>رجوع</button></div>
+            </form>`;
+        const actionForm = dialog.querySelector('form');
+        const fields = actionForm.elements;
+        const problem = dialog.querySelector('[role=alert]');
+        const submit = actionForm.querySelector('[type=submit]');
+        const back = dialog.querySelector('[data-back]');
+        let pending = null;
+        let sending = false;
+        const recoveryKey = 'tish-open-order-hospitality:' + cashierUserId + ':' + locationId + ':' + orderId;
+        if (isChannel) {
+            fields.choice.replaceChildren(...channel.options.map(option => new Option(option.name, option.id)));
+            fields.choice.value = String(channel.id);
+            fields.reference.value = channel.reference || '';
+        } else {
+            const eligible = saved.items.filter(item => !item.is_complimentary && Number(item.quantity) > 0
+                && Number(item.discount_amount) === 0 && Number(item.line_total) > 0
+                && Math.round(Number(item.line_total)*100) < hospitality.total_cents);
+            const labels = {append_item:'إضافة صنف ضيافة',convert_item:'تحويل صنف إلى ضيافة',convert_order:'ضيافة كامل الطلب'};
+            fields.choice.replaceChildren(...hospitality.modes.filter(mode => mode !== 'convert_item' || eligible.length)
+                .map(mode => new Option(labels[mode], mode)));
+            fields.item.replaceChildren(...eligible.map(item => new Option(item.name + ' — ' + money(Number(item.line_total)), item.order_item_id)));
+            try { pending = JSON.parse(sessionStorage.getItem(recoveryKey) || 'null'); } catch (_) {
+                statusMessage('تعذر قراءة سجل الضيافة. لا تبدأ عملية جديدة.', 'error'); return;
+            }
+            if (pending) {
+                fields.choice.value = pending.mode;
+                fields.item.value = String(pending.order_item_id || '');
+                fields.reason.value = pending.reason;
+                problem.textContent = 'توجد محاولة سابقة. أعد التحقق بنفس العملية.';
+            }
+        }
+        const sync = () => {
+            if (isChannel) {
+                dialog.querySelector('[data-reference]').hidden = !channel.options.find(option => String(option.id) === fields.choice.value)?.external;
+            } else {
+                dialog.querySelector('[data-item]').hidden = fields.choice.value !== 'convert_item';
+                fields.reason.closest('label').hidden = fields.choice.value === 'append_item' && !pending;
+                fields.reason.required = fields.choice.value !== 'append_item' || !!pending;
+                submit.textContent = pending ? 'إعادة التحقق' : fields.choice.value === 'append_item' ? 'اختيار الصنف' : 'اعتماد';
+            }
+            if (pending) for (const field of actionForm.querySelectorAll('select, textarea, input')) field.disabled = true;
+        };
+        fields.choice.addEventListener('change', sync);
+        sync();
+        back.addEventListener('click', () => { if (!sending && !pending) dialog.close(); });
+        dialog.addEventListener('cancel', event => { if (sending || pending) event.preventDefault(); });
+        dialog.addEventListener('close', () => dialog.remove(), {once:true});
+        actionForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (sending || unifiedEditState !== state || state.busy || unifiedEditDirty()) return;
+            if (!isChannel && !pending && fields.choice.value === 'append_item') {
+                if (!window.tishOpenAppendHospitality || !hospitality.append_url) return;
+                dialog.close();
+                unifiedEditClose();
+                await window.tishOpenAppendHospitality(hospitality.append_url, hospitality.url);
+                return;
+            }
+            const reason = fields.reason.value.trim();
+            if (!pending && reason.length < (isChannel ? 5 : 3)) { problem.textContent = 'يرجى توضيح السبب.'; return; }
+            let payload;
+            if (isChannel) {
+                payload = {sales_channel_id:Number(fields.choice.value), sales_channel_reference:fields.reference.value.trim(), expected_channel_id:Number(channel.id), expected_channel_reference:channel.reference || null, reason};
+            } else {
+                if (!pending) {
+                    if (!window.crypto?.randomUUID) { problem.textContent = 'يلزم اتصال آمن.'; return; }
+                    pending = {mode:fields.choice.value, reason, operation_token:window.crypto.randomUUID(), expected_total_cents:hospitality.total_cents};
+                    if (pending.mode === 'convert_item') pending.order_item_id = Number(fields.item.value);
+                    try { sessionStorage.setItem(recoveryKey, JSON.stringify(pending)); }
+                    catch (_) { pending = null; problem.textContent = 'تعذر حفظ سجل العملية.'; return; }
+                }
+                payload = pending;
+            }
+            sending = state.busy = true;
+            submit.disabled = back.disabled = true;
+            unifiedEditBanner();
+            let done = false;
+            try {
+                const response = await fetch(isChannel ? channel.url : hospitality.url, {
+                    method:'POST', credentials:'same-origin', cache:'no-store',
+                    headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':form.querySelector('[name="_token"]').value},
+                    body:JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (!response.ok || data.ok !== true) {
+                    if (!isChannel && [403,422].includes(response.status)) {
+                        sessionStorage.removeItem(recoveryKey);
+                        pending = null;
+                        for (const field of actionForm.querySelectorAll('select, textarea, input')) field.disabled = false;
+                    }
+                    throw Error(Object.values(data.errors || {}).flat()[0] || data.message || 'تعذر الاعتماد.');
+                }
+                if (Number(data.order_id) !== Number(orderId) || (!isChannel && (data.operation_token !== payload.operation_token || data.mode !== payload.mode))) throw Error('تعذر مطابقة نتيجة العملية.');
+                if (!isChannel) { sessionStorage.removeItem(recoveryKey); pending = null; }
+                done = true;
+            } catch (error) { problem.textContent = error.message + (pending ? ' — أعد المحاولة بنفس العملية.' : ''); }
+            finally {
+                sending = state.busy = false;
+                submit.disabled = back.disabled = false;
+                sync();
+                unifiedEditBanner();
+            }
+            if (!done) return;
+            dialog.close();
+            if (isChannel) {
+                await window.tishOpenOrderInCart(state.endpoint, orderId, state.table);
+            } else {
+                unifiedEditClose();
+                if (state.table) await window.tishShowTableAccount?.(state.table.id);
+            }
+            window.dispatchEvent(new CustomEvent('tish:account-refresh'));
+            statusMessage(isChannel ? 'تم حفظ قناة البيع.' : 'تم اعتماد الضيافة.', 'success');
+        });
+        document.body.append(dialog);
+        dialog.showModal();
     }
 
     /** Payment and kitchen buttons on an open order save its changes first. */
