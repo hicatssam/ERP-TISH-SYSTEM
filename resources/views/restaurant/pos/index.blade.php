@@ -9486,19 +9486,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function currentDiscount(subtotal) {
-        const type = discountType?.value || 'none';
-        const raw = Math.max(0, Number(discountValue?.value || 0));
-
+    // Match the server's money precision and truncate percentage discounts to cents.
+    function tishDiscountCents(baseCents, type, value) {
+        const raw = Math.max(0, Number(value) || 0);
         if (type === 'percentage') {
-            return Math.min(subtotal, Math.floor((subtotal * Math.min(raw, 100) / 100 + Number.EPSILON) * 100) / 100);
+            const rate = Math.round(Math.min(raw, 100) * 1000);
+            return Math.floor(baseCents / 100000) * rate
+                + Math.floor((baseCents % 100000) * rate / 100000);
         }
-
         if (type === 'fixed') {
-            return Math.min(subtotal, raw);
+            return Math.min(baseCents, Math.floor((Math.round(raw * 1000) + 5) / 10));
         }
-
         return 0;
+    }
+
+    function currentDiscount(subtotal) {
+        return tishDiscountCents(Math.max(0, Math.round(subtotal * 100)),
+            discountType?.value || 'none', discountValue?.value || 0) / 100;
     }
 
     // TISH-UNIFIED-EDIT-TOTALS-V1
@@ -9562,23 +9566,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const rows = [...cart.values()];
-        const subtotal = rows.reduce(
+        const subtotal = Math.round(rows.reduce(
             (sum, item) => sum + Number(item.price) * Number(item.quantity),
             0
-        );
+        ) * 100) / 100;
         const discount = currentDiscount(subtotal);
         const channel = channelRules[form.querySelector('[name="sales_channel_id"]')?.value];
-        const afterOrderDiscount = Math.max(0, subtotal - discount);
-        const channelDiscount = channel?.discount_type === 'percentage'
-            ? Math.floor((afterOrderDiscount * Math.min(channel.discount_value, 100) / 100 + Number.EPSILON) * 100) / 100
-            : channel?.discount_type === 'fixed'
-                ? Math.min(afterOrderDiscount, channel.discount_value)
-                : 0;
+        const afterOrderDiscount = Math.max(0, Math.round(subtotal * 100) - Math.round(discount * 100));
+        const channelDiscount = tishDiscountCents(afterOrderDiscount, channel?.discount_type, channel?.discount_value);
         return {
             subtotal,
             discount,
-            channelDiscount,
-            total: Math.max(0, afterOrderDiscount - channelDiscount),
+            channelDiscount: channelDiscount / 100,
+            total: (afterOrderDiscount - channelDiscount) / 100,
         };
     }
 
@@ -10053,10 +10053,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const collectedBy = tishSalesChannel?.selectedOptions[0]?.dataset.collectedBy;
         return collectedBy === 'channel' || (collectedBy === 'either' && document.getElementById('tishChannelCollected').checked);
     }
+    function clearSalesChannelDetails() {
+        if (!tishSalesChannel) return;
+        tishChannelReference.value = '';
+        document.getElementById('tishChannelCollected').checked = false;
+    }
+    function changeSalesChannel() {
+        clearSalesChannelDetails();
+        syncSalesChannel();
+    }
     function resetSalesChannel() {
         if (!tishSalesChannel) return;
         tishSalesChannel.selectedIndex = 0;
-        syncSalesChannel();
+        changeSalesChannel();
+    }
+    function canRestoreSalesChannel(channelId, field) {
+        if (channelId === undefined || channelId === null || channelId === '') return true;
+        return field?.options
+            ? [...field.options].some(option => option.value === String(channelId) && !option.disabled)
+            : String(field?.value || '') === String(channelId);
     }
 
     async function clearOrder(ask = true) {
@@ -11003,6 +11018,12 @@ function openCheckout(action = 'bill_payment') {
             return;
         }
 
+        // Never silently restore a discontinued channel as a different sale.
+        if (!canRestoreSalesChannel(draft.fields?.sales_channel_id, form.querySelector('[name="sales_channel_id"]'))) {
+            statusMessage('قناة البيع المحفوظة لم تعد متاحة. راجع المسودة مع المدير؛ لم يتم حذفها أو تغييرها.', 'error');
+            return;
+        }
+
         let availableProducts;
         try {
             availableProducts = await loadProductsByIds(draft.items.map(row => row.id));
@@ -11034,8 +11055,7 @@ function openCheckout(action = 'bill_payment') {
 
         const fields = draft.fields || {};
         Object.entries(fields).forEach(([name, value]) => {
-            // A channel stopped since the draft was saved is not brought back.
-            if (name === 'sales_channel_id' && ![...(tishSalesChannel?.options || [])].some(option => option.value === String(value))) return;
+            // The saved channel was checked before restoring the cart.
             if (name === 'payment_arrangement' && value === 'pending_verification') value = 'pay_now';
             const field = form.querySelector(`[name="${name}"]`);
             if (field && field.type === 'checkbox') {
@@ -13887,7 +13907,7 @@ async function submitOrder(action) {
         element?.addEventListener('change', renderSummary);
     });
     tishSalesChannel?.addEventListener('change', () => {
-        syncSalesChannel();
+        changeSalesChannel();
         if (!tishChannelReference.hidden) tishChannelReference.focus();
     });
     document.getElementById('tishChannelCollected')?.addEventListener('change', syncSalesChannel);

@@ -30,7 +30,8 @@ class AccountingBookService
             return DB::transaction(function () use ($data, $proof, $actor, &$path): AccountingVoucher {
                 $existing = AccountingVoucher::query()->where('request_key', $data['request_key'])->first();
                 if ($existing) {
-                    abort_unless($existing->location_id === (int) $data['location_id'], 409);
+                    abort_unless($existing->location_id === (int) $data['location_id']
+                        && (int) $existing->sales_channel_id === (int) ($data['sales_channel_id'] ?? 0), 409);
 
                     return $existing;
                 }
@@ -63,6 +64,7 @@ class AccountingBookService
                 }
                 $voucher = AccountingVoucher::query()->create([
                     'request_key' => $data['request_key'],
+                    ...(isset($data['sales_channel_id']) ? ['sales_channel_id' => $data['sales_channel_id']] : []),
                     'number' => $this->number($data['type'] === 'receipt' ? 'RV' : 'PV'),
                     'type' => $data['type'], 'status' => 'draft',
                     'location_id' => $data['location_id'], 'payment_method_id' => $method->id,

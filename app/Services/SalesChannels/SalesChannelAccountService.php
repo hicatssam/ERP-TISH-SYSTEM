@@ -172,15 +172,21 @@ class SalesChannelAccountService
     {
         return DB::transaction(function () use ($channel, $data, $actor): SalesChannelCommission {
             SalesChannel::query()->lockForUpdate()->findOrFail($channel->id);
+            $amount = $data['side'] === 'channel' ? (float) $data['amount'] : -(float) $data['amount'];
             $made = SalesChannelCommission::query()->where('request_key', $data['request_key'])->first();
             if ($made) {
-                abort_unless((int) $made->sales_channel_id === (int) $channel->id, 409);
+                // A retry is safe only if it represents the same financial movement.
+                abort_unless((int) $made->sales_channel_id === (int) $channel->id
+                    && (int) $made->location_id === (int) $data['location_id']
+                    && $made->kind === SalesChannelCommission::ADJUSTMENT
+                    && bccomp((string) $made->amount, (string) $amount, 2) === 0
+                    && $made->note === trim($data['note']), 409);
 
                 return $made;
             }
             $row = SalesChannelCommission::query()->create([
                 'sales_channel_id' => $channel->id, 'location_id' => $data['location_id'], 'kind' => SalesChannelCommission::ADJUSTMENT,
-                'amount' => $data['side'] === 'channel' ? (float) $data['amount'] : -(float) $data['amount'], 'note' => trim($data['note']),
+                'amount' => $amount, 'note' => trim($data['note']),
                 'request_key' => $data['request_key'], 'entry_date' => BusinessTime::today(), 'created_by' => $actor->id,
             ]);
             $this->postRow($row, "تسوية حساب {$channel->name}: {$row->note}", $actor);
@@ -314,14 +320,16 @@ class SalesChannelAccountService
         return DB::transaction(function () use ($channel, $data, $proof, $actor): AccountingVoucher {
             // One payment at a time, so two of them cannot both see the same debt.
             SalesChannel::query()->lockForUpdate()->findOrFail($channel->id);
+            $receives = $data['direction'] === 'receive';
+            $reference = trim((string) ($data['external_reference'] ?? ''));
+            $voucherReference = $reference !== '' ? $reference : 'CH-'.Str::upper(Str::substr($data['request_key'], 0, 13));
             $made = AccountingVoucher::query()->where('request_key', $data['request_key'])->first();
             if ($made) {
-                abort_unless((int) $made->sales_channel_id === (int) $channel->id, 409);
+                $this->assertSettlementRetry($made, $channel, $data, $voucherReference);
 
                 return $made;
             }
 
-            $receives = $data['direction'] === 'receive';
             $left = $this->balances($channel, [(int) $data['location_id']])->first()['balance'] * ($receives ? -1 : 1);
             if ((float) $data['amount'] > $left + 0.004) {
                 throw ValidationException::withMessages(['amount' => $left > 0
@@ -330,23 +338,43 @@ class SalesChannelAccountService
             }
 
             $method = PaymentMethod::query()->active()->findOrFail($data['payment_method_id']);
-            $reference = trim((string) ($data['external_reference'] ?? ''));
+            if ($method->isSalesChannel()) {
+                throw ValidationException::withMessages(['payment_method_id' => 'اختر طريقة قبض أو صرف حقيقية، وليس الدفع من القناة.']);
+            }
             if ($method->requires_reference && $reference === '') {
                 throw ValidationException::withMessages(['external_reference' => 'طريقة الدفع تحتاج رقم مرجع.']);
             }
             $voucher = $this->books->createVoucher([
-                'request_key' => $data['request_key'], 'type' => $receives ? 'receipt' : 'payment', 'location_id' => (int) $data['location_id'],
+                'request_key' => $data['request_key'], 'sales_channel_id' => $channel->id,
+                'type' => $receives ? 'receipt' : 'payment', 'location_id' => (int) $data['location_id'],
                 'payment_method_id' => $method->id,
                 'treasury_account_id' => $this->account($method->type === 'cash' ? '1000' : '1010')->id,
                 'counter_account_id' => $this->account(self::PAYABLE)->id,
                 'voucher_date' => BusinessTime::today(), 'amount' => $data['amount'], 'party_name' => $channel->name,
-                'external_reference' => $reference !== '' ? $reference : 'CH-'.Str::upper(Str::substr($data['request_key'], 0, 13)),
+                'external_reference' => $voucherReference,
                 'description' => trim(($receives ? 'قبض من حساب ' : 'دفع لحساب ').$channel->name.'. '.($data['note'] ?? '')),
             ], $proof, $actor);
-            $voucher->forceFill(['sales_channel_id' => $channel->id])->save();
+            // Ownership is written when the voucher is created, never reassigned.
+            if ($voucher->status !== 'draft') {
+                $this->assertSettlementRetry($voucher, $channel, $data, $voucherReference);
+
+                return $voucher;
+            }
+            $this->assertSettlementRetry($voucher, $channel, $data, $voucherReference, 'draft');
 
             return $this->books->postVoucher($voucher, $actor);
         });
+    }
+
+    private function assertSettlementRetry(AccountingVoucher $voucher, SalesChannel $channel, array $data, string $reference, string $status = 'posted'): void
+    {
+        abort_unless((int) $voucher->sales_channel_id === (int) $channel->id
+            && (int) $voucher->location_id === (int) $data['location_id']
+            && (int) $voucher->payment_method_id === (int) $data['payment_method_id']
+            && $voucher->type === ($data['direction'] === 'receive' ? 'receipt' : 'payment')
+            && $voucher->status === $status
+            && bccomp((string) $voucher->amount, (string) $data['amount'], 2) === 0
+            && $voucher->external_reference === $reference, 409);
     }
 
     private function must(bool $condition, string $message): void
